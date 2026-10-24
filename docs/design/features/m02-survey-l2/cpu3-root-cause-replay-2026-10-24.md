@@ -4,8 +4,7 @@ Date: 2026-10-24. Scope: the single historical fail-first six-cell test and the
 precision-only line-search correction already present at PR132 head
 `cf2f0f7af90307ed2689ea584e77fa9c5c772275`. This record does not change the
 objective, convergence policy, tolerances, iteration limits, or line-search
-limits. It does not claim a current-head physical solve passed in the available
-environment.
+limits. The current-head execution results and their boundary are recorded below.
 
 ## Historical failure and cause
 
