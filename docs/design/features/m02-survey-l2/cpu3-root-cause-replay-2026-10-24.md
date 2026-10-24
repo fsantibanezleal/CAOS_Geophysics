@@ -58,38 +58,64 @@ that the unchanged absolute-stationarity rule ends the same specimen, and
 compares every accepted certificate against an independent exact-rational
 reconstruction. No duplicate test or solver edit was needed in this review.
 
-## Current-head execution boundary
+## Current-head execution
 
-The exact CPU3 pinned interpreter and its private JUnit file are not present in
-this checkout. The checked-out `.venv-pipeline` is also absent. The other
-pre-existing CPython 3.12.10 pipeline environment available on this device has
-NumPy 2.2.6, SciPy 1.15.2, SimPEG 0.25.2, Geoana 0.9.0, and discretize 0.12.0;
-the source-bound solver requires Geoana 0.8.1. No package was installed or
-changed.
+The exact historical CPU3 environment and its original private JUnit were not
+present in this checkout. I created the ignored `.venv-pipeline` with CPython
+3.12.10 and installed the pinned scientific and dev requirements plus explicit
+`geoana==0.8.1` and `psutil==7.2.2`. `pip check` passed. Loaded versions were
+NumPy 2.2.6, SciPy 1.15.2, SimPEG 0.25.2, Geoana 0.8.1, and discretize 0.12.0;
+`gravity_forward._runtime()` accepted this source-bound runtime. No repository
+dependency manifest was changed.
 
-The exact fail-first node was attempted against the current checkout with that
-available environment. It stopped in `gravity_forward._runtime` with
-`runtime: required loaded package versions differ`, before constructing the
-inverse or entering line search. The resulting one-case JUnit has SHA-256
-`a57fc4119df6f69203e38c74ad866ff6563c59c64c669b43d78c6c3f1f4f9ec0`. This is
-an environment-refusal result, not a reproduced solver failure or a numerical
-pass.
+An initial attempt with the other pre-existing environment was correctly
+refused before solver construction because it had Geoana 0.9.0. Its JUnit SHA-256
+is `a57fc4119df6f69203e38c74ad866ff6563c59c64c669b43d78c6c3f1f4f9ec0`. The
+precision module also initially failed collection there because `psutil` was
+absent. Those are environment setup outcomes; the tests were rerun below in the
+new pinned environment.
 
-The full focused precision-test module also cannot be collected in that
-environment because `psutil` is absent. A direct, isolated invocation of the
-current interval evaluator on a one-variable quadratic did certify a strict
-decrease when supplied native absolute objective values increase from `1` to
-`2`: the certified delta is `(-1, -1)`, slope is `(-2, -2)`, and the Armijo
-margin interval is
-`(-0.9997999999999999999904156527952282,
--0.9997999999999999999904156527952281)` at 34 digits. This checks only the
-predicate arithmetic; it is not the six-cell physical solve or scientific
-acceptance.
+With `PYTHONDONTWRITEBYTECODE=1`, Numba, OpenMP, OpenBLAS, MKL, and NumExpr thread
+counts set to one, pytest bytecode/cache disabled, and JUnit/basetemp outputs
+outside the checkout, `$CaseXml` and `$CaseTemp` were unique paths under the
+device validation temp root. The exact fail-first command was:
 
-The existing physical regression and correction remain in the PR132 checkout,
-but their end-to-end execution on the required Geoana 0.8.1 environment remains
-unverified in this session. The historic CPU3 result and its source/runtime
-identity must not be relabelled as evidence for the current source epoch.
+```powershell
+& .\.venv-pipeline\Scripts\python.exe -B -m pytest 'tests/numerics/test_gravity_l2.py::test_independent_six_cell_bound_starts[upper_lower-1500.0-diagonal_sd]' -o addopts= -q -rs -p no:cacheprovider --tb=short --junitxml=$CaseXml --basetemp=$CaseTemp
+```
+
+Result: `1 passed in 4.97s`, zero failures and skips. JUnit SHA-256:
+`b85a803d0b0ab83722d6a9aef4d56a76d0f402bc359814a84d5defc0ce6faa5c`.
+
+The complete focused precision module command was:
+`$PrecisionXml` and `$PrecisionTemp` were also unique paths under the device
+validation temp root.
+
+```powershell
+& .\.venv-pipeline\Scripts\python.exe -B -m pytest tests/numerics/test_gravity_l2_precision.py -o addopts= -q -rs -p no:cacheprovider --tb=short --junitxml=$PrecisionXml --basetemp=$PrecisionTemp
+```
+
+Result: `81 passed in 27.82s`, zero failures and skips, with one pytest warning:
+`record_property` is incompatible with the configured xunit2 JUnit family. JUnit
+SHA-256: `8f5caa73a510de22a814cec8481c9b3c5206b9fab7a4a466075d63deb78296fa`.
+The module includes the exact six-cell physical regression under both the
+retained diagonal metric and the current Joseph metric, and verifies accepted
+interval certificates against its independent exact-rational reconstruction.
+
+The tested scientific source and regression blobs are respectively:
+
+| Path | SHA-256 |
+| --- | --- |
+| `data-pipeline/gravity_l2.py` | `3b6e20f6cf0280a3db0f0bf14beec2dec0851445cf9ec157a6ec66d4176f823e` |
+| `data-pipeline/gravity_l2_precision.py` | `57727cac9ab6550eab902d20d6c43e662be8f9fac406896c6797d1e29b3e7c1a` |
+| `tests/numerics/test_gravity_l2_precision.py` | `21d8fdd6e97552fd6efcb0e8910fd90237f8aceecb828e00487a88aa6e295d27` |
+
+These results verify the PR132 current-head CPU3 fix for the named six-cell
+control and its focused precision predicates under the declared Windows runtime.
+They do not accept the locked 24-case selection matrix, complete M02, field
+eligibility, or any host/deployment gate. No source, test, objective, tolerance,
+or search limit was changed. The historic CPU3 failure remains a failure for its
+original source and runtime epoch.
 
 ## Evidence references
 
