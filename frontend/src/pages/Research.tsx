@@ -17,7 +17,10 @@ import { chapters, type Algorithm, type Chapter } from "../data/methods";
 import { phasePickers } from "../data/phase-picking";
 import { PhasePickingContent } from "../components/PhasePickingContent";
 import { PhasePickerPanel } from "../components/PhasePickerPanel";
+import { M12ResidualEvidence } from "../components/M12ResidualEvidence";
 import { OnlineMTCourse, OnlineMTIntroduction } from "../components/OnlineMTCourse";
+import { M01ScientificCourse } from "../components/M01ScientificCourse";
+import { MagneticTheoryCourse } from "../components/MagneticTheoryCourse";
 import { lessons } from "../data/lessons";
 import { methodName, metricInfo, metricValue } from "../data/metrics";
 import {
@@ -380,7 +383,11 @@ export function Methodology() {
     {
       id: "fields",
       label: t("Fields", "Campo"),
-      content: <SubTabs orientation="vertical" ariaLabel={t("Field and MT methods", "Métodos de campos y MT")} tabs={released(["potential", "mt", "joint"])} />,
+      content: <SubTabs orientation="vertical" ariaLabel={t("Field and MT methods", "Métodos de campos y MT")} tabs={[
+        { id: "m01", label: t("Gravity processing", "Procesamiento gravimétrico"), content: <M01ScientificCourse /> },
+        { id: "magnetic-theory", label: t("Magnetic surveys", "Levantamientos magnéticos"), content: <MagneticTheoryCourse /> },
+        ...released(["potential", "mt", "joint"]),
+      ]} />,
     },
     {
       id: "waves",
@@ -408,11 +415,19 @@ export function Methodology() {
         )}
       >
         {t(
-          "The six released synthetic-method chapters remain available alongside classical M08 and learned M13 earthquake arrival picking. Grouped navigation separates field response, wave physics and learned inference. M13 has a frozen offline checkpoint and a conditional browser execution path; model bytes and browser parity evidence are supplied separately.",
-          "Los seis capítulos sintéticos publicados siguen disponibles junto a detección clásica M08 y aprendida M13 de llegadas sísmicas. La navegación agrupa campos, ondas e inferencia aprendida. M13 tiene checkpoint offline congelado y una vía web condicional; modelo y prueba de paridad se aportan por separado.",
+          "This page presents the selected methods with interactive course material. The complete M01-M13 reference distinguishes implemented processing, inverses, research prototypes and unavailable workflows, with equations, data eligibility, reproducible commands, evidence and limitations in English and Spanish.",
+          "Esta página presenta métodos seleccionados con material interactivo de curso. La referencia completa M01-M13 distingue procesamiento implementado, inversiones, prototipos de investigación y flujos aún no disponibles, con ecuaciones, elegibilidad de datos, comandos reproducibles, evidencia y limitaciones en inglés y español.",
         )}
       </Head>
       <Tabs ariaLabel={t("Methodology groups", "Grupos de metodología")} tabs={groups} />
+      <section aria-labelledby="method-wiki-heading">
+        <h2 id="method-wiki-heading">{t("Complete M01-M13 method reference", "Referencia completa de métodos M01-M13")}</h2>
+        <p className="measure">{t(
+          "Read the full method-by-method science, executable paths, test boundaries, data rights and open limitations. The structural wiki check does not certify scientific or release acceptance.",
+          "Consulte la ciencia de cada método, rutas ejecutables, límites de pruebas, derechos de datos y limitaciones abiertas. La verificación estructural del wiki no certifica aceptación científica ni de lanzamiento.",
+        )}</p>
+        <p><a className="btn" href={source + "docs/wiki/README.md"}>{t("Open the bilingual methods wiki", "Abrir el wiki bilingüe de métodos")}</a></p>
+      </section>
     </div>
   );
 }
@@ -539,8 +554,8 @@ function ValidationSection() {
       </pre>
       <p>
         {t(
-          "The build copies already computed results. SimPEG/SciPy solve potential-field systems; PyTorch/Deepwave run differentiable and learned computations on the local GPU when available. GitHub Pages and the VPS serve static files. Only the layered MT forward calculator recomputes a physical response in the browser.",
-          "El build copia resultados calculados. SimPEG/SciPy resuelven campos potenciales; PyTorch/Deepwave ejecutan cálculos diferenciables y aprendidos en GPU local disponible. Pages y VPS sirven archivos estáticos. Sólo la calculadora directa MT recalcula respuesta física en navegador.",
+          "The build copies already computed results. SimPEG/SciPy solve potential-field systems; PyTorch/Deepwave run differentiable and learned computations on the local GPU when available. The current live 0.04.001 deployment uses only the ML VPS; Pages publication has been withdrawn. The replacement keeps courses, curated replay and validated browser computations public, including layered MT forward calculation and locally implemented M13 phase-picking inference. Server project persistence, uploads and VPS jobs require login; implementation and local validation do not mean new VPS jobs are deployed.",
+          "El build copia resultados calculados. SimPEG/SciPy resuelven campos potenciales; PyTorch/Deepwave ejecutan cálculos diferenciables y aprendidos en GPU local disponible. El despliegue live 0.04.001 actual usa sólo ML VPS; la publicación en Pages fue retirada. El reemplazo mantiene públicos los cursos, la reproducción curada y los cálculos validados en navegador, incluido MT directo por capas y la inferencia M13 de fases implementada localmente. La persistencia de proyectos, las cargas y las tareas VPS requieren inicio de sesión; la implementación y validación local no significan que se hayan desplegado nuevas tareas VPS.",
         )}
       </p>
       <Callout
@@ -568,7 +583,10 @@ export function Implementation() {
     {
       id: "fields",
       label: t("Fields", "Campo"),
-      content: <SubTabs orientation="vertical" ariaLabel={t("Field algorithms by method", "Algoritmos de campos por método")} tabs={chapters
+      content: <SubTabs orientation="vertical" ariaLabel={t("Field algorithms by method", "Algoritmos de campos por método")} tabs={[
+        { id: "m01", label: t("Gravity processing", "Procesamiento gravimétrico"), content: <M01ScientificCourse /> },
+        { id: "magnetic-theory", label: t("Magnetic surveys", "Levantamientos magnéticos"), content: <MagneticTheoryCourse implementation /> },
+        ...chapters
         .filter((chapter) => ["potential", "mt", "joint"].includes(chapter.id))
         .map((chapter) => ({
           id: chapter.id,
@@ -576,7 +594,8 @@ export function Implementation() {
           content: chapter.id === "mt"
             ? <OnlineMTCourse view="implementation" replay={<SubTabs ariaLabel={t("Numerical algorithms", "Algoritmos numéricos")} tabs={algorithmsFor(chapter)} />} />
             : <SubTabs ariaLabel={t("Numerical algorithms", "Algoritmos numéricos")} tabs={algorithmsFor(chapter)} />,
-        }))} />,
+        })),
+      ]} />,
     },
     {
       id: "waves",
@@ -745,7 +764,7 @@ export function Experiments() {
                       </tr>
                       <tr>
                         <td>MT</td>
-                        <td>36 · 0.01–100 Hz</td>
+                        <td>{t("36 · 0.01–100 Hz", "36 · 0,01–100 Hz")}</td>
                         <td>18</td>
                         <td>
                           {t("Active / withheld real components separately; legacy complex WRMS over all frequencies", "Componentes reales activas / omitidas por separado; WRMS complejo legado en todas las frecuencias")}
@@ -895,7 +914,7 @@ export function Experiments() {
                             "Matriz de casos y particiones",
                           )}
                         </td>
-                        <td>CC-BY-4.0</td>
+                        <td><code translate="no">CC-BY-4.0</code></td>
                       </tr>
                       <tr>
                         <td>
@@ -1105,7 +1124,7 @@ export function Benchmark() {
                   <tr>
                     <th>{t("Case", "Caso")}</th>
                     {cases[0].variants.map((v) => (
-                      <th key={v.id}>{es ? v.name_es : v.name}</th>
+                      <th key={v.id}>{es ? v.name_es.replace(/(\d)\.(\d)/g, "$1,$2") : v.name}</th>
                     ))}
                   </tr>
                 </thead>
@@ -1239,6 +1258,7 @@ export function Benchmark() {
         </>
       )}
       {family === "learned" && <DetectionEvidence data={detection} />}
+      <M12ResidualEvidence />
       <section>
         <h2>
           {t(

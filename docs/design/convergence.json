@@ -1,9 +1,9 @@
 {
   "schema": "geophysics.sdd-convergence/v1",
   "sdd_path": "docs/design/SDD.md",
-  "sdd_sha256": "b14406ecc21ca928f32970f4dc8fdb125c0dbd5fb24c1df8475cdcf2eb097904",
-  "assessed_revision": "e700b8d087dc3ae9f9c2b0fa4333d2f4a5ba2dbe",
-  "assessed_at": "2026-10-04T00:03:59Z",
+  "sdd_sha256": "3b42085ad175a8c57bd32e925932289f184cfcffd9b12c2d3b474cc24f4d3319",
+  "assessed_revision": "4723af581ba8ed4136ec53ae2c9417b8642bf46a",
+  "assessed_at": "2026-10-25T07:24:05Z",
   "release": {
     "replacement_accepted": false,
     "class": "legacy-static",
@@ -115,7 +115,7 @@
       "id": "R-007",
       "verdict": "unresolved",
       "declared_gate": "tests/api/test_job_limits.py::test_preflight_timeout_cancel_and_recovery.",
-      "note": "Merged actual-VPS admission retains six passing failure controls and forty nominal calculations whose overall disk gate failed at 29.42% against unchanged 30%. Separately merged pure accounting and its independent review passed419 unit tests and43 supplied-record checks; these are not OS measurements, runtime authority remains false and all15 native gates remain closed. Local API/recovery/source-bundle controls do not establish public-service or complete product admission.",
+      "note": "A read-only 2026-10-27 ML VPS snapshot measured 32,397,824,000 bytes disk available and 5,270,228,992 bytes MemAvailable; current legacy static release plus two preceding dated releases total 2,318,664,508 logical bytes, and the private project/derived trees are empty. Three qualification directories and older artifacts remain untouched. This is only a baseline: candidate runtime/release bytes, configured scratch, retained future projects and API/worker/controller memory bounds have not been measured together. Timeout, cancellation, concurrency and replacement admission remain unresolved; no current capacity pass is claimed. The historical 29.42% MT snapshot was under a superseded 30% threshold, which is not the current policy.",
       "evidence": [
         {
           "path": "docs/design/features/project-processing-jobs/tasks.md",
@@ -123,7 +123,7 @@
         },
         {
           "path": "docs/validation/actual-host-mt-2026-10-03.md",
-          "sha256": "0b10bcaa44adef44ba5a3105fb4bd4af3c25816140cfe2f28d334325c52904ef"
+          "sha256": "18c18a1ea532c51a189f3485c45a48f082afb0cd60003494bc4023501abdf119"
         },
         {
           "path": "docs/validation/source-builder-independent-review-2026-10-03.md",
@@ -132,6 +132,10 @@
         {
           "path": "docs/validation/physical-accounting-independent-review-2026-10-03.md",
           "sha256": "3c32a7d42196d925f33ac7158e1b093aef760018bb97f75d18b43cc384b7f5ac"
+        },
+        {
+          "path": "docs/validation/actual-host-capacity-readonly-2026-10-27.md",
+          "sha256": "b0c1c123870513c565a846134d581371e95a21473f989e433109105d120114cb"
         }
       ],
       "receipts": []
@@ -140,11 +144,11 @@
       "id": "R-008",
       "verdict": "fail",
       "declared_gate": "scripts/check_method_matrix.py::main plus the M01-M13 gates in section 4.",
-      "note": "M12 learned velocity still loses to its matched classical baseline. FWI/MT evidence and private original backup remain preserved. M01 local transforms/adapter and the narrow M02 forward unit pass independent controls. Later merged L2 reviews retain134 original passes, then168 regressions/12 metadata controls at d7c6670, but the new independent physical oracle has two tight-bound failures and two wide-bound passes. L2 candidate code remains unmerged; an approved active-set amendment is not numerical success. Complete submitted-survey L2/IRLS, field/host and M01-M13 acceptance remain failed or pending.",
+      "note": "M04 induced forward physics independently passes176 tests with no skips; full survey inverse is not accepted. The frozen M02 ordinary L2 controls now pass locally: 213 supporting tests and all24 locked family/condition outcomes, zero skips, under the required single-thread native policy. This is synthetic/local scope only; independent replay, owner custody, broader field, API/UI, host and full product acceptance remain pending. Actual user-data first-arrival tools compute weighted classical estimates and real checkpoint inference with verified exports. A fresh40-epoch CUDA M12 study corrects ray-length feature units, independently replays on CPU and retains failed joint comparator ratios2.1875 model/5.4173 forward; original failed checkpoint/results are unchanged. Combined velocity controls33PASS/zero skips establish scoped implementations, not learned superiority or field validity. R-008 remains failed because M12 and full M01-M13/user-data/host/visual acceptance are not accepted. A fresh predeclared 100-epoch RTX 4070 residual-v3.1 run passed CPU/CUDA parity and independent CPU replay, but joint held-out learned/classical ratios remain 1.04368 for velocity and 1.39609 for oracle travel time; the frozen verdict remains failed. A corrected nullspace-constrained follow-up now replays successfully on four fresh held-out synthetic cohorts (480 cases); its 2026-10-27 result is recorded in the v1.1 protocol. Joint-OOD velocity RMSE ratio is 0.9701 and independent oracle-time ratio 0.9967, both narrowly below one. This is bounded evidence, not field validation or completion of the M01-M13 acceptance matrix. A bilingual M12 v1.1 notebook now validates the immutable receipt and reconstructs per-cohort paired-error summaries; this strengthens inspectability only and does not change M12/product acceptance. A bilingual M11 lesson now inspects the exact reviewed 24-case physical gravity-magnetic workflow receipt, retained nonconvergence and resource boundary; it is local synthetic evidence and does not change method or product acceptance. M03 now includes a standalone source-linked Fourier upward-continuation utility with analytic mode/affine-plane controls and a bilingual executed lesson. Authenticated M03 intake, isolated child execution, typed result storage and bounded rights/provenance export now run end to end on an authored planar control. Eight deterministic rotated M03 surveys now pass native/browser parity, with exact contracts/splits/support masks and explicit floating tolerance; duplicate-order and collapsed-direction rejections agree. A 25,000-row client benchmark measured 8.83-second cold wall time, three 2.01–2.12-second warm reruns and 187,695,104-byte WASM heap capacity on one local headless Chromium host. This is authored synthetic evidence, not a device population or total RSS measurement. Charleston assets/field holdout, actual host admission, broader device memory and latency, and full product acceptance remain open. Current Linux CPython 3.12.10 M02 forward controls independently rerun: 80 pass; scoped integration 118 pass, 2 existing skips. This verifies the ordinary operator source epoch only. The previous M02 service-runtime packaging defects are repaired in the current branch: pymatsolver is pinned and isolated Linux runtime-profile audit verifies 21 installed-source hashes plus pure-Python SimPEG/PyMatSolver wheel tags. This remains local staging-profile evidence only; immutable VPS release staging, method acceptance, user-data/UI, host and full-product gates remain open. R-008 remains failed.",
       "evidence": [
         {
           "path": "docs/design/features/m12-velocity-validation/convergence.md",
-          "sha256": "300fa2617be1edd3a682c6adf97259c166b520703f5f391f6057f92b9d867b00"
+          "sha256": "a7bef27d780d620ad66d1acc45804110553cc9b7712cbc96e0897c0e519ce951"
         },
         {
           "path": "docs/design/features/m06-field-mt/convergence.md",
@@ -171,8 +175,68 @@
           "sha256": "38cc7785e3d3cd8ec858dcd57671e52181b08540700c098e62c242b1355e91d5"
         },
         {
+          "path": "docs/design/features/m02-survey-l2/evidence/local-matrix-execution-20261025.json",
+          "sha256": "c5628dbcca4b017754b7c27e923f4fb8542278520e826eb7e4c2884377e82802"
+        },
+        {
           "path": "docs/validation/gravity-l2-bounded-independent-review-2026-10-03.md",
           "sha256": "9ceae86372364e05a8ffb38dc3f5314f78155d90b46b5d501275235805a6d948"
+        },
+        {
+          "path": "docs/design/features/m12-velocity-validation/nullspace-v1_1-protocol.md",
+          "sha256": "e2d6f99896e3cfba581bdf055aee42f2a70e26a7855507c935e8fafdfae9c0cf"
+        },
+        {
+          "path": "data/derived/v2/models/m12-nullspace-v1_1/receipt.json",
+          "sha256": "30df0c2ad495bd850dda602b1c96725be8290dd086119fb3e8e75355fe9dea22"
+        },
+        {
+          "path": "docs/design/features/joint-survey-inversion/evidence/m11-final-precision-20261025.json",
+          "sha256": "2fda6e4748e6f8f6b3c812d9653a3fd06c0748afbe53745ca5b22c8094ad721e"
+        },
+        {
+          "path": "notebooks/en/07-joint/04-m11-physical-matrix-evidence.ipynb",
+          "sha256": "c2deb29216a6a4e4edf5a44f92c32db971d05862d19c3c7ea4f2319a7a508af9"
+        },
+        {
+          "path": "notebooks/es/07-joint/04-m11-physical-matrix-evidence.ipynb",
+          "sha256": "6c97b557d8d51e69f6c48a6af0b1b1c97f636e959b475cd56ebbc1cb7b396fb5"
+        },
+        {
+          "path": "docs/design/features/m03-flightline-processing/validation.md",
+          "sha256": "bb83d0992b35ebb19d840b9db940519085a96836b2b7f6128806e06f4c7ca080"
+        },
+        {
+          "path": "tests/numerics/test_magnetic_continuation.py",
+          "sha256": "c033478310a136f3e448f46a71fb5d6c22a6f190a24bf54941e155297f8db01e"
+        },
+        {
+          "path": "docs/research/m03-charleston-flightline-research-2026-10-25.md",
+          "sha256": "41a86a3eee9f449ccee182a6fdfc89061ef7900850ed2ba963dd55955d73ee32"
+        },
+        {
+          "path": "tests/api/test_magnetic_compute.py",
+          "sha256": "52262f50f19f8c89aace2c8d653227e9f66c8827911fa2853ff1b67e2b56ef3d"
+        },
+        {
+          "path": "tests/api/test_magnetic_upload.py",
+          "sha256": "836bdb4c7f7b2509a9a1ff0275bb845c933d915acb6f6e737d021dafe33706c4"
+        },
+        {
+          "path": "app/magnetic_compute.py",
+          "sha256": "6b4d780111499f3b835ee45356259ad629a451a99b1972c0639bc47a45b9686c"
+        },
+        {
+          "path": "app/magnetic_bundle.py",
+          "sha256": "5ad1aadf4cdaf6f8db7799de9798221706010f7abd6c19495e29ac8330d4460c"
+        },
+        {
+          "path": "docs/design/features/m02-prism-operator/evidence/linux-independent-rerun-2026-10-27.json",
+          "sha256": "49b413eb9fa9e11820aa6f4c09d3b9add89093dc754f919e4403759faa7393f9"
+        },
+        {
+          "path": "docs/design/features/m02-prism-operator/evidence/linux-runtime-staging-2026-10-27.json",
+          "sha256": "9fc098a632200caf8cc92040df2a1e2147075ecdd8526605582f0853ae939541"
         }
       ],
       "receipts": []
@@ -194,7 +258,7 @@
       "id": "R-010",
       "verdict": "unresolved",
       "declared_gate": "tests/learning/test_split_and_benchmark.py::test_disjoint_groups_and_matched_inputs.",
-      "note": "M13 has frozen event/station-disjoint STEAD evidence and browser parity. M12 retains its failed independent family/acquisition benchmark; complete product acceptance remains open.",
+      "note": "M13 frozen event/station-disjoint STEAD evidence/browser parity remain unchanged. M12 preserves its original failure and adds a separate dimensionally corrected CUDA checkpoint with fresh realization seeds and full CPU replay. The revised CNN still loses to its same-input classical comparator; all480 held-out and160 validation records, residual flags and limitations remain recorded. No learned advantage, field-generalization or complete product acceptance is asserted. A fresh residual-v3.1 RTX 4070 run with disjoint seed namespaces and independent CPU replay also fails its frozen joint gate: velocity and oracle travel-time ratios are 1.04368 and 1.39609; the full receipt and checkpoint remain local and unchanged. M12 now has a corrected, independently replayed nullspace-refinement experiment on fresh disjoint cohorts, with both joint-OOD aggregate ratios below one; the source residual-v3.1 checkpoint itself remains a failed comparator, and this follow-up does not establish field generalization. M13 browser parity on the complete held-out trace population remains unresolved. A bilingual M12 v1.1 notebook now validates the immutable receipt and reconstructs per-cohort paired-error summaries; this strengthens inspectability only and does not change M12/product acceptance.",
       "evidence": [
         {
           "path": "docs/design/features/m13-browser/design.md",
@@ -202,7 +266,23 @@
         },
         {
           "path": "docs/design/features/m12-velocity-validation/convergence.md",
-          "sha256": "300fa2617be1edd3a682c6adf97259c166b520703f5f391f6057f92b9d867b00"
+          "sha256": "a7bef27d780d620ad66d1acc45804110553cc9b7712cbc96e0897c0e519ce951"
+        },
+        {
+          "path": "models/experimental/m12-physics-cuda-20261004/receipt.json",
+          "sha256": "d2d40acd5ce4bda7de54938c0ed50b21e0fd2666b84e6868f1b89adc4c22efa1"
+        },
+        {
+          "path": "models/experimental/m12-physics-cuda-20261004/m12-physics.npz",
+          "sha256": "23d51c42b079f37c85fe77796556962e9b7f4f2fe179650a329641a6faa9ded1"
+        },
+        {
+          "path": "docs/design/features/m12-velocity-validation/nullspace-v1_1-protocol.md",
+          "sha256": "e2d6f99896e3cfba581bdf055aee42f2a70e26a7855507c935e8fafdfae9c0cf"
+        },
+        {
+          "path": "data/derived/v2/models/m12-nullspace-v1_1/receipt.json",
+          "sha256": "30df0c2ad495bd850dda602b1c96725be8290dd086119fb3e8e75355fe9dea22"
         }
       ],
       "receipts": []
@@ -270,15 +350,15 @@
       "id": "R-015",
       "verdict": "unresolved",
       "declared_gate": "frontend/e2e/visual-matrix.spec.ts::fit_and_pointer_navigation.",
-      "note": "Independent scoped gravity/MT browser controls and original MAIN course 32-case matrix pass at their respective pins. The course producer reran 32 combined-style cases; final MAIN integration passed 77 numerical and 101 frontend tests plus build/content guards. Tiny ADR fix and fresh develop CI pass; complete visual/user acceptance remains open.",
+      "note": "The 2026-10-27 local candidate shell gate passes 1332 measured states across all six routes, five viewport sizes, both themes/languages and wider-font probes, with 27 served artifacts hash-verified and zero waivers. Multiple-case visual acceptance, complete user acceptance and actual-host acceptance remain open; this does not establish full product release acceptance.",
       "evidence": [
         {
-          "path": "docs/validation/mt-workbench-independent-review-2026-10-03.md",
-          "sha256": "500fbdd738f95f4bf22eb66f9e4414643bc9a0d00c69405d46834765cc229bb3"
+          "path": "docs/validation/shell-gate-20261025.json",
+          "sha256": "1aa9130db551d99f42d8d47475a55562dcba497ceea0d3e7b71b6416a2d5aa72"
         },
         {
-          "path": "docs/validation/mt-course-independent-review-2026-10-03.md",
-          "sha256": "56b3df976eff84ef4c475540337ad3b4b8fbf7791439724acaa96615f8337074"
+          "path": "docs/validation/shell-gate-2026-10-27.md",
+          "sha256": "024e101b5db4c2e34e06d152cab58cc5a4951ff26cf8c254daefe237890a0a23"
         }
       ],
       "receipts": []
@@ -287,19 +367,71 @@
       "id": "R-016",
       "verdict": "unresolved",
       "declared_gate": "scripts/check_docs_matrix.py::main and docs/validation/source-to-content-review.md.",
-      "note": "Source/M08/M13/M01 correction/transform wiki units and source-bound M05/M06 course are merged. Independent original course 75 numeric/89 frontend/32 browser controls remain separately pinned; final integration adds exact source-compatibility proof, 77 numeric and 101 frontend passes. Full deep M01-M13 bilingual wiki remains incomplete.",
+      "note": "The bilingual M01-M13 wiki remains indexed. All 52 notebooks passed one full fresh-kernel replay; the two new M13 lessons were rerun after their final edits and each passed a separate fresh-output check. The docs-matrix structural gate passes. Complete in-app course coverage, rendered acceptance and whole-product content acceptance remain unresolved.",
       "evidence": [
         {
-          "path": "docs/data-contract/01_source-to-result.md",
-          "sha256": "60b59df62d4c72572ccd2d95b11406a1065cc99b8bbcee902277c866902aba29"
+          "path": "docs/validation/source-to-content-review.md",
+          "sha256": "bbe95d3e157c025c4fb18f8319e3ac8fcf3fbda8b76ac9d1cc99942f9f6cc9b6"
         },
         {
-          "path": "docs/validation/m01-transforms-independent-review-2026-10-03.md",
-          "sha256": "8297e70d9d4a3b24d51a77d6d087a178f487d0a3ead3d984f681ac91a7a315aa"
+          "path": "docs/wiki/README.md",
+          "sha256": "462e5d90f1dfe519a1e7954597151dd51237c1bd3e3577eacf3ca82ea673d02a"
         },
         {
-          "path": "docs/validation/mt-course-independent-review-2026-10-03.md",
-          "sha256": "56b3df976eff84ef4c475540337ad3b4b8fbf7791439724acaa96615f8337074"
+          "path": "docs/wiki/methods/m01-m06.md",
+          "sha256": "d8585313e9cd98c83fedd08575728fe397094de8b8a5f3095c63f650379a959f"
+        },
+        {
+          "path": "docs/wiki/methods/m07-m13.md",
+          "sha256": "73b3947b213867bbda9a3124787e01651665c18eeb95219a798c5c6f238aefea"
+        },
+        {
+          "path": "docs/wiki/methods/m01-m06.es.md",
+          "sha256": "958af75c707f7f992b521470aced1728020448d0a77f298180aa00b6b38da04b"
+        },
+        {
+          "path": "docs/wiki/methods/m07-m13.es.md",
+          "sha256": "00ff24851fefad13d33d3237626d221e18c3843493b6bba56c58eab2e4b73932"
+        },
+        {
+          "path": "scripts/check_docs_matrix.py",
+          "sha256": "f8c1576986aa321f0ff674d134e1236dcf106bf389070a27a5ce22a23af539ec"
+        },
+        {
+          "path": "notebooks/en/08-learning/04-nullspace-refinement-evidence.ipynb",
+          "sha256": "aca6cc03bff28fe65eb32d02477a9ab61478b9d25135826c118ccf20072e9fee"
+        },
+        {
+          "path": "notebooks/es/08-learning/04-nullspace-refinement-evidence.ipynb",
+          "sha256": "c81623da03d5d483262dc6546b6dac11f718df6baf9c529f4a911bd184d8298a"
+        },
+        {
+          "path": "notebooks/en/07-joint/04-m11-physical-matrix-evidence.ipynb",
+          "sha256": "c2deb29216a6a4e4edf5a44f92c32db971d05862d19c3c7ea4f2319a7a508af9"
+        },
+        {
+          "path": "notebooks/es/07-joint/04-m11-physical-matrix-evidence.ipynb",
+          "sha256": "6c97b557d8d51e69f6c48a6af0b1b1c97f636e959b475cd56ebbc1cb7b396fb5"
+        },
+        {
+          "path": "notebooks/en/03-magnetics/02-m03-survey-geometry-and-holdout.ipynb",
+          "sha256": "8b039c2179925a6c63cbe644f340ab3851ef792025826b76299b064296748892"
+        },
+        {
+          "path": "notebooks/es/03-magnetics/02-m03-survey-geometry-and-holdout.ipynb",
+          "sha256": "e0a84610a9600d516431505142b99e6be3f8c9521c4d33681903f43a4e49cc37"
+        },
+        {
+          "path": "docs/research/m03-charleston-flightline-research-2026-10-25.md",
+          "sha256": "41a86a3eee9f449ccee182a6fdfc89061ef7900850ed2ba963dd55955d73ee32"
+        },
+        {
+          "path": "docs/design/features/m03-flightline-processing/validation.md",
+          "sha256": "bb83d0992b35ebb19d840b9db940519085a96836b2b7f6128806e06f4c7ca080"
+        },
+        {
+          "path": "tests/numerics/test_magnetic_continuation.py",
+          "sha256": "c033478310a136f3e448f46a71fb5d6c22a6f190a24bf54941e155297f8db01e"
         }
       ],
       "receipts": []
@@ -307,12 +439,12 @@
     {
       "id": "R-017",
       "verdict": "unresolved",
-      "declared_gate": "scripts/verify_single_vps_release.py::main and docs/validation/cutover-receipt.json.",
-      "note": "Main/public app remain legacy0.04.001 with no replacement cutover. Secondary publication was withdrawn and active source/build publication paths removed; that is not replacement acceptance. Actual-host admission failed disk headroom. Strict local MT recovery and paired source-builder reviews pass, but actual Linux drill, externally durable deletion authority, identity, SMTP and complete acceptance remain open.",
+      "declared_gate": "scripts/verify_single_vps_release.py::main plus independently reviewed private scientific/UI/actual-host jobs/ownership/HTTPS/browser/retired-publication/rollback receipts. The read-only verifier alone cannot accept this requirement.",
+      "note": "Main/public app remain legacy0.04.001 with no replacement cutover. Pages publication was withdrawn and active source/build paths removed; this is not replacement acceptance. The owner amendment on 2026-10-03 removes SMTP, off-host backup/deletion-journal and arbitrary whole-host 30% free-space prerequisites for this test deployment. Full scientific/UI, actual-host job capacity, account/ownership and single-origin cutover gates remain unresolved. Existing hostname retained; current plus two rollback releases required. Historical failed disk/restore evidence is preserved, not relabelled passed.",
       "evidence": [
         {
           "path": "docs/validation/actual-host-mt-2026-10-03.md",
-          "sha256": "0b10bcaa44adef44ba5a3105fb4bd4af3c25816140cfe2f28d334325c52904ef"
+          "sha256": "18c18a1ea532c51a189f3485c45a48f082afb0cd60003494bc4023501abdf119"
         },
         {
           "path": "docs/validation/ops-fixture-independent-review-2026-10-03.md",
@@ -329,22 +461,52 @@
       "id": "R-018",
       "verdict": "unresolved",
       "declared_gate": "scripts/check_sdd_convergence.py::main and docs/design/convergence.json.",
-      "note": "The ledger preserves 18 unresolved and one failed whole requirement while recording merged code, canonical import, independent controls and failed host evidence. Fresh CI resolves the retained ADR failure, not release acceptance; structural/local unit passes do not replace full named convergence gates.",
-      "evidence": [],
+      "note": "The ledger remains anchored at the revision of the retained R-019 gate receipt. This update records bounded M03 browser/native geometry parity and a one-host client resource profile, plus M12 launcher refusal/fixture-forwarding evidence, without relabeling scientific or release gates; one requirement remains failed and eighteen unresolved. These focused controls and the convergence-structure check pass; this does not establish scientific or release acceptance. The current Linux M02 forward rerun is hash-bound in the feature receipt; it does not close method, service-runtime or release acceptance. A hash-bound Linux M02 runtime-profile receipt now verifies the declared package versions, 21 installed-source hashes, pure-Python wheel tags, clean pip check and focused operator/integration tests. It does not establish immutable release staging, VPS capacity, method acceptance or release acceptance.",
+      "evidence": [
+        {
+          "path": "docs/design/features/m03-flightline-processing/validation.md",
+          "sha256": "bb83d0992b35ebb19d840b9db940519085a96836b2b7f6128806e06f4c7ca080"
+        },
+        {
+          "path": "docs/validation/m03-browser-resource-profile-2026-10-27.json",
+          "sha256": "3ca36efeb1acfdcca3c4a5f7e52f4ef4640f59c385a657d8bea4ec07e13ff260"
+        },
+        {
+          "path": "docs/validation/m12-launcher-forwarding-2026-10-27.md",
+          "sha256": "32e434c73c2dcc1e8f459de07846afeaa1e9aee88672158a8ee9cac9434cb212"
+        },
+        {
+          "path": "docs/design/features/m02-prism-operator/evidence/linux-independent-rerun-2026-10-27.json",
+          "sha256": "49b413eb9fa9e11820aa6f4c09d3b9add89093dc754f919e4403759faa7393f9"
+        },
+        {
+          "path": "docs/design/features/m02-prism-operator/evidence/linux-runtime-staging-2026-10-27.json",
+          "sha256": "9fc098a632200caf8cc92040df2a1e2147075ecdd8526605582f0853ae939541"
+        }
+      ],
       "receipts": []
     },
     {
       "id": "R-019",
       "verdict": "unresolved",
-      "declared_gate": "frontend/e2e/phase-picker-live.spec.ts::real_trace_parity_and_matched_baseline plus tests/learning/test_live_export.py::test_onnx_offline_parity.",
-      "note": "Local Chromium inference on 23 valid held-out STEAD records passed parity; one flat record remains excluded. Full named release gates and deployment acceptance remain open.",
+      "declared_gate": "frontend/e2e/phase-picker-live.spec.ts and tests/learning/test_phase_evaluation.py::test_matched_inputs_and_failed_picks and frontend/scripts/verify-phase-browser-parity.mjs.",
+      "note": "The local product-runtime check now runs the same hash-verified ONNX model through CPUExecutionProvider and the app WASM path on all 23 QC-valid real STEAD display traces, retains the QC rejection, verifies source/model/waveform/reference hashes, and records max probability difference 5.0664e-6, exact P/S peak samples and matching picks; see docs/validation/m13-browser-population-parity-2026-10-27.json. This is same-checkpoint runtime parity on a preselected display subset, not independent model validation or population accuracy. Full app-route/owner acceptance, VPS release and broader product gates remain unresolved.",
       "evidence": [
         {
           "path": "docs/design/features/m13-browser/design.md",
           "sha256": "7c2a4e357dacf80d256677ea5d6a7af79a91354cac57750d25cc68a63a2c0f3e"
+        },
+        {
+          "path": "docs/validation/m13-browser-e2e-20261025.json",
+          "sha256": "a2516269963302a545cbc9c62959a87352b35f0884fc3938082f600c9864018c"
         }
       ],
-      "receipts": []
+      "receipts": [
+        {
+          "path": "docs/validation/receipts/r019-m13-browser-e2e-20261025.json",
+          "sha256": "dbbef67d5cd234b8bb5050e74a6c0a3e2a15bd91f0abfe76ad755d18afbcc251"
+        }
+      ]
     }
   ]
 }

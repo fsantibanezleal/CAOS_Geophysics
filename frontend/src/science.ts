@@ -1,4 +1,5 @@
 import { artifactBase, deploymentMode } from './lib/deployment';
+import { formatForCurrentLocale } from "./lib/number-format";
 
 export type Family =
   | "gravity"
@@ -219,10 +220,8 @@ export function format(v: number): string {
   return !Number.isFinite(v)
     ? "Unavailable"
     : Math.abs(v) < 0.001 && v !== 0
-      ? v.toExponential(2)
-      : v.toLocaleString("en", {
-          maximumFractionDigits: Math.abs(v) < 1 ? 4 : 2,
-        });
+      ? formatForCurrentLocale(v, { notation: "scientific", maximumSignificantDigits: 3 })
+      : formatForCurrentLocale(v, { maximumFractionDigits: Math.abs(v) < 1 ? 4 : 2 });
 }
 export function flatten(v: number[] | number[][]): number[] {
   return v.flat();
@@ -240,6 +239,37 @@ export function sliceVolume(
       (_, ix) => values[(nz - 1 - iz) * ny * nx + j * nx + ix],
     ),
   );
+}
+
+/** Choose the cross-line section that best exposes the modeled structure.
+ * The section index is still user-controlled; this only avoids opening a 3-D
+ * case on an arbitrary plane that misses its body entirely. */
+export function preferredSection(values: number[], shape: number[], activeFraction = 0.1): number {
+  if (shape.length !== 3 || shape.some((n) => !Number.isInteger(n) || n < 1)
+      || values.length !== shape.reduce((a, b) => a * b, 1)
+      || !values.every(Number.isFinite)) return 0;
+  const maximum = Math.max(...values.map(Math.abs));
+  if (!(maximum > 0)) return Math.floor(shape[1] / 2);
+  const threshold = maximum * Math.max(0, Math.min(1, activeFraction));
+  let best = Math.floor(shape[1] / 2), bestArea = -1;
+  for (let section = 0; section < shape[1]; section++) {
+    const image = sliceVolume(values, shape, section);
+    const active: [number, number][] = [];
+    image.forEach((row, depth) => row.forEach((v, east) => {
+      if (Math.abs(v) > threshold) active.push([east, depth]);
+    }));
+    if (!active.length) continue;
+    const east = active.map(([x]) => x), depth = active.map(([, z]) => z);
+    const area = (Math.max(...east) - Math.min(...east) + 1)
+      * (Math.max(...depth) - Math.min(...depth) + 1);
+    const distance = Math.abs(section - (shape[1] - 1) / 2);
+    const bestDistance = Math.abs(best - (shape[1] - 1) / 2);
+    if (area > bestArea || (area === bestArea && distance < bestDistance)) {
+      best = section;
+      bestArea = area;
+    }
+  }
+  return best;
 }
 export type Palette = "earth" | "field" | "velocity" | "error";
 const palettes: Record<Palette, string[]> = {

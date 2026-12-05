@@ -6,6 +6,21 @@ The ML VPS is the only application host. The previous secondary publication was 
 
 A geophysics investigation workbench with 20 distinct geological cases, six conditions per case, and 348 computed inverse-method results. The release uses original synthetic geology and arrays calculated by SimPEG, SciPy, PyTorch and Deepwave. The catalogue records each method's target, units, final state and recovery verdict.
 
+## Areas
+
+| Area | Folder | Status | What it holds |
+| --- | --- | --- | --- |
+| Web | [frontend/](frontend/) | active | Six-page bilingual scientific workbench and replay visualizations. |
+| API | [app/](app/) | active | Authenticated accounts, projects, datasets, jobs, and artifact routes. |
+| Core pipelines | [data-pipeline/](data-pipeline/) | active | Acquisition, preprocessing, forward models, inversion, evaluation, and export. |
+| Packages | [SimPEG](https://pypi.org/project/simpeg/) | active | Uses published scientific dependencies; this repository declares no package. |
+| Notebooks | [notebooks/](notebooks/) | 52 bilingual notebooks; the course remains incomplete | Fresh-kernel replay evidence exists. M02/M04 now include actual 3D inversions; M09 includes the product tomography inverse; M13 executes ONNX inference. Fresh FWI, M11 optimization/baselines, M12 velocity checkpoint inference, independent MT/ERT comparison, field-data workflows and whole-course acceptance remain open. See [notebook review](docs/validation/notebook-review-2026-10-27.md). |
+| Data | [data/](data/) | active | Versioned synthetic experiments, derived results, source records, and readiness. |
+| Contracts | [docs/contracts/](docs/contracts/) | active | Catalogue schemas, API index, version lock, and deterministic readiness record. |
+| Documentation | [docs/](docs/) | active | Research, methods, assumptions, limitations, operations, and scientific evidence. |
+| Tests and gates | [tests/](tests/) and [scripts/](scripts/) | active | Numerical, API, integrity, source, and release verification tools. |
+| Deploy | [deploy/](deploy/) | active | Single ML VPS target, service configuration, and release procedures. |
+
 ## Investigate
 
 - Gravity and magnetics: 3D geological volumes, survey fields, spatially regularized, noise-weighted scalar/vector inverses and conditional data-noise ensembles.
@@ -22,7 +37,13 @@ A geophysics investigation workbench with 20 distinct geological cases, six cond
 ./scripts/rebuild-release.ps1
 $env:INVERSE_EARTH_DATA = 'data/experiments/release-0.04.001'
 $env:FWI_RECOVERY_ARTIFACTS = $env:INVERSE_EARTH_DATA
-./.venv-pipeline/Scripts/python.exe tests/run_validation.py
+$env:GEOPHYSICS_LOCAL_DATA_ROOT = 'D:\\geophysics-data' # choose an existing external directory
+$env:M01_RETAINED_CORRECTION_PACKET = '<absolute path to the retained original correction packet>'
+$env:M01_RETAINED_TRANSFORM_PACKET = '<absolute path to the retained original transform packet>'
+$env:GEOPHYSICS_PROFILE_INCOMPLETE_RECEIPT = '<absolute path to the retained original q13 receipt>'
+./.venv-pipeline/Scripts/python.exe tests/run_validation.py `
+  --data-root $env:GEOPHYSICS_LOCAL_DATA_ROOT `
+  --output-root "$env:GEOPHYSICS_LOCAL_DATA_ROOT/validation"
 ./.venv-pipeline/Scripts/python.exe data-pipeline/ingest.py --external
 cd frontend
 npm ci
