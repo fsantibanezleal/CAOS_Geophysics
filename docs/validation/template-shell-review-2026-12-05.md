@@ -50,7 +50,8 @@ The source, tests and SDD changes are committed and pushed on
 | Retained joint-fixture suite | 85 passed, 4 skipped, 1 timed out; maximum-size case passed in isolation | With one Vitest worker, all 24 matrix cases completed and the 624-candidate count passed; all four runtime profiles completed. The only timed-out case had retained its old 30 s limit; after raising it to 180 s, the maximum-size fixture passed alone (1 passed, 19 unrelated tests skipped). The late-header assertion also passed alone (28.34 s); the earlier four digest calls were not reproduced. Missing external evaluation/abort/M04 controls remain skipped. No single all-green invocation of this full suite is recorded, and none of these custody imports is scientific acceptance. |
 | Shell 0.26.4 measured visual gate | Pass, 1,684 measured states, zero findings | 223 captures; report at `E:\_Datos\CAOS_Geophysics\validation\shell-gate-20261205-shell0264-final-r1\gate-report.json`. Manual capture review found a Focus context-width defect not caught by the gate's wrapper-level viewport measurement. |
 | Focus interpretation viewport regression | Pass, 1 Playwright test | The actual evidence panel now occupies at least 80% of the viewport at 1440x1000. Production build passes with the targeted Focus-only override. |
-| `check_sdd.py` | Fail | 49 feature files have no current-format requirement rows; 15 physical-worker-accounting IDs remain outside rows; five feature folders lack `requirements.md`. |
+| CPU2 terminal certificate current-source replay | Pass, 1 locked synthetic fold on 2026-12-05 | Independent sparse-weight, projected-KKT and strict-convexity assertions pass; JUnit and source hashes are recorded in [the replay report](cpu2-certificate-replay-2026-12-05.md). This is not full M02 acceptance. |
+| `check_sdd.py` | Fail | 49 feature files have no current-format requirement rows; five feature folders lack `requirements.md`. The 15 physical-worker-accounting IDs are now structured in a table, but that prospective feature remains allow-listed and planned. |
 | SDD convergence, release mode | Fail | The SDD digest is stale. Updating that digest alone exposed another stale evidence hash (`GravityDensityView.tsx`); the ledger needs source-bound reassessment, not hash substitution. |
 
 The retained joint-survey inputs were exercised sequentially after the shell
@@ -70,8 +71,12 @@ acceptance across every scientific case.
 The convergence ledger currently records 3 requirements passed, 15 unresolved,
 and R-008 failed. R-008 covers the M01-M13 scientific acceptance matrix; a
 13-row structural method list is not a solver validation. The approved CPU2
-terminal-certificate implementation and the frozen negative M04/M12 evidence
-remain subject to their complete source-bound scientific gates. Public visitor
+terminal certificate is implemented, and its focused current-source replay
+passes. The November report records the original24 matrix, but its three JUnit
+files and external archive manifest were absent from their recorded paths in
+this review, so that larger matrix was not reverified here. Neither result
+closes complete M02 or M01-M13 scientific acceptance. The frozen negative
+M04/M12 evidence remain subject to their complete source-bound scientific gates. Public visitor
 calculations, user-supplied data workflows, protected multi-account/project
 operations, actual VPS capacity, TLS, rollback and exact deployed-artifact
 identity remain independent acceptance requirements.
