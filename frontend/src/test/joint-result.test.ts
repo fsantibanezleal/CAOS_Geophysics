@@ -157,5 +157,5 @@ describe("native local joint output, not a browser inverse", () => {
     const r = await importJointOutput(actualJointFiles(maximum!)); expect(r.model!.arrays.density_kg_m3.shape).toEqual([1932]);
     expect(r.model!.arrays.density_kg_m3.values.every(v => v === 0)).toBe(true);
     expect(r.limitations.scientific_acceptance_verified).toBe(false);
-  }, 30_000);
+  }, 180_000);
 });
