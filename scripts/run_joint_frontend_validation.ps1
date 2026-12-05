@@ -56,7 +56,10 @@ $testFiles = @(
 )
 Push-Location (Join-Path $repoRoot 'frontend')
 try {
-  & npm test -- --reporter=dot @testFiles
+  # Native archives live on the external data volume and contain hundreds of
+  # small files. Serialize Vitest workers to avoid turning disk contention into
+  # false timeout failures across independent custody fixtures.
+  & npm test -- --reporter=dot --maxWorkers=1 @testFiles
   $exitCode = $LASTEXITCODE
 } finally {
   Pop-Location

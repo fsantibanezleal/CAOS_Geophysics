@@ -148,7 +148,7 @@ describe("native local joint output, not a browser inverse", () => {
     expect(actualAttempts).toBe(indices.length * 26);
     matrixTotals.attempts += actualAttempts;
     matrixTotals.nonconverged += nonconverged;
-  }, 120_000);
+  }, 240_000);
   it.skipIf(!outputMatrix)("retains the complete actual24-case candidate count and failures", () => {
     expect(matrixTotals.attempts).toBe(624);
     expect(matrixTotals.nonconverged).toBeGreaterThan(0);

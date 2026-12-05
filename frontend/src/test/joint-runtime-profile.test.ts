@@ -5,7 +5,7 @@ import {join,relative} from "node:path";
 import {performance} from "node:perf_hooks";
 import {importJointOutput,type JointFile} from "../api/joint-result";
 
-vi.setConfig({testTimeout:30_000});
+vi.setConfig({testTimeout:180_000});
 
 it("profiles original small native intake without altering bytes or predicates",async()=>{
   const root=process.env.GEOPHYSICS_JOINT_OUTPUT_MATRIX_FIXTURE;if(!root)throw new Error("Actual external output matrix required");
