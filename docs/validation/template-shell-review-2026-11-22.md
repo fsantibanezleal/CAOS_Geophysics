@@ -1,4 +1,4 @@
-# Shell and template review — 2026-11-22
+# Shell and template review: 2026-11-22
 
 ## Reviewed releases
 
