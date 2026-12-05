@@ -24,6 +24,10 @@ jobs:
         run: ruff check data-pipeline tests
       - name: CONTRACT 2, manifests <-> artifacts consistent (no drift)
         run: python scripts/check_artifacts.py
+      - name: M13 committed browser-asset integrity (no training)
+        run: python scripts/check_phase_assets.py
+      - name: Product requirement ledger integrity (not release acceptance)
+        run: python scripts/check_sdd_convergence.py
 
   guards:
     runs-on: ubuntu-latest
@@ -34,7 +38,8 @@ jobs:
         run: |
           fail=0
           # a real .env must never be tracked (only .env.example)
-          if git ls-files | grep -qE '(^|/)\.env(\..+)?$' && ! git ls-files | grep -qx '.env.example'; then
+          envs="$(git ls-files | grep -E '(^|/)\.env(\..+)?$' | grep -vE '(^|/)\.env(\..+)?\.example$' || true)"
+          if [ -n "$envs" ]; then
             echo "::error::a real .env is tracked (only .env.example may be)"; fail=1; fi
           # venvs / native binaries / heavy model blobs must never be tracked
           if git ls-files | grep -qiE '(^|/)\.?venv|\.(dll|so|dylib|pt|pth)$'; then
@@ -52,6 +57,8 @@ jobs:
           python-version: "3.12"
       - name: No template residue (instantiated products must replace the example pipeline)
         run: python scripts/check_template_residue.py
+      - name: Single ML VPS source and build policy (no network or scientific execution)
+        run: python scripts/check_single_origin.py
       - name: No em-dash or emoji in product content (ADR-0067)
         run: python scripts/check_content_standards.py
       - name: Frontend build contract

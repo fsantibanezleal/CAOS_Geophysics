@@ -10,9 +10,13 @@ Magnetic vector inversion estimates three components using SimPEG's vector opera
 
 ## Magnetotellurics
 
+The [source-valid M05/M06 course](05_online-mt-course.md) adds the reviewed uploaded-EDI full tensor screen and bounded fixed-thickness TRF protocol, exact finite differences and conditional uncertainty, independently replayed wrong-thickness controls and cl061 exclusion. This is distinct from the published synthetic comparators below; it does not assert host activation or a complete field inverse.
+
 For angular frequency ω, permeability μ and resistivity ρ, the half-space impedance is sqrt(iωμρ). Each finite layer uses propagation constant sqrt(iωμ/ρ), characteristic impedance sqrt(iωμρ), thickness h and the standard complex tanh recursion. Apparent resistivity is |Z|²/(μω); phase is atan2(Im Z, Re Z).
 
 Three solvers fit complex observations: bounded log-resistivity least squares, Adam on log resistivity, and a tanh neural parameterization differentiated through the same recursion. The layer thicknesses are known. A first-difference log-resistivity penalty controls roughness. The neural solution is optimized per sounding and is not a pretrained general inverse. Objective evaluations are labelled as such; they are not necessarily accepted least-squares iterations.
+
+Measured EDI transfer functions require a separate source, geometry, error and full-tensor admission before those layered solvers apply. The [M06 AusLAMP C15 study](mt-field-admission.md) documents a rights-cleared station with an upstream phase-tensor `1-D` screening label that nevertheless fails the predeclared complex-tensor gate. No field 1D inverse or geological truth is claimed.
 
 ## Acoustic FWI
 
@@ -31,3 +35,9 @@ A CNN maps a normalized gravity map to depth-integrated density. Two convolution
 The classical comparator estimates the same column target from the same held-out models and receives exactly the same seeded noisy observations as the CNN (Gaussian noise at 2% of the training-observation scale). This is not a comprehensive hyperparameter-tuned SOTA benchmark. A separate 160-model set calibrates the autoencoder's 99th-percentile reconstruction-error threshold; an independent 80-model withheld-geometry set tests it. The tested detector misses all 80 withheld geometries. Case-level threshold flags are raw score comparisons, not validated geological classifications: contrast, acquisition, noise and station interpolation can change the score. Under reduced coverage, error is computed against the interpolated network input, while the raw-observation discrepancy is reported separately. No probabilistic confidence is claimed.
 
 Primary sources and methodological differences are recorded in [the review](../research/review.md). The UI methodology page contains the same implementation-specific assumptions in EN/ES.
+
+M12 is a separate, bounded learned **first-arrival velocity** experiment. It uses different synthetic families and acquisition layouts, an independent travel-time quadrature oracle and a matched regularized ray inverse. Its first locked joint-family/acquisition result fails the classical comparison; it is not a waveform inversion or field-validated product result. See [M12 methods, equations, numerical result and limitations](04_learned-velocity-validation.md).
+
+## Earthquake phase picking, approved design
+
+Classical M08 onset detection and learned M13 PhaseNet-family P/S picking are distinct from the current synthetic FWI and learned-inversion methods. Their units, equations, disjoint evaluation protocol and unimplemented release gates are documented in the [phase-picking design record](phase-picking.md). This is not a reported field-picking result.
