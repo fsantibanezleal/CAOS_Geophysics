@@ -19,7 +19,7 @@
     "gate": "node scripts/check_story_mode.mjs && node scripts/gate.mjs"
   },
   "dependencies": {
-    "@fasl-work/caos-app-shell": "0.26.3",
+    "@fasl-work/caos-app-shell": "0.26.4",
     "fflate": "0.8.3",
     "katex": "^0.19.1",
     "lucide-react": "^0.577.0",
@@ -45,6 +45,6 @@
   },
   "overrides": {
     "@redocly/openapi-core": "1.34.22",
-    "minimatch": "11.0.1"
+    "minimatch": "11.0.10"
   }
 }

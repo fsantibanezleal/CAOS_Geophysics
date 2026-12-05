@@ -16,9 +16,10 @@ as a local release gate (ADR-0074). It fails, naming the file and the rule, on
   index does not list;
 - **beyond the state of the art**: a ``BS-`` identifier of the SDD section ``## Beyond the state of the art`` that no level 4
   notebook covers in each language, or a notebook claiming one the SDD does not list;
-- **the method tiers** (template 0.13.000; CAOS_MANAGE ``conventions/method-tiers-and-manuscripts.md``): a method of tier ``sota`` in
+- **published method comparisons** (template 0.15.017; CAOS_MANAGE ``conventions/method-tiers-and-manuscripts.md``): a known method of tier
+  ``classical`` or ``sota`` in
   the SDD's ``## Method ladder`` table (``| id | tier | method | acceptance criterion | gate |``) that no level 3 notebook names in
-  ``caos.methods``, in each language; a level 3 notebook that names none, or a method that is no ``sota`` row; ``caos.methods`` on
+  ``caos.methods``, in each language; a level 3 notebook that names none, or a method that is no published row; ``caos.methods`` on
   another level. A tree whose SDD has no readable ladder is left to ``scripts/check_sdd.py``, which owns that table;
 - **anatomy**: the second-level sections of the tree's language, in order, as the level requires (from template 0.14.000 the
   sections of levels 3 and 4 are ``Comparison`` and ``Evidence``: the tier names never title a notebook); a first cell that is not
@@ -545,6 +546,36 @@ def check_numbering(names: list[str], pattern: re.Pattern[str], rel: str, kind: 
         findings.append(f"{rel}: numbering: the {kind}s are numbered {nums}, not 01 up to {len(nums):02d} with no gap or repeat")
 
 
+def decoded_source_control_findings(rel: str, cells: list[dict]) -> list[str]:
+    """Reject C0 controls and DEL after JSON decoding, where a raw-text scan cannot see escaped controls."""
+    findings: list[str] = []
+    for index, cell in enumerate(cells, 1):
+        controls = sorted({ord(char) for char in text_of(cell.get("source", []))
+                           if (ord(char) < 32 and char not in "\t\n\r") or ord(char) == 127})
+        for codepoint in controls:
+            findings.append(f"{rel}: source: cell {index} contains disallowed decoded control U+{codepoint:04X}")
+    return findings
+
+
+def published_method_metadata_findings(rel: str, level: int, methods: object,
+                                        ladder: dict[str, str] | None) -> list[str]:
+    """Apply template 0.15.017 rules to the methods actually run in level-three comparisons."""
+    if not (isinstance(methods, list) and all(isinstance(method, str) for method in methods)):
+        return [f"{rel}: metadata: caos.methods is not a list of ids of the SDD's Method ladder"]
+    findings: list[str] = []
+    if methods and level != 3:
+        findings.append(f"{rel}: metadata: caos.methods lists methods but this is a level {level} notebook: "
+                        "only a level 3 notebook names the published methods it runs")
+    if level == 3 and not methods and ladder:
+        findings.append(f"{rel}: metadata: a level 3 notebook lists the published methods of the SDD's Method ladder it runs "
+                        f"in caos.methods ({RULE})")
+    for method in methods:
+        if ladder is not None and ladder.get(method) not in {"classical", "sota"}:
+            findings.append(f"{rel}: metadata: {method!r} is not a published method of the SDD's Method ladder "
+                            "(classical or sota)")
+    return findings
+
+
 def check_notebook(root: Path, lang: str, topic: str, name: str, nb: dict, pins: set[str], claims: set[str],
                    engine: set[str], listed: set[str], findings: list[str], ladder: dict[str, str] | None = None) -> None:
     rel = f"notebooks/{lang}/{topic}/{name}"
@@ -554,6 +585,7 @@ def check_notebook(root: Path, lang: str, topic: str, name: str, nb: dict, pins:
         findings.append(f"{rel}: size: {size} bytes is above the {MAX_NOTEBOOK_BYTES} byte limit of a notebook")
     meta = nb["metadata"]
     cells = nb["cells"]
+    findings.extend(decoded_source_control_findings(rel, cells))
     # ---- metadata
     extra = sorted(set(meta) - NOTEBOOK_KEYS)
     if extra:
@@ -637,18 +669,7 @@ def check_notebook(root: Path, lang: str, topic: str, name: str, nb: dict, pins:
                 if b not in claims:
                     findings.append(f"{rel}: metadata: {b!r} is not a claim of the SDD's '## {BEYOND_SECTION}' section")
         methods = caos.get("methods", [])
-        if not (isinstance(methods, list) and all(isinstance(m, str) for m in methods)):
-            findings.append(f"{rel}: metadata: caos.methods is not a list of ids of the SDD's Method ladder")
-        else:
-            if methods and level != 3:
-                findings.append(f"{rel}: metadata: caos.methods lists methods but this is a level {level} notebook: "
-                                "only a level 3 notebook names the sota methods it runs")
-            if level == 3 and not methods and any(t == "sota" for t in (ladder or {}).values()):
-                findings.append(f"{rel}: metadata: a level 3 notebook lists the sota methods of the SDD's Method ladder it runs "
-                                f"in caos.methods ({RULE})")
-            for m in methods:
-                if ladder is not None and ladder.get(m) != "sota":
-                    findings.append(f"{rel}: metadata: {m!r} is not a sota method of the SDD's Method ladder (tier sota)")
+        findings.extend(published_method_metadata_findings(rel, level, methods, ladder))
         if "render_tolerance" in caos:
             tolerance = caos["render_tolerance"]
             if not isinstance(tolerance, dict) or set(tolerance) != {
