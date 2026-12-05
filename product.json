@@ -1,0 +1,7 @@
+{
+  "name": "Inverse Earth Studio",
+  "slug": "inverse-earth-studio",
+  "app": "workbench",
+  "workbench_route": "/",
+  "visibility": "public"
+}

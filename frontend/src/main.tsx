@@ -11,6 +11,7 @@ import {
 } from "@fasl-work/caos-app-shell";
 import { Activity } from "lucide-react";
 import "@fasl-work/caos-app-shell/styles.css";
+import "@fasl-work/caos-app-shell/chart.css";
 import "./styles.css";
 import { CITATIONS } from "./data/citations";
 import { architecture } from "./architecture";
@@ -46,6 +47,12 @@ const config: ShellConfig = {
   routes: PRODUCT_ROUTES.map(({ path, en, es }) => ({ path, en, es })),
   links: { github: "https://github.com/fsantibanezleal/CAOS_Geophysics" },
   version: "0.04.001",
+  visibility: "public",
+  contain: true,
+  license: {
+    en: "Apache-2.0 code and CC-BY-4.0 content",
+    es: "Código Apache-2.0 y contenido CC-BY-4.0",
+  },
   architecture,
   fixedRoutes: ["/"],
   footer: {
