@@ -88,10 +88,7 @@ try {
   await page.waitForURL((url) => routeOf(url.href) === APP_ROUTE, { timeout: 15000 });
   const landed = new URL(page.url());
   assert.equal(landed.searchParams.get('case'), 'FWI_LAYERED', 'the exit carries the selected FWI case into the App URL');
-  await page.waitForFunction(() => {
-    return [...document.querySelectorAll('select[data-control="case"]')]
-      .some(selector => selector instanceof HTMLSelectElement && selector.value === 'FWI_LAYERED');
-  });
+  await page.locator('[data-case="FWI_LAYERED"]').waitFor({ state: 'attached', timeout: 15000 });
   assert.deepEqual(errors, [], 'no uncaught page errors');
   console.log(`check_story_mode: ${declared.length} declared story steps (${declared.join(', ')}): each renders its numbered step and links every step directly; reader input pauses playback; the exit returns to the App with its state.`);
 } finally {

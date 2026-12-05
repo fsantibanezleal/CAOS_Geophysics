@@ -16,6 +16,52 @@ test("lazy 3D workbench renders before the scientific acceptance gate measures i
   expect(pageErrors).toEqual([]);
 });
 
+test("Focus preserves the selected scientific group across same-document history", async ({ page }) => {
+  const expectFocusViewportShare = async () => {
+    const share = await page.locator(".caos-cw-focus [data-instrument]").evaluate((element) => {
+      const rect = element.getBoundingClientRect();
+      const width = Math.max(0, Math.min(window.innerWidth, rect.right) - Math.max(0, rect.left));
+      const height = Math.max(0, Math.min(window.innerHeight, rect.bottom) - Math.max(0, rect.top));
+      return (width * height) / (window.innerWidth * window.innerHeight);
+    });
+    expect(share).toBeGreaterThanOrEqual(0.8);
+  };
+  await page.goto("/app?case=GRAVITY_INTRUSION");
+  await expect(page.locator('[data-instrument="model-view"][data-state="available"]')).toBeVisible({ timeout: 30_000 });
+  await page.getByRole("tab", { name: "Data", exact: true }).click();
+  await expect(page).toHaveURL(/view=observations/);
+  await expect(page.locator('[data-instrument="data-view"][data-state="available"]')).toBeVisible();
+
+  // The shell changes Focus in place; add the same-document history entry a browser can traverse.
+  await page.evaluate(() => {
+    const next = new URL(window.location.href);
+    next.searchParams.set("focus", "1");
+    window.history.pushState(window.history.state, "", next);
+    window.dispatchEvent(new PopStateEvent("popstate", { state: window.history.state }));
+  });
+  const focusStage = page.locator(".caos-cw-focus");
+  await expect(focusStage).toHaveAttribute("data-focus-group", "observations");
+  await expect(focusStage.locator('[data-instrument="data-view"][data-state="available"]')).toBeVisible();
+  await expectFocusViewportShare();
+
+  await page.goBack({ waitUntil: "commit" });
+  await expect(page).toHaveURL(/view=observations/);
+  await expect(page.locator(".caos-cw-focus")).toHaveCount(0);
+  await expect(page.locator('[data-instrument="data-view"][data-state="available"]')).toBeVisible();
+
+  await page.goForward({ waitUntil: "commit" });
+  await expect(focusStage).toHaveAttribute("data-focus-group", "observations");
+  await expect(focusStage.locator('[data-instrument="data-view"][data-state="available"]')).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(focusStage.locator('[data-instrument="data-view"][data-state="available"]')).toBeVisible();
+  await expectFocusViewportShare();
+  await expect(page.getByRole("button", { name: "Back to the App" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Controls" })).toBeVisible();
+  await page.getByRole("button", { name: "Back to the App" }).click();
+  await expect(page).toHaveURL(/view=observations/);
+  await expect(page.locator('[data-instrument="data-view"][data-state="available"]')).toBeVisible();
+});
+
 test("nested signed property contours remain legible at desktop and mobile sizes", async ({ page }, testInfo) => {
   const scene = page.locator(".earth-scene[role=img]");
   for (const viewport of [

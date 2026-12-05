@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { formatForCurrentLocale } from "../lib/number-format";
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { PlotCard, Stage } from "@fasl-work/caos-app-shell";
@@ -178,7 +179,7 @@ export function GravityDensityView({ data, frames = [], es = false }: { data: Gr
       <label className="select-control"><span>{t("Elevation slice [m]", "Corte de elevación [m]")}</span><select className="select" value={sectionIndex} onChange={event => setSectionIndex(Number(event.target.value))}>
         <option value={-1}>{t("All active cells", "Todas las celdas activas")}</option>{elevations.map((value, index) => <option value={index} key={value}>{value.toLocaleString(locale)} m</option>)}
       </select></label>
-      <label className="select-control"><span>{t("Vertical exaggeration", "Exageración vertical")} · {verticalExaggeration.toFixed(1)}×</span><input className="select" type="range" min="1" max="8" step="0.1" value={verticalExaggeration} onChange={event => setVerticalExaggeration(Number(event.target.value))} /></label>
+      <label className="select-control"><span>{t("Vertical exaggeration", "Exageración vertical")} · {formatForCurrentLocale(verticalExaggeration, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}×</span><input className="select" type="range" min="1" max="8" step="0.1" value={verticalExaggeration} onChange={event => setVerticalExaggeration(Number(event.target.value))} /></label>
     </div></details>}>
     <Stage label={t("Physical density volume", "Volumen físico de densidad")}>{({ width, height }) =>
       <VolumeCanvas cells={cells} density={currentDensity} densityScale={densityScale} verticalExaggeration={verticalExaggeration} section={selected} width={width} height={height}

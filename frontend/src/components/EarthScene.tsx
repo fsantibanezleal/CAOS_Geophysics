@@ -3,7 +3,7 @@ import * as THREE from "three";
 import { mergeVertices } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { color, format, type Run } from "../science";
-import { useShellLang } from "@fasl-work/caos-app-shell";
+import { usePausedViz, useShellLang } from "@fasl-work/caos-app-shell";
 import { isosurface } from "../isosurface";
 import { surveyGlyphDiameter } from "./survey-glyphs";
 
@@ -44,6 +44,10 @@ export function EarthScene({
   const host = useRef<HTMLDivElement>(null);
   const animate = useRef({ playing, speed });
   const renderRef = useRef<() => void>(() => {});
+  const drawFrame = useRef<(dt: number) => boolean>(() => false);
+  const viz = usePausedViz((dt) => drawFrame.current(dt), { autoStart: false });
+  const vizRef = useRef(viz);
+  vizRef.current = viz;
   animate.current = { playing, speed };
   const [readout, setReadout] = useState("");
   const [error, setError] = useState("");
@@ -305,12 +309,8 @@ export function EarthScene({
       });
     };
     theme();
-    let frame = 0;
-    let previous = performance.now();
-    const render = (time: number) => {
-      frame = 0;
-      const dt = Math.min((time - previous) / 1000, 0.05);
-      previous = time;
+    drawFrame.current = (dtMilliseconds: number) => {
+      const dt = Math.min(dtMilliseconds / 1000, 0.05);
       controls.autoRotate = animate.current.playing;
       controls.autoRotateSpeed = animate.current.speed / 6;
       const controlsChanged = controls.update(dt);
@@ -318,11 +318,10 @@ export function EarthScene({
       // OrbitControls reports whether damping or auto-rotation still changed the
       // camera. Continue only while a visible change remains, or while the
       // explicitly enabled orbit animation is playing.
-      if (animate.current.playing || controlsChanged) invalidate();
+      return animate.current.playing || controlsChanged;
     };
     const invalidate = () => {
-      if (frame) return;
-      frame = requestAnimationFrame(render);
+      vizRef.current.play();
     };
     renderRef.current = invalidate;
     const onTheme = () => {
@@ -415,7 +414,8 @@ export function EarthScene({
         position: camera.position.clone(),
         target: controls.target.clone(),
       };
-      cancelAnimationFrame(frame);
+      vizRef.current.pause();
+      drawFrame.current = () => false;
       controls.removeEventListener("start", invalidate);
       controls.removeEventListener("change", invalidate);
       for (const event of ["pointermove", "wheel", "touchmove", "keydown"])

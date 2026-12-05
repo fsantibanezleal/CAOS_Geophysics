@@ -29,7 +29,7 @@ function envelope(values: Float32Array, start: number, end: number, plotWidth: n
     }
     const px = left + (x / Math.max(1, columns - 1)) * inner;
     const y = (value: number) => top + (1 - (value - low) / (high - low)) * height;
-    points.push(`${x ? "L" : "M"}${px.toFixed(1)},${y(min).toFixed(1)}L${px.toFixed(1)},${y(max).toFixed(1)}`);
+    points.push(`${x ? "L" : "M"}${String(Math.round(px * 10) / 10)},${String(Math.round(y(min) * 10) / 10)}L${String(Math.round(px * 10) / 10)},${String(Math.round(y(max) * 10) / 10)}`);
   }
   return points.join("");
 }

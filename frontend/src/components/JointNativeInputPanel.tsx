@@ -49,7 +49,7 @@ export function JointNativeInputPanel({ projectId, ownerId, api, onIndexed, onCl
   const locked=busy||receipts.size>0,sourceReady=provider.trim()&&attribution.trim()&&statement.trim().length>=10&&consent;
   const selectedKey=receipts.has(receiptKey)?receiptKey:receipts.keys().next().value??"",selectedReceipt=receipts.get(selectedKey);
   const field=(label: string,value: string,change: (value: string)=>void,maximum: number)=>
-    <label className="select-control"><span>{label}</span><input className="input" aria-label={label} value={value} maxLength={maximum} disabled={locked} onChange={e=>change(e.target.value)}/></label>;
+    <label className="select-control"><span>{label}</span><input className="select" aria-label={label} value={value} maxLength={maximum} disabled={locked} onChange={e=>change(e.target.value)}/></label>;
   return <section className="processing-actions" data-testid="joint-native-input-panel" aria-label={t("Original joint survey custody","Custodia de encuesta conjunta original")}>
     <label className="select-control"><span>{t("Original input section","Sección de datos originales")}</span>
       <select className="select" aria-label={t("Original input section","Sección de datos originales")} value={section} onChange={e=>setSection(e.target.value)}>
@@ -71,7 +71,7 @@ export function JointNativeInputPanel({ projectId, ownerId, api, onIndexed, onCl
     {section==="rights"&&<>
       <label className="select-control"><span>{t("Rights decision","Decisión de derechos")}</span><select className="select" aria-label={t("Rights decision","Decisión de derechos")} value={rights} disabled={locked} onChange={e=>setRights(e.target.value as JointSourceAttestation["rights_decision"])}>
         <option value="provider-link-only">{t("Provider link only","Solo enlace al proveedor")}</option><option value="derivative-only">{t("Derivative only","Solo derivados")}</option><option value="mirror">{t("Mirroring permitted","Réplica permitida")}</option></select></label>
-      <label className="select-control"><span>{t("Original rights statement","Declaración original de derechos")}</span><textarea className="input" aria-label={t("Original rights statement","Declaración original de derechos")} rows={3} maxLength={4000} value={statement} disabled={locked} onChange={e=>setStatement(e.target.value)}/></label>
+      <label className="select-control"><span>{t("Original rights statement","Declaración original de derechos")}</span><textarea className="select" aria-label={t("Original rights statement","Declaración original de derechos")} rows={3} maxLength={4000} value={statement} disabled={locked} onChange={e=>setStatement(e.target.value)}/></label>
       <label><input type="checkbox" checked={consent} disabled={locked} onChange={e=>setConsent(e.target.checked)}/>{t("I attest permission to store every supplied original privately. This does not grant public redistribution.","Declaro permiso para almacenar privadamente todos los originales suministrados. Esto no autoriza redistribución pública.")}</label>
       <button className="btn" disabled={busy||!input||!sourceReady||!!dataset} onClick={()=>void upload()}>{t("Upload originals and index, not a scientific run","Cargar originales e indexar, no ejecutar ciencia")}</button>
     </>}

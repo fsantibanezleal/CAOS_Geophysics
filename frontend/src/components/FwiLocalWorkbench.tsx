@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { formatForCurrentLocale } from "../lib/number-format";
 import { FWI_METHODS, readFwiFiles, type FwiAdmission, type FwiMethod } from "../api/fwi-local-contracts";
 import { Heatmap, Plot } from "./ScientificPlots";
 import { downloadInspection } from "./result-view-data";
@@ -21,7 +22,7 @@ export function FwiLocalInstrument({admitted,es}:{admitted:FwiAdmission;es:boole
   const time=useMemo(()=>Array.from({length:samples},(_,index)=>index*q.acquisition.dt_s),[samples,q.acquisition.dt_s]);
   const receiverCoordinates=q.acquisition.receivers_m.map(point=>point[0]);
   const receiverRange:[number,number]=[receiverCoordinates[0]-(receiverCoordinates[1]-receiverCoordinates[0])/2,receiverCoordinates[receivers-1]+(receiverCoordinates[receivers-1]-receiverCoordinates[receivers-2])/2];
-  const timeExtentLabel=`t [s] · 0 → ${time[samples-1].toFixed(4)}`;
+  const timeExtentLabel=`t [s] · 0 → ${formatForCurrentLocale(time[samples-1], { minimumFractionDigits: 4, maximumFractionDigits: 4 })}`;
   const datum=(shot*receivers+receiver)*samples+sample;
   const slice=(name:string)=>Array.from(arrays[name].subarray((shot*receivers+receiver)*samples,(shot*receivers+receiver+1)*samples));
   const gather=(name:string)=>Array.from({length:samples},(_,row)=>Array.from({length:receivers},(_,column)=>arrays[name][(shot*receivers+column)*samples+row]));
@@ -39,7 +40,7 @@ export function FwiLocalInstrument({admitted,es}:{admitted:FwiAdmission;es:boole
       {numeric(t("Original receiver index","Índice original de receptor"),receiver,0,receivers-1,setReceiver)}
       {numeric(t("Original time-sample index","Índice original de muestra temporal"),sample,0,samples-1,setSample)}
     </div>
-    <output className="processing-value-readout" data-testid="fwi-exact-sample">S={shot} R={receiver} x={q.acquisition.receivers_m[receiver][0]} m · t={time[sample].toFixed(4)} s · {t("observed","observado")}={format(arrays.observed[datum])} · {t("predicted","predicho")}={format(arrays[method+"-predicted"][datum])} · Δ={format(arrays[method+"-residual"][datum])} [point-source-amplitude] · {m.active_receivers[receiver]?t("fitted receiver","receptor ajustado"):t("withheld receiver","receptor reservado")}</output>
+    <output className="processing-value-readout" data-testid="fwi-exact-sample">S={shot} R={receiver} x={q.acquisition.receivers_m[receiver][0]} m · t={formatForCurrentLocale(time[sample], { minimumFractionDigits: 4, maximumFractionDigits: 4 })} s · {t("observed","observado")}={format(arrays.observed[datum])} · {t("predicted","predicho")}={format(arrays[method+"-predicted"][datum])} · Δ={format(arrays[method+"-residual"][datum])} [point-source-amplitude] · {m.active_receivers[receiver]?t("fitted receiver","receptor ajustado"):t("withheld receiver","receptor reservado")}</output>
     {view==="model"&&<>
       <div className="processing-view-controls">
         <label className="select-control"><span>{t("Recorded velocity state","Estado de velocidad registrado")}</span><input aria-label={t("Recorded velocity state","Estado de velocidad registrado")} type="range" min="0" max={frames-1} value={selectedFrame} onChange={e=>{setPlaying(false);setFrame(Number(e.target.value));}}/></label>

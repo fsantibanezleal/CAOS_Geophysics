@@ -57,6 +57,14 @@
   min-height: 340px;
 }
 
+@media (min-width: 901px) {
+  .plotShell :global(.caos-plot.fill),
+  .surveyPlotShell :global(.caos-plot.fill) {
+    height: clamp(610px, 80vh, 900px);
+    min-height: 610px;
+  }
+}
+
 /* Preserve the shell chart's full accessible data table without letting the
    app's table-width rule turn its screen-reader copy into a visible G6 surface. */
 .plotShell :global(.caos-chart-table) {

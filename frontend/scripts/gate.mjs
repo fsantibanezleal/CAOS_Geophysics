@@ -11,7 +11,7 @@ const frontend = join(root, 'frontend');
 const product = JSON.parse(readFileSync(join(root, 'product.json'), 'utf8'));
 const routes = JSON.parse(readFileSync(join(frontend, 'src', 'lib', 'routes.json'), 'utf8'));
 const appRoute = product.workbench_route ?? '/app';
-const expectedShellVersion = '0.26.2';
+const expectedShellVersion = '0.26.3';
 const storyRule = 'ADR-0082: every App has a guided story of 3 to 6 directly addressable steps';
 const storyRoutes = product.showcase?.story_routes;
 const storyRoutePattern = /^\/story\/[A-Za-z0-9][A-Za-z0-9._~-]*$/;
@@ -157,6 +157,10 @@ for (let parent = outputPath; ; parent = dirname(parent)) {
 
 const options = {
   ...extra,
+  // Keep the shell's ink-fill metric for sparse physical maps and residuals;
+  // the CAOS 60% / 80% product floor measures the complete viewport stage.
+  // The shell adapter separately protects the App viewport floor.
+  instrumentMin: Math.max(extra.instrumentMin ?? 0.6, 0.6),
   ...(extra.url ? {} : { serve: join(frontend, 'dist'), spaFallback: true }),
   expectBrand: product.name,
   workbench: appRoute,

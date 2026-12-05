@@ -132,7 +132,7 @@ export function Heatmap({
         ((hover.y + 0.5) / rows) * ((yRange?.[1] ?? rows) - (yRange?.[0] ?? 0)))
     : 0;
   return (
-    <figure className={`${plotStyles.heatmap} science-plot heatmap`}>
+    <figure className={`${plotStyles.heatmap} science-plot heatmap`} data-plot={title}>
       <figcaption>
         <span>{title}</span>
         <output>
@@ -397,7 +397,7 @@ export function LayerColumn({
     total = full.reduce((a, b) => a + b, 0);
   let z = 0;
   return (
-    <figure className="science-plot layer-column">
+    <figure className="science-plot layer-column" data-plot={title}>
       <figcaption>
         {title}
         <output>Ω m</output>
@@ -408,7 +408,6 @@ export function LayerColumn({
         preserveAspectRatio="none"
         role="group"
         aria-label={title}
-        data-plot="Layered resistivity model"
       >
         {rho.map((v, i) => {
           const top = z;

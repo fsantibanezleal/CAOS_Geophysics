@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useSearchParams } from "react-router";
 import {
   Download,
@@ -8,7 +8,7 @@ import {
   ChevronRight,
   ChevronLeft,
 } from "lucide-react";
-import { CaseSelector, CaseWorkbench, Tabs, useShellLang, type CaseDef } from "@fasl-work/caos-app-shell";
+import { CaseWorkbench, usePausedViz, useShellLang, type CaseDef } from "@fasl-work/caos-app-shell";
 import { M11ScientificCourse } from "../components/M11ScientificCourse";
 import {
   Heatmap,
@@ -34,6 +34,7 @@ import { absoluteThreshold, casePropertyScale, physicalTarget, selectedModel, sh
 import { ApplicabilityWarning, DetectionEvidence, EvidenceMetrics, EvaluationStatus, PetrophysicalView, TargetEvidence, UncertaintyView } from "../components/ScientificEvidence";
 import { provenanceDescription } from "../data/evidence";
 import { deploymentMode } from "../lib/deployment";
+import { formatForCurrentLocale } from "../lib/number-format";
 import { ProjectDrawer } from "../components/ProjectDrawer";
 import { ProjectProcessingWorkbench } from "../components/ProjectProcessingWorkbench";
 import { VelocityLocalWorkbench } from "../components/VelocityLocalWorkbench";
@@ -134,7 +135,7 @@ export default function Workbench() {
   const [blend, setBlend] = useState(0);
   const [shot, setShot] = useState(1);
   const [controlsOpen, setControlsOpen] = useState(false);
-  const [scientificView, setScientificView] = useState("earth");
+  const [scientificView, setScientificView] = useState(() => searchParams.get("view") ?? "model");
   const [railOpen, setRailOpen] = useState(false);
   const [sidebarPanel, setSidebarPanel] = useState<"experiment" | "replay" | "evidence">("experiment");
   const [projectsOpen, setProjectsOpen] = useState(false);
@@ -151,7 +152,7 @@ export default function Workbench() {
   const projectLauncher = useRef<HTMLButtonElement>(null);
   const closeProjects = () => {
     setProjectsOpen(false);
-    window.requestAnimationFrame(() => projectLauncher.current?.focus());
+    queueMicrotask(() => projectLauncher.current?.focus());
   };
   const [gain, setGain] = useState(8);
   const [playbackKind, setPlaybackKind] = useState("inverse");
@@ -179,12 +180,16 @@ export default function Workbench() {
   }, [catalog, searchParams, selected, setSearchParams]);
   const entry = catalog?.cases.find((c) => c.id === selected);
   useEffect(() => {
-    setScientificView("earth");
+    setScientificView(new URLSearchParams(window.location.search).get("view") ?? "model");
     // Start a newly selected experiment in the same focus state as a direct
     // link, instead of carrying an expanded rail over from the previous case.
     setRailOpen(false);
   }, [selected]);
-  const usesSpatialVolume = ["gravity", "magnetics", "joint"].includes(run?.family ?? "");
+  useEffect(() => {
+    const restoreView = () => setScientificView(new URLSearchParams(window.location.search).get("view") ?? "model");
+    window.addEventListener("popstate", restoreView);
+    return () => window.removeEventListener("popstate", restoreView);
+  }, []);
   const lastScientificView = useRef(scientificView);
   useEffect(() => {
     if (lastScientificView.current !== scientificView) setRailOpen(false);
@@ -196,13 +201,11 @@ export default function Workbench() {
     // Long case views can otherwise retain the previous panel's scroll
     // offset and open halfway through the next panel, hiding its first data
     // plot and its context from both readers and visual QA.
-    window.requestAnimationFrame(() => {
-      const tabs = document.querySelector<HTMLElement>(".instrument-main > .tabs > .tablist");
-      if (!tabs) return;
-      const headerBottom = document.querySelector<HTMLElement>("header")?.getBoundingClientRect().bottom ?? 0;
-      const top = tabs.getBoundingClientRect().top + window.scrollY - headerBottom - 8;
-      window.scrollTo({ top: Math.max(0, top), behavior: "instant" });
-    });
+    const tabs = document.querySelector<HTMLElement>(".caos-cw > .tabs > .tablist");
+    if (!tabs) return;
+    const headerBottom = document.querySelector<HTMLElement>("header")?.getBoundingClientRect().bottom ?? 0;
+    const top = tabs.getBoundingClientRect().top + window.scrollY - headerBottom - 8;
+    window.scrollTo({ top: Math.max(0, top), behavior: "instant" });
   }, [scientificView]);
   const artifact = entry?.variants.find((v) => v.id === variant) ?? entry?.variants[0];
   useEffect(() => {
@@ -245,28 +248,27 @@ export default function Workbench() {
     run?.family === "seismic" && playbackKind === "wave"
       ? (run.wavefields?.length ?? 0)
       : (method?.frames.length ?? 0);
+  const wavePlayback = useRef({ initial: 0, count: 0 });
+  const waveVizRef = useRef<ReturnType<typeof usePausedViz> | null>(null);
+  const waveViz = usePausedViz((_dt, elapsed) => {
+    const playback = wavePlayback.current;
+    if (playback.count < 2) return false;
+    const progress = playback.initial + elapsed / 120;
+    const current = Math.floor(progress) % playback.count;
+    setFrame(current);
+    setBlend(current === playback.count - 1 ? 0 : progress % 1);
+    return true;
+  }, { autoStart: false });
+  waveVizRef.current = waveViz;
   useEffect(() => {
     if (!playing || count < 2) {
       setBlend(0);
       return;
     }
     if (run?.family === "seismic" && playbackKind === "wave") {
-      const start = performance.now(),
-        initial = frame;
-      let handle = 0,
-        last = 0;
-      const tick = (now: number) => {
-        if (now - last >= 32) {
-          const progress = initial + (now - start) / 120;
-          const current = Math.floor(progress) % count;
-          setFrame(current);
-          setBlend(current === count - 1 ? 0 : progress % 1);
-          last = now;
-        }
-        handle = requestAnimationFrame(tick);
-      };
-      handle = requestAnimationFrame(tick);
-      return () => cancelAnimationFrame(handle);
+      wavePlayback.current = { initial: frame, count };
+      waveVizRef.current?.restart();
+      return () => waveVizRef.current?.pause();
     }
     const id = setInterval(() => setFrame((f) => (f + 1) % count), 120);
     return () => clearInterval(id);
@@ -685,7 +687,7 @@ export default function Workbench() {
         />
       );
       earth = (
-        <div className="mt-view">
+        <div className="mt-view" data-plot={t("Layered-earth model with impedance response", "Modelo estratificado con respuesta de impedancia")}>
           <div className="mt-column">
             <LayerColumn
               rho={flatten(displayedModel)}
@@ -728,7 +730,7 @@ export default function Workbench() {
         </div>
       );
       recovery = (
-        <div className="evidence-layout">
+        <div className="evidence-layout" data-plot={t("MT resistivity sections and inversion history", "Secciones de resistividad MT e historial de inversión")}>
           <div className="two-columns">
             <LayerColumn
               rho={truth}
@@ -851,7 +853,7 @@ export default function Workbench() {
             <div className="wave-clock">
               <strong>
                 {playbackKind === "wave"
-                  ? ((frame + blend) * run.wavefield_dt!).toFixed(3)
+                  ? formatForCurrentLocale((frame + blend) * run.wavefield_dt!, { minimumFractionDigits: 3, maximumFractionDigits: 3 })
                   : modelState === "final" ? method.state_identity?.selected_iteration ?? t("final", "final") : method.frame_history_indices?.[frame] ?? method.frame_indices?.[frame] ?? frame + 1}{" "}
                 <small>
                   {playbackKind === "wave" ? "s" : t("update", "paso")}
@@ -1110,17 +1112,48 @@ export default function Workbench() {
     anchor: `${c.geometry} · seed ${c.seed}`,
   }));
 
+  const renderInstrument = (id: string, content: ReactNode) => (
+    <section className="instrument-main" aria-label={es ? entry?.name_es : entry?.name}>
+      {error ? (
+        <div role="alert" className="load-state">
+          {error}
+          <button className="btn" onClick={() => location.reload()}>
+            {t("Retry", "Reintentar")}
+          </button>
+        </div>
+      ) : loading || !run || !method ? (
+        <div className="load-state" data-state="loading" role="status" aria-live="polite">
+          <span className="loading-orbit" />
+          {t("Loading numerical result…", "Cargando resultado numérico…")}
+        </div>
+      ) : (
+        <div data-instrument={id} data-state="available">{content}</div>
+      )}
+    </section>
+  );
+
   return (
+    <>
     <CaseWorkbench
       caseId={selected}
-      cases={shellCases.length ? { cases: shellCases, selectedId: selected, onSelect: select, layout: "select", deepLink: true, lang: es ? "es" : "en", ariaLabel: t("Geological case", "Caso geológico") } : undefined}
+      cases={shellCases.length ? {
+        cases: shellCases,
+        selectedId: selected,
+        onSelect: select,
+        layout: "select",
+        deepLink: true,
+        lang: es ? "es" : "en",
+        ariaLabel: t("Geological case", "Caso geológico"),
+      } : undefined}
       source={run?.provenance.synthetic ? "synthetic" : "real"}
       controls={{ variant, methodId, mode, section, cut, representation, threshold, opacity, survey, angle, angleStep, speed, orbit, frame, modelState, playing, blend, shot, gain, playbackKind }}
       railLabel={t("Geophysical experiment controls", "Controles del experimento geofísico")}
+      railWidth={150}
       rail={railOpen ? <aside id="geophysics-control-rail" className={`instrument-sidebar ${controlsOpen ? "expanded" : ""}`}>
         <div className="instrument-brand">
           <span className="small-caps">{entry && familyLabels[entry.family][lang]} / {String((catalog?.cases.findIndex((c) => c.id === selected) ?? 0) + 1).padStart(2, "0")}</span>
           <h1>{es ? entry?.name_es : entry?.name}</h1>
+          <button className="btn" type="button" aria-controls="geophysics-control-rail" aria-expanded="true" onClick={() => setRailOpen(false)}>{t("Hide controls", "Ocultar controles")}</button>
         </div>
         {deploymentMode === "single-origin" && <button ref={projectLauncher} className="btn" onClick={() => setProjectsOpen(true)}>{t("Projects & raw data", "Proyectos y datos originales")}</button>}
         <button className="btn" onClick={() => setSearchParams(current => { const next = new URLSearchParams(current); next.set("instrument", "velocity-local"); return next; }, {replace:true})}>{t("Open local velocity result", "Abrir resultado local de velocidad")}</button>
@@ -1345,194 +1378,100 @@ export default function Workbench() {
           {method && <EvaluationStatus method={method} methodId={methodId} variant={run?.variant} />}
         </div>
         </>}
-      </aside> : null}
+      </aside> : <button className="btn" type="button" aria-controls="geophysics-control-rail" aria-expanded="false" onClick={() => setRailOpen(true)}>{t("Experiment controls", "Controles del experimento")}</button>}
       onGroupChange={(group) => {
-        setRailOpen(group !== "analysis" || (scientificView === "earth" && usesSpatialVolume));
+        setScientificView(group);
+        setRailOpen(false);
       }}
-      groups={[{
-        id: "analysis",
-        label: { en: "Case analysis", es: "Análisis del caso" },
-        content: <>
-      <section className="instrument-main" aria-label={es ? entry?.name_es : entry?.name}>
-        {error ? (
-          <div role="alert" className="load-state">
-            {error}
-            <button className="btn" onClick={() => location.reload()}>
-              {t("Retry", "Reintentar")}
-            </button>
-          </div>
-        ) : loading ? (
-          <div className="load-state" data-state="loading" role="status" aria-live="polite">
-            <span className="loading-orbit" />
-            {t("Loading numerical result…", "Cargando resultado numérico…")}
-          </div>
-        ) : (
-          run &&
-          method && (
-            <Tabs
-              key={selected}
-              value={scientificView}
-              onChange={(view) => {
-                setScientificView(view);
-                setRailOpen(view === "earth" && usesSpatialVolume);
-              }}
-              ariaLabel={t("Scientific views", "Vistas científicas")}
-              trailing={railOpen
-                ? <button className="btn" type="button" aria-controls="geophysics-control-rail" aria-expanded="true" onClick={() => setRailOpen(false)}>{t("Hide controls", "Ocultar controles")}</button>
-                : <CaseSelector
-                    cases={shellCases}
-                    selectedId={selected}
-                    onSelect={select}
-                    layout="select"
-                    lang={es ? "es" : "en"}
-                    ariaLabel={t("Geological case", "Caso geológico")}
-                    accessory={<button className="btn" type="button" aria-expanded="false" onClick={() => setRailOpen(true)}>{t("Experiment controls", "Controles del experimento")}</button>}
-                  />}
-              tabs={[
-                {
-                  id: "earth",
-                  label: t("Model", "Modelo"),
-                  content: <div data-instrument="model-view" data-state="available">{run.family !== "learned" && !physical && <p className="plot-note" role="status">{playbackKind === "wave" && run.family === "seismic" ? t("Synthetic-target wavefield; not propagation in the recovered model.", "Campo de ondas del objetivo sintético; no propagación en el modelo recuperado.") : displayedState}. {t("Data predictions and evaluation remain at the selected final model.", "Las predicciones y la evaluación corresponden al modelo final seleccionado.")}</p>}{earth}</div>,
-                },
-                ...(run.family === "joint" ? [{
-                  id: "supplied-joint-method",
-                  label: t("Joint theory", "Teoría conjunta"),
-                  content: <>
-                    {run.survey?.observed && Array.isArray(method.predicted) && typeof method.predicted[0] === "number" && <Plot
-                      title={t("Supplied gravity observations and selected-model response", "Observaciones gravimétricas suministradas y respuesta del modelo seleccionado")}
-                      x={indices(run.survey.observed.length)}
-                      series={[{ name: t("Observed", "Observado"), values: run.survey.observed, points: true }, { name: t("Selected-model prediction", "Predicción del modelo seleccionado"), values: method.predicted as number[] }]}
-                      xLabel={t("Original gravity station index [1]", "Índice original de estación gravimétrica [1]")}
-                      yLabel={run.data_units}
-                    />}
-                    <M11ScientificCourse />
-                  </>,
-                }] : []),
-                {
-                  id: "observations",
-                  label: t("Data", "Datos"),
-                  content: <div className="evidence-layout" data-instrument="data-view" data-state="available"><div className="data-view-tools"><p className="plot-note">{t("Predictions and residuals use the final model, not the replay frame.", "Las predicciones y los residuos usan el modelo final, no el fotograma reproducido.")}</p>{run.family === "seismic" && <label className="inline-control">{t("Source position", "Posición de fuente")}<select className="select" data-control="source-position" value={shot} onChange={(e) => setShot(+e.target.value)}>{run.sources!.map((p, i) => <option key={i} value={i}>S{i + 1} · {p[0]} m</option>)}</select></label>}</div>{measurements}</div>,
-                },
-                {
-                  id: "recovery",
-                  label: t("Inversion", "Inversión"),
-                  content: <div className="evidence-layout" data-instrument="inversion-view" data-state="available">{recovery}<TargetEvidence run={run} methodId={methodId} /><UncertaintyView run={run} method={method} section={section} /></div>,
-                },
-                {
-                  id: "question",
-                  label: t("Analysis", "Análisis"),
-                  content: (
-                    <div className="context-view">
-                      <section className="case-evidence" aria-label={t("Observed and modelled evidence", "Evidencia observada y modelada")}>
-                        <h3 className="case-evidence-title">{t("Observed data and selected-model response", "Datos observados y respuesta del modelo seleccionado")}</h3>
-                        {measurements}
-                      </section>
-                      <span className="small-caps">
-                        {t(
-                          "Experimental conditions",
-                          "Condiciones experimentales",
-                        )}
-                      </span>
-                      <h2>{lesson.question[lang]}</h2>
-                      <p>{lesson.read[lang]}</p>
-                      <h3>{t("Selected result", "Resultado seleccionado")}</h3>
-                      <p>
-                        {methodName(methodId, es)} ·{" "}
-                        {es ? artifact?.name_es : artifact?.name}
-                      </p>
-                      <TargetEvidence run={run} methodId={methodId} />
-                      <EvidenceMetrics run={run} methodId={methodId} />
-                      <h3>
-                        {t("Recorded trajectory", "Trayectoria registrada")}
-                      </h3>
-                      <p>{historyInfo(methodId, es).description}</p>
-                      <div className="investigation">
-                        <span>01</span>
-                        <div>
-                          <h3>
-                            {t(
-                              "Comparison protocol",
-                              "Protocolo de comparación",
-                            )}
-                          </h3>
-                          <p>{lesson.try[lang]}</p>
-                        </div>
-                      </div>
-                      <div className="investigation">
-                        <span>02</span>
-                        <div>
-                          <h3>
-                            {t(
-                              "Limits of interpretation",
-                              "Límites de interpretación",
-                            )}
-                          </h3>
-                          <p>{lesson.limit[lang]}</p>
-                        </div>
-                      </div>
-                      <dl className="parameter-ledger">
-                        {Object.entries(run.parameters).map(([k, v]) => (
-                          <div key={k}>
-                            <dt>
-                              {(
-                                {
-                                  contrast: t(
-                                    "Property contrast factor",
-                                    "Factor de contraste",
-                                  ),
-                                  noise: t(
-                                    "Noise condition",
-                                    "Condición de ruido",
-                                  ),
-                                  height: t(
-                                    "Receiver height · m",
-                                    "Altura de receptores · m",
-                                  ),
-                                  inclination: t(
-                                    "Inclination · °",
-                                    "Inclinación · °",
-                                  ),
-                                  beta: t(
-                                    "Regularization β",
-                                    "Regularización β",
-                                  ),
-                                  frequency: t(
-                                    "Source frequency · Hz",
-                                    "Frecuencia de fuente · Hz",
-                                  ),
-                                  receivers: t(
-                                    "Receiver count",
-                                    "Cantidad de receptores",
-                                  ),
-                                  coverage: t(
-                                    "Coverage fraction",
-                                    "Fracción de cobertura",
-                                  ),
-                                  coupling: t(
-                                    "Structural coupling λ",
-                                    "Acoplamiento estructural λ",
-                                  ),
-                                } as Record<string, string>
-                              )[k] ?? k}
-                            </dt>
-                            <dd>{typeof v === "number" ? format(v) : typeof v === "boolean" ? v ? t("Yes", "Sí") : t("No", "No") : Array.isArray(v) ? v.map(format).join(", ") : parameterText(k, v, es)}</dd>
-                          </div>
-                        ))}
-                      </dl>
-                      <p className="plot-note">
-                        {t("Deterministic seed", "Semilla determinista")}:{" "}
-                        {run.seed} · SHA-256 <code>{artifact?.sha256}</code>
-                      </p>
-                    </div>
-                  ),
-                },
-              ]}
-            />
-          )
-        )}
-      </section>
-      {projectsOpen && <ProjectDrawer es={es} onClose={closeProjects} onOpenWorkbench={id => { selectProcessingProject(id); setProjectsOpen(false); }} />}
-      </>,
+      groups={run && method ? [
+        {
+          id: "model",
+          label: { en: "Model", es: "Modelo" },
+          content: renderInstrument("model-view", <>
+            {run?.family !== "learned" && !physical && <p className="plot-note" role="status">{playbackKind === "wave" && run?.family === "seismic" ? t("Synthetic-target wavefield; not propagation in the recovered model.", "Campo de ondas del objetivo sintético; no propagación en el modelo recuperado.") : displayedState}. {t("Data predictions and evaluation remain at the selected final model.", "Las predicciones y la evaluación corresponden al modelo final seleccionado.")}</p>}
+            {earth}
+          </>),
+        },
+        ...(run?.family === "joint" ? [{
+          id: "supplied-joint-method",
+          label: { en: "Joint theory", es: "Teoría conjunta" },
+          content: renderInstrument("joint-theory", <>
+            {run.survey?.observed && Array.isArray(method?.predicted) && typeof method.predicted[0] === "number" && <Plot
+              title={t("Supplied gravity observations and selected-model response", "Observaciones gravimétricas suministradas y respuesta del modelo seleccionado")}
+              x={indices(run.survey.observed.length)}
+              series={[{ name: t("Observed", "Observado"), values: run.survey.observed, points: true }, { name: t("Selected-model prediction", "Predicción del modelo seleccionado"), values: method.predicted as number[] }]}
+              xLabel={t("Original gravity station index [1]", "Índice original de estación gravimétrica [1]")}
+              yLabel={run.data_units}
+            />}
+            <M11ScientificCourse />
+          </>),
+        }] : []),
+        {
+          id: "observations",
+          label: { en: "Data", es: "Datos" },
+          content: renderInstrument("data-view", <div className="evidence-layout">
+            <div className="data-view-tools">
+              <p className="plot-note">{t("Predictions and residuals use the final model, not the replay frame.", "Las predicciones y los residuos usan el modelo final, no el fotograma reproducido.")}</p>
+              {run?.family === "seismic" && <label className="inline-control">{t("Source position", "Posición de fuente")}<select className="select" data-control="source-position" value={shot} onChange={(e) => setShot(+e.target.value)}>{run.sources!.map((p, i) => <option key={i} value={i}>S{i + 1} · {p[0]} m</option>)}</select></label>}
+            </div>
+            {measurements}
+          </div>),
+        },
+        {
+          id: "recovery",
+          label: { en: "Inversion", es: "Inversión" },
+          content: renderInstrument("inversion-view", <div className="evidence-layout">{recovery}<TargetEvidence run={run!} methodId={methodId} /><UncertaintyView run={run!} method={method!} section={section} /></div>),
+        },
+        {
+          id: "question",
+          label: { en: "Analysis", es: "Análisis" },
+          content: renderInstrument("analysis-view", <div className="context-view">
+            <section className="case-evidence" aria-label={t("Observed and modelled evidence", "Evidencia observada y modelada")}>
+              <h3 className="case-evidence-title">{t("Observed data and selected-model response", "Datos observados y respuesta del modelo seleccionado")}</h3>
+              {measurements}
+            </section>
+            <span className="small-caps">{t("Experimental conditions", "Condiciones experimentales")}</span>
+            <h2>{lesson.question[lang]}</h2>
+            <p>{lesson.read[lang]}</p>
+            <h3>{t("Selected result", "Resultado seleccionado")}</h3>
+            <p>{methodName(methodId, es)} · {es ? artifact?.name_es : artifact?.name}</p>
+            <TargetEvidence run={run!} methodId={methodId} />
+            <EvidenceMetrics run={run!} methodId={methodId} />
+            <h3>{t("Recorded trajectory", "Trayectoria registrada")}</h3>
+            <p>{historyInfo(methodId, es).description}</p>
+            <div className="investigation">
+              <span>01</span>
+              <div><h3>{t("Comparison protocol", "Protocolo de comparación")}</h3><p>{lesson.try[lang]}</p></div>
+            </div>
+            <div className="investigation">
+              <span>02</span>
+              <div><h3>{t("Limits of interpretation", "Límites de interpretación")}</h3><p>{lesson.limit[lang]}</p></div>
+            </div>
+            <dl className="parameter-ledger">
+              {Object.entries(run!.parameters).map(([k, v]) => (
+                <div key={k}>
+                  <dt>{({
+                    contrast: t("Property contrast factor", "Factor de contraste"),
+                    noise: t("Noise condition", "Condición de ruido"),
+                    height: t("Receiver height · m", "Altura de receptores · m"),
+                    inclination: t("Inclination · °", "Inclinación · °"),
+                    beta: t("Regularization β", "Regularización β"),
+                    frequency: t("Source frequency · Hz", "Frecuencia de fuente · Hz"),
+                    receivers: t("Receiver count", "Cantidad de receptores"),
+                    coverage: t("Coverage fraction", "Fracción de cobertura"),
+                    coupling: t("Structural coupling λ", "Acoplamiento estructural λ"),
+                  } as Record<string, string>)[k] ?? k}</dt>
+                  <dd>{typeof v === "number" ? format(v) : typeof v === "boolean" ? v ? t("Yes", "Sí") : t("No", "No") : Array.isArray(v) ? v.map(format).join(", ") : parameterText(k, v, es)}</dd>
+                </div>
+              ))}
+            </dl>
+            <p className="plot-note">{t("Deterministic seed", "Semilla determinista")}: {run!.seed} · SHA-256 <code>{artifact?.sha256}</code></p>
+          </div>),
+        },
+      ] : [{
+        id: "model",
+        label: { en: "Model", es: "Modelo" },
+        content: renderInstrument("model-view", null),
       }]}
       context={{
         label: { en: "Interpretation", es: "Interpretación" },
@@ -1546,7 +1485,17 @@ export default function Workbench() {
           <p>{lesson.limit[lang]}</p>
         </div>,
       }}
-      focus
+      focus={{
+        // CaseWorkbench owns the selected group's content in Focus as well as in the App.
+        railLayout: "disclosure",
+        title: { en: entry?.name ?? "Geophysical case", es: entry?.name_es ?? "Caso geofísico" },
+        onChange: (open) => {
+          setRailOpen(open);
+          setControlsOpen(open);
+        },
+      }}
     />
+    {projectsOpen && <ProjectDrawer es={es} onClose={closeProjects} onOpenWorkbench={id => { selectProcessingProject(id); setProjectsOpen(false); }} />}
+    </>
   );
 }

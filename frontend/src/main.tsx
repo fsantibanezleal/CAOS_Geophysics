@@ -66,6 +66,7 @@ const config: ShellConfig = {
   },
   architecture,
   fixedRoutes: ["/app"],
+  immersiveRoutes: ["/story"],
   footer: {
     attribution: {
       en: "Developed by Felipe Santibáñez-Leal",
