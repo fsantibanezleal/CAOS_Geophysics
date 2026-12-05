@@ -53,6 +53,15 @@
 .mt-instrument .earth-layer[aria-pressed="true"] { outline: 2px solid var(--color-fg); outline-offset: -3px; }
 .mt-axis-toggle { display: none; }
 @media (max-width: 1000px) { .mt-plot-grid { grid-template-columns: 1fr; } }
+
+/* Shell 0.26.4 applies its 92ch reading cap to the entire case context, which
+   also caps figures in Focus. ADR-0071 requires the instrument pane to use the
+   available surface; keep only the explanatory prose at the shell text measure. */
+.caos-cw-focus .caos-cw-context { max-width: none; }
+.caos-cw-focus .caos-cw-context .context-view > :not(.case-evidence) {
+  max-width: var(--measure-text);
+}
+
 @media (max-width: 760px) {
   .mt-workbench .processing-sidebar:not(.expanded) > .processing-actions { display: none !important; }
   .mt-instrument .mt-axis-toggle { display: block; }

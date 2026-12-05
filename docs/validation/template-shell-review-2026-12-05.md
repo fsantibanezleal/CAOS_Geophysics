@@ -46,21 +46,24 @@ The source, tests and SDD changes are committed and pushed on
 | Method matrix | Pass, 13/13 declarations | The checker reports `scientific_acceptance=false`. |
 | Documentation matrix | Pass | 13 method chapters and 66 bilingual notebooks are structurally linked; this is not a scientific review. |
 | Single-origin policy | Pass | Source/build configuration only; no live release verification. |
-| Full frontend unit suite without external custody bindings | 457 passed, 29 skipped, 36 failed | Failures are fail-closed requirements for retained joint/magnetic originals and actual API/browser custody receipts. This invocation is not a passing full-suite result. |
+| Full frontend unit suite without external custody bindings | 457 passed, 29 skipped, 36 failed | Fail-closed requirements for retained joint/magnetic originals and actual API/browser custody receipts. Not a passing full-suite result. |
+| Retained joint-fixture suite | 74 passed, 4 skipped, 12 failed | Several matrix imports and archive checks exceeded their configured timeouts while reading retained external trees; the matrix total consequently stops at 416/624. One late-header assertion reported four digest calls and needs isolated recheck because preceding timed-out tests may leave spies active. This run is inconclusive, not scientific acceptance. |
+| Shell 0.26.4 measured visual gate | Pass, 1,684 measured states, zero findings | 223 captures; report at `E:\_Datos\CAOS_Geophysics\validation\shell-gate-20261205-shell0264-final-r1\gate-report.json`. Manual capture review found a Focus context-width defect not caught by the gate's wrapper-level viewport measurement. |
+| Focus interpretation viewport regression | Pass, 1 Playwright test | The actual evidence panel now occupies at least 80% of the viewport at 1440x1000. Production build passes with the targeted Focus-only override. |
 | `check_sdd.py` | Fail | 49 feature files have no current-format requirement rows; 15 physical-worker-accounting IDs remain outside rows; five feature folders lack `requirements.md`. |
 | SDD convergence, release mode | Fail | The SDD digest is stale. Updating that digest alone exposed another stale evidence hash (`GravityDensityView.tsx`); the ledger needs source-bound reassessment, not hash substitution. |
 
-The retained joint-survey inputs are available under the external validation
-workspace and the repository fixture-binding runner was prepared, but the first
-attempt overlapped the shell capture run. Its performance evidence is therefore
-discarded and must be rerun sequentially after the shell run. The two M04
-selected-final/browser custody controls are still unavailable at their recorded
-external paths; no substitute data or receipt was generated.
+The retained joint-survey inputs were exercised sequentially after the shell
+run; the result above is not a pass. The two M04 selected-final/browser custody
+controls remain unavailable at their recorded external paths; no substitute
+data or receipt was generated.
 
-The CAOS shell 0.26.4 visual run is in progress. Its captures must be reviewed
-and its final report recorded here before this adoption can pass. Product visual
-acceptance across each scientific case remains separate from the shared-shell
-gate.
+Capture review identified that shell 0.26.4's `.caos-cw-context` 92ch cap also
+constrained scientific figures in Focus. A product-local, Focus-only override
+now releases figure width and keeps explanatory prose at the shell's
+`--measure-text`. The targeted viewport-area regression passes. The shared shell
+measurement and its general 0.26.4 defect remain separate from product visual
+acceptance across every scientific case.
 
 ## Scientific and release boundary
 

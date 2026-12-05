@@ -62,6 +62,21 @@ test("Focus preserves the selected scientific group across same-document history
   await expect(page.locator('[data-instrument="data-view"][data-state="available"]')).toBeVisible();
 });
 
+test("Focus gives interpretation evidence the full instrument width", async ({ page }) => {
+  await page.goto("/app?case=GRAVITY_INTRUSION");
+  await page.getByRole("tab", { name: "Interpretation", exact: true }).click();
+  await page.getByRole("button", { name: "Open this case in focus mode" }).click();
+  const evidence = page.locator(".caos-cw-focus .case-evidence");
+  await expect(evidence).toBeVisible();
+  const share = await evidence.evaluate((element) => {
+    const rect = element.getBoundingClientRect();
+    const width = Math.max(0, Math.min(window.innerWidth, rect.right) - Math.max(0, rect.left));
+    const height = Math.max(0, Math.min(window.innerHeight, rect.bottom) - Math.max(0, rect.top));
+    return (width * height) / (window.innerWidth * window.innerHeight);
+  });
+  expect(share).toBeGreaterThanOrEqual(0.8);
+});
+
 test("nested signed property contours remain legible at desktop and mobile sizes", async ({ page }, testInfo) => {
   const scene = page.locator(".earth-scene[role=img]");
   for (const viewport of [
