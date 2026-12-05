@@ -77,15 +77,14 @@ def run_case(case_id: str = "FWI_LAYERED", *, iterations: int = 1,
              output_directory: str | Path | None = None) -> dict:
     """Run both matched M10 schedules on one catalogued case.
 
-    ``iterations`` is the L-BFGS call budget per spatial stage. The default
-    1-call replay is a fast method inspection, not a substitute for the
-    committed 28-call reference runs. Output is written outside the checkout.
+    ``iterations`` is the L-BFGS call budget per spatial stage, up to the full
+    28-call canonical schedule. Output is written outside the checkout.
     """
     allowed = {"FWI_LAYERED", "FWI_FAULT", "FWI_CYCLE_SKIP", "FWI_NOISY"}
     if case_id not in allowed:
         raise ValueError(f"case_id must be one of {sorted(allowed)}")
-    if isinstance(iterations, bool) or not isinstance(iterations, int) or not 1 <= iterations <= 4:
-        raise ValueError("iterations must be an integer from 1 through 4 for the interactive lesson")
+    if isinstance(iterations, bool) or not isinstance(iterations, int) or not 1 <= iterations <= 28:
+        raise ValueError("iterations must be an integer from 1 through 28 per spatial stage")
 
     root = _root()
     configured_python = os.environ.get("CAOS_PIPELINE_PYTHON")

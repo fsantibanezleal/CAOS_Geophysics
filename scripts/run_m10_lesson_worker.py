@@ -39,17 +39,21 @@ def main() -> None:
     truth_xz = np.asarray(run["truth"], dtype=np.float32).T.copy()
     initial = torch.as_tensor(initial_xz, device=device)
     active_expected = torch.as_tensor(run["active_receivers"], dtype=torch.bool, device=device)
+    sample_stride = seismic.observation_sample_stride(float(run["dt"]))
     start = time.perf_counter()
     methods, active = seismic.invert_observations(
         observed, initial, frequency=float(run["frequency"]),
         iterations=args.iterations, beta=float(run["parameters"]["regularization"]),
+        sample_stride=sample_stride,
     )
     if not torch.equal(active, active_expected):
         raise ValueError("Replay receiver mask does not match the catalogued holdout")
     with torch.no_grad():
         initial_prediction = seismic.simulate(
-            initial, float(run["frequency"]), observed.shape[1], observed.shape[-1]
+            initial, float(run["frequency"]), observed.shape[1],
+            observed.shape[-1] * sample_stride
         )
+        initial_prediction = initial_prediction[..., ::sample_stride]
 
     exported = {}
     for name, item in methods.items():
@@ -73,6 +77,9 @@ def main() -> None:
         "source_sha256": digest,
         "device": str(device),
         "iterations_per_stage": args.iterations,
+        "observation_dt_s": float(run["dt"]),
+        "internal_solver_dt_s": seismic.DT,
+        "observation_sample_stride": sample_stride,
         "active_receivers": int(active.sum().item()),
         "withheld_receivers": int((~active).sum().item()),
         "elapsed_seconds": time.perf_counter() - start,

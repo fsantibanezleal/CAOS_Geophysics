@@ -10,6 +10,13 @@ import json
 # Keep the producer fingerprint intact and admit only this exact historical
 # fingerprint in release readers. Never use this alias for artifact generation.
 _HISTORICAL_FINGERPRINTS = {
+    # The observation-interval adapter adds an optional solver-step stride.
+    # Canonical artifacts use the default stride of one, which is an identity
+    # slice and keeps their forward model, filtering and inverse unchanged.
+    # Admit only the exact pre-adapter release fingerprint for reading.
+    ('seismic', '0.04.002', 28, 180): frozenset({
+        'f46a0e02433b09f724a0c466e832fa847e845b60b446219e09c7bfb4bd1667e7',
+    }),
     ('learned', '0.04.002', 28, 180): frozenset({
         '9d1b09a6af91c92ee79765ee264f63b254ad2312214371c90da770aee55708b3',
     }),
