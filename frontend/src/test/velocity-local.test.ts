@@ -82,4 +82,43 @@ describe("local velocity scalar admission, not producer physical replay", () => 
     expect(() => strictVelocityJson(new Uint8Array([255]))).toThrow();
     expect(() => parseVelocityResult({ ...control(), truth: 1 })).toThrow();
   });
+  it("adversarial: invalid envelopes, bytes, hashes and closed schemas fail admission", async () => {
+    const read = vi.fn();
+    for (const size of [0, NaN, 1.5, 4194305]) {
+      await expect(readVelocityFiles({ size, arrayBuffer: read } as unknown as Blob, new Blob(["{}"]))).rejects.toThrow();
+    }
+    expect(read).not.toHaveBeenCalled();
+    expect(() => strictVelocityJson(new TextEncoder().encode('{"schema":"first","\\u0073chema":"second"}'))).toThrow();
+    expect(() => strictVelocityJson(new Uint8Array([255]))).toThrow();
+    const valid = control(); const pair = await files(valid); const manifest = JSON.parse(await pair.manifest.text());
+    const wrongHash = { ...manifest, result_sha256: "f".repeat(64) };
+    await expect(readVelocityFiles(pair.result, new Blob([JSON.stringify(wrongHash)]))).rejects.toThrow();
+    const wrongLength = { ...manifest, result_bytes: manifest.result_bytes + 1 };
+    await expect(readVelocityFiles(pair.result, new Blob([JSON.stringify(wrongLength)]))).rejects.toThrow();
+    const inconsistent = control(); inconsistent.results.classical.residual_s[0] += 0.01;
+    const rehashed = await files(inconsistent);
+    await expect(readVelocityFiles(rehashed.result, rehashed.manifest)).rejects.toThrow();
+    expect(() => parseVelocityResult({ ...valid, undocumented_field: true })).toThrow();
+  });
+  it("adversarial: duplicate ray identity and inconsistent observed residual are refused", () => {
+    const duplicate = control(); duplicate.request.ray_ids[1] = duplicate.request.ray_ids[0];
+    expect(() => parseVelocityResult(duplicate)).toThrow();
+    const inconsistent = control(); inconsistent.results.classical.residual_s[2] += 0.01;
+    expect(() => parseVelocityResult(inconsistent)).toThrow();
+  });
+  it("adversarial: an absent learned array is never replaced by the classical model", () => {
+    const admitted = parseVelocityResult(control(false));
+    expect(() => velocitySelection(admitted, "learned", 0, 0, 0)).toThrow();
+  });
+  it("adversarial: producer claims cannot upgrade scalar binding to field or online acceptance", () => {
+    for (const claim of ["field_validated", "heldout_advantage", "online_admitted"] as const) {
+      const altered = control(); (altered.claims as Record<string, boolean>)[claim] = true;
+      expect(() => parseVelocityResult(altered), claim).toThrow();
+    }
+    expect(parseVelocityResult(control(false, "v1")).schema).toBe("geophysics.velocity-result/v1");
+    const bounded = control(false, "v2");
+    expect(parseVelocityResult(bounded).schema).toBe("geophysics.velocity-result/v2");
+    (bounded.results.classical as typeof bounded.results.classical & { kkt_relative: number }).kkt_relative = 2e-9;
+    expect(() => parseVelocityResult(bounded)).toThrow();
+  });
 });

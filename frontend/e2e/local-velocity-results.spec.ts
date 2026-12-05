@@ -99,7 +99,7 @@ test("actual pointer / keyboard linked rays and cells, display colour does not c
   await graph.focus();await graph.press("End");await expect(combo("Selected ray")).toHaveValue("15");
   await combo("Local scientific view").selectOption("residual");await expect(page.getByRole("group",{name:"Observed minus predicted",exact:true})).toHaveAttribute("data-selected-index","15");
 });
-test("changing local selection discards delayed byte completion without replacing the view",async()=>{
+test("adversarial: changing local selection discards delayed byte completion without replacing the view",async()=>{
   await open("classical");
   await page.getByLabel("Original result.json",{exact:true}).setInputFiles(join(generationRoot,"velocity-actual-original","result.json"));
   await page.getByLabel("Matching manifest.json",{exact:true}).setInputFiles(join(generationRoot,"velocity-actual-original","manifest.json"));
@@ -111,7 +111,7 @@ test("changing local selection discards delayed byte completion without replacin
   await page.evaluate(()=>(window as unknown as {resumeVelocityRead:()=>void}).resumeVelocityRead());
   expect((await snapshot("after-stale-read.json")).result).toEqual(actual.classical);
 });
-test("six real local views EN/ES light/dark four viewports",async()=>{
+test("adversarial: six local views stay usable in EN/ES light/dark across four viewports",async()=>{
   test.setTimeout(240000);
   for(const lang of ["en","es"])for(const theme of ["light","dark"])for(const [width,height] of [[1280,800],[1600,900],[2560,1440],[390,844]]){
     const es=lang==="es";await page.setViewportSize({width,height});
