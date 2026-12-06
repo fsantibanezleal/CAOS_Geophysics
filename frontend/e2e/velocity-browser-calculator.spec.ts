@@ -110,7 +110,7 @@ test("user changes λ, browser reruns the submitted acquisition and exports both
   }
 });
 
-test("owner supplied CSV maps explicit fields and runs locally without API traffic", async ({ page }) => {
+test("synthetic CSV requires explicit provenance declarations and runs locally without API traffic", async ({ page }) => {
   const errors: string[] = [], apiRequests: string[] = [];
   page.on("pageerror", error => errors.push(error.message));
   page.on("request", request => { if (request.url().includes("/api/")) apiRequests.push(request.url()); });
@@ -124,8 +124,8 @@ test("owner supplied CSV maps explicit fields and runs locally without API traff
   await page.getByLabel("CSV with original first-arrival rows").setInputFiles({
     name: "field-first-arrivals.csv", mimeType: "text/csv", buffer: csv,
   });
-  await page.getByLabel("Case identifier").fill("field-survey-01");
-  await page.getByLabel("Source citation or owner description").fill("Owner supplied field travel times");
+  await page.getByLabel("Case identifier").fill("synthetic-control-01");
+  await page.getByLabel("Source citation or owner description").fill("Authored synthetic first-arrival control");
   const mappings: Record<string, string> = {
     "Ray identifier": "ray_id", "Source x [m]": "sx_m", "Source z [m]": "sz_m",
     "Receiver x [m]": "rx_m", "Receiver z [m]": "rz_m", "Observed time [s]": "time_s",
@@ -134,12 +134,17 @@ test("owner supplied CSV maps explicit fields and runs locally without API traff
   for (const [label, column] of Object.entries(mappings)) await page.getByLabel(label).selectOption(column);
   await page.getByRole("button", { name: "Calculate locally in browser" }).click();
   const calculator = page.locator("[data-testid=velocity-browser-calculator]");
-  await expect(calculator).toContainText("field-survey-01 · computed on this device");
+  await expect(calculator).toContainText("Declare the source citation, rights and data scope before calculating.");
+  await page.getByLabel("Declared rights").selectOption("owner-permitted");
+  await page.getByLabel("Data scope").selectOption("synthetic-control");
+  await page.getByRole("button", { name: "Calculate locally in browser" }).click();
+  await expect(calculator).toContainText("synthetic-control-01 · computed on this device");
   await expect(calculator).toContainText(sourceHash);
   const [download] = await Promise.all([page.waitForEvent("download"),
     page.getByRole("button", { name: "Export browser result JSON" }).click()]);
   const output = JSON.parse(readFileSync(await download.path() as string, "utf8"));
-  expect(output.request.id).toBe("field-survey-01");
+  expect(output.request.id).toBe("synthetic-control-01");
+  expect(output.request.source.scope).toBe("synthetic-control");
   expect(output.request.ray_ids).toEqual(source.ray_ids);
   expect(output.provenance.source_filename).toBe("field-first-arrivals.csv");
   expect(output.provenance.source_file_sha256).toBe(sourceHash);
