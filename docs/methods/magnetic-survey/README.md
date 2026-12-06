@@ -121,19 +121,19 @@ not geometry seal or partitions.
 
 ## English: local tools, exports and resource truth
 
-From the checkout root, using the already approved isolated Python environment:
+From the checkout root, using `.venv-pipeline` and a data root outside the repository, the local workflow is exposed by `data-pipeline/run_magnetic_survey.py`. The exact flags are closed; inputs are explicit local files, never provider URLs. First prepare a sealed request from a metadata template and the user's original CSV:
 
 ```text
-python -B data-pipeline/magnetic_survey.py validate --request survey.json --export new-geometry.json
+python -B data-pipeline/run_magnetic_survey.py prepare --template template.json --original original.csv --output prepared-request.json
+python -B data-pipeline/run_magnetic_survey.py validate --request prepared-request.json --original original.csv --output geometry.json
+python -B data-pipeline/run_magnetic_survey.py calibrate --request prepared-request.json --original original.csv --output-dir run-001
+python -B data-pipeline/run_magnetic_survey.py verify --request prepared-request.json --original original.csv --matrix-dir run-001/matrix --freeze run-001/matrix/final-refit-<selected>.json
+python -B data-pipeline/run_magnetic_survey.py evaluate --request prepared-request.json --original original.csv --matrix-dir run-001/matrix --freeze run-001/matrix/final-refit-<selected>.json
+python -B data-pipeline/run_magnetic_survey.py export --request prepared-request.json --matrix-dir run-001/matrix --freeze run-001/matrix/final-refit-<selected>.json --outer-result run-001/matrix/outer-evaluation-<selected>.json --output-dir result-export
+python -B data-pipeline/run_magnetic_survey.py import --bundle-dir result-export --output-dir result-copy
 ```
 
-Both flags are mandatory; output must not exist. Exit0 is complete geometry
-validation/export,2 invalid input/partition,5 local file/durability failure.
-`calibrate`, invented flags and provider URLs as file inputs are not commands.
-Stdout contains identities/eligibility/false claims, not observations or traces.
-Inputs are read-only; no original bytes are published. Actual local tests read
-two distinct configurations and verify changed configuration hash, unchanged
-geometry seal, old export protection and no inverse-success claims.
+All output paths must be new and remain under `GEOPHYSICS_LOCAL_DATA_ROOT`; the original input remains read-only and is not copied into result bundles. `calibrate` executes the frozen candidate matrix and final development refit under the unchanged per-fit cap. Failed or incomplete fits are non-success and cannot be exported as complete results. `evaluate` consumes the sealed outer partition once; it does not retune. `export` verifies the matrix, freeze and outer receipt. `import` fully revalidates the completed bundle and its model/prediction consistency, writes a separate store, reopens it and checks the generation hash. Exit 2 means invalid/ineligible input, 3 numerical or convergence failure, 4 resource/cancel failure, and 5 file/durability failure. A `complete` bundle still carries `full_method_accepted=false`, `field_source_verified=false`, `geology_truth_known=false`, and `online_admitted=false` unless separately authorized acceptance evidence changes those claims. The retained S2-A outer result is negative; see the validation record before interpreting any metric.
 
 Python composition uses the ordinary pipeline modules (no internal package):
 
@@ -154,12 +154,13 @@ The geometry export embeds the exact lexical request and plan, no provider
 original/model/predictions. It is private local data, not a publication API.
 Generation and request hashes bind exact bytes; import reruns all validation
 and recomputes the plan, rejecting even rehashed forged claims/partitions.
-16MiB export cap applies; traversal/path members and NPY/pickle are absent.
+16MiB geometry-export cap applies; traversal/path members and NPY/pickle are absent.
 Flush/fsync/readback occur before successful return. Failure removes only the
 newly created file, never a prior export. A transient partial file may be visible
 while writing: this API provides no atomic pointer publication or process-crash
-recovery proof. The future fitted-generation bundle and host durability have
-their own required tests; do not relabel geometry roundtrip as their acceptance.
+recovery proof. Fitted-result generations use a distinct bounded NPY container
+with an atomic current-generation pointer and interrupted-write tests; those
+local filesystem tests do not establish host-level durability or admission.
 
 N<=2048, full cells<=4096, active A<=2048, full covariance D=N*C<=512,
 3*N*A<=12,582,912. Additional combined descriptors96MiB/scalars500,000,
@@ -180,10 +181,10 @@ observations, not transformed passes.
 
 ## Español: supuestos, protocolo y geometría
 
-La base local de lectura, elegibilidad y sello geométrico es ejecutable. No
-calibra susceptibilidad, no ejecuta L2/IRLS y no valida geología ni datos de campo.
-Se mantiene el alcance completo de inversión, evaluación independiente,
-herramientas de usuario, exportación del ajuste y vistas enlazadas.
+La base local de lectura, elegibilidad y sello geométrico es ejecutable. La CLI
+también ejecuta la matriz L2/IRLS congelada, el reajuste de desarrollo, la
+evaluación externa sellada y la exportación/importación verificadas. Eso no
+valida geología ni precisión de campo; las vistas enlazadas siguen pendientes.
 
 Entregue los doce campos raíz y todas las claves anidadas del contrato. No se
 adivinan errores, alturas, datum, fechas, licencia o campo IGRF. La entrada es
@@ -238,20 +239,29 @@ el orden original y sus índices cambiaron. El fixture no genera verdad magnéti
 
 ## Español: uso local, exportación y límites
 
-Ejecute el comando `validate --request survey.json --export new-geometry.json`
-mostrado arriba con el entorno aislado aprobado. Ambas opciones son obligatorias;
-archivo de salida nuevo. Código0 significa sólo validación/exportación geométrica,
-2entrada/partición inválida,5fallo de archivo/durabilidad. No existe comando de
-calibración en esta base. Dos configuraciones reales de prueba conservan sello
-geométrico y cambian hash de configuración; no son resultados inversos.
+Use la misma secuencia de comandos mostrada en la sección en inglés, desde
+`.venv-pipeline`. Cada ruta de salida debe ser nueva y permanecer bajo
+`GEOPHYSICS_LOCAL_DATA_ROOT`; los bytes originales se leen sin modificarlos y
+no se copian al paquete de resultados. `calibrate` ejecuta la matriz congelada y
+el reajuste final; cualquier ajuste fallido permanece como no-éxito. `evaluate`
+consume la partición externa sellada una sola vez y no reajusta. `export` verifica
+los recibos de matriz, congelamiento y evaluación. `import` revalida todo el
+paquete, lo copia a una tienda separada, lo vuelve a leer y compara el hash de
+generación. Código2 indica entrada inelegible/inválida,3 fallo numérico o de
+convergencia,4 recurso/cancelación,5 archivo/durabilidad. Completar el paquete no
+establece aceptación científica, fuente de campo, geología conocida ni admisión
+online. El resultado externo S2-A retenido es negativo; consulte el registro antes
+de interpretar cualquier métrica.
 
 Exportación JSON privada<=16MiB conserva bytes exactos del documento y plan,
 no el original del proveedor, modelo ni predicciones. Importar valida otra vez
 y recalcula todo; incluso hashes recalculados no habilitan afirmaciones falsas.
 Creación exclusiva, flush/fsync y lectura posterior protegen archivos anteriores.
 Un archivo parcial puede existir durante escritura: no se afirma publicación
-atómica, recuperación ante caída ni durabilidad del host. El futuro bundle
-NPY del ajuste conserva sus propios requisitos y pruebas pendientes.
+atómica, recuperación ante caída ni durabilidad del host. Las generaciones del
+ajuste usan un contenedor NPY acotado separado, con puntero atómico a la
+generación vigente y pruebas de interrupción de escritura; esas pruebas locales
+no establecen durabilidad ni admisión del anfitrión.
 
 Los límites geométricos, tipos, bytes conservadores y recursos son adicionales,
 no sustituibles. S2 vectorial da120112128bytes algebraicos, no RSS observado.

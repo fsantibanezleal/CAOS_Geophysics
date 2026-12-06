@@ -19,6 +19,7 @@ LESSONS = ROOT / "frontend/src/data/magnetic-survey-course.ts"
 DERIVATIONS = ROOT / "frontend/src/data/magnetic-course-derivations.ts"
 CITATIONS = ROOT / "frontend/src/data/magnetic-course-citations.ts"
 COURSE_COMPONENT = ROOT / "frontend/src/components/MagneticTheoryCourse.tsx"
+LOCAL_RUNNER = ROOT / "data-pipeline/run_magnetic_survey.py"
 
 LESSON_IDS = (
     "original", "physics", "likelihood", "prior", "sparse", "partition",
@@ -43,18 +44,19 @@ def _read(path: Path) -> str:
 def audit(root: Path = ROOT) -> list[str]:
     """Return specific missing-source or topic findings, without scoring science."""
     root = root.resolve()
-    doc, algorithms, lessons, derivations, citations, component = (
+    doc, algorithms, lessons, derivations, citations, component, local_runner = (
         root / path.relative_to(ROOT)
-        for path in (DOC, ALGORITHMS, LESSONS, DERIVATIONS, CITATIONS, COURSE_COMPONENT)
+        for path in (DOC, ALGORITHMS, LESSONS, DERIVATIONS, CITATIONS, COURSE_COMPONENT, LOCAL_RUNNER)
     )
     findings: list[str] = []
-    sources = {path: _read(path) for path in (doc, algorithms, lessons, derivations, citations, component)}
+    sources = {path: _read(path) for path in (doc, algorithms, lessons, derivations, citations, component, local_runner)}
     wiki = sources[doc]
     algorithm_doc = sources[algorithms]
     course = sources[lessons]
     derivation = sources[derivations]
     citation_registry = sources[citations]
     component_source = sources[component]
+    runner_source = sources[local_runner]
 
     for marker in REQUIRED_WIKI_EN:
         if marker.casefold() not in wiki.casefold():
@@ -80,8 +82,15 @@ def audit(root: Path = ROOT) -> list[str]:
     for marker in ("Sparse.update_weights", "phi_d", "covariance", "beta", "KKT"):
         if marker.casefold() not in algorithm_doc.casefold():
             findings.append(f"algorithm wiki lacks method detail: {marker}")
-    if "not commands" not in wiki.casefold() or not re.search(r"no existe comando de\s+calibración", wiki, re.I):
-        findings.append("wiki must state the local inversion command is not implemented in EN and ES")
+    if "still exports geometry-only plans" in wiki.casefold() or "no existe comando de" in wiki.casefold():
+        findings.append("wiki contains an obsolete statement that M04 fitting or result bundles are not implemented")
+    if "run_magnetic_survey.py" not in wiki or "run_magnetic_survey.py" not in sources[doc]:
+        findings.append("bilingual wiki must identify the executable local M04 workflow")
+    for operation in ("prepare", "validate", "calibrate", "evaluate", "verify", "export", "import"):
+        if not re.search(rf"add_parser\(\s*['\"]{operation}['\"]", runner_source):
+            findings.append(f"local M04 CLI does not implement documented operation: {operation}")
+    if "import --bundle-dir" not in sources[doc]:
+        findings.append("local M04 documentation lacks the verified result-bundle import workflow")
     if "covarianza" not in course.casefold():
         findings.append("bilingual course lacks Spanish covariance terminology")
 

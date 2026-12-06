@@ -1120,3 +1120,25 @@ The rehashed model/prediction contradiction was rejected with
 persisted pointer was unchanged. All four scientific and online acceptance
 claims remain false. This is a format and forward-consistency result, not
 scientific, field, or product acceptance.
+
+## 2026-12-06 local M04 CLI import of the retained solver-backed bundle
+
+The new `run_magnetic_survey.py import` operation was exercised on the retained
+S2-A L2 result bundle, not only on a schema fixture. It read the current
+generation from `research-runs/m04-outer-evaluations/bundle-s2a-linear-tmi-20261206`,
+revalidated the request and all 37 members including forward prediction/model
+consistency, then copied the verified manifest and arrays into the separate
+write-once store
+`research-runs/m04-outer-evaluations/bundle-import-cli-20261206-1b79a59` under
+`GEOPHYSICS_LOCAL_DATA_ROOT`. The command reopened the destination and required
+the generation hash to match before returning success.
+
+The import receipt reports selected candidate `beta-1000-l2`, result status
+`complete`, 65,036 manifest bytes and 71,616 array-member bytes. The generation
+SHA-256 is unchanged at
+`6bcdaf5089e21d4265cc8f3c9a476554357d0e997417c5b443f829388741aa75`. All four
+claims remain false: full method accepted, field source verified, geology
+truth known and online admitted. This proves the local result-generation
+import/readback path for the retained S2-A bundle; its sealed predictive score
+remains negative, and this does not close MI-417 linked views, MI-419 field
+eligibility, host admission or full M04 acceptance.

@@ -32,6 +32,7 @@ class TestMagneticDocs(unittest.TestCase):
                 "frontend/src/data/magnetic-course-derivations.ts",
                 "frontend/src/data/magnetic-course-citations.ts",
                 "frontend/src/components/MagneticTheoryCourse.tsx",
+                "data-pipeline/run_magnetic_survey.py",
             ):
                 target = root / relative
                 target.parent.mkdir(parents=True, exist_ok=True)
@@ -56,6 +57,28 @@ class TestMagneticDocs(unittest.TestCase):
             findings = CHECK.audit(root)
         self.assertTrue(any("Spanish topic marker" in item for item in findings))
         self.assertTrue(any("local link is missing" in item for item in findings))
+
+    def test_missing_import_workflow_is_reported(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            for relative in (
+                "docs/methods/magnetic-survey/README.md",
+                "docs/design/features/m04-survey-inversion/algorithms.md",
+                "frontend/src/data/magnetic-survey-course.ts",
+                "frontend/src/data/magnetic-course-derivations.ts",
+                "frontend/src/data/magnetic-course-citations.ts",
+                "frontend/src/components/MagneticTheoryCourse.tsx",
+                "data-pipeline/run_magnetic_survey.py",
+            ):
+                target = root / relative
+                target.parent.mkdir(parents=True, exist_ok=True)
+                source = (ROOT / relative).read_text(encoding="utf-8")
+                if relative.endswith("README.md"):
+                    source = source.replace("import --bundle-dir", "inspect --bundle-dir")
+                target.write_text(source, encoding="utf-8")
+            findings = CHECK.audit(root)
+        self.assertTrue(any("lacks the verified result-bundle import workflow" in item
+                            for item in findings))
 
 
 if __name__ == "__main__":
