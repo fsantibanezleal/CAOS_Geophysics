@@ -1,5 +1,26 @@
 # M03 mapped flight-line processing validation
 
+| Requirement | Adversarial check | Gate |
+|---|---|---|
+| MP-001 | Omit required CSV columns from the map and ensure no column inference is attempted. | `tests/adversarial/test_m03_contracts.py::test_adversarial_csv_mapping_is_not_inferred` |
+| MP-002 | Remove the sensor-height reference from otherwise valid source metadata. | `tests/adversarial/test_m03_contracts.py::test_adversarial_incomplete_physical_provenance_is_refused` |
+| MP-003 | Inject a single large height outlier and confirm its row and field value remain present. | `tests/adversarial/test_m03_contracts.py::test_adversarial_height_flag_does_not_delete_or_correct_sample` |
+| MP-004 | Mix flight and tie observations, then verify entire flight identities stay on one side and tie rows never enter fit. | `tests/adversarial/test_m03_contracts.py::test_adversarial_split_never_leaks_samples_or_ties` |
+| MP-005 | Force every holdout prediction unsupported and confirm metrics become null rather than a zero-error score. | `tests/adversarial/test_m03_contracts.py::test_adversarial_unsupported_holdout_is_not_scored_as_zero` |
+| MP-006 | Force the fitted hull to support no cells and verify the mask, not encoded zeros, determines support. | `tests/adversarial/test_m03_contracts.py::test_adversarial_grid_keeps_unsupported_cells_masked` |
+| MP-007 | Duplicate a fit coordinate under a different line identity and require refusal instead of averaging. | `tests/adversarial/test_m03_contracts.py::test_adversarial_duplicate_fit_coordinates_are_rejected` |
+| MP-008 | Inspect a successful authored-data run for prohibited correction, provider-match, inverse and release claims. | `tests/adversarial/test_m03_contracts.py::test_adversarial_processing_result_keeps_acceptance_claims_false` |
+| MP-009 | Inject a known tie offset and verify the signed QC residual while source values remain uncorrected. | `tests/adversarial/test_m03_contracts.py::test_adversarial_tie_offset_is_diagnostic_only` |
+| MP-010 | Remove one support cell from a continuation input and verify the method rejects instead of filling it. | `tests/adversarial/test_m03_contracts.py::test_adversarial_continuation_refuses_unsupported_cells` |
+| MP-011 | Inspect the browser entry path for local bytes, hard caps, cancellation and absence of an upload fallback. | `tests/adversarial/test_m03_contracts.py::test_adversarial_browser_lane_stays_local_and_bounded` |
+| MP-012 | Inspect result views for explicit masking, measured geometry, and source/result export provenance. | `tests/adversarial/test_m03_contracts.py::test_adversarial_view_preserves_mask_and_provenance` |
+| MP-013 | Mutate the fixed-width source and its pinned compressed digest independently; require both refusals. | `tests/adversarial/test_m03_contracts.py::test_adversarial_amargosa_archive_pins_bytes_and_fixed_width` |
+| MP-014 | Add a short duplicate source segment and verify deterministic representative selection and original row identity. | `tests/adversarial/test_m03_contracts.py::test_adversarial_track_clustering_preserves_source_membership` |
+
+These are bounded implementation counterexamples and contract checks. They do
+not qualify provider processing, field prediction, sensor elevation, method
+acceptance or actual-host capacity.
+
 Run on the local pinned pipeline environment (NumPy 2.2.6, SciPy 1.15.2):
 
 ```powershell
