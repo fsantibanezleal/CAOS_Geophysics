@@ -431,6 +431,191 @@ def encode_request_metadata(request_bytes):
     return metadata, members, payloads
 
 
+def build_verified_result_bundle(request_bytes, matrix_dir, freeze_path, outer_path):
+    """Build a complete bundle only from independently verified M04 receipts.
+
+    The final-refit and one-time outer-evaluation verifiers bind the matrix,
+    request, selected model, source commits, and predictions before arrays are
+    copied into the portable bundle. This preserves solver evidence without
+    upgrading its scientific or field-data claims.
+    """
+    import copy
+    import numpy as np
+    import magnetic_candidate_matrix
+    import magnetic_final_refit
+    import magnetic_outer_evaluation
+
+    if type(request_bytes) is not bytes:
+        fail("type", "$/request", "Exact request bytes required")
+    matrix, selected, plan, handle = magnetic_final_refit._load_and_verify_matrix(
+        request_bytes, matrix_dir,
+    )
+    freeze = magnetic_final_refit.verify_final_refit(request_bytes, matrix_dir, freeze_path)
+    outer = magnetic_outer_evaluation.verify_outer_evaluation(
+        request_bytes, matrix_dir, freeze_path, outer_path,
+    )
+    if (outer.get("status") != "complete"
+            or outer.get("selection", {}).get("candidate_id") != selected["id"]
+            or outer.get("selection", {}).get("selected_model_sha256") != freeze.get("frozen_model_sha256")
+            or any(outer.get("claims", {}).get(name) is not False for name in (
+                "field_source_verified", "field_geology_known", "method_accepted", "online_admitted",
+            ))):
+        fail("dependency", "$/receipts", "A verified complete evaluation with false acceptance claims is required")
+
+    request_doc = json.loads(request_bytes)
+    metadata, members, payloads = encode_request_metadata(request_bytes)
+
+    def add(name, array, unit, *, empty=False):
+        array = np.asarray(array)
+        descriptor, raw = encode_array_member(
+            array, name=name, unit=unit, _empty_allowed=empty,
+        )
+        members.append(descriptor)
+        payloads[name] = raw
+        return {"member": name}
+
+    def index_array(name, source, *, empty=False):
+        return add(name, np.asarray(source, dtype=np.int64), "index", empty=empty)
+
+    inventory_plan = plan["inventory"]
+    result_inventory = {
+        "row_ids": copy.deepcopy(inventory_plan["row_ids"]),
+        "group_ids": copy.deepcopy(inventory_plan["group_ids"]),
+        "usable": add("result-inventory-usable.npy",
+                       np.asarray(inventory_plan["usable"]["data"], dtype=np.bool_), "bool"),
+        "qc_reason": copy.deepcopy(inventory_plan["qc_reason"]),
+        "receivers_m": add("result-inventory-receivers.npy",
+                           np.asarray(inventory_plan["receivers_m"]["data"], dtype=np.float64).reshape(-1, 3), "m"),
+    }
+    partition_plan = plan["partition"]
+    result_partition = {
+        "unit_ids": copy.deepcopy(partition_plan["unit_ids"]),
+        "outer_rows": index_array("result-partition-outer.npy", partition_plan["outer_rows"]["data"]),
+        "development_rows": index_array(
+            "result-partition-development.npy", partition_plan["development_rows"]["data"],
+        ),
+        "folds": [],
+        "sha256": partition_plan["sha256"],
+    }
+    for fold, fold_plan in enumerate(partition_plan["folds"]):
+        fold_doc = {}
+        for field in ("fit_rows", "validation_rows", "buffered_rows"):
+            fold_doc[field] = index_array(
+                f"result-fold-{fold}-{field.removesuffix('_rows')}.npy",
+                fold_plan[field]["data"], empty=(field == "buffered_rows"),
+            )
+        result_partition["folds"].append(fold_doc)
+
+    candidates = copy.deepcopy(matrix["candidates"])
+    history_records = []
+    fit = freeze["fit"]
+    trace = fit.get("trace")
+    if type(trace) is not dict or selected["penalty"] != "l2":
+        fail("dependency", "$/result/history", "This exporter requires a complete recorded L2 refit trace")
+    trace_names = ("models_q", "kkt_normalized", "phi_d", "phi_m", "phi_engine")
+    if any(type(trace.get(name)) is not list for name in trace_names):
+        fail("type", "$/result/history", "Refit trace is missing a required numerical series")
+    count = len(trace["models_q"])
+    if (not 1 <= count <= 4096
+            or any(len(trace[name]) != count for name in trace_names)
+            or type(trace.get("cg_counts")) is not list or len(trace["cg_counts"]) != count - 1
+            or type(trace.get("line_search_counts")) is not list
+            or len(trace["line_search_counts"]) != count - 1):
+        fail("count", "$/result/history", "Refit trace lengths are inconsistent or exceed the history contract")
+    from magnetic_fold_score import model_q_sha256
+    beta = float(selected["beta"])
+    for iteration in range(count):
+        history_records.append({
+            "candidate": selected["id"], "fold": -1, "phase": "l2",
+            "outer_iteration": iteration,
+            "inner_iteration": 0 if iteration == 0 else int(trace["cg_counts"][iteration - 1]),
+            "beta": beta, "epsilon_q": 0.0,
+            "phi_d": float(trace["phi_d"][iteration]),
+            "phi_regularizer": float(trace["phi_m"][iteration]),
+            "objective": float(trace["phi_engine"][iteration]),
+            "kkt_inf": float(trace["kkt_normalized"][iteration]),
+            "model_sha256": model_q_sha256(np.asarray(trace["models_q"][iteration], dtype=np.float64)),
+            "status": "converged" if iteration == count - 1 else "iterating",
+        })
+
+    history_members, history_payloads = encode_history_table(history_records, candidates)
+    members.extend(history_members)
+    payloads.update(history_payloads)
+    refs = {key: {"member": value} for key, value in (
+        ("index", _HISTORY_INDEX_MEMBER), ("numeric", _HISTORY_NUMERIC_MEMBER),
+        ("model_hash_words", _HISTORY_HASH_MEMBER),
+    )}
+
+    model_q = np.asarray(fit["model_q"], dtype=np.float64)
+    chi_scale = float(handle.metadata()["prior"]["chi_scale_si"])
+    chi_si = model_q * chi_scale
+    active_mask = np.asarray(request_doc["geometry"]["mesh"]["active"]["data"], dtype=np.bool_)
+    mesh_sha256 = hashlib.sha256(canonical(request_doc["geometry"]["mesh"])).hexdigest()
+    physical_model_sha256 = hashlib.sha256(np.asarray(chi_si, dtype="<f8").tobytes()).hexdigest()
+    result_model = {
+        "chi_si": add("result-model-chi.npy", chi_si, "SI"),
+        "active_indices": index_array("result-model-active.npy", np.flatnonzero(active_mask)),
+        "mesh_sha256": mesh_sha256, "sha256": physical_model_sha256,
+    }
+
+    prediction = outer["prediction"]
+    result_prediction = {
+        "quantity": prediction["quantity"], "components": copy.deepcopy(prediction["components"]),
+        "rows": index_array("result-prediction-rows.npy", prediction["rows"]),
+        "values_nT": add("result-prediction-values.npy",
+                          np.asarray(prediction["values_nT"], dtype=np.float64), "nT"),
+        "residual_nT": add("result-prediction-residual.npy",
+                           np.asarray(prediction["residual_observed_minus_predicted_nT"], dtype=np.float64), "nT"),
+    }
+    metrics = {}
+    for name in ("development", "outer"):
+        source = outer["metrics"][name]
+        metrics[name] = {key: source[key] for key in (
+            "n_rows", "n_components", "phi_d", "rms_nT", "normalized_rms",
+        )}
+    for penalty, target in (("l2", "l2_baseline"), ("sparse_smallness", "sparse_comparison")):
+        complete = [candidate for candidate in candidates
+                    if candidate["penalty"] == penalty and candidate["status"] == "complete"]
+        best = min(complete, key=lambda candidate: (candidate["score"], -candidate["beta"], candidate["id"])) if complete else None
+        metrics[target] = best["id"] if best else None
+
+    source = request_doc["source"]
+    evidence_identity = {
+        "final_refit_product_commit": freeze["identity"]["final_refit_product_commit"],
+        "matrix_product_commit": freeze["identity"]["matrix_product_commit"],
+        "matrix_sha256": freeze["identity"]["matrix_sha256"],
+        "freeze_receipt_sha256": freeze["receipt_sha256"],
+        "outer_receipt_sha256": outer["receipt_sha256"],
+        "runtime": freeze["runtime"],
+    }
+    optimizer_source = hashlib.sha256(canonical(freeze["identity"]["sources"])).hexdigest()
+    result = {
+        "schema": "magnetic-survey-result-1", "status": "complete",
+        "identity": {
+            **plan["identity"], "engine_epoch": canonical(evidence_identity).decode("utf-8"),
+            "optimizer_source": optimizer_source,
+        },
+        "inventory": result_inventory, "partition": result_partition,
+        "candidates": candidates, "selected": selected["id"],
+        "model": result_model, "prediction": result_prediction, "metrics": metrics,
+        "history": {"codec": "magnetic-history-table-1", **refs},
+        "diagnostics": {"reason": None, "resolution_kind": "none",
+                        "resolution_arrays": None, "resources": None},
+        "claims": {"full_method_accepted": False, "field_source_verified": False,
+                   "geology_truth_known": False, "online_admitted": False},
+    }
+    manifest = {
+        "schema": "magnetic-survey-bundle-1", "result": result,
+        "request_metadata": metadata,
+        "original": {"sha256": source["original_sha256"], "bytes": source["original_bytes"],
+                     "scope": source["scope"], "rights": source["rights"], "included": False},
+        "members": members,
+    }
+    manifest["generation_sha256"] = digest(manifest)
+    validate_bundle_container(manifest, payloads)
+    return manifest, payloads
+
+
 def _request_array_digest(array, dtype):
     import numpy as np
 

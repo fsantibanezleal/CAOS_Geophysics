@@ -197,6 +197,13 @@ def _main(argv=None) -> int:
     verify.add_argument("--matrix-dir", type=Path, required=True)
     verify.add_argument("--freeze", type=Path, required=True)
 
+    export = sub.add_parser("export", help="verify receipts and write a local result bundle")
+    export.add_argument("--request", type=Path, required=True)
+    export.add_argument("--matrix-dir", type=Path, required=True)
+    export.add_argument("--freeze", type=Path, required=True)
+    export.add_argument("--outer-result", type=Path, required=True)
+    export.add_argument("--output-dir", type=Path, required=True)
+
     args = parser.parse_args(argv)
 
     # Establish the reviewed single-thread policy before importing NumPy,
@@ -230,6 +237,26 @@ def _main(argv=None) -> int:
                             "source_sha256": sealed_metadata["source"]["original_sha256"],
                             "source_bytes": len(original_raw), "observation_rows": len(sealed_metadata["acquisition"]["row_ids"]),
                             "method_accepted": False, "online_admitted": False}))
+            return 0
+
+        if args.operation == "export":
+            request_raw = _read_regular(args.request, MAX_REQUEST_BYTES, "request")
+            matrix_dir = _data_path(args.matrix_dir, local_data_root(), must_exist=True)
+            freeze_path = _data_path(args.freeze, local_data_root(), must_exist=True)
+            outer_path = _data_path(args.outer_result, local_data_root(), must_exist=True)
+            output_dir = _data_path(args.output_dir, local_data_root(), must_exist=False)
+            if not output_dir.parent.is_dir():
+                raise ValueError("output-dir: parent directory must already exist under GEOPHYSICS_LOCAL_DATA_ROOT")
+            import magnetic_survey_bundle
+
+            manifest, payloads = magnetic_survey_bundle.build_verified_result_bundle(
+                request_raw, matrix_dir, freeze_path, outer_path,
+            )
+            report = magnetic_survey_bundle.write_bundle_generation(output_dir, manifest, payloads)
+            print(_summary({"status": "exported", **report,
+                            "selected": manifest["result"]["selected"],
+                            "outer_metrics": manifest["result"]["metrics"]["outer"],
+                            "claims": manifest["result"]["claims"]}))
             return 0
 
         request_raw = _read_regular(args.request, MAX_REQUEST_BYTES, "request")

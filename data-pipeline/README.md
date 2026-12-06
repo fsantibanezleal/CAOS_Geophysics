@@ -87,3 +87,22 @@ $result = "$env:GEOPHYSICS_LOCAL_DATA_ROOT\research-runs\m04-outer-evaluations\$
 
 This S2-A synthetic outer score does not establish field-source provenance,
 known geology, method acceptance, or online admission.
+
+After the final-refit and outer-evaluation verifiers pass, export the actual
+receipt-backed result as a local bounded bundle. The writer verifies the
+receipts again, includes the complete selected L2 refit trace and predictions,
+retains failed candidate folds, excludes original source bytes, and leaves all
+acceptance claims false. The current exporter refuses sparse selected refits
+because their per-iteration data-misfit trace is not yet represented in the
+bundle contract; it will not fill those fields with estimates.
+
+```powershell
+$bundle = "$env:GEOPHYSICS_LOCAL_DATA_ROOT\research-runs\m04-outer-evaluations\bundle-<run-id>"
+.venv-pipeline\Scripts\python.exe data-pipeline\run_magnetic_survey.py export `
+  --request $request --matrix-dir $matrix --freeze $freeze `
+  --outer-result $result --output-dir $bundle
+```
+
+`CURRENT.json` selects the verified generation. Use
+`magnetic_survey_bundle.read_bundle_generation($bundle)` to reopen and validate
+its manifest and every array member before consuming or displaying results.

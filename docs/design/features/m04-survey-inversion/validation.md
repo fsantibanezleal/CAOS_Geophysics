@@ -970,3 +970,32 @@ The model SHA-256 is
 Claims remain false for field-source verification, known geology, method
 acceptance, and online admission. A consumed or failed attempt cannot be
 retried for the same matrix hash.
+
+## 2026-12-05 receipt-backed local result-bundle round trip
+
+The local `run_magnetic_survey.py export` command now verifies the source-bound
+candidate matrix, final-refit receipt, and one-time sealed outer-evaluation
+receipt before constructing a bounded result bundle. The selected L2 model,
+all 16 candidate records and fold outcomes, original-order predictions and
+residuals, recomputable partition metrics, and 57 recorded refit states were
+written and read back as one 37-member generation. The original source bytes
+were not copied into the bundle. This validates the current L2 export lane; it
+does not yet serialize sparse-final-refit traces or establish method, field,
+geology, or hosted acceptance.
+
+The request is the authored synthetic S2-A `linear_tmi_nT` control, not field
+data. Its request SHA-256 is
+`e8ada27dc7e2a9d911c8bf3c2f684a36753041ddb14e989f70ea1acafbba2afa`. The
+verified final-refit receipt SHA-256 is
+`7e2488b9d4c954175bf4bee7c0c4d3424e40b20b9c8835bfb0073d71219e4d7d`; the
+verified sealed-evaluation receipt SHA-256 is
+`5c2c3ebbe86b3ac9d28e9b9cdda260fc77b30095882e8be0c70f962e1925a040`. The
+bundle generation SHA-256 is
+`6bcdaf5089e21d4265cc8f3c9a476554357d0e997417c5b443f829388741aa75` and is
+stored under
+`$GEOPHYSICS_LOCAL_DATA_ROOT/research-runs/m04-outer-evaluations/bundle-s2a-linear-tmi-20261205`.
+
+The held-out outer result remains negative: RMS `19.912051 nT`, normalized RMS
+`39.824102`. `field_source_verified`, `full_method_accepted`,
+`geology_truth_known`, and `online_admitted` remain false. The generation
+round-trip is data-format and receipt-consistency evidence only.

@@ -245,3 +245,29 @@ def test_closed_request_rejection_precedes_numerical_import(monkeypatch, tmp_pat
     assert error["schema"] == "magnetic-local-error-1"
     assert error["code"] == "type"
     assert not (data_root / "rejected.json").exists()
+
+
+def test_export_rejects_missing_solver_receipts_before_creating_bundle(tmp_path):
+    data_root = tmp_path / "research-data"
+    data_root.mkdir()
+    matrix_dir = data_root / "matrix"
+    matrix_dir.mkdir()
+    request_path = tmp_path / "request.json"
+    request_path.write_bytes(encode(request()))
+    freeze_path = data_root / "freeze.json"
+    freeze_path.write_text("{}", encoding="utf-8")
+    outer_path = data_root / "outer.json"
+    outer_path.write_text("{}", encoding="utf-8")
+    output_dir = data_root / "result-bundle"
+
+    result = _run([
+        "export", "--request", request_path, "--matrix-dir", matrix_dir,
+        "--freeze", freeze_path, "--outer-result", outer_path,
+        "--output-dir", output_dir,
+    ], data_root)
+
+    assert result.returncode == 2
+    error = json.loads(result.stdout)
+    assert error["schema"] == "magnetic-local-error-1"
+    assert error["code"] == "processing"
+    assert not output_dir.exists()
