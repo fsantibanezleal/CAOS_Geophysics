@@ -9,6 +9,7 @@ import json
 import os
 from pathlib import Path
 import platform
+import statistics
 import subprocess
 import sys
 from datetime import datetime, timezone
@@ -18,7 +19,37 @@ from time import monotonic
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'data-pipeline'))
 import magnetic_calibration as calibration  # noqa: E402
+import physical_original_optimizer as original_optimizer  # noqa: E402
 import physical_reduced_optimizer as reduced  # noqa: E402
+
+
+def _install_timer(owner, attribute, label, events):
+    original = getattr(owner, attribute)
+
+    def timed(*args, **kwargs):
+        started = monotonic()
+        result = None
+        failure = None
+        try:
+            result = original(*args, **kwargs)
+            return result
+        except Exception as error:
+            failure = type(error).__name__
+            raise
+        finally:
+            row = {"operation": label, "seconds": monotonic() - started,
+                   "failure": failure}
+            if type(result) is dict:
+                row.update({key: result.get(key) for key in (
+                    "decision", "cause", "passes", "precision_digits")})
+            elif type(result) is tuple and result and type(result[0]) is bool:
+                row["passed"] = result[0]
+            elif type(result) is bool:
+                row["passed"] = result
+            events.append(row)
+
+    setattr(owner, attribute, timed)
+    return owner, attribute, original
 
 
 def profile(request_path: Path, wall_seconds: float = 120.) -> dict:
@@ -31,7 +62,9 @@ def profile(request_path: Path, wall_seconds: float = 120.) -> dict:
 
     raw = request_path.read_bytes()
     directions: list[dict] = []
+    cost_events: list[dict] = []
     original = reduced._Linear.findSearchDirection
+    timer_restores = []
 
     def observe(optimizer):
         start = len(optimizer.conditioning_attempts)
@@ -64,6 +97,21 @@ def profile(request_path: Path, wall_seconds: float = 120.) -> dict:
                 raw, 0, 0.0001, wall_seconds=float(wall_seconds)
             )
             if l2_result.get('status') == 'converged':
+                timer_specs = (
+                    (original_optimizer._OriginalObjective, 'quadratic_operands',
+                     'quadratic_operand_validation'),
+                    (original_optimizer._OriginalObjective, 'certify',
+                     'complete_line_search_certificate'),
+                    (original_optimizer, 'magnetic_domain_check',
+                     'magnetic_domain_check'),
+                    (original_optimizer.source, 'certify_chord',
+                     'original_quadratic_chord_certificate'),
+                    (original_optimizer._Linear, 'stronger_terminal',
+                     'terminal_stationarity_certificate'),
+                )
+                for owner, attribute, label in timer_specs:
+                    timer_restores.append(
+                        _install_timer(owner, attribute, label, cost_events))
                 reduced._Linear.findSearchDirection = observe
                 result = calibration.fit_sparse_fold(
                     raw, 0, 0.0001, l2_result=l2_result,
@@ -87,6 +135,8 @@ def profile(request_path: Path, wall_seconds: float = 120.) -> dict:
                 }
     finally:
         reduced._Linear.findSearchDirection = original
+        for owner, attribute, function in reversed(timer_restores):
+            setattr(owner, attribute, function)
     elapsed = monotonic()-started
     history = result.get('history', ())
     def model_digest(value):
@@ -166,8 +216,19 @@ def profile(request_path: Path, wall_seconds: float = 120.) -> dict:
         'elapsed_seconds': l2_result.get('elapsed_seconds'),
         'source_inventory_sha256': l2_result.get('source_inventory_sha256'),
     }
+    costs = {}
+    for operation in sorted({row['operation'] for row in cost_events}):
+        rows = [row for row in cost_events if row['operation'] == operation]
+        durations = [row['seconds'] for row in rows]
+        costs[operation] = {
+            'count': len(rows),
+            'total_seconds': sum(durations),
+            'median_seconds': statistics.median(durations),
+            'maximum_seconds': max(durations),
+            'failures': sum(row['failure'] is not None for row in rows),
+        }
     summary = {
-        'schema': 'm04-sparse-first-fold-evidence-3',
+        'schema': 'm04-sparse-first-fold-evidence-4',
         'captured_at_utc': datetime.now(timezone.utc).isoformat(),
         'product_commit': subprocess.run(
             ['git', '-C', str(ROOT), 'rev-parse', 'HEAD'],
@@ -194,6 +255,8 @@ def profile(request_path: Path, wall_seconds: float = 120.) -> dict:
         'claims': result.get('claims'),
         'direction_count': len(directions),
         'directions': directions,
+        'cost_profile': costs,
+        'cost_events': cost_events,
         'phase_count': sum(len(item['phases']) for item in directions),
         'phase_count_distribution': {
             str(n): sum(len(item['phases']) == n for item in directions)
@@ -223,7 +286,7 @@ def main() -> int:
     print(json.dumps({k: result[k] for k in (
         'status', 'reason', 'elapsed_seconds', 'direction_count', 'phase_count',
         'phase_count_distribution', 'epsilon_stages', 'phase_limit',
-        'wall_limit_seconds', 'resource_limit_bytes')}, sort_keys=True))
+        'wall_limit_seconds', 'resource_limit_bytes', 'cost_profile')}, sort_keys=True))
     print(f"receipt={args.output}")
     return 0 if result['status'] == 'converged' else 2
 

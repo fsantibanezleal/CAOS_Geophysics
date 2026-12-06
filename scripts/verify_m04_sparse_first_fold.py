@@ -40,7 +40,7 @@ def verify(receipt_path: Path, request_path: Path) -> dict:
     import magnetic_regularization
     receipt = json.loads(receipt_path.read_text(encoding="utf-8"))
     _require(type(receipt) is dict and
-             receipt.get("schema") == "m04-sparse-first-fold-evidence-3",
+             receipt.get("schema") == "m04-sparse-first-fold-evidence-4",
              "unsupported sparse-fold receipt schema")
     commit = receipt.get("product_commit")
     current_commit = subprocess.run(
@@ -154,6 +154,17 @@ def verify(receipt_path: Path, request_path: Path) -> dict:
              and type(fit.get("final_gradient_limit")) in (int, float)
              and fit["normalized_projected_gradient_inf"] <= fit["final_gradient_limit"],
              "final refreshed sparse projected-gradient test failed")
+    costs = receipt.get("cost_profile")
+    _require(type(costs) is dict and all(
+        type(costs.get(name)) is dict and costs[name].get("count", 0) > 0
+        for name in ("quadratic_operand_validation", "complete_line_search_certificate",
+                     "magnetic_domain_check", "original_quadratic_chord_certificate")),
+        "receipt lacks timed line-search and source-certificate components")
+    _require(costs["original_quadratic_chord_certificate"]["total_seconds"]
+             <= costs["complete_line_search_certificate"]["total_seconds"]
+             and costs["complete_line_search_certificate"]["total_seconds"]
+             <= fit["elapsed_seconds"],
+             "nested line-search timing totals are inconsistent")
     claims = receipt.get("claims")
     _require(type(claims) is dict and all(value is False for value in claims.values()),
              "diagnostic fold must not claim candidate, field, method, or online acceptance")
@@ -165,6 +176,12 @@ def verify(receipt_path: Path, request_path: Path) -> dict:
         "sparse_seconds": fit["elapsed_seconds"],
         "epsilon_stages": len(stages),
         "terminal_certificates": audit_count,
+        "line_search_certificates": costs["complete_line_search_certificate"]["count"],
+        "line_search_certificate_seconds": costs[
+            "complete_line_search_certificate"]["total_seconds"],
+        "chord_certificate_seconds": costs[
+            "original_quadratic_chord_certificate"]["total_seconds"],
+        "domain_check_seconds": costs["magnetic_domain_check"]["total_seconds"],
         "final_projected_gradient_inf": fit["normalized_projected_gradient_inf"],
         "full_method_accepted": False,
     }
