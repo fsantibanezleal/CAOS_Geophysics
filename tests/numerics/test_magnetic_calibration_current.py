@@ -144,6 +144,48 @@ def test_final_refit_partition_is_sealed_development_only_and_wrappers_are_expli
     )
 
 
+def test_l2_failure_preserves_bounded_conditioning_diagnostics(monkeypatch):
+    raw = _request("S2-A-linear_tmi_nT.json")
+    attempt = {
+        "iteration": 0, "branch": "cg", "iterations": 0,
+        "seconds": .0125, "setup_seconds": .003, "payload_bytes": 4096,
+        "failure": "ValueError: positive-definite metric factorization rejected",
+        "allocation": {"base_bytes": 1024, "phase_bytes": 2048},
+        "free_indices": np.arange(528), "gradient": np.ones(528),
+    }
+
+    def refuse(objective, start_q, *, source_components, budget, terminal):
+        assert start_q.shape == (528,)
+        assert source_components == 864
+        return {
+            "status": "failed", "reason": "metric_construction_failed",
+            "q": start_q.copy(), "iterations": 0,
+            "trace": {"models_q": np.asarray([start_q.copy()])},
+            "terminal_audits": (), "conditioning_attempts": (attempt,),
+        }
+
+    monkeypatch.setattr(calibration.adapter, "solve_linear", refuse)
+    result = calibration.fit_l2_fold(raw, 0, .0001, wall_seconds=120.)
+    assert result["status"] == "failed"
+    assert result["reason"] == "metric_construction_failed"
+    assert result["iterations"] == 0
+    assert result["conditioning_attempts"] == ({
+        "iteration": 0, "branch": "cg", "iterations": 0,
+        "seconds": .0125, "setup_seconds": .003, "payload_bytes": 4096,
+        "failure": "ValueError: positive-definite metric factorization rejected",
+        "allocation": {"base_bytes": 1024, "phase_bytes": 2048},
+    },)
+
+
+def test_conditioning_attempt_ledger_fails_closed_on_unbounded_or_malformed_input():
+    with pytest.raises(ValueError, match="over-limit"):
+        calibration._conditioning_attempt_records({
+            "conditioning_attempts": [{}] * (calibration.MAX_CONDITIONING_ATTEMPTS + 1),
+        })
+    with pytest.raises(ValueError, match="malformed"):
+        calibration._conditioning_attempt_records({"conditioning_attempts": (None,)})
+
+
 def test_full528_linear_l2_fold_is_bound_and_exports_only_fit_predictions():
     raw = _request("S2-A-linear_tmi_nT.json")
     manifest = json.loads((ROOT / "manifest.json").read_bytes())
@@ -163,6 +205,8 @@ def test_full528_linear_l2_fold_is_bound_and_exports_only_fit_predictions():
         )
     }
     diagnostics["terminal_audits_last"] = result.get("terminal_audits", ())[-3:]
+    diagnostics["conditioning_attempts"] = result.get("conditioning_attempts", ())[-3:]
+    diagnostics["conditioning_attempt_count"] = len(result.get("conditioning_attempts", ()))
     print("MAGNETIC_FOLD_DIAGNOSTICS " + json.dumps(diagnostics, sort_keys=True))
     assert result["status"] == "converged", diagnostics
     assert result["claims"] == {
@@ -191,6 +235,8 @@ def test_full528_linear_l2_fold_is_bound_and_exports_only_fit_predictions():
     assert np.isfinite(result["prediction_nT"]).all()
     assert result["normalized_projected_kkt_inf"] <= calibration.TERMINAL.required_kkt_normalized
     assert len(result["terminal_audits"]) == 1
+    assert 0 < len(result["conditioning_attempts"]) <= calibration.MAX_CONDITIONING_ATTEMPTS
+    assert all("failure" not in attempt for attempt in result["conditioning_attempts"])
     terminal = result["terminal_audits"][0]
     assert terminal["passed"] and terminal["check_reason"] == "original_accuracy_certified"
     assert terminal["phase"] == "prediction_bound" and terminal["active_sign_pass"]

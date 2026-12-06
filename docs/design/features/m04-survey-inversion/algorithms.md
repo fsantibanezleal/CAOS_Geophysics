@@ -146,6 +146,20 @@ required; acceptance of the linear core alone does not prove this.
 Magnetic independent oracles remain mandatory even after accepted-core binding.
 An unavailable binding returns dependency error before engine construction.
 
+Each bounded L2 fit preserves the core's per-iteration conditioning ledger as
+`conditioning_attempts` in its local fit receipt. The projection retains only
+iteration/branch, iteration counts, finite residual and timing scalars, owned
+metric action/payload counts, operand and active-face digests, the bounded
+allocation summary, and the core's bounded failure string. Model vectors,
+gradients, directions, and free-index arrays are deliberately omitted; the
+existing accepted-model trace and certificate fields remain the numerical
+record. The ledger is bounded at 4,096 entries, the portable history contract's
+existing maximum, and is rejected rather than truncated above that limit. It
+cannot change eligibility, convergence, or acceptance. In particular, a
+generic reason such as `metric_construction_failed` must remain paired with the
+actual typed conditioning failure that the core recorded, so a refused solve
+can be diagnosed from its receipt without rerunning it.
+
 ## 6. L2 and sparse policies
 
 L2: same explicit start/reference/bounds for each fold and beta, no mesh/field

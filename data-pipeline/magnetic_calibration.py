@@ -34,6 +34,7 @@ import physical_reduced_optimizer
 
 MAX_WALL_SECONDS = 120.0
 MAX_STEPS = 200
+MAX_CONDITIONING_ATTEMPTS = 4096
 RESOURCE_LIMIT_BYTES = 805_306_368
 TERMINAL = physical_owned_spd.TerminalPolicy(1e-12, 1e-6, 1e-8, 1e-6)
 
@@ -75,6 +76,45 @@ def _owned(value):
     result = np.array(value, dtype=np.float64, copy=True, order="C")
     result.flags.writeable = False
     return result
+
+
+def _conditioning_attempt_records(solved: dict) -> tuple[dict, ...]:
+    """Keep bounded scalar solver diagnostics without copying large vectors."""
+    attempts = solved.get("conditioning_attempts", ())
+    if type(attempts) not in (tuple, list) or len(attempts) > MAX_CONDITIONING_ATTEMPTS:
+        raise ValueError("optimizer: invalid or over-limit conditioning-attempt ledger")
+    scalar_fields = (
+        "iteration", "branch", "iterations", "true_absolute_residual",
+        "true_relative_residual", "rhs_norm", "seconds", "setup_seconds",
+        "metric_actions", "metric_action_seconds", "payload_bytes",
+        "operand_sha256", "face_sha256", "failure",
+    )
+    records = []
+    for attempt in attempts:
+        if type(attempt) is not dict:
+            raise ValueError("optimizer: malformed conditioning-attempt record")
+        record = {}
+        for key in scalar_fields:
+            value = attempt.get(key)
+            if type(value) in (str, int, float, bool):
+                if type(value) is str:
+                    record[key] = value[:256]
+                elif type(value) is float:
+                    if np.isfinite(value):
+                        record[key] = value
+                else:
+                    record[key] = value
+        allocation = attempt.get("allocation")
+        if type(allocation) is dict:
+            compact = {}
+            for key, value in list(allocation.items())[:32]:
+                if (type(key) is str and type(value) in (str, int, float, bool)
+                        and (type(value) is not float or np.isfinite(value))):
+                    compact[key[:80]] = value[:256] if type(value) is str else value
+            if compact:
+                record["allocation"] = compact
+        records.append(record)
+    return tuple(records)
 
 
 def _partition_fit_rows(plan: dict, partition_index: int) -> tuple[int, ...]:
@@ -174,6 +214,7 @@ def fit_l2_fold(raw: bytes, fold_index: int, beta: float, *, wall_seconds: float
             objective, start_q, source_components=source_components,
             budget=budget, terminal=TERMINAL,
         )
+        conditioning_attempts = _conditioning_attempt_records(solved)
         terminal_audits = tuple({
             "iteration": row.get("iteration"),
             "seconds": row.get("seconds"),
@@ -221,6 +262,7 @@ def fit_l2_fold(raw: bytes, fold_index: int, beta: float, *, wall_seconds: float
                 "elapsed_seconds": monotonic() - started,
                 "trace": solved.get("trace"),
                 "terminal_audits": terminal_audits,
+                "conditioning_attempts": conditioning_attempts,
                 "claims": {
                     "field_observations": False,
                     "field_geology_validated": False,
@@ -265,6 +307,7 @@ def fit_l2_fold(raw: bytes, fold_index: int, beta: float, *, wall_seconds: float
             "elapsed_seconds": monotonic() - started,
             "trace": solved.get("trace"),
             "terminal_audits": terminal_audits,
+            "conditioning_attempts": conditioning_attempts,
             "claims": {
                 "field_observations": False,
                 "field_geology_validated": False,

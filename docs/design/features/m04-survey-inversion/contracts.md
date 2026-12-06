@@ -315,6 +315,12 @@ physical_metadata,lineage,geometry,partition,uncertainty,resource,dependency,
 numerical,convergence,durability; path Text, message Text. No result-success
 envelope for invalid input.
 
+The local L2 engine receipt additionally carries `conditioning_attempts`: at
+most 4,096 records with bounded scalar solver/resource diagnostics and the core's
+bounded failure reason. Large working vectors and index arrays are not copied
+into this ledger. This diagnostic extension does not add fields to the portable
+bundle `Result` above and cannot upgrade a failed fit or any acceptance claim.
+
 ## Durable local bundle and hosted seam
 
 One generation: manifest.json plus bounded uncompressed .npy numeric arrays
