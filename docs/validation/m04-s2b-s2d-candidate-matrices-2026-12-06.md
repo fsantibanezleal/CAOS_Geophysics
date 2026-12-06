@@ -1,4 +1,4 @@
-# M04 S2-B and S2-D candidate matrices — 2026-12-06
+# M04 S2-B and S2-D candidate matrices: 2026-12-06
 
 ## Purpose and boundary
 
