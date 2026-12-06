@@ -81,6 +81,23 @@ def test_frequency_filter_has_physical_cutoff_and_gradient():
         seismic.lowpass(x, 0)
 
 
+def test_observation_interval_runs_stable_forward_then_samples(monkeypatch):
+    assert seismic.observation_sample_stride(.004) == 8
+    with pytest.raises(ValueError, match="integer multiple"):
+        seismic.observation_sample_stride(.0031)
+    calls = []
+
+    def sampled_forward(model, frequency, receivers, nt):
+        calls.append(nt)
+        return torch.arange(nt, dtype=model.dtype, device=model.device)[None, None, :]
+
+    monkeypatch.setattr(seismic, "simulate", sampled_forward)
+    model = torch.zeros(1)
+    result = seismic.simulate_at_sample_interval(model, 8., 1, 6, sample_stride=8)
+    assert calls == [48]
+    torch.testing.assert_close(result, torch.tensor([[[0., 8., 16., 24., 32., 40.]]]))
+
+
 def test_spatial_regularization_and_initial_are_physical():
     a = torch.tensor(seismic.independent_start())
     b = torch.tensor(seismic.independent_start((255, 191), 6.25))
