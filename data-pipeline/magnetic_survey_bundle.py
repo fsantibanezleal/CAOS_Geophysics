@@ -8,10 +8,12 @@ remain unimplemented and unaccepted.
 
 import hashlib
 import io
+import json
 import math
 import os
 import re
 import stat
+import sys
 import uuid
 from pathlib import Path
 from magnetic_survey_json import (
@@ -36,9 +38,10 @@ _HISTORY_BETAS = (0.0001, 0.001, 0.01, 0.1, 1.0, 10.0, 100.0, 1000.0)
 _HISTORY_INDEX_MEMBER = "history-index.npy"
 _HISTORY_NUMERIC_MEMBER = "history-numeric.npy"
 _HISTORY_HASH_MEMBER = "history-model-hash-words.npy"
+_EMPTY_RESULT_MEMBERS = {f"result-fold-{fold}-buffered.npy" for fold in range(3)}
 
 
-def _array_member_metadata(member, *, history_empty=False):
+def _array_member_metadata(member, *, history_empty=False, empty_allowed=False):
     """Validate the bounded public member descriptor without NumPy imports."""
     keys(member, "name dtype shape unit bytes sha256", "$/member")
     name = member["name"]
@@ -53,7 +56,7 @@ def _array_member_metadata(member, *, history_empty=False):
         fail("count", "$/member/shape", "One to three dimensions required")
     elements = 1
     for dimension in shape:
-        minimum = 0 if history_empty else 1
+        minimum = 0 if history_empty or empty_allowed else 1
         if type(dimension) is not int or dimension < minimum or dimension > MAX_ARRAY_ELEMENTS:
             fail("count", "$/member/shape", "Array dimension outside member capacity")
         if dimension == 0:
@@ -79,7 +82,7 @@ def _array_member_metadata(member, *, history_empty=False):
     return dtype, tuple(shape), elements, size, digest
 
 
-def encode_array_member(array, *, name, unit, _history_empty=False):
+def encode_array_member(array, *, name, unit, _history_empty=False, _empty_allowed=False):
     """Encode one bounded float64/int64/bool array as an uncompressed NPY member.
 
     This primitive does not validate or publish a magnetic Result bundle.
@@ -89,7 +92,7 @@ def encode_array_member(array, *, name, unit, _history_empty=False):
     if type(array) is not np.ndarray:
         fail("type", "$/array", "Built-in NumPy array required")
     shape = array.shape
-    minimum = 0 if _history_empty else 1
+    minimum = 0 if _history_empty or _empty_allowed else 1
     if (array.ndim < 1 or array.ndim > 3
             or any(type(d) is not int or d < minimum for d in shape)):
         fail("count", "$/array/shape", "One to three dimensions required")
@@ -117,7 +120,7 @@ def encode_array_member(array, *, name, unit, _history_empty=False):
     # Reuse metadata validation for name, unit and dtype binding before copying.
     descriptor = {"name": name, "dtype": dtype_name, "shape": list(shape), "unit": unit,
                   "bytes": 1, "sha256": "0"*64}
-    _array_member_metadata(descriptor, history_empty=_history_empty)
+    _array_member_metadata(descriptor, history_empty=_history_empty, empty_allowed=_empty_allowed)
     if elements * dtype.itemsize > MAX_ARRAY_MEMBER_BYTES:
         fail("resource", "$/array", "Array payload exceeds 128 MiB")
     contiguous = np.ascontiguousarray(array)
@@ -131,10 +134,10 @@ def encode_array_member(array, *, name, unit, _history_empty=False):
     return descriptor, raw
 
 
-def decode_array_member(member, raw, *, _history_empty=False):
+def decode_array_member(member, raw, *, _history_empty=False, _empty_allowed=False):
     """Validate an exact NPY file and return an owned array without pickle."""
     dtype_name, shape, elements, expected_bytes, expected_hash = _array_member_metadata(
-        member, history_empty=_history_empty)
+        member, history_empty=_history_empty, empty_allowed=_empty_allowed)
     if type(raw) is not bytes:
         fail("type", "$/member/data", "Immutable byte string required")
     if len(raw) != expected_bytes:
@@ -471,6 +474,328 @@ def _validate_request_metadata(request_metadata, member_by_name, payloads):
     return request_raw
 
 
+def _result_array(reference, path, member_by_name, payloads, *, dtype, unit, shape):
+    """Resolve one result-array reference against its contract-owned descriptor."""
+    import numpy as np
+
+    keys(reference, "member", path)
+    name = reference["member"]
+    if type(name) is not str or name not in member_by_name:
+        fail("count", path, "Result array member is absent")
+    descriptor = member_by_name[name]
+    if (descriptor["dtype"] != dtype or descriptor["unit"] != unit
+            or tuple(descriptor["shape"]) != tuple(shape)):
+        fail("type", path, "Result array dtype, unit, or shape disagrees with its physical field")
+    return decode_array_member(descriptor, payloads[name], _empty_allowed=any(dimension == 0 for dimension in shape))
+
+
+def _exact_real(value, path, *, minimum=0.):
+    if type(value) not in (int, float) or not math.isfinite(value) or value < minimum:
+        fail("type", path, "Finite real value outside the declared range")
+    return float(value)
+
+
+def _exact_int(value, path, *, minimum=0):
+    if type(value) is not int or value < minimum:
+        fail("count", path, "Integer value outside the declared range")
+    return value
+
+
+def _validate_complete_result(result, request_raw, member_by_name, payloads):
+    """Validate a completed numerical run without upgrading scientific claims.
+
+    The check reconstructs the request's independently sealed plan, verifies
+    every result array binding, proves the prediction-minus-residual identity,
+    and recomputes held-out metrics from the original observations and noise.
+    It does not certify the method, field source, or geology.
+    """
+    import numpy as np
+
+    keys(result["identity"], "seal_sha256 configuration_sha256 source_record_sha256 observations_sha256 noise_sha256 engine_epoch optimizer_source", "$/result/identity")
+    from magnetic_survey_json import parse_request
+    from magnetic_survey import plan_geometry
+
+    handle = parse_request(request_raw)
+    plan = plan_geometry(handle)
+    identity = result["identity"]
+    for name in ("seal_sha256", "configuration_sha256", "source_record_sha256", "observations_sha256", "noise_sha256"):
+        if identity[name] != plan["identity"][name]:
+            fail("hash", "$/result/identity/" + name, "Result identity differs from the reconstructed request")
+    if type(identity["engine_epoch"]) is not str or not identity["engine_epoch"].strip():
+        fail("type", "$/result/identity/engine_epoch", "Executed engine epoch is required")
+    if type(identity["optimizer_source"]) is not str or not _SHA256.fullmatch(identity["optimizer_source"]):
+        fail("hash", "$/result/identity/optimizer_source", "Executed optimizer source hash is required")
+
+    metadata = json.loads(request_raw)
+    inventory = result["inventory"]
+    keys(inventory, "row_ids group_ids usable qc_reason receivers_m", "$/result/inventory")
+    n = len(plan["inventory"]["row_ids"])
+    for name in ("row_ids", "group_ids", "qc_reason"):
+        if inventory[name] != plan["inventory"][name]:
+            fail("type", "$/result/inventory/" + name, "Original row inventory differs from the request")
+    usable = _result_array(inventory["usable"], "$/result/inventory/usable", member_by_name, payloads,
+                           dtype="bool", unit="bool", shape=(n,))
+    receivers = _result_array(inventory["receivers_m"], "$/result/inventory/receivers_m", member_by_name, payloads,
+                              dtype="float64", unit="m", shape=(n, 3))
+    if not np.array_equal(usable, np.asarray(plan["inventory"]["usable"]["data"], dtype=np.bool_)):
+        fail("type", "$/result/inventory/usable", "Usable mask differs from the sealed plan")
+    if not np.array_equal(receivers, np.asarray(plan["inventory"]["receivers_m"]["data"], dtype=np.float64).reshape(n, 3)):
+        fail("type", "$/result/inventory/receivers_m", "Receiver coordinates differ from the sealed plan")
+
+    partition = result["partition"]
+    keys(partition, "unit_ids outer_rows development_rows folds sha256", "$/result/partition")
+    if partition["unit_ids"] != plan["partition"]["unit_ids"] or partition["sha256"] != plan["partition"]["sha256"]:
+        fail("partition", "$/result/partition", "Unit inventory or partition seal differs from the request")
+    vectors = {}
+    for name in ("outer_rows", "development_rows"):
+        expected = plan["partition"][name]
+        actual = _result_array(partition[name], "$/result/partition/" + name, member_by_name, payloads,
+                               dtype="int64", unit="index", shape=tuple(expected["shape"]))
+        if not np.array_equal(actual, np.asarray(expected["data"], dtype=np.int64)):
+            fail("partition", "$/result/partition/" + name, "Partition membership differs from the sealed plan")
+        vectors[name] = actual
+    if type(partition["folds"]) is not list or len(partition["folds"]) != 3:
+        fail("count", "$/result/partition/folds", "Exactly three frozen folds are required")
+    for fold, actual_fold in enumerate(partition["folds"]):
+        keys(actual_fold, "fit_rows validation_rows buffered_rows", f"$/result/partition/folds/{fold}")
+        for name in ("fit_rows", "validation_rows", "buffered_rows"):
+            expected = plan["partition"]["folds"][fold][name]
+            actual = _result_array(actual_fold[name], f"$/result/partition/folds/{fold}/{name}",
+                                   member_by_name, payloads, dtype="int64", unit="index",
+                                   shape=tuple(expected["shape"]))
+            if not np.array_equal(actual, np.asarray(expected["data"], dtype=np.int64)):
+                fail("partition", f"$/result/partition/folds/{fold}/{name}", "Fold membership differs from the sealed plan")
+
+    candidates = result["candidates"]
+    if type(candidates) is not list or len(candidates) != 16:
+        fail("count", "$/result/candidates", "Exactly 16 frozen beta/penalty candidates are required")
+    candidate_ids = []
+    candidate_scores = []
+    for index, candidate in enumerate(candidates):
+        path = f"$/result/candidates/{index}"
+        keys(candidate, "id beta penalty folds status score", path)
+        beta = _HISTORY_BETAS[index // 2]
+        penalty = "l2" if index % 2 == 0 else "sparse_smallness"
+        if (candidate["beta"] != beta or type(candidate["beta"]) not in (int, float)
+                or candidate["penalty"] != penalty or type(candidate["id"]) is not str
+                or not _ID.fullmatch(candidate["id"]) or candidate["id"] in candidate_ids):
+            fail("type", path, "Candidate ID/order differs from the frozen beta-major policy")
+        candidate_ids.append(candidate["id"])
+        folds = candidate["folds"]
+        if type(folds) is not list or len(folds) != 3:
+            fail("count", path + "/folds", "Each candidate requires three fold outcomes")
+        computed_complete = True
+        score_n = 0
+        score_phi = 0.
+        for fold_index, metric in enumerate(folds):
+            mpath = f"{path}/folds/{fold_index}"
+            keys(metric, "fold status reason n_rows n_components phi_d rms_nT normalized_rms kkt_inf model_sha256", mpath)
+            if metric["fold"] != fold_index or type(metric["fold"]) is not int:
+                fail("count", mpath + "/fold", "Fold index differs from the frozen order")
+            if metric["status"] == "failed":
+                computed_complete = False
+                if type(metric["reason"]) is not str or not metric["reason"].strip():
+                    fail("type", mpath + "/reason", "Failed fold requires its recorded reason")
+                if any(metric[key] is not None for key in ("phi_d", "rms_nT", "normalized_rms", "kkt_inf", "model_sha256")):
+                    fail("type", mpath, "Failed fold cannot retain success metrics")
+                if metric["n_rows"] != 0 or metric["n_components"] != 0:
+                    fail("count", mpath, "Failed fold counts must be zero")
+            elif metric["status"] == "converged":
+                if metric["reason"] is not None:
+                    fail("type", mpath + "/reason", "Converged fold reason must be null")
+                rows = _exact_int(metric["n_rows"], mpath + "/n_rows", minimum=1)
+                components = _exact_int(metric["n_components"], mpath + "/n_components", minimum=rows)
+                phi = _exact_real(metric["phi_d"], mpath + "/phi_d")
+                for key in ("rms_nT", "normalized_rms", "kkt_inf"):
+                    _exact_real(metric[key], mpath + "/" + key)
+                if components % rows or type(metric["model_sha256"]) is not str or not _SHA256.fullmatch(metric["model_sha256"]):
+                    fail("type", mpath, "Converged fold component count or model hash is invalid")
+                score_phi += phi
+                score_n += components
+            else:
+                fail("enum", mpath + "/status", "Fold status must be converged or failed")
+        expected_status = "complete" if computed_complete else "failed"
+        expected_score = score_phi / score_n if computed_complete and score_n else None
+        if candidate["status"] != expected_status:
+            fail("type", path + "/status", "Candidate completion state disagrees with its three folds")
+        if expected_score is None:
+            if candidate["score"] is not None:
+                fail("type", path + "/score", "Failed candidate score must be null")
+        elif type(candidate["score"]) not in (int, float) or not math.isclose(float(candidate["score"]), expected_score, rel_tol=2e-13, abs_tol=1e-15):
+            fail("type", path + "/score", "Candidate score does not reproduce from its validation folds")
+        candidate_scores.append(expected_score)
+
+    eligible = [i for i, score in enumerate(candidate_scores) if score is not None]
+    if not eligible:
+        fail("dependency", "$/result/selected", "Completed result requires a candidate with all three converged folds")
+    best = min(candidate_scores[i] for i in eligible)
+    tied = [i for i in eligible if abs(candidate_scores[i] - best) <= 64. * sys.float_info.epsilon * max(1., abs(candidate_scores[i]), abs(best))]
+    selected_index = min(tied, key=lambda i: (0 if i % 2 == 0 else 1, -_HISTORY_BETAS[i // 2], candidate_ids[i]))
+    if result["selected"] != candidate_ids[selected_index]:
+        fail("type", "$/result/selected", "Selected candidate does not reproduce the frozen validation rule")
+
+    if result["model"] is None or result["prediction"] is None or result["metrics"] is None:
+        fail("type", "$/result", "Completed computation requires model, predictions, and metrics")
+    model = result["model"]
+    keys(model, "chi_si active_indices mesh_sha256 sha256", "$/result/model")
+    active = np.asarray(plan["preflight"]["active_cells"], dtype=np.int64)
+    chi = _result_array(model["chi_si"], "$/result/model/chi_si", member_by_name, payloads,
+                        dtype="float64", unit="SI", shape=(int(active),))
+    active_indices = _result_array(model["active_indices"], "$/result/model/active_indices", member_by_name, payloads,
+                                   dtype="int64", unit="index", shape=(int(active),))
+    mesh_active = np.asarray(metadata["geometry"]["mesh"]["active"]["data"], dtype=np.bool_)
+    expected_active_indices = np.flatnonzero(mesh_active).astype(np.int64)
+    lower = np.asarray(metadata["prior"]["lower_si"]["data"], dtype=np.float64)
+    upper = np.asarray(metadata["prior"]["upper_si"]["data"], dtype=np.float64)
+    if (not np.array_equal(active_indices, expected_active_indices)
+            or chi.shape != lower.shape or upper.shape != lower.shape
+            or np.any(chi < lower) or np.any(chi > upper)):
+        fail("type", "$/result/model", "Physical model values or active-cell ordering are invalid")
+    if any(type(model[key]) is not str or not _SHA256.fullmatch(model[key]) for key in ("mesh_sha256", "sha256")):
+        fail("hash", "$/result/model", "Mesh and model SHA-256 values are required")
+    mesh_sha256 = hashlib.sha256(canonical(metadata["geometry"]["mesh"])).hexdigest()
+    model_sha256 = hashlib.sha256(np.asarray(chi, dtype="<f8", order="C").tobytes()).hexdigest()
+    if model["mesh_sha256"] != mesh_sha256 or model["sha256"] != model_sha256:
+        fail("hash", "$/result/model", "Mesh or physical model digest differs from its canonical arrays")
+
+    prediction = result["prediction"]
+    keys(prediction, "quantity components rows values_nT residual_nT", "$/result/prediction")
+    quantity = metadata["processing"]["quantity"]
+    expected_components = {"secondary_enu_nT": ["E", "N", "U"], "linear_tmi_nT": ["scalar"], "exact_total_anomaly_nT": ["scalar"]}.get(quantity)
+    if prediction["quantity"] != quantity or prediction["components"] != expected_components:
+        fail("type", "$/result/prediction", "Prediction quantity/components differ from the request")
+    usable_rows = np.flatnonzero(usable).astype(np.int64)
+    rows = _result_array(prediction["rows"], "$/result/prediction/rows", member_by_name, payloads,
+                         dtype="int64", unit="index", shape=(len(usable_rows),))
+    if not np.array_equal(rows, usable_rows):
+        fail("partition", "$/result/prediction/rows", "Predictions must map every usable original row in order")
+    component_count = len(expected_components)
+    values = _result_array(prediction["values_nT"], "$/result/prediction/values_nT", member_by_name, payloads,
+                           dtype="float64", unit="nT", shape=(len(rows), component_count))
+    residual = _result_array(prediction["residual_nT"], "$/result/prediction/residual_nT", member_by_name, payloads,
+                             dtype="float64", unit="nT", shape=(len(rows), component_count))
+    observed_descriptor = metadata["observations"]["values"]
+    observed = np.asarray(observed_descriptor["data"], dtype=np.float64).reshape(n, component_count)
+    if not np.allclose(residual, observed[usable_rows] - values, rtol=2e-13, atol=1e-12):
+        fail("type", "$/result/prediction/residual_nT", "Residual must equal observed minus predicted in original row order")
+
+    metrics = result["metrics"]
+    keys(metrics, "development outer l2_baseline sparse_comparison", "$/result/metrics")
+    if type(metrics["development"]) is not dict or type(metrics["outer"]) is not dict:
+        fail("type", "$/result/metrics", "Completed result requires development and sealed outer metrics")
+    metric_keys = "n_rows n_components phi_d rms_nT normalized_rms"
+    predicted_by_row = {int(row): values[i].reshape(-1) for i, row in enumerate(rows)}
+    observed_flat = observed.reshape(-1)
+    noise_doc = metadata["noise"]
+    noise_values = np.asarray(noise_doc["values"]["data"], dtype=np.float64)
+    from magnetic_likelihood import GaussianWhitener
+
+    for name in ("development", "outer"):
+        actual = metrics[name]
+        mpath = "$/result/metrics/" + name
+        keys(actual, metric_keys, mpath)
+        original_rows = vectors["development_rows" if name == "development" else "outer_rows"]
+        original_rows = np.asarray(original_rows, dtype=np.int64)
+        flat_indices = (original_rows[:, None] * component_count + np.arange(component_count)).reshape(-1)
+        obs = observed_flat[flat_indices]
+        pred = np.concatenate([predicted_by_row[int(row)] for row in original_rows])
+        noise_kind = noise_doc["kind"]
+        if noise_kind == "diagonal_sd":
+            selected_noise = noise_values[flat_indices].reshape(-1, 1)
+        elif noise_kind == "full_covariance":
+            covariance = noise_values.reshape(len(observed_flat), len(observed_flat))
+            selected_noise = covariance[np.ix_(flat_indices, flat_indices)]
+        else:
+            fail("enum", "$/request_metadata/noise/kind", "Unsupported likelihood kind")
+        whitener = GaussianWhitener(noise_kind, selected_noise, np.arange(len(flat_indices), dtype=np.int64))
+        whitened = whitener.whiten(pred - obs)
+        phi = float(np.sum(whitened * whitened, dtype=np.float64))
+        expected_metrics = (len(original_rows), len(flat_indices), phi,
+                            float(np.sqrt(np.mean((pred - obs) ** 2))),
+                            float(np.sqrt(phi / len(flat_indices))))
+        actual_metrics = (_exact_int(actual["n_rows"], mpath + "/n_rows", minimum=1),
+                          _exact_int(actual["n_components"], mpath + "/n_components", minimum=1),
+                          _exact_real(actual["phi_d"], mpath + "/phi_d"),
+                          _exact_real(actual["rms_nT"], mpath + "/rms_nT"),
+                          _exact_real(actual["normalized_rms"], mpath + "/normalized_rms"))
+        for got, expected in zip(actual_metrics, expected_metrics, strict=True):
+            if not math.isclose(float(got), float(expected), rel_tol=3e-12, abs_tol=1e-12):
+                fail("type", mpath, "Partition metrics do not reproduce from bundled predictions and request noise")
+
+    for name, penalty in (("l2_baseline", "l2"), ("sparse_comparison", "sparse_smallness")):
+        candidate_id = metrics[name]
+        if candidate_id is not None and (type(candidate_id) is not str or candidate_id not in candidate_ids
+                                         or candidates[candidate_ids.index(candidate_id)]["penalty"] != penalty):
+            fail("type", "$/result/metrics/" + name, "Comparison reference must identify a candidate of the matching penalty")
+
+    diagnostics = result["diagnostics"]
+    keys(diagnostics, "reason resolution_kind resolution_arrays resources", "$/result/diagnostics")
+    if diagnostics["reason"] is not None or diagnostics["resolution_kind"] not in {"none", "local_fixed_objective"}:
+        fail("type", "$/result/diagnostics", "Completed result requires a valid reason and resolution state")
+    if diagnostics["resolution_kind"] == "none":
+        if diagnostics["resolution_arrays"] is not None:
+            fail("type", "$/result/diagnostics/resolution_arrays", "No-resolution state requires null arrays")
+    else:
+        arrays = diagnostics["resolution_arrays"]
+        keys(arrays, "free_indices selected_indices diagonal point_spread matrix singular_values",
+             "$/result/diagnostics/resolution_arrays")
+        a = int(active)
+        k = min(a, 8)
+        selected = _result_array(arrays["selected_indices"], "$/result/diagnostics/resolution_arrays/selected_indices",
+                                 member_by_name, payloads, dtype="int64", unit="index", shape=(k,))
+        expected_selected = (np.arange(a, dtype=np.int64) if a <= 8 else
+                             np.asarray([(i * (a - 1)) // 7 for i in range(8)], dtype=np.int64))
+        if not np.array_equal(selected, expected_selected):
+            fail("type", "$/result/diagnostics/resolution_arrays/selected_indices", "Selected indices differ from the deterministic spacing rule")
+        free_shape = None
+        if arrays["free_indices"] is None:
+            free = np.empty(0, dtype=np.int64)
+        else:
+            if type(arrays["free_indices"]) is not dict:
+                fail("type", "$/result/diagnostics/resolution_arrays/free_indices", "Free indices must be null or a member reference")
+            free_descriptor = member_by_name.get(arrays["free_indices"].get("member"))
+            if free_descriptor is None or free_descriptor["dtype"] != "int64" or free_descriptor["unit"] != "index" or len(free_descriptor["shape"]) != 1:
+                fail("type", "$/result/diagnostics/resolution_arrays/free_indices", "Free-index descriptor is invalid")
+            free_shape = tuple(free_descriptor["shape"])
+            free = _result_array(arrays["free_indices"], "$/result/diagnostics/resolution_arrays/free_indices",
+                                 member_by_name, payloads, dtype="int64", unit="index", shape=free_shape)
+        f = len(free)
+        if (f > a or np.any(free < 0) or np.any(free >= a) or np.any(np.diff(free) <= 0)
+                or (f == 0) != (arrays["free_indices"] is None)):
+            fail("type", "$/result/diagnostics/resolution_arrays/free_indices", "Free indices must be increasing original active-column indices")
+        point = _result_array(arrays["point_spread"], "$/result/diagnostics/resolution_arrays/point_spread",
+                              member_by_name, payloads, dtype="float64", unit="1", shape=(a, k))
+        for optional_name, expected_shape in (("diagonal", (a,)), ("matrix", (a, a)), ("singular_values", (f,))):
+            reference = arrays[optional_name]
+            required = a <= 64 and (optional_name != "singular_values" or f > 0)
+            if reference is None:
+                if required:
+                    fail("type", "$/result/diagnostics/resolution_arrays/" + optional_name, "Small-problem resolution array is required")
+            else:
+                if not required:
+                    fail("resource", "$/result/diagnostics/resolution_arrays/" + optional_name, "Dense resolution array exceeds the A<=64 limit")
+                unit = "1"
+                dtype = "float64"
+                _result_array(reference, "$/result/diagnostics/resolution_arrays/" + optional_name,
+                              member_by_name, payloads, dtype=dtype, unit=unit, shape=expected_shape)
+        if f == 0 and (np.any(point != 0)
+                       or any(arrays[name] is not None and np.any(decode_array_member(
+                           member_by_name[arrays[name]["member"]], payloads[arrays[name]["member"]]) != 0)
+                              for name in ("diagonal", "matrix"))):
+            fail("type", "$/result/diagnostics/resolution_arrays", "All-bound resolution arrays must be zero")
+        if f and not set(free.tolist()).issuperset(set(range(a))):
+            locked = np.setdiff1d(np.arange(a, dtype=np.int64), free, assume_unique=True)
+            if len(locked) and np.any(point[locked] != 0):
+                fail("type", "$/result/diagnostics/resolution_arrays/point_spread", "Bound-locked rows must have zero local point spread")
+    resources = diagnostics["resources"]
+    if resources is not None:
+        keys(resources, "wall_s cpu_s peak_rss_bytes peak_private_bytes scratch_bytes", "$/result/diagnostics/resources")
+        for key in ("wall_s", "cpu_s"):
+            _exact_real(resources[key], "$/result/diagnostics/resources/" + key)
+        for key in ("peak_rss_bytes", "peak_private_bytes", "scratch_bytes"):
+            _exact_int(resources[key], "$/result/diagnostics/resources/" + key)
+
+
 def validate_bundle_container(manifest, payloads):
     """Validate the bounded generation envelope and every referenced NPY file.
 
@@ -503,8 +828,8 @@ def validate_bundle_container(manifest, payloads):
     result = manifest["result"]
     if result["schema"] != "magnetic-survey-result-1":
         fail("enum", "$/result/schema", "Unsupported magnetic result schema")
-    if type(result["status"]) is not str or result["status"] not in {"failed", "ineligible"}:
-        fail("dependency", "$/result/status", "Successful result publication requires full scientific schema validation")
+    if type(result["status"]) is not str or result["status"] not in {"complete", "failed", "ineligible"}:
+        fail("enum", "$/result/status", "Unsupported result status")
     claims = result["claims"]
     keys(claims, "full_method_accepted field_source_verified geology_truth_known online_admitted", "$/result/claims")
     if any(value is not False for value in claims.values()):
@@ -545,7 +870,7 @@ def validate_bundle_container(manifest, payloads):
     member_specs = []
     for name, member in member_by_name.items():
         empty_history = name in {_HISTORY_INDEX_MEMBER, _HISTORY_NUMERIC_MEMBER, _HISTORY_HASH_MEMBER}
-        metadata = _array_member_metadata(member, history_empty=empty_history)
+        metadata = _array_member_metadata(member, history_empty=empty_history, empty_allowed=name in _EMPTY_RESULT_MEMBERS)
         raw = payloads[name]
         if type(raw) is not bytes or len(raw) != member["bytes"]:
             fail("count", "$/members/" + str(name), "Exact immutable member bytes required")
@@ -562,13 +887,20 @@ def validate_bundle_container(manifest, payloads):
         fail("resource", "$", "Bundle manifest exceeds 1 MiB")
     if total_bytes + len(encoded_manifest) > MAX_BUNDLE_BYTES:
         fail("resource", "$", "Complete bundle exceeds 128 MiB")
-    for _, member, raw, empty_history, _ in member_specs:
-        decode_array_member(member, raw, _history_empty=empty_history)
-    _validate_request_metadata(manifest["request_metadata"], member_by_name, payloads)
+    for member_name, member, raw, empty_history, _metadata in member_specs:
+        decode_array_member(
+            member,
+            raw,
+            _history_empty=empty_history,
+            _empty_allowed=member_name in _EMPTY_RESULT_MEMBERS,
+        )
+    request_raw = _validate_request_metadata(manifest["request_metadata"], member_by_name, payloads)
     history_payloads = {reference["member"]: payloads[reference["member"]]
                         for reference in history_members}
     decode_history_table([member_by_name[reference["member"]] for reference in history_members],
                          history_payloads, result["candidates"])
+    if result["status"] == "complete":
+        _validate_complete_result(result, request_raw, member_by_name, payloads)
     return {"generation_sha256": generation, "manifest_bytes": len(encoded_manifest),
             "member_bytes": total_bytes, "members": len(members)}
 
@@ -608,8 +940,9 @@ def _read_bundle_generation(root, generation):
         name = member["name"]
         if name in payloads:
             fail("type", "$/members", "Duplicate member name")
-        _array_member_metadata(member, history_empty=name in {
-            _HISTORY_INDEX_MEMBER, _HISTORY_NUMERIC_MEMBER, _HISTORY_HASH_MEMBER})
+        _array_member_metadata(member,
+                               history_empty=name in {_HISTORY_INDEX_MEMBER, _HISTORY_NUMERIC_MEMBER, _HISTORY_HASH_MEMBER},
+                               empty_allowed=name in _EMPTY_RESULT_MEMBERS)
         payloads[name] = _bundle_regular_file(directory / name, MAX_ARRAY_MEMBER_BYTES)
     expected_files = {"manifest.json", *payloads}
     try:

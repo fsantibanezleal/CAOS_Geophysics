@@ -6,7 +6,7 @@ import pytest
 
 import magnetic_survey_bundle as bundle
 from magnetic_survey_json import InputError, digest
-from magnetic_bundle_support import make_manifest
+from magnetic_bundle_support import make_complete_manifest, make_manifest
 
 
 def test_validates_generation_identity_and_history_inventory():
@@ -20,10 +20,35 @@ def test_validates_generation_identity_and_history_inventory():
         bundle.validate_bundle_container(tampered, payloads)
 
 
-def test_container_cannot_publish_a_success_without_scientific_result_validation():
+def test_completed_status_is_rejected_until_the_closed_result_schema_is_present():
     manifest, payloads = make_manifest(status="complete")
-    with pytest.raises(InputError, match="full scientific schema validation"):
+    with pytest.raises(InputError, match="result/identity"):
         bundle.validate_bundle_container(manifest, payloads)
+
+
+def test_completed_schema_fixture_roundtrips_without_upgrading_acceptance_claims(tmp_path):
+    manifest, payloads = make_complete_manifest()
+    report = bundle.validate_bundle_container(manifest, payloads)
+    assert report["generation_sha256"] == manifest["generation_sha256"]
+    assert manifest["result"]["status"] == "complete"
+    assert all(value is False for value in manifest["result"]["claims"].values())
+    root = tmp_path / "completed-result"
+    bundle.write_bundle_generation(root, manifest, payloads)
+    reopened, reopened_payloads = bundle.read_bundle_generation(root)
+    assert reopened == manifest
+    assert reopened_payloads == payloads
+
+
+def test_rehashed_complete_result_cannot_change_residual_sign_or_prediction_rows():
+    from magnetic_survey_json import digest
+
+    for field in ("residual_nT", "rows"):
+        manifest, payloads = make_complete_manifest()
+        manifest["result"]["prediction"][field] = {"member": "history-index.npy"}
+        manifest.pop("generation_sha256")
+        manifest["generation_sha256"] = digest(manifest)
+        with pytest.raises(InputError):
+            bundle.validate_bundle_container(manifest, payloads)
 
 
 @pytest.mark.parametrize("mutation", ["original", "claims", "reference", "member_name", "unit", "request_semantics"])
