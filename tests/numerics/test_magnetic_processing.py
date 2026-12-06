@@ -60,6 +60,12 @@ def test_blocked_line_holdout():
     assert result["heldout_interpolation"]["rmse"] == pytest.approx(0, abs=2e-10)
     assert result["geometry_qc"]["estimated_flight_line_spacing_m"] == pytest.approx(100)
     assert result["claims"]["scientific_release_accepted"] is False
+    assert result["schema"] == "magnetic-flightline-process-result-2"
+    samples = result["survey_samples"]
+    assert len(samples) == len(request()["rows"])
+    assert samples[0] == {"row": 0, "line_id": "F0", "role": "flight", "sample_order": 0.0,
+                          "easting_m": 0.0, "northing_m": 0.0, "value": 50000.0, "sensor_height_m": 120.0}
+    assert samples[-1]["row"] == len(samples) - 1 and samples[-1]["sample_order"] == 8.0
     assert result["claims"]["provider_grid_comparison"] is False
     assert result["claims"]["corrections_applied"] == []
     grid = result["grid"]

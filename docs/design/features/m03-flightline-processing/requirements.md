@@ -36,7 +36,7 @@ R-M03-11 THE public browser workbench SHALL execute the canonical Python M03 imp
 Gate: frontend/src/test/magnetic-local.test.ts and frontend/src/test/magnetic-local-workbench.test.tsx; broader device/resource acceptance remains an open release gate.
 
 R-M03-12 WHEN the browser-local processor reports interpolation values, THE UI SHALL render unsupported cells as unsupported, distinguish line extents from measured paths, show holdout support separately from error, and preserve provenance and limitations in the exported receipt.
-Gate: frontend/src/test/magnetic-local-workbench.test.tsx plus visual inspection at desktop and mobile viewport sizes; visual QA does not establish scientific acceptance.
+Gate: frontend/src/test/magnetic-local-workbench.test.tsx and frontend/src/test/magnetic-survey-geometry.test.ts; visual inspection at desktop and mobile viewport sizes remains a separate release gate. The browser-result schema v2 preserves every original row, measured XY, value, sensor height and declared acquisition order; the geometry view draws paths from these samples, while the interpolation grid remains a separate derived product.
 
 R-M03-13 THE reviewed USGS Amargosa adapter SHALL verify the compressed source digest, gzip expansion, fixed-width record and row-count pins, preserve the three distinct magnetic channels, and transform declared NAD27 coordinates into the declared metric CRS with x/y ordering explicit.
 Gate: tests/data/test_sources.py::test_amargosa_source_contract_is_pinned_and_attributed and tests/numerics/test_magnetic_amargosa.py::test_fixed_width_reader_keeps_channel_identity_and_checks_exact_archive

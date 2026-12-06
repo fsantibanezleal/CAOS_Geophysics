@@ -438,7 +438,7 @@ def process(request: dict, *, source_hash_verified: bool = False) -> dict:
         "interpretation": "spatial interpolation on withheld whole flight lines; not a subsurface inverse",
     }
     return {
-        "schema": "magnetic-flightline-process-result-1",
+        "schema": "magnetic-flightline-process-result-2",
         "claims": {"source_hash_recomputed_from_original_bytes": source_hash_verified, "corrections_applied": [],
                    "provider_grid_comparison": False, "inverse_model": False, "scientific_release_accepted": False},
         "source": dict(source),
@@ -448,6 +448,15 @@ def process(request: dict, *, source_hash_verified: bool = False) -> dict:
                           "holdout_fraction": config["holdout_fraction"], "seed": config["seed"],
                           "interpolation": "piecewise_linear_delaunay"},
         "geometry_qc": geometry,
+        # Preserve original parsed rows for measured-path maps and profiles.
+        # Values remain in source order; renderers sort within each line by
+        # the explicitly mapped acquisition-order column.
+        "survey_samples": [{
+            "row": index, "line_id": point.line_id, "role": point.line_role,
+            "sample_order": point.sample_order, "easting_m": point.easting_m,
+            "northing_m": point.northing_m, "value": point.value,
+            "sensor_height_m": point.sensor_height_m,
+        } for index, point in enumerate(points)],
         "split": {"unit": "contiguous interior block of entire flight lines",
                   "line_order_by": "survey-center projection onto estimated flight-line normal",
                   "fit_line_ids": sorted(set(ordered_ids) - heldout_ids),

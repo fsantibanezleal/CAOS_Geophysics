@@ -37,7 +37,7 @@ export interface MagneticLocalOptions {
 }
 
 export interface MagneticLocalResult {
-  schema: "magnetic-flightline-process-result-1";
+  schema: "magnetic-flightline-process-result-2";
   claims: {
     source_hash_recomputed_from_original_bytes: true;
     corrections_applied: [];
@@ -48,6 +48,11 @@ export interface MagneticLocalResult {
   source: MagneticLocalSource & { sha256: string };
   configuration: Record<string, unknown>;
   geometry_qc: Record<string, unknown>;
+  survey_samples: Array<{
+    row: number; line_id: string; role: "flight" | "tie";
+    sample_order: number; easting_m: number; northing_m: number;
+    value: number; sensor_height_m: number;
+  }>;
   split: { fit_line_ids: string[]; holdout_line_ids: string[]; [key: string]: unknown };
   heldout_interpolation: {
     heldout_line_ids: string[];

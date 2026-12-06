@@ -290,7 +290,7 @@ describe("M03 browser-local Python/SciPy parity", () => {
       );
       return {execution:run.execution,shape:run.result.grid.shape_yx,schema:run.result.schema};
     }, { csvText: `${capCsvRows.join("\n")}\n`, options });
-    expect(maxRowsRun.schema).toBe("magnetic-flightline-process-result-1");
+    expect(maxRowsRun.schema).toBe("magnetic-flightline-process-result-2");
     expect(maxRowsRun.execution.original_csv_bytes).toBe(new TextEncoder().encode(`${capCsvRows.join("\n")}\n`).byteLength);
     expect(maxRowsRun.execution.resource_limits.rows).toBe(M03_LOCAL_LIMITS.rows);
     expect(maxRowsRun.shape[0] * maxRowsRun.shape[1]).toBeLessThanOrEqual(M03_LOCAL_LIMITS.gridCells);

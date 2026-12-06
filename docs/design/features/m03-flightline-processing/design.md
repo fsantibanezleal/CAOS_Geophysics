@@ -27,3 +27,10 @@ Parity evidence covers the controlled fixture plus eight deterministic rotated/r
 ## Verification target
 
 The method gate includes an analytic planar-field holdout control, deterministic split, height-outlier retention, duplicate-training-coordinate rejection, metric-coordinate rejection and explicit-mapping CSV import. These establish implementation behavior on authored controls only. The SDD's full M03 acceptance still additionally requires the acquired provider dictionary/report/CSV/grid, measured flight/tie crossover and height diagnostics, provider processing lineage, a source-specific blocked-line holdout, justified gridding and continuation controls, and a rights/provenance-bound case artifact.
+
+
+### Browser result schema v2: measured acquisition geometry
+
+The browser-local result retains `survey_samples` in original source-row order, with zero-based source row index, line ID and role, declared sample order, projected easting/northing in metres, measured field value and sensor height. The renderer sorts samples only within a line by the declared acquisition-order field and refuses ties in that order. It draws those coordinates as the actual measured track and constructs a line profile from cumulative Euclidean distance between consecutive supplied positions. It does not turn line bounding boxes into paths, interpolate missing positions, or call the measured line profile a correction or inversion. The support-masked Delaunay grid remains a distinct derived view.
+
+The v2 result identity and `magnetic-flightline-browser-local-bundle-2` wrapper prevent a consumer from silently treating an older v1 summary-only result as containing measured paths. Server M03 job bundles retain their separate v1 contract; the browser-local schema change does not imply a backend migration or activation. Display thinning applies only to map markers; the line path and profile use all accepted source samples. The selected row readout and scrubber preserve the original row number, acquisition order, XY, field value and sensor height.

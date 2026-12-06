@@ -147,7 +147,8 @@ scope.onmessage = async ({ data }: MessageEvent<Job>) => {
     } finally {
       pyodide.runPython('globals().pop("_m03_json", None)');
     }
-    if (result?.schema !== "magnetic-flightline-process-result-1" ||
+    if (result?.schema !== "magnetic-flightline-process-result-2" ||
+        !Array.isArray(result?.survey_samples) || result.survey_samples.length < 12 ||
         result?.claims?.source_hash_recomputed_from_original_bytes !== true ||
         result?.source?.sha256 !== await sha256(originalBytes))
       throw new Error("Canonical M03 result failed original-byte identity verification.");
