@@ -81,7 +81,6 @@ class _OriginalObjective:
         self.native, self.budget = objective, budget
         self.domain_checks = []
         self.original_source_sha256 = None
-        self.chord_current_state = source.ChordCurrentStateCache()
         for name in ('quadratic_operands', 'magnetic_domain', 'metric_operands'):
             if not callable(getattr(objective, name, None)):
                 raise ValueError('original solver: complete closed physical source DTOs')
@@ -91,25 +90,11 @@ class _OriginalObjective:
 
     def quadratic_operands(self, q):
         operands = self.native.quadratic_operands(q)
-        if self.original_source_sha256 is not None:
-            self.chord_current_state.select_model(self.original_source_sha256, q)
-        retained = self.chord_current_state.reserved_bytes
-        try:
-            source.validate(operands, self.identity(), q, deadline=self.budget.deadline,
-                resource_limit_bytes=self.budget.resource_limit_bytes,
-                admitted_bytes=self.budget.admitted_bytes, retained_cache_bytes=retained)
-        except ValueError as error:
-            if (not retained or str(error) !=
-                    'original quadratic: source-bound original phases plus operand reserve'):
-                raise
-            self.chord_current_state.disable()
-            source.validate(operands, self.identity(), q, deadline=self.budget.deadline,
-                resource_limit_bytes=self.budget.resource_limit_bytes,
-                admitted_bytes=self.budget.admitted_bytes)
+        source.validate(operands, self.identity(), q, deadline=self.budget.deadline,
+            resource_limit_bytes=self.budget.resource_limit_bytes, admitted_bytes=self.budget.admitted_bytes)
         sha = accuracy._source_digest(operands)
         if self.original_source_sha256 is None:
             self.original_source_sha256 = sha
-            self.chord_current_state.select_model(sha, q)
         elif self.original_source_sha256 != sha:
             raise ValueError('original solver: frozen original physical operand drift')
         return operands
@@ -134,9 +119,7 @@ class _OriginalObjective:
             return source.intervals._validate_record(record)
         return source.certify_chord(operands, self.identity(), q, qt, gradient, phi, phit,
             iteration, trial, deadline=deadline, resource_limit_bytes=self.budget.resource_limit_bytes,
-            admitted_bytes=self.budget.admitted_bytes,
-            state_cache=self.chord_current_state,
-            state_cache_key=self.original_source_sha256)
+            admitted_bytes=self.budget.admitted_bytes)
 
 
 class _Linear(reduced._Linear):

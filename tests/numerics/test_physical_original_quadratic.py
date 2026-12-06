@@ -126,64 +126,6 @@ def test_original_fraction_gradient_delta_and_native_slope(covariance, projected
     assert Fraction(record['armijo_margin_interval'][1]) < 0
 
 
-@pytest.mark.parametrize('covariance', [False, True])
-@pytest.mark.parametrize('projected', [False, True])
-@pytest.mark.parametrize('half', [False, True])
-def test_cached_original_chord_state_preserves_acceptance_records(covariance, projected, half):
-    o, identity, q = operands(covariance, projected, half)
-    phi, exact_gradient = exact(o, q)
-    gradient = np.array([float(value) for value in exact_gradient])
-    cache = original.ChordCurrentStateCache()
-    source_sha256 = 'f'*64
-    for trial_index, scale in enumerate((1e-3, 2e-3)):
-        qt = q-scale*gradient
-        native_trial = float(exact(o, qt)[0])
-        uncached = original.certify_chord(
-            o, identity, q, qt, gradient, float(phi), native_trial,
-            0, trial_index, **budget(),
-        )
-        cached = original.certify_chord(
-            o, identity, q, qt, gradient, float(phi), native_trial,
-            0, trial_index, state_cache=cache,
-            state_cache_key=source_sha256, **budget(),
-        )
-        assert cached == uncached
-    assert cache.hits == 1
-    assert cache.reserved_bytes > 0
-
-
-def test_chord_state_cache_invalidates_on_model_change():
-    cache = original.ChordCurrentStateCache()
-    q = np.array([.2, -.3, .1])
-    cache.select_model('f'*64, q)
-    cache.store(34, True, ((), (), (), ()), 4096)
-    assert cache.reserved_bytes == 4096
-    changed = q.copy()
-    changed[0] = np.nextafter(changed[0], np.inf)
-    cache.select_model('f'*64, changed)
-    assert cache.reserved_bytes == 0
-    assert cache.get(34, True) is None
-
-
-def test_chord_cache_resource_refusal_falls_back_to_uncached(monkeypatch):
-    o, identity, q = operands()
-    phi, exact_gradient = exact(o, q)
-    gradient = np.array([float(value) for value in exact_gradient])
-    qt = q-1e-3*gradient
-    native_trial = float(exact(o, qt)[0])
-    expected = original.certify_chord(
-        o, identity, q, qt, gradient, float(phi), native_trial, 0, 0, **budget())
-    monkeypatch.setattr(original, '_chord_cache_reserve_bytes',
-        lambda operands, identity: 2*1024**3)
-    cache = original.ChordCurrentStateCache()
-    actual = original.certify_chord(
-        o, identity, q, qt, gradient, float(phi), native_trial, 0, 0,
-        state_cache=cache, state_cache_key='f'*64, **budget())
-    assert actual == expected
-    assert cache.disabled is True
-    assert cache.reserved_bytes == 0
-
-
 def test_original_sd_division_not_rounded_reciprocal_reinterpretation():
     o, _, q = operands()
     phi, _ = exact(o, q)
