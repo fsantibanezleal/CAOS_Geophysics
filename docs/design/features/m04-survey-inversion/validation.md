@@ -1212,15 +1212,17 @@ Added a `view` operation to `data-pipeline/run_magnetic_survey.py`. It reads the
 The Workbench now links to a local result viewer. The user selects both the exported projection and its exact original source file; browser-side checks verify the file digest, descriptor digests, row identities, residual arithmetic, array limits, and physical coordinate frame. The view presents survey rows and observed/predicted/residual maps, cell-model projection and slice, stored history when present, source rights and provenance, and orbit controls. It loads no sample automatically and makes no field-accuracy, independent-validation, or server-computation claim.
 
 Focused Python projection/CLI tests, seven TypeScript parser tests, standalone
-TypeScript checking, and the production build passed. Chromium opened the route
-at desktop and phone sizes, loaded the projection and matching exact source
-bytes, and rendered survey rows, model volume, and physical slice without page
-errors. That browser run used the explicitly structural-only zero-valued test
-fixture; its screenshots are layout QA, not scientific evidence or product
-content. Reduced motion was enabled, so orbit correctly remained unavailable.
+TypeScript checking, and the production build passed. A repeatable Playwright
+suite passed three browser journeys: linked survey/model views, phone file
+controls with reduced motion, and refusal of a same-length original file whose
+SHA-256 differs. The suite's explicitly structural-only fixture renders 12
+survey rows and 12 model cells. A separate manual Chromium layout run rendered
+288 rows and 528 cells at desktop and phone sizes without page errors. These
+fixtures and screenshots are layout/contract QA only, not scientific evidence
+or product content.
 
-MI-417 remains open: exercise the viewer against a solver-produced bundle and
-its matching original acquisition, add corrupt-file/resource-limit and
-keyboard acceptance, review final screenshots, and link the view into the
-complete project workflow. Independent acquisition and scientific M04
-acceptance remain open as recorded above.
+MI-417 remains open: exercise the viewer against solver-produced output and its
+matching original acquisition, cover resource-cap failures and true keyboard
+operation, review final screenshots, and link the view into the complete
+project workflow. Independent acquisition and scientific M04 acceptance remain
+open as recorded above.

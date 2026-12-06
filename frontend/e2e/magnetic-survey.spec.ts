@@ -1,0 +1,152 @@
+import { createHash } from "node:crypto";
+import { mkdirSync } from "node:fs";
+import { join } from "node:path";
+import { test, expect } from "@playwright/test";
+
+const output = process.env.MAGNETIC_RESULT_QA_OUTPUT!;
+const evidence = join(output, "evidence");
+mkdirSync(evidence, { recursive: true });
+
+function descriptor(data: number[] | boolean[], dtype: "float64" | "int64" | "bool", shape: number[]) {
+  const bytes = Buffer.alloc(data.length * (dtype === "bool" ? 1 : 8));
+  data.forEach((value, index) => {
+    if (dtype === "bool") bytes.writeUInt8(value ? 1 : 0, index);
+    else if (dtype === "float64") bytes.writeDoubleLE(Number(value), index * 8);
+    else bytes.writeBigInt64LE(BigInt(Number(value)), index * 8);
+  });
+  return { dtype, shape, data, sha256: createHash("sha256").update(bytes).digest("hex") };
+}
+
+const sourceBytes = Buffer.from("Structural-only browser fixture. This is not a geophysical acquisition.\n", "utf8");
+const values = [0.001, 0.003, 0.002, 0.006, 0.004, 0.001, 0.008, 0.005, 0.002, 0.004, 0.007, 0.003];
+const indices = Array.from({ length: values.length }, (_, index) => index);
+const observations = Array.from({ length: 12 }, (_, row) => {
+  const line = Math.floor(row / 4), sample = row % 4;
+  const observed = 12 + line * 4 + sample;
+  const predicted = observed - (sample % 2 ? 1.25 : 0.75);
+  return {
+    row, row_id: `QA-L${line}-S${sample}`, group_id: `QA-L${line}`,
+    xyz_m: [sample * 25, line * 50, 120], usable: true, qc_reason: null,
+    role: row >= 8 ? "outer" : "development", observed_nT: [observed],
+    predicted_nT: [predicted], residual_nT: [observed - predicted],
+  };
+});
+const rawView = {
+  schema: "magnetic-local-result-view-1",
+  source: {
+    id: "e2e-structural-only", original_sha256: createHash("sha256").update(sourceBytes).digest("hex"),
+    original_bytes: sourceBytes.length, scope: "complete_acquisition", rights: "private_user_supplied",
+  },
+  generation_sha256: "b".repeat(64), configuration_sha256: "c".repeat(64),
+  quantity: "linear_tmi_nT", components: ["scalar"],
+  coordinate_frame: { axes: "ENU", coordinate_unit: "m", vertical_positive: "up" },
+  rows: observations,
+  mesh: {
+    origin_m: descriptor([0, 0, -300], "float64", [3]),
+    widths_x_m: descriptor([25, 25, 25], "float64", [3]),
+    widths_y_m: descriptor([50, 50], "float64", [2]),
+    widths_z_m: descriptor([100, 100], "float64", [2]),
+    active: descriptor(Array(12).fill(true), "bool", [12]),
+  },
+  model: {
+    chi_si: descriptor(values, "float64", [12]),
+    active_indices: descriptor(indices, "int64", [12]),
+    mesh_sha256: "d".repeat(64),
+    sha256: descriptor(values, "float64", [12]).sha256,
+  },
+  selected: "candidate-00",
+  candidates: Array.from({ length: 16 }, (_, index) => ({ id: `candidate-${String(index).padStart(2, "0")}` })),
+  metrics: { outer: { n_rows: 4, rms_nT: 1, phi_d: 4 } },
+  history: [
+    { candidate: "candidate-00", phase: "development", outer_iteration: 0, inner_iteration: 0, objective: 20, kkt_inf: 0.1 },
+    { candidate: "candidate-00", phase: "development", outer_iteration: 1, inner_iteration: 1, objective: 12, kkt_inf: 0.05 },
+    { candidate: "candidate-00", phase: "development", outer_iteration: 2, inner_iteration: 2, objective: 8, kkt_inf: 0.01 },
+  ],
+  diagnostics: { reason: null, resolution_kind: "none", resolution_arrays: null },
+  claims: { full_method_accepted: false, field_source_verified: false, geology_truth_known: false, online_admitted: false },
+  provenance: { optimizer_source: "f".repeat(64) },
+  sensitivity: null, sensitivity_reason: "not computed in this structural fixture",
+  resolution_interpretation: "Structural test data have no scientific interpretation.",
+};
+
+async function loadFixture(page: import("@playwright/test").Page) {
+  await page.goto("/app?instrument=magnetic-survey-result");
+  await expect(page.getByRole("heading", { name: "Inspect an inversion bundle" })).toBeVisible();
+  const openFiles = page.getByRole("button", { name: "Open result files" });
+  if (await openFiles.isVisible()) await openFiles.click();
+  await page.getByLabel("M04 result-view.json").setInputFiles({
+    name: "structural-only-result-view.json", mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(rawView), "utf8"),
+  });
+  await page.getByLabel("Exact original acquisition file").setInputFiles({
+    name: "structural-only-not-an-acquisition.txt", mimeType: "text/plain", buffer: sourceBytes,
+  });
+  await page.getByRole("button", { name: "Verify and inspect" }).click();
+}
+
+test("linked_physical_views", async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
+  const page = await context.newPage(), errors: string[] = [], writes: string[] = [];
+  page.on("pageerror", error => errors.push(error.message));
+  page.on("request", request => { if (request.method() !== "GET") writes.push(request.method()); });
+  try {
+    await loadFixture(page);
+    const survey = page.getByTestId("m04-linked-observation-view");
+    const model = page.getByTestId("m04-linked-model-view");
+    await expect(survey).toBeVisible();
+    await expect(model).toBeVisible();
+    await expect(survey.locator('svg g[role="button"]')).toHaveCount(12);
+    await expect(model.locator("svg path")).toHaveCount(12);
+    await expect(model.locator("svg rect")).toHaveCount(6);
+    await expect(page.getByTestId("m04-objective-history").locator("polyline")).toHaveCount(1);
+    await expect(page.getByTestId("m04-local-source-identity")).toContainText("known geology");
+
+    const row = survey.locator('svg g[role="button"]').first();
+    await row.focus();
+    await expect(survey.locator("p[aria-live='polite']")).toContainText("QA-L0-S0");
+    const angle = model.locator(".range-control input[type=range]").first();
+    await angle.focus();
+    await angle.press("End");
+    await expect(model.locator('svg[aria-label*="350 degrees"]')).toBeVisible();
+    await page.screenshot({ path: join(evidence, "m04-linked-result-desktop.png"), fullPage: true });
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+    await page.screenshot({ path: join(evidence, "m04-linked-result-phone.png"), fullPage: true });
+    expect(errors).toEqual([]);
+    expect(writes).toEqual([]);
+  } finally {
+    await context.close();
+  }
+});
+
+test("phone_file_controls_and_reduced_motion", async ({ browser }) => {
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    reducedMotion: "reduce",
+  });
+  const page = await context.newPage();
+  try {
+    await loadFixture(page);
+    await expect(page.getByTestId("m04-linked-observation-view")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Start orbit" })).toBeDisabled();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+    await page.screenshot({ path: join(evidence, "m04-linked-result-phone-reduced-motion.png"), fullPage: true });
+  } finally {
+    await context.close();
+  }
+});
+
+test("rejects_a_source_with_different_bytes", async ({ page }) => {
+  await page.goto("/app?instrument=magnetic-survey-result");
+  await page.getByLabel("M04 result-view.json").setInputFiles({
+    name: "structural-only-result-view.json", mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(rawView), "utf8"),
+  });
+  await page.getByLabel("Exact original acquisition file").setInputFiles({
+    name: "different-bytes.txt", mimeType: "text/plain", buffer: Buffer.alloc(sourceBytes.length, 0x78),
+  });
+  await page.getByRole("button", { name: "Verify and inspect" }).click();
+  await expect(page.getByRole("alert")).toContainText("SHA-256");
+  await expect(page.getByTestId("m04-linked-observation-view")).toHaveCount(0);
+});
