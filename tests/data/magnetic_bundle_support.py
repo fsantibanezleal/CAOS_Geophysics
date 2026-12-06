@@ -46,8 +46,8 @@ def make_manifest(intent="local_calibrate", status="failed"):
     return manifest, payloads
 
 
-def make_complete_manifest():
-    """Build a schema-only completed envelope; this is not solver evidence."""
+def make_complete_schema_fixture():
+    """Build a consistency fixture, not solver output or scientific evidence."""
     import copy
     import numpy as np
     import magnetic_survey_bundle as bundle

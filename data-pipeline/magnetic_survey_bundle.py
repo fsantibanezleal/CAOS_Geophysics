@@ -1,9 +1,9 @@
-"""Geometry export, bounded NPY members and result-bundle container.
+"""Geometry export, bounded NPY members, and locally persisted result bundles.
 
-Exclusive new-generation writes and readback, no replacement of original or
-prior successful generations. Container integrity and pointer publication are
-implemented; full result/request semantics and filesystem crash durability
-remain unimplemented and unaccepted.
+The reader checks request identity and internal result consistency, including
+partition metrics, but does not re-execute the solver or establish scientific
+acceptance. Generation writes are exclusive and read back; crash durability
+beyond the tested local filesystem behavior remains unaccepted.
 """
 
 import hashlib
@@ -797,10 +797,10 @@ def _validate_complete_result(result, request_raw, member_by_name, payloads):
 
 
 def validate_bundle_container(manifest, payloads):
-    """Validate the bounded generation envelope and every referenced NPY file.
+    """Validate the bounded envelope, request semantics, and result consistency.
 
-    This is container integrity validation; the complete scientific Result and
-    request semantics still require their dedicated schema validators.
+    A complete result is checked against its request, arrays, partitions, and
+    recomputed metrics. This does not rerun the optimizer or certify the method.
     """
     if type(manifest) is not dict:
         fail("type", "$", "Bundle manifest object required")
