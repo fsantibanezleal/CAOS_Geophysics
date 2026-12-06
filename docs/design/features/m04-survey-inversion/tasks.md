@@ -1,11 +1,30 @@
 # Dependency-ordered full M04 continuation tasks
 
 This is an executable design task graph, not a method acceptance ledger.
-The ordinary input/geometry foundation has executable verification gates; the
-numerical/full-generation/integration gates remain unimplemented, not satisfied
-by those foundation tests. No placeholder code is requested.
+The input/geometry foundation, bounded inverse, candidate selection/freeze,
+sealed evaluation and local bundle export/import now have executable evidence
+on the authored S2-A control. That control has a negative held-out result and
+does not satisfy independent-acquisition, field, linked-view, hosted or full
+M04 acceptance. No placeholder code is requested.
 The product holds scientific definitions and implementation; private execution,
 coordination and release records remain in management.
+
+## Current implementation checkpoint: 2026-12-06
+
+`run_magnetic_survey.py` exposes prepare, validate, calibrate, evaluate, verify,
+export and import. The retained solver-backed S2-A L2 bundle has been exported,
+reopened from a separate write-once store, and imported through the actual local
+CLI with the generation hash preserved. Its sealed outer result remains
+negative. The S2-A sparse first-fold certificate is a current-source resource
+refusal, not a convergence result; it does not authorize sparse selection or a
+sparse-selected bundle claim. See the 2026-12-05/06 evidence sections in
+`validation.md` for exact hashes, paths, scores and failure status.
+
+Still open: owner-supplied independent data controls and rights, sparse-selected
+end-to-end bundle, interrupted-write/durability limits, exact nonlinear
+total-field lane, independent field eligibility, typed hosted job integration,
+linked result views, the full 13-method acceptance matrix, and product-level
+release gates. These gaps keep the M04 method and the release unaccepted.
 
 ## Current implementation checkpoint : 2026-11-12
 
@@ -111,16 +130,16 @@ Measure declared small/nominal/upper native controls only within separately
 accepted containment authority. Maintain accepted M02 stop/cap thresholds.
 Publish hash-bound scientific artifacts, no field truth/geological certainty.
 
-## T45: real local user-data tools and durability
+## T45: remaining owner-data controls and durability
 
 Requirements MI-414..415.
-Implement run_magnetic_survey.py local commands and magnetic_survey_bundle.py
-through existing raw/provenance contracts. Commands consume user bytes, declare
-source+physical metadata, produce actual fits, evaluate/export/reimport and
-reproduce hashes. Include negative/cap/non-success exit tests and complete
-worked wiki commands. No HTTP/default license/correction guesses.
-Run interrupted Windows/local generation tests and honest filesystem-limit
-documentation, then owner-scoped hosted persistence integration review. Off-host
+The bounded CLI and solver-backed S2-A L2 bundle export/import path are
+implemented. Complete this task with independent owner-supplied control files,
+negative/cap/non-success exit evidence, sparse-selected end-to-end bundle
+coverage, interrupted Windows/local generation tests and honest filesystem
+limit documentation. Ensure worked wiki commands use absolute paths and run the
+same public CLI contract. No HTTP/default license/correction guesses. Follow
+with the owner-scoped hosted persistence integration review. Off-host
 restore/mail are not owner-tested-stage prerequisites under product SDD section8.
 
 ## T46: full field/user-data/API/view/course vertical
@@ -197,4 +216,6 @@ with any failed fold. `fit_l2_final_refit` and `fit_sparse_final_refit` select
 the presealed final development rows through partition index `-1`; they do not
 read outer rows. The complete matrix, selected refit, immutable freeze and
 one-time outer evaluation have now run; the result was poor on the sealed rows.
-A full accepted result bundle and independent acceptance remain open.
+At this dated checkpoint, an accepted result bundle and independent acceptance
+were still open. The solver-backed local L2 bundle round-trip was later executed
+on 2026-12-05/06; independent acquisition and M04 acceptance remain open.

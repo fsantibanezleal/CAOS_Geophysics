@@ -1,11 +1,13 @@
 # Full induced survey inverse design
 
-This is the continuation definition for the [product SDD](../../SDD.md), not
-method acceptance or a report of implemented inversion. It includes L2 and sparse
-fitting, user-data tools, persisted results, field evaluation and linked views.
-P04 physical source and tests are not modified by this proposal.
-The ordinary input/geometry/private export foundation is implemented separately
-from numerical fitting, with its exact limited closure defined in contracts.
+This is the continuation definition for the [product SDD](../../SDD.md). The
+bounded local M04 inverse, user-data CLI, and verified result-bundle export and
+import are now implemented. M04 as a complete method remains unaccepted: the
+retained S2-A synthetic result fails its sealed outer evaluation, the optimizer
+admits only linear TMI and secondary ENU, independent eligible field data and
+linked result views are still absent, and online admission remains closed. This
+document separates the implemented local lane from those remaining gates.
+P04 physical-source components remain separately defined and tested.
 
 ## Data flow and separation
 
@@ -28,9 +30,9 @@ write-protected snapshots, not tamperproof memory. Persisted hashes and retained
 original bytes establish durable identity. No renderer-modified array may become
 trusted calibration state.
 
-## Owned implementation seams
+## Implemented local modules and boundaries
 
-| Proposed module | Responsibility | Forbidden dependency |
+| Module | Responsibility | Forbidden dependency |
 | --- | --- | --- |
 | magnetic_survey_json.py | stdlib byte/token/depth/duplicate/type/canonical parsing | NumPy, SimPEG, filesystem side effects during parse |
 | magnetic_survey.py | geometry, metadata eligibility, IDs/QC, exact seal, preflight | observed amplitudes, uncertainty values, solver |
@@ -41,13 +43,15 @@ trusted calibration state.
 | magnetic_survey_bundle.py | bounded arrays/manifest/hash roundtrip, local atomic generation | auth, hosted secrets, provider acquisition |
 | run_magnetic_survey.py | explicit local source/config/output commands and non-success exits | implicit HTTP, install, native controller activation |
 
-The accepted M02 binding is required to supply reviewed objective/gradient/GN
-callbacks and convergence certification. Its accepted source pin and public
-export are currently unavailable. algorithms defines the needed mathematical
-boundary; no placeholder implementation or unreviewed vendor default fills it.
-A reviewer must bind that boundary to the accepted M02 core before inverse code.
-Other source-definition, byte, geometry and independent-oracle tests can be
-designed without pretending that dependency passed.
+`magnetic_optimizer_adapter.py` binds the two currently supported linear
+quantities to the repository's original physical optimizer and objective
+certificates. The exact total-field-anomaly lane is explicitly refused because
+its nonlinear Gauss–Newton binding is not accepted. The actual S2-A 528-cell
+linear-TMI matrix, selection, final-development refit, freeze and one-time outer
+evaluation are retained in `validation.md`; its held-out error is a negative
+generalization result, not a method pass. Sparse resource refusals remain in
+their original receipts and are not converted to convergence. The code and
+tests establish bounded local execution, not independent field accuracy.
 
 Actual SimPEG 0.25.2, Geoana 0.8.1, discretize 0.12.0, NumPy 2.2.6,
 SciPy 1.15.2 and Choclo 0.3.2 remain the existing reviewed environment.
@@ -55,13 +59,14 @@ No install/new dependency. Extended regularization/transitive source/native pin
 closure must be checked read-only before execution; a matching version alone
 does not certify loaded machine code.
 
-## Physical lanes and fits
+## Physical lanes and fits: current implementation state
 
-Three quantity-specific lanes share actual secondary-vector G. Linear TMI and
-secondary vector are linear in chi. Exact total-field anomaly is a nonlinear
-scalar composition whose derivative is the total-vector direction, not f.
-The exact lane needs a certified nonlinear GN binding; an accepted linear-only
-M02 seam cannot authorize it by implication. Both lanes remain required.
+The formulation defines secondary ENU, linear TMI and exact total-field
+anomaly, but the current optimizer admits only secondary ENU and linear TMI.
+Exact total-field anomaly is a nonlinear scalar composition whose derivative is
+the total-vector direction, not the inducing field; the adapter rejects it
+until its nonlinear objective and convergence certificate pass their own gate.
+The missing lane is not silently treated as the linear-TMI problem.
 
 Each frozen beta gets L2 and sparse candidates. Inner folds use identical row
 memberships/noise definitions. Sparse begins from the converged L2 candidate
@@ -98,20 +103,23 @@ away. A per-job budget may make a survey ineligible even below geometric caps.
 Cold and warm, null and upper cases are all required. Online remains CLOSED until
 the native-controller/job ownership/recovery/auth seams and these profiles pass.
 
-## Explicit local tool contract
+## Executable local tool contract
 
-Proposed commands, not currently executable examples:
+`data-pipeline/run_magnetic_survey.py` implements these bounded operations:
 
-```text
-python data-pipeline/run_magnetic_survey.py validate --request survey.json --original raw.bin --output inventory
-python data-pipeline/run_magnetic_survey.py calibrate --request survey.json --original raw.bin --output generation
-python data-pipeline/run_magnetic_survey.py evaluate --request survey.json --original raw.bin --frozen generation --output evaluated
-python data-pipeline/run_magnetic_survey.py export --generation generation --output exported
-python data-pipeline/run_magnetic_survey.py import --bundle exported --output imported
+```powershell
+python data-pipeline/run_magnetic_survey.py prepare --template <absolute-path> --original <absolute-path> --output <absolute-path>
+python data-pipeline/run_magnetic_survey.py validate --request <absolute-path> --original <absolute-path> --output <absolute-path>
+python data-pipeline/run_magnetic_survey.py calibrate --request <absolute-path> --original <absolute-path> --output-dir <absolute-path>
+python data-pipeline/run_magnetic_survey.py evaluate --request <absolute-path> --original <absolute-path> --matrix-dir <absolute-path> --freeze <absolute-path>
+python data-pipeline/run_magnetic_survey.py verify --request <absolute-path> --original <absolute-path> --matrix-dir <absolute-path> --freeze <absolute-path>
+python data-pipeline/run_magnetic_survey.py export --request <absolute-path> --matrix-dir <absolute-path> --freeze <absolute-path> --outer-result <absolute-path> --output-dir <absolute-path>
+python data-pipeline/run_magnetic_survey.py import --bundle-dir <absolute-path> --output-dir <absolute-path>
 ```
 
-Every flag shown is mandatory and exact; unknown flags reject. File paths are
-caller-explicit local I/O capabilities, not request JSON values or downloads.
+Every flag shown is mandatory and exact; unknown flags reject. Replace each
+path placeholder with an existing absolute path. File paths are caller-explicit
+local I/O capabilities, not request JSON values or downloads.
 Original source is read-only streamed/hash-checked, capped at128 MiB for this
 bounded tool. Bigger originals are ineligible here; the parent full-survey
 offline obligation remains open. Input JSON8 MiB and bundle128 MiB caps apply.
@@ -127,11 +135,15 @@ No partial numeric output receives exit0. A machine-readable closed error/result
 is written when safe; parse failure exposes no user observations in stdout.
 Internal exception traces remain private, not public result metadata.
 
-Local acceptance means genuinely executing these commands on at least two
-nonidentical owner-supplied controls and roundtripping their actual outputs;
-merely publishing this recipe or invoking validate does not satisfy MI-414.
+The CLI is implemented and has executed the retained S2-A synthetic workflow;
+its 37-member L2 result bundle was revalidated, copied to a separate write-once
+store and reopened with the same generation hash. The current retained bundle
+selects L2 and preserves a negative outer score. The CLI's full owner-supplied
+data acceptance, sparse-selected bundle acceptance, filesystem durability
+profile and broader independent controls remain separate MI-414/415 work; a
+successful import does not make those gates pass.
 
-## Existing product integration, not a second app
+## Required product integration, not a second app
 
 MAIN owns API/auth/jobs/persistence/frontend and deployment. The local adapter
 returns the closed magnetic bundle and job-state descriptors, not its own web
@@ -140,13 +152,13 @@ rights decisions never imply user authentication. Quota rejection leaves the
 old successful generation intact. Replay loads an attributed bundle; a local
 tool consumes original user bytes; online execution is separately admitted.
 
-The six established routes remain unchanged. An accepted result selected in App
-drives the same original-ID map, line, residual, physical chi 3D/slices, coverage,
-history and spectrum selectors. No lifecycle top-level routes, replay animation
-masquerading as solver progress or shell primitives invented by this feature.
-Shared EN/ES language and light/dark tokens govern inline SVG and course content.
-Standalone SVG cannot inherit parent CSS; exact documented published-token
-fallbacks must accompany it if used.
+The local solver is not yet integrated into the mounted project/workbench result
+journey. Once accepted results are admitted, selection must drive linked original
+row maps, observed/predicted/residual plots, physical susceptibility volume and
+slices, coverage, objective history and any applicable spectrum. The required
+views must retain EN/ES language and shared light/dark shell tokens; no replay
+animation may be presented as solver progress. Current M04 source/build guards
+and a forward result view do not satisfy MI-417's end-to-end owner workflow.
 
 ## Kill criteria and scope truth
 
