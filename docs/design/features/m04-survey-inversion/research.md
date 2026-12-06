@@ -81,6 +81,94 @@ is not flight lines. Charleston's approximately 2.58 GB provider acquisition
 retains its full-coverage/rights/offline-workflow obligations; a bounded subset
 cannot close the parent case.
 
+## Full-survey Amargosa archive review (USGS OFR 01-0145)
+
+The official USGS [distribution directory](https://pubs.usgs.gov/of/2001/ofr-01-0145/data/amargosa-4230/)
+contains the contractor's `amar_xyz.gz` archive (listed at approximately 120 MB)
+and the [Sander Geophysics project report](https://pubs.usgs.gov/of/2001/ofr-01-0145/data/amargosa-4230/nevcalrp.pdf).
+The report's [Amargosa record specification](https://pubs.usgs.gov/of/2001/ofr-01-0145/data/amargosa-4230/nevcalrp.pdf#page=49)
+defines 150-byte rows with NAD27 geographic and UTM Zone 11N positions, fiducial,
+YYDDD date, UTC time, radar and barometric heights, GPS elevation MSL, ground and
+remote magnetics, uncorrected TMI, diurnally corrected TMI, IGRF-removed TMI, and
+final levelled TMI. The [processing account](https://pubs.usgs.gov/of/2001/ofr-01-0145/data/amargosa-4230/nevcalrp.pdf#page=35)
+says the contractor removed diurnal field, used the 1995 IGRF at recorded position,
+altitude and date, and levelled flight/control intersections. Its [radar
+calibration section](https://pubs.usgs.gov/of/2001/ofr-01-0145/data/amargosa-4230/nevcalrp.pdf#page=23)
+reports slope 1.017131 and intercept -1.57 m for a calibration flight; this is
+not permission to recalibrate already-delivered channel values a second time.
+The same report says remote-station data are unavailable for flights 41, 42 and
+43 because of power loss. Those rows use an asterisk in the fixed-width remote
+magnetic field; the parser preserves it as a typed missing value only for that
+documented channel and retains every airborne observation. It never imputes a
+remote value or applies another diurnal correction.
+
+The archive is publicly served in the official USGS directory, but the reviewed
+contractor report does not state its redistribution license. Current USGS
+[copyright guidance](https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits)
+notes that contractor-produced data rights depend on the underlying agreement.
+The product therefore records this source as `provider-link-only`, allows local
+verified import for private processing, and does not publish the raw archive or
+source-derived arrays while the agreement is unresolved. The archive downloaded
+outside Git was byte-pinned at 126,233,426 compressed
+bytes, SHA-256
+`2e0363ef28c9ea146ec8a9b08378075a87a38945c1adb34cb1ff1fdb05d428f0`.
+A complete streaming pass expanded all 3,744,904 records (569,225,408 bytes);
+every row was exactly 150 bytes. It observed radar heights from 90.2 to 1,176.6 m,
+GPS elevations MSL from 589.4 to 2,358.2 m, and the survey's 1999 YYDDD dates.
+The IGRF-removed TMI spans -613.31 to 4,824.50 nT; final levelled TMI spans
+-611.54 to 4,821.89 nT. These are archive-wide value ranges, not noise estimates,
+model scores, or evidence that an induced-only model is correct.
+
+This archive is a stronger full-source candidate for acquisition, channel
+lineage, spatial coverage and measured-data processing than the smaller OFR
+00-188 point file. It still cannot close MI-419 or be called an eligible M04
+inversion case. The reports identify the cesium-vapour sensor at the tip of a
+fibreglass tail stinger and give GPS MSL and radar height, but the retrieved
+specifications do not establish the three-dimensional lever arm from the GPS
+antenna to the magnetometer at each observation. GPS elevation is therefore not
+silently substituted for sensor elevation, and radar clearance is not converted
+to sensor MSL without a supported sensor-to-radar offset and terrain datum.
+The delivered anomaly is already processed, so it also cannot validate a
+reproduction of the contractor's upstream diurnal, IGRF or levelling steps.
+Use this archive for bounded, provenance-preserving processing/QC only until the
+physical sensor trajectory and a suitable field reference are established.
+The full-source parser verifies the compressed pin, every row's width, clock,
+coordinates and numeric channels, expanded bytes and row count, and only the
+documented remote-station missing marker. Its optional ROI export retains the
+one-based source row index and all source channels in a write-once CSV with an
+audit receipt that carries the provider-link-only rights decision. This is local
+acquisition and data QC, not a redistributable artifact or inversion result.
+
+The source-bound command was run on the complete local archive on 2026-12-06:
+
+```powershell
+$root = 'E:\_Datos\CAOS_Geophysics'
+python data-pipeline/acquire.py --source-id usgs-amargosa-full-1999-local --data-root $root
+python data-pipeline/magnetic_amargosa_full.py --data-root $root `
+  --bounds 538462 543462 4067437 4072437 `
+  --channel levelled_tmi_nT `
+  --output-dir data/derived/magnetic/amargosa-1999-roi-20261206-local
+```
+
+It audited all 3,744,904 rows and 569,225,408 expanded bytes, found 444 exact
+source line IDs, and wrote 13,231 rows in the half-open 5 km window. An
+independent replay of each selected one-based row ID against the compressed
+source confirmed the original coordinates, line IDs, levelled channel and
+remote-station missing marker for all 13,231 rows; every selected point lies in
+the requested bounds. The external CSV SHA-256 is
+`d42042e687c70237f7f0ee100ee896ce0d6a0c3661e8186e9aae21155ac737c5`.
+The artifact remains outside Git under the configured local data root. This
+result establishes a reproducible archive-QC and extraction path; it does not
+establish independent field predictive accuracy, magnetometer receiver height,
+or M04 field eligibility.
+
+The principal source references are the [USGS survey data index](https://pubs.usgs.gov/of/2001/ofr-01-0145/html/nevcal.html),
+the [contractor report](https://pubs.usgs.gov/of/2001/ofr-01-0145/data/amargosa-4230/nevcalrp.pdf),
+and the separate [USGS 2000 interpretation report](https://pubs.usgs.gov/of/2000/of00-188/).
+The latter describes a cesium sensor at a fiberglass stinger tip and nominal
+flight design, but does not supply the missing pointwise GPS-antenna-to-sensor
+lever arm either.
+
 ## Dependency boundary
 
 A gravity-specific private solver is not a generic magnetic optimizer.

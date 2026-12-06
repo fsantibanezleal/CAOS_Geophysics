@@ -32,7 +32,8 @@ def test_ledger_contract_and_rights():
     assert set(records) == {"simpeg-gravity", "simpeg-magnetics", "original-synthetic",
                             "clear-lake-cl061", "auslamp-nsw-c15", "pygimli-slagdump", "pygimli-koenigsee",
                             "stead-metadata", "bartlett-fgdc", "clear-lake-author-potentials-v2",
-                            "usgs-amargosa-aeromagnetic", "sparc-northern-palmer-magnetic"}
+                            "usgs-amargosa-aeromagnetic", "usgs-amargosa-full-1999-local",
+                            "sparc-northern-palmer-magnetic"}
     assert {record["rights_decision"] for record in records.values()} <= {
         "mirror", "provider-link-only", "derivative-only", "forbidden"}
     assert all(record["raw_path"].startswith("data/downloads/") for record in records.values()
@@ -54,6 +55,18 @@ def test_amargosa_source_contract_is_pinned_and_attributed():
     assert source["rights_decision"] == "mirror"
     assert "public domain" in source["rights_statement"]
     assert "subsurface truth" in source["use"]
+
+
+def test_full_1999_amargosa_source_contract_is_pinned_and_bounded():
+    source = load_ledger()["usgs-amargosa-full-1999-local"]
+    assert source["format"] == "usgs-amargosa-150byte-gz"
+    assert source["acquisition"] == "manual"
+    assert source["object_url"] == "https://pubs.usgs.gov/of/2001/ofr-01-0145/data/amargosa-4230/amar_xyz.gz"
+    assert source["expected_bytes"] == 126_233_426
+    assert source["sha256"] == "2e0363ef28c9ea146ec8a9b08378075a87a38945c1adb34cb1ff1fdb05d428f0"
+    assert source["expanded_bytes"] == 569_225_408 and source["record_count"] == 3_744_904
+    assert source["rights_decision"] == "provider-link-only"
+    assert "lever arm is supported" in source["use"]
 
 
 def test_sparc_source_contract_is_pinned_and_attributed():

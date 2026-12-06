@@ -243,6 +243,27 @@
       "rights_statement": "USGS source notes identify the distributed gzip data files as public domain. Attribute the report and dataset; USGS endorsement and accuracy warranty are not implied.",
       "citation": "Blakely, R.J., Langenheim, V.E., Ponce, D.A., and Dixon, G.L. (2000), Aeromagnetic Survey of the Amargosa Desert, Nevada and California: A Tool for Understanding Near-Surface Geology and Hydrology, USGS Open-File Report 00-188, doi:10.3133/ofr2000188.",
       "use": "Measured aeromagnetic line geometry and provider-levelled anomaly for bounded M03 QC and masked interpolation. Not raw instrument data, a reproduced provider grid, an inversion, independent-site validation or subsurface truth."
+    },
+    {
+      "source_id": "usgs-amargosa-full-1999-local",
+      "name": "USGS Amargosa-Death Valley 1999 full contractor aeromagnetic archive",
+      "provider": "United States Geological Survey; survey acquired and processed by Sander Geophysics Limited",
+      "provider_url": "https://pubs.usgs.gov/of/2001/ofr-01-0145/html/nevcal.html",
+      "object_url": "https://pubs.usgs.gov/of/2001/ofr-01-0145/data/amargosa-4230/amar_xyz.gz",
+      "acquisition": "manual",
+      "format": "usgs-amargosa-150byte-gz",
+      "quantity": "uncorrected TMI, diurnally corrected TMI, IGRF-removed TMI and final levelled TMI; also ground and remote magnetic channels",
+      "value_unit": "magnetics in nT; positions, GPS elevation and radar/barometric heights in metres; date YYDDD and UTC time HHMMSS",
+      "coordinate_convention": "NAD27 longitude/latitude and UTM Zone 11N; GPS elevation reported MSL; radar height reported as terrain clearance; exact GPS-antenna-to-magnetometer lever arm not documented in reviewed specification",
+      "expected_bytes": 126233426,
+      "sha256": "2e0363ef28c9ea146ec8a9b08378075a87a38945c1adb34cb1ff1fdb05d428f0",
+      "expanded_bytes": 569225408,
+      "record_count": 3744904,
+      "raw_path": "data/downloads/usgs-ofr-01-0145-amargosa/amar_xyz.gz",
+      "rights_decision": "provider-link-only",
+      "rights_statement": "The contractor-produced archive is publicly distributed in the official USGS Open-File Report 01-0145 directory, but the reviewed report does not establish the contract's redistribution license. Permit only a locally supplied copy for private processing; do not redistribute this archive or source-derived arrays until rights are confirmed. Attribute USGS and Sander Geophysics Limited and preserve the report caveats.",
+      "citation": "Sander Geophysics Limited (2001), Aeromagnetic Survey, California/Nevada 1999, USGS Open-File Report 01-0145 data appendices; U.S. Geological Survey (2001), Six Aeromagnetic Surveys in Nevada and California: A Web Site for Distribution of Data, Open-File Report 01-0145.",
+      "use": "Full-source measured-data acquisition, channel lineage, geometry and processing/QC research. Not eligible M04 susceptibility inversion until the magnetic-sensor trajectory/vertical lever arm is supported; not raw instrument samples or an independent reproduction of contractor corrections."
     }
   ]
 }
