@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { calculateM12PhysicsInBrowser, parseAndCalculateVelocity, parseVelocityRequest,
-  velocityPhysicsFeatures, velocityRequestWithLambda, type VelocityRequest } from "../api/velocity-browser";
+  parseVelocityCsv, velocityCsvHeaders, velocityPhysicsFeatures, velocityRequestWithLambda, type VelocityRequest } from "../api/velocity-browser";
 
 function request(): VelocityRequest {
   const f=(i:number)=>i/7;
@@ -20,6 +20,30 @@ function request(): VelocityRequest {
 }
 
 describe("client-side first-arrival inversion",()=>{
+  it("maps explicit CSV columns and calculates the same user survey while retaining strict units",()=>{
+    const q=request(), headers=["ray","sx","sz","rx","rz","time_s","sigma_s"];
+    const csv=[headers.join(","),...q.ray_ids.map((id,i)=>[id,...q.rays_m[i],q.times_s[i],q.sigma_s[i]].join(","))].join("\r\n")+"\r\n";
+    const bytes=new TextEncoder().encode(csv);
+    expect(velocityCsvHeaders(bytes)).toEqual(headers);
+    const mapped=parseVelocityCsv(bytes,{id:"field-line-01",citation:"Owner supplied first-arrival CSV",rights:"owner-permitted",scope:"owner-provided",lambda:100,
+      mapping:{id:"ray",sourceX:"sx",sourceZ:"sz",receiverX:"rx",receiverZ:"rz",time:"time_s",sigma:"sigma_s"}});
+    expect(mapped.ray_ids).toEqual(q.ray_ids);
+    expect(mapped.rays_m).toEqual(q.rays_m);
+    const result=parseAndCalculateVelocity(new TextEncoder().encode(JSON.stringify(mapped)));
+    expect(result.metrics.data_wrms).toBeCloseTo(.022635248821506103,7);
+    expect(result.request.id).toBe("field-line-01");
+  });
+  it("adversarial: rejects ambiguous CSV headers, incomplete rows and duplicate mappings",()=>{
+    const q=request(), rows=["ray,sx,sz,rx,rz,time,sigma",...q.ray_ids.map((id,i)=>[id,...q.rays_m[i],q.times_s[i],q.sigma_s[i]].join(","))];
+    const csv=(header:string, body=rows.slice(1))=>new TextEncoder().encode([header,...body].join("\n"));
+    expect(()=>velocityCsvHeaders(csv("ray,sx,sx,rx,rz,time,sigma"))).toThrow();
+    expect(()=>parseVelocityCsv(csv(rows[0],rows.slice(1,-1).concat("short,row")),{id:"x",citation:"source",rights:"CC0",scope:"owner-provided",lambda:100,
+      mapping:{id:"ray",sourceX:"sx",sourceZ:"sz",receiverX:"rx",receiverZ:"rz",time:"time_s",sigma:"sigma_s"}})).toThrow();
+    expect(()=>parseVelocityCsv(csv(rows[0]),{id:"x",citation:"source",rights:"CC0",scope:"owner-provided",lambda:100,
+      mapping:{id:"ray",sourceX:"sx",sourceZ:"sz",receiverX:"rx",receiverZ:"rz",time:"time_s",sigma:"time_s"}})).toThrow();
+    expect(()=>parseVelocityCsv(csv(rows[0].replace("time", "time_ms")),{id:"x",citation:"source",rights:"CC0",scope:"owner-provided",lambda:100,
+      mapping:{id:"ray",sourceX:"sx",sourceZ:"sz",receiverX:"rx",receiverZ:"rz",time:"time",sigma:"sigma"}})).toThrow();
+  });
   it("matches the pinned Python product solver on a 128-ray physical control",()=>{
     const bytes=new TextEncoder().encode(JSON.stringify(request())),r=parseAndCalculateVelocity(bytes);
     expect(r.execution).toEqual({location:"browser",uploaded:false,field_truth_known:false,field_validated:false,heldout_advantage:false});

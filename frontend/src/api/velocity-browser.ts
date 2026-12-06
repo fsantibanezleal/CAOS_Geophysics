@@ -72,6 +72,92 @@ export function parseVelocityRequest(bytes: Uint8Array): VelocityRequest {
     frame: "local-x-z-down", units: { distance: "m", time: "s", velocity: "m/s" }, ray_ids: [...q.ray_ids], rays_m: rays, times_s: times, sigma_s: sigma, lambda };
 }
 
+export type VelocityCsvMapping = { id: string; sourceX: string; sourceZ: string; receiverX: string; receiverZ: string; time: string; sigma: string };
+export type VelocityCsvSource = VelocityRequest["source"];
+
+function parseCsvRecords(text: string): string[][] {
+  const rows: string[][] = [], row: string[] = [];
+  let field = "", quoted = false, closed = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (quoted) {
+      if (ch === '"') {
+        if (text[i + 1] === '"') { field += '"'; i++; }
+        else { quoted = false; closed = true; }
+      } else if (ch === "\r" || ch === "\n") return fail();
+      else field += ch;
+      continue;
+    }
+    if (closed && ch !== "," && ch !== "\r" && ch !== "\n") return fail();
+    if (ch === '"') {
+      if (field.length !== 0 || closed) return fail();
+      quoted = true;
+    } else if (ch === ",") {
+      row.push(field.trim()); field = ""; closed = false;
+    } else if (ch === "\r" || ch === "\n") {
+      if (ch === "\r" && text[i + 1] === "\n") i++;
+      row.push(field.trim());
+      if (row.some(value => value.length) || rows.length) rows.push([...row]);
+      row.length = 0; field = ""; closed = false;
+    } else field += ch;
+    if (field.length > 2048 || row.length > 64 || rows.length > 2048) return fail();
+  }
+  if (quoted) return fail();
+  row.push(field.trim());
+  if (row.some(value => value.length)) rows.push([...row]);
+  if (rows.length < 9 || rows.length > 2049) return fail();
+  return rows;
+}
+
+export function velocityCsvHeaders(bytes: Uint8Array): string[] {
+  if (!(bytes instanceof Uint8Array) || bytes.byteLength < 1 || bytes.byteLength > 512 * 1024) return fail();
+  try {
+    const text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+    if (text.charCodeAt(0) === 0xfeff || /\u0000/.test(text)) return fail();
+    const headers = parseCsvRecords(text)[0];
+    if (headers.length < 7 || headers.length > 64 || headers.some(value => !value || value.length > 128) || new Set(headers).size !== headers.length) return fail();
+    return headers;
+  } catch { return fail(); }
+}
+
+/** Build the closed local M09 request from explicitly mapped CSV columns; no column or unit guessing. */
+export function parseVelocityCsv(bytes: Uint8Array, options: {
+  id: string; citation: string; rights: VelocityCsvSource["rights"]; scope: VelocityCsvSource["scope"];
+  lambda: number; mapping: VelocityCsvMapping;
+}): VelocityRequest {
+  if (!(bytes instanceof Uint8Array) || bytes.byteLength < 1 || bytes.byteLength > 512 * 1024) return fail();
+  let text: string;
+  try { text = new TextDecoder("utf-8", { fatal: true }).decode(bytes); } catch { return fail(); }
+  if (text.charCodeAt(0) === 0xfeff || /\u0000/.test(text)) return fail();
+  const rows = parseCsvRecords(text), headers = rows[0];
+  if (headers.length < 7 || headers.length > 64 || headers.some(value => !value || value.length > 128) || new Set(headers).size !== headers.length) return fail();
+  const mapped = Object.values(options.mapping);
+  if (mapped.length !== 7 || mapped.some(value => !headers.includes(value)) || new Set(mapped).size !== 7) return fail();
+  const index = Object.fromEntries(headers.map((name, i) => [name, i]));
+  const col = (name: string) => index[name];
+  const request: VelocityRequest = {
+    schema: "geophysics.velocity-user-data/v1", id: options.id,
+    source: { citation: options.citation, rights: options.rights, scope: options.scope },
+    frame: "local-x-z-down", units: { distance: "m", time: "s", velocity: "m/s" },
+    ray_ids: [], rays_m: [], times_s: [], sigma_s: [], lambda: finite(options.lambda, 1e-6, 1e6, true),
+  };
+  for (const row of rows.slice(1)) {
+    if (row.length !== headers.length) return fail();
+    const at = (name: string) => row[col(name)];
+    const number = (name: string) => {
+      const value = at(name);
+      if (!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(value)) return fail();
+      const parsed = Number(value);
+      if (!Number.isFinite(parsed)) return fail();
+      return parsed;
+    };
+    request.ray_ids.push(at(options.mapping.id));
+    request.rays_m.push([number(options.mapping.sourceX), number(options.mapping.sourceZ), number(options.mapping.receiverX), number(options.mapping.receiverZ)]);
+    request.times_s.push(number(options.mapping.time)); request.sigma_s.push(number(options.mapping.sigma));
+  }
+  return parseVelocityRequest(new TextEncoder().encode(JSON.stringify(request)));
+}
+
 function crossingRow(ray: number[]): { pairs: [number, number][]; length: number } {
   const [x0,z0,x1,z1] = ray, dx=x1-x0, dz=z1-z0, edges=Array.from({length:GRID-1},(_,i)=>(i+1)*DX), ts=[0,1];
   if (dx !== 0) for (const edge of edges) ts.push((edge-x0)/dx);

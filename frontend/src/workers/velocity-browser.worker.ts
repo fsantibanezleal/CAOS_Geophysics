@@ -33,9 +33,10 @@ async function loadM12Model() {
   return { session: await createM12VelocitySession(modelBytes), digest };
 }
 
-self.onmessage = async (event: MessageEvent<{ sourceBytes: ArrayBuffer; lambda: number; includeM12?: boolean }>) => {
+self.onmessage = async (event: MessageEvent<{ sourceBytes: ArrayBuffer; originalBytes?: ArrayBuffer; lambda: number; includeM12?: boolean }>) => {
   try {
     const sourceBytes = new Uint8Array(event.data.sourceBytes);
+    const originalBytes = new Uint8Array(event.data.originalBytes ?? event.data.sourceBytes);
     const requestBytes = velocityRequestWithLambda(sourceBytes, event.data.lambda);
     const result = parseAndCalculateVelocity(requestBytes);
     if (event.data.includeM12) {
@@ -49,11 +50,11 @@ self.onmessage = async (event: MessageEvent<{ sourceBytes: ArrayBuffer; lambda: 
         await session.release();
       }
     }
-    const inputSha256 = [...new Uint8Array(await crypto.subtle.digest("SHA-256", sourceBytes.slice().buffer))]
+    const inputSha256 = [...new Uint8Array(await crypto.subtle.digest("SHA-256", originalBytes.slice().buffer))]
       .map(value => value.toString(16).padStart(2, "0")).join("");
     const requestSha256 = [...new Uint8Array(await crypto.subtle.digest("SHA-256", requestBytes.slice().buffer))]
       .map(value => value.toString(16).padStart(2, "0")).join("");
-    self.postMessage({ ok: true, result, inputSha256, inputBytes: sourceBytes.byteLength,
+    self.postMessage({ ok: true, result, inputSha256, inputBytes: originalBytes.byteLength,
       requestSha256, requestBytes: requestBytes.byteLength });
   } catch {
     self.postMessage({ ok: false, error: "Request rejected or calculation failed. Check schema, units, ray geometry and parameter bounds." });

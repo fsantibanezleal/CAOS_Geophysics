@@ -109,3 +109,40 @@ test("user changes λ, browser reruns the submitted acquisition and exports both
     await context.close();
   }
 });
+
+test("owner supplied CSV maps explicit fields and runs locally without API traffic", async ({ page }) => {
+  const errors: string[] = [], apiRequests: string[] = [];
+  page.on("pageerror", error => errors.push(error.message));
+  page.on("request", request => { if (request.url().includes("/api/")) apiRequests.push(request.url()); });
+  const source = JSON.parse(requestBytes().toString("utf8"));
+  const csv = Buffer.from(["ray_id,sx_m,sz_m,rx_m,rz_m,time_s,sigma_s",
+    ...source.ray_ids.map((id: string, i: number) => [id, ...source.rays_m[i], source.times_s[i], source.sigma_s[i]].join(","))].join("\r\n") + "\r\n");
+  const sourceHash = createHash("sha256").update(csv).digest("hex");
+  await page.goto("/?instrument=velocity-local");
+  await page.getByRole("button", { name: "Calculate supplied data in browser" }).click();
+  await page.getByRole("combobox", { name: "Input format" }).selectOption("csv");
+  await page.getByLabel("CSV with original first-arrival rows").setInputFiles({
+    name: "field-first-arrivals.csv", mimeType: "text/csv", buffer: csv,
+  });
+  await page.getByLabel("Case identifier").fill("field-survey-01");
+  await page.getByLabel("Source citation or owner description").fill("Owner supplied field travel times");
+  const mappings: Record<string, string> = {
+    "Ray identifier": "ray_id", "Source x [m]": "sx_m", "Source z [m]": "sz_m",
+    "Receiver x [m]": "rx_m", "Receiver z [m]": "rz_m", "Observed time [s]": "time_s",
+    "Declared sigma [s]": "sigma_s",
+  };
+  for (const [label, column] of Object.entries(mappings)) await page.getByLabel(label).selectOption(column);
+  await page.getByRole("button", { name: "Calculate locally in browser" }).click();
+  const calculator = page.locator("[data-testid=velocity-browser-calculator]");
+  await expect(calculator).toContainText("field-survey-01 · computed on this device");
+  await expect(calculator).toContainText(sourceHash);
+  const [download] = await Promise.all([page.waitForEvent("download"),
+    page.getByRole("button", { name: "Export browser result JSON" }).click()]);
+  const output = JSON.parse(readFileSync(await download.path() as string, "utf8"));
+  expect(output.request.id).toBe("field-survey-01");
+  expect(output.request.ray_ids).toEqual(source.ray_ids);
+  expect(output.provenance.source_filename).toBe("field-first-arrivals.csv");
+  expect(output.provenance.source_file_sha256).toBe(sourceHash);
+  expect(output.metrics.kkt_relative).toBeLessThanOrEqual(output.metrics.kkt_relative_tolerance);
+  expect(errors).toEqual([]); expect(apiRequests).toEqual([]);
+});
