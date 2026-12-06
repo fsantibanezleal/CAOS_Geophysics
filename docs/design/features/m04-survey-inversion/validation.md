@@ -979,9 +979,16 @@ receipt before constructing a bounded result bundle. The selected L2 model,
 all 16 candidate records and fold outcomes, original-order predictions and
 residuals, recomputable partition metrics, and 57 recorded refit states were
 written and read back as one 37-member generation. The original source bytes
-were not copied into the bundle. This validates the current L2 export lane; it
-does not yet serialize sparse-final-refit traces or establish method, field,
-geology, or hosted acceptance.
+were not copied into the bundle. The exporter now accepts either a complete L2
+trace or a sparse IRLS history whose accepted states are re-evaluated against
+the sealed final-development objective; stage order, certificates, monotonicity
+flags, reconstructed objective terms, final model hash and final objective are
+checked before encoding. Focused unit controls exercise sparse conversion and
+objective mismatch rejection, and a source-bound assembly test confirms the
+final-refit objective reads only development rows. The retained source-bound
+S2-A result selects L2, so an end-to-end sparse-selected receipt round trip is
+still unavailable. None of this establishes method, field, geology, or hosted
+acceptance.
 
 The request is the authored synthetic S2-A `linear_tmi_nT` control, not field
 data. Its request SHA-256 is
@@ -999,3 +1006,27 @@ The held-out outer result remains negative: RMS `19.912051 nT`, normalized RMS
 `39.824102`. `field_source_verified`, `full_method_accepted`,
 `geology_truth_known`, and `online_admitted` remain false. The generation
 round-trip is data-format and receipt-consistency evidence only.
+
+## 2026-12-06 sparse-history conversion and L2 replay
+
+Sparse final-refit result bundles now encode the eight-stage fixed-epsilon
+history only after validating each accepted state against an objective rebuilt
+from the exact final-development rows. The converter checks ordered stage and
+iteration identities, passed solver and monotonicity flags, finite model and
+metric values, recomputed data and regularization terms, the frozen model hash,
+and the final objective. A unit control mutates the recorded objective and
+confirms rejection. An actual assembly test confirms fold `-1` uses the sealed
+final-refit rows and remains disjoint from the outer rows.
+
+Focused local validation passed for `test_magnetic_fit_assembly.py`,
+`test_magnetic_survey_bundle.py`, `test_magnetic_bundle_generation.py`, and
+`test_magnetic_survey_cli.py`; Ruff and `git diff --check` passed. The current
+source-bound S2-A L2 receipts were reopened and exported again to
+`$GEOPHYSICS_LOCAL_DATA_ROOT/research-runs/m04-outer-evaluations/bundle-s2a-linear-tmi-20261206`.
+The writer verified and read back a 37-member generation with SHA-256
+`6bcdaf5089e21d4265cc8f3c9a476554357d0e997417c5b443f829388741aa75`.
+The held-out synthetic result remains negative (RMS `19.912051 nT`; normalized
+RMS `39.824102`). This is an L2 end-to-end replay. No sparse-selected final
+refit receipt exists in the retained S2-A result, so sparse bundle export has
+unit and final-refit assembly coverage but not a full receipt-backed round trip.
+All field, geology, method-acceptance, and online-admission claims remain false.

@@ -73,6 +73,18 @@ def test_rejects_nonfold_index_before_any_geometry_work(monkeypatch):
         raise AssertionError("invalid fold was accepted")
 
 
+def test_final_refit_assembly_uses_only_sealed_development_rows():
+    handle = parse_request(encode(request()))
+    plan = assembly.plan_geometry(handle)
+    result = assembly.assemble_magnetic_fit_objective(handle, -1)
+    expected = np.asarray(plan["final_refit_rows"]["data"], dtype=np.int64)
+    outer = np.asarray(plan["partition"]["outer_rows"]["data"], dtype=np.int64)
+    np.testing.assert_array_equal(result["fit_rows"], expected)
+    assert np.intersect1d(expected, outer).size == 0
+    assert result["fold_index"] == -1
+    assert result["objective"].data.whitener.dimension == result["source_flat_indices"].size
+
+
 def test_selected_reader_rejects_changed_geometry_seal_before_materializing_values(monkeypatch):
     handle = parse_request(encode(request()))
     monkeypatch.setattr(assembly, "plan_geometry", lambda passed: {

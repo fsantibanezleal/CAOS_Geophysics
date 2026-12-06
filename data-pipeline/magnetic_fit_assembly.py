@@ -113,16 +113,20 @@ def assemble_magnetic_fit_objective(handle, fold_index):
     """
     if type(handle) is not SurveyHandle:
         raise TypeError("handle: expected closed parsed survey bytes")
-    if type(fold_index) is not int or fold_index not in (0, 1, 2):
-        raise ValueError("fold_index: expected one of the three sealed development folds")
+    if type(fold_index) is not int or fold_index not in (-1, 0, 1, 2):
+        raise ValueError("fold_index: expected final refit -1 or development fold 0..2")
     plan = plan_geometry(handle)
     metadata = handle.metadata()
     partition = plan["partition"]
-    fit_rows = np.asarray(partition["folds"][fold_index]["fit_rows"]["data"], dtype=np.int64)
+    if fold_index == -1:
+        fit_rows = np.asarray(plan["final_refit_rows"]["data"], dtype=np.int64)
+        validation_rows = np.empty(0, dtype=np.int64)
+    else:
+        fit_rows = np.asarray(partition["folds"][fold_index]["fit_rows"]["data"], dtype=np.int64)
+        validation_rows = np.asarray(
+            partition["folds"][fold_index]["validation_rows"]["data"], dtype=np.int64
+        )
     outer_rows = np.asarray(partition["outer_rows"]["data"], dtype=np.int64)
-    validation_rows = np.asarray(
-        partition["folds"][fold_index]["validation_rows"]["data"], dtype=np.int64
-    )
     if (fit_rows.ndim != 1 or not len(fit_rows) or np.any(np.diff(fit_rows) <= 0)
             or np.intersect1d(fit_rows, outer_rows).size
             or np.intersect1d(fit_rows, validation_rows).size):

@@ -90,11 +90,14 @@ known geology, method acceptance, or online admission.
 
 After the final-refit and outer-evaluation verifiers pass, export the actual
 receipt-backed result as a local bounded bundle. The writer verifies the
-receipts again, includes the complete selected L2 refit trace and predictions,
-retains failed candidate folds, excludes original source bytes, and leaves all
-acceptance claims false. The current exporter refuses sparse selected refits
-because their per-iteration data-misfit trace is not yet represented in the
-bundle contract; it will not fill those fields with estimates.
+receipts again, includes the selected model, all candidate folds, predictions,
+metrics, and either the L2 refit trace or recomputed sparse IRLS states. For a
+sparse refit it rebuilds the objective on the sealed final-development rows and
+checks each accepted state's objective, stage, certificate, monotonicity flag,
+model hash, and final objective against the frozen receipt before serialization.
+The writer retains failed candidate folds, excludes original source bytes, and
+leaves all acceptance claims false. The captured S2-A receipt selects L2; a
+sparse-selected end-to-end generation round trip is not yet evidenced.
 
 ```powershell
 $bundle = "$env:GEOPHYSICS_LOCAL_DATA_ROOT\research-runs\m04-outer-evaluations\bundle-<run-id>"

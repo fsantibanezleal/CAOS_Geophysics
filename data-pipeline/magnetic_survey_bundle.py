@@ -431,6 +431,94 @@ def encode_request_metadata(request_bytes):
     return metadata, members, payloads
 
 
+def _sparse_refit_history(fit, selected, handle, expected_rows):
+    """Recompute each accepted sparse-refit state before making portable history."""
+    import numpy as np
+    from magnetic_fit_assembly import assemble_magnetic_fit_objective
+    from magnetic_fold_score import model_q_sha256
+    from magnetic_regularization import SPARSE_EPSILON_Q
+
+    stages = fit.get("stages")
+    source_history = fit.get("history")
+    if (type(stages) is not list or len(stages) != len(SPARSE_EPSILON_Q)
+            or any(type(stage) is not dict or stage.get("epsilon_q") != epsilon
+                   or stage.get("status") != "converged"
+                   for stage, epsilon in zip(stages, SPARSE_EPSILON_Q))
+            or type(source_history) is not list or not 1 <= len(source_history) <= 4096):
+        fail("dependency", "$/result/history", "A complete eight-stage sparse refit history is required")
+
+    assembled = assemble_magnetic_fit_objective(handle, -1)
+    if not np.array_equal(assembled["fit_rows"], np.asarray(expected_rows, dtype=np.int64)):
+        fail("dependency", "$/result/history", "Sparse history objective rows differ from the final-refit receipt")
+    objective = assembled["objective"]
+    regularizer = assembled["regularizer"]
+    beta = float(selected["beta"])
+    result = []
+    history_index = 0
+    for stage, epsilon in zip(stages, SPARSE_EPSILON_Q):
+        count = stage.get("outer_updates")
+        if type(count) is not int or count < 1 or history_index + count > len(source_history):
+            fail("count", "$/result/history", "Sparse stage update count is invalid")
+        stage_rows = source_history[history_index:history_index + count]
+        if len(stage_rows) != count:
+            fail("count", "$/result/history", "Sparse stage history is incomplete")
+        for outer_index, source in enumerate(stage_rows, start=1):
+            if (type(source) is not dict or source.get("epsilon_q") != epsilon
+                    or source.get("outer_iteration") != outer_index
+                    or source.get("core_certificate") is not True
+                    or source.get("monotonicity_pass") is not True):
+                fail("dependency", "$/result/history", "Sparse history contains an unaccepted or misordered state")
+            inner = source.get("inner_iterations")
+            projected = source.get("projected_gradient_inf")
+            true_objective = source.get("true_objective")
+            model = np.asarray(source.get("model_q"), dtype=np.float64)
+            if (type(inner) is not int or inner < 0
+                    or type(projected) not in (int, float) or not math.isfinite(projected) or projected < 0
+                    or type(true_objective) not in (int, float)
+                    or not math.isfinite(true_objective) or true_objective < 0
+                    or model.ndim != 1 or model.shape != (regularizer.parameter_count,)
+                    or not np.isfinite(model).all()):
+                fail("type", "$/result/history", "Sparse accepted-state fields are malformed")
+            phi_d = float(objective.evaluate(model)["phi_d"])
+            sparse = regularizer.evaluate_sparse(model, float(epsilon))
+            phi_m = float(sparse["true_fixed_epsilon_psi"])
+            reconstructed = phi_d + beta * phi_m
+            if not math.isclose(float(true_objective), reconstructed, rel_tol=2e-10, abs_tol=2e-10):
+                fail("dependency", "$/result/history", "Sparse receipt objective differs from independently assembled terms")
+            result.append({
+                "candidate": selected["id"], "fold": -1, "phase": "irls_fixed",
+                "outer_iteration": outer_index, "inner_iteration": inner,
+                "beta": beta, "epsilon_q": float(epsilon), "phi_d": phi_d,
+                "phi_regularizer": phi_m, "objective": reconstructed,
+                "kkt_inf": float(projected), "model_sha256": model_q_sha256(model),
+                "status": "iterating",
+            })
+        history_index += count
+    if history_index != len(source_history):
+        fail("count", "$/result/history", "Sparse receipt has history outside its completed stages")
+    frozen_model = np.asarray(fit.get("model_q"), dtype=np.float64)
+    if (frozen_model.ndim != 1 or not np.isfinite(frozen_model).all()
+            or model_q_sha256(frozen_model) != result[-1]["model_sha256"]):
+        fail("dependency", "$/result/history", "Last sparse history state differs from the frozen model")
+    last_state = regularizer.evaluate_sparse(frozen_model, float(SPARSE_EPSILON_Q[-1]))
+    last_phi_d = float(objective.evaluate(frozen_model)["phi_d"])
+    final_objective = fit.get("objective")
+    expected_objective = {
+        "phi_d": last_phi_d,
+        "phi_m_true_fixed_epsilon": float(last_state["true_fixed_epsilon_psi"]),
+        "phi_engine_true_fixed_epsilon": last_phi_d + beta * float(last_state["true_fixed_epsilon_psi"]),
+        "epsilon_q": float(SPARSE_EPSILON_Q[-1]),
+    }
+    if (type(final_objective) is not dict or any(
+            type(final_objective.get(key)) not in (int, float)
+            or not math.isfinite(final_objective[key])
+            or not math.isclose(float(final_objective[key]), value, rel_tol=2e-10, abs_tol=2e-10)
+            for key, value in expected_objective.items())):
+        fail("dependency", "$/result/history", "Frozen sparse objective differs from its verified final history state")
+    result[-1]["status"] = "converged"
+    return result
+
+
 def build_verified_result_bundle(request_bytes, matrix_dir, freeze_path, outer_path):
     """Build a complete bundle only from independently verified M04 receipts.
 
@@ -441,7 +529,6 @@ def build_verified_result_bundle(request_bytes, matrix_dir, freeze_path, outer_p
     """
     import copy
     import numpy as np
-    import magnetic_candidate_matrix
     import magnetic_final_refit
     import magnetic_outer_evaluation
 
@@ -510,33 +597,38 @@ def build_verified_result_bundle(request_bytes, matrix_dir, freeze_path, outer_p
     history_records = []
     fit = freeze["fit"]
     trace = fit.get("trace")
-    if type(trace) is not dict or selected["penalty"] != "l2":
-        fail("dependency", "$/result/history", "This exporter requires a complete recorded L2 refit trace")
-    trace_names = ("models_q", "kkt_normalized", "phi_d", "phi_m", "phi_engine")
-    if any(type(trace.get(name)) is not list for name in trace_names):
-        fail("type", "$/result/history", "Refit trace is missing a required numerical series")
-    count = len(trace["models_q"])
-    if (not 1 <= count <= 4096
-            or any(len(trace[name]) != count for name in trace_names)
-            or type(trace.get("cg_counts")) is not list or len(trace["cg_counts"]) != count - 1
-            or type(trace.get("line_search_counts")) is not list
-            or len(trace["line_search_counts"]) != count - 1):
-        fail("count", "$/result/history", "Refit trace lengths are inconsistent or exceed the history contract")
     from magnetic_fold_score import model_q_sha256
     beta = float(selected["beta"])
-    for iteration in range(count):
-        history_records.append({
-            "candidate": selected["id"], "fold": -1, "phase": "l2",
-            "outer_iteration": iteration,
-            "inner_iteration": 0 if iteration == 0 else int(trace["cg_counts"][iteration - 1]),
-            "beta": beta, "epsilon_q": 0.0,
-            "phi_d": float(trace["phi_d"][iteration]),
-            "phi_regularizer": float(trace["phi_m"][iteration]),
-            "objective": float(trace["phi_engine"][iteration]),
-            "kkt_inf": float(trace["kkt_normalized"][iteration]),
-            "model_sha256": model_q_sha256(np.asarray(trace["models_q"][iteration], dtype=np.float64)),
-            "status": "converged" if iteration == count - 1 else "iterating",
-        })
+    if selected["penalty"] == "l2":
+        if type(trace) is not dict:
+            fail("dependency", "$/result/history", "L2 final refit has no trace object")
+        trace_names = ("models_q", "kkt_normalized", "phi_d", "phi_m", "phi_engine")
+        if any(type(trace.get(name)) is not list for name in trace_names):
+            fail("type", "$/result/history", "L2 refit trace is missing a required numerical series")
+        count = len(trace["models_q"])
+        if (not 1 <= count <= 4096
+                or any(len(trace[name]) != count for name in trace_names)
+                or type(trace.get("cg_counts")) is not list or len(trace["cg_counts"]) != count - 1
+                or type(trace.get("line_search_counts")) is not list
+                or len(trace["line_search_counts"]) != count - 1):
+            fail("count", "$/result/history", "L2 refit trace lengths are inconsistent or exceed the history contract")
+        for iteration in range(count):
+            history_records.append({
+                "candidate": selected["id"], "fold": -1, "phase": "l2",
+                "outer_iteration": iteration,
+                "inner_iteration": 0 if iteration == 0 else int(trace["cg_counts"][iteration - 1]),
+                "beta": beta, "epsilon_q": 0.0,
+                "phi_d": float(trace["phi_d"][iteration]),
+                "phi_regularizer": float(trace["phi_m"][iteration]),
+                "objective": float(trace["phi_engine"][iteration]),
+                "kkt_inf": float(trace["kkt_normalized"][iteration]),
+                "model_sha256": model_q_sha256(np.asarray(trace["models_q"][iteration], dtype=np.float64)),
+                "status": "converged" if iteration == count - 1 else "iterating",
+            })
+    elif selected["penalty"] == "sparse_smallness":
+        history_records = _sparse_refit_history(fit, selected, handle, plan["final_refit_rows"]["data"])
+    else:
+        fail("enum", "$/result/history", "Selected candidate has an unknown regularization method")
 
     history_members, history_payloads = encode_history_table(history_records, candidates)
     members.extend(history_members)
@@ -661,8 +753,6 @@ def _validate_request_metadata(request_metadata, member_by_name, payloads):
 
 def _result_array(reference, path, member_by_name, payloads, *, dtype, unit, shape):
     """Resolve one result-array reference against its contract-owned descriptor."""
-    import numpy as np
-
     keys(reference, "member", path)
     name = reference["member"]
     if type(name) is not str or name not in member_by_name:
