@@ -66,6 +66,30 @@ No solver failure was retried. The S2-D remanence case has broad resource-cap
 failures and is a negative control, not evidence for adapting the method to
 remanence.
 
+## Receipt-backed cost profile
+
+`scripts/summarize_m04_candidate_failures.py` reopens the three immutable
+matrices, verifies every listed cell-receipt SHA-256, and summarizes the
+retained failures without rerunning a fit. It verified all 72 cell receipts and
+found 29 sparse `wall_cap` outcomes. The table reports only the time explicitly
+recorded inside successful terminal certificates; the remainder is not
+assigned to a cause by these receipts.
+
+| Matrix | Sparse wall caps | Completed stages among failures | Median terminal-certificate time | Median share of fit time | Maximum last prospective bytes |
+| --- | ---: | --- | ---: | ---: | ---: |
+| S2-A, Nov 12 source | 11 | 0:2, 1:2, 2:2, 3:3, 4:2 | 49.033 s | 40.9% | 753,668,624 |
+| S2-B, Dec 6 source | 11 | 1:6, 2:3, 3:1, 5:1 | 39.766 s | 33.1% | 753,710,352 |
+| S2-D, Dec 6 source | 7 | 1:1, 2:5, 4:1 | 45.670 s | 38.1% | 753,689,488 |
+
+The measured wall-cap fits stopped between 120.015 and 120.063 seconds. Their
+last recorded prospective allocations were below the unchanged 805,306,368-byte
+limit; one S2-D receipt lacked that final scalar. This points to wall time as
+the observed failure mode for these fits, not a memory refusal. Terminal
+certificates consume a material part of recorded time, but this evidence does
+not show they are the only or largest cost. The next bounded profiling step is
+to time exact line-search certification and magnetic-domain checks on one
+source-bound fold before changing solver code or selecting another matrix.
+
 ## Interpretation
 
 Neither matrix supplies a sparse-selected final-refit receipt. The bundle issue
