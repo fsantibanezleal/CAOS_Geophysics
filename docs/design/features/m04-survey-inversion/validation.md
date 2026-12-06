@@ -1204,3 +1204,23 @@ fold-scoring sources and unchanged request/partition, is an explicit same-model
 inference, not a current-source outer replay. No sealed rows were read in this
 run. Do not claim current-source outer verification, sparse-method acceptance,
 field accuracy, or M04/product release readiness from these results.
+
+## 2026-12-06 local verified result projection
+
+Added a `view` operation to `data-pipeline/run_magnetic_survey.py`. It reads the selected local bundle generation, performs the existing bundle validation once, and writes a bounded `magnetic-local-result-view-1` JSON projection for the browser. The projection retains original row identifiers and source digest, survey roles, masks, observed/predicted/residual values, mesh/model arrays, candidate metrics, stored history, diagnostics, and explicit limits on what the result proves. It does not upload source data or run an inversion.
+
+The Workbench now links to a local result viewer. The user selects both the exported projection and its exact original source file; browser-side checks verify the file digest, descriptor digests, row identities, residual arithmetic, array limits, and physical coordinate frame. The view presents survey rows and observed/predicted/residual maps, cell-model projection and slice, stored history when present, source rights and provenance, and orbit controls. It loads no sample automatically and makes no field-accuracy, independent-validation, or server-computation claim.
+
+Focused Python projection/CLI tests, seven TypeScript parser tests, standalone
+TypeScript checking, and the production build passed. Chromium opened the route
+at desktop and phone sizes, loaded the projection and matching exact source
+bytes, and rendered survey rows, model volume, and physical slice without page
+errors. That browser run used the explicitly structural-only zero-valued test
+fixture; its screenshots are layout QA, not scientific evidence or product
+content. Reduced motion was enabled, so orbit correctly remained unavailable.
+
+MI-417 remains open: exercise the viewer against a solver-produced bundle and
+its matching original acquisition, add corrupt-file/resource-limit and
+keyboard acceptance, review final screenshots, and link the view into the
+complete project workflow. Independent acquisition and scientific M04
+acceptance remain open as recorded above.

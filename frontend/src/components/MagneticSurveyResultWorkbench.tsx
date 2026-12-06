@@ -1,0 +1,144 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { magneticProjection, type MagneticRow } from "../api/magnetic-result";
+import { verifyMagneticLocalView, verifyOriginalBytes, type MagneticLocalView } from "../api/magnetic-local-result";
+import { color } from "../science";
+
+const MAX_VIEW_BYTES = 64 * 1024 ** 2;
+const number = (value: number, es: boolean) => new Intl.NumberFormat(es ? "es-CL" : "en-US", { maximumSignificantDigits: 7 }).format(value);
+const finiteRange = (values: number[]): [number, number] => {
+  if (!values.length) return [-1, 1];
+  let low = Math.min(...values), high = Math.max(...values);
+  if (low === high) { const pad = Math.max(Math.abs(low) * 0.05, 1e-12); low -= pad; high += pad; }
+  return [low, high];
+};
+function edges(widths: number[], origin: number) { return [origin, ...widths.reduce<number[]>((out, width) => { out.push(out.at(-1)! + width); return out; }, [origin])]; }
+
+export function MagneticSurveyResultWorkbench({ es, onCurated }: { es: boolean; onCurated: () => void }) {
+  const t = (en: string, sp: string) => es ? sp : en;
+  const [viewFile, setViewFile] = useState<File | null>(null), [originalFile, setOriginalFile] = useState<File | null>(null);
+  const [view, setView] = useState<MagneticLocalView | null>(null), [error, setError] = useState("");
+  const [busy, setBusy] = useState(false), [component, setComponent] = useState(0), [quantity, setQuantity] = useState<"observed" | "predicted" | "residual">("residual");
+  const [layer, setLayer] = useState(0), [angle, setAngle] = useState(25), [angleStep, setAngleStep] = useState(10), [orbit, setOrbit] = useState(false);
+  const [selectedRow, setSelectedRow] = useState<MagneticRow | null>(null), [mobileOpen, setMobileOpen] = useState(false);
+  const epoch = useRef(0);
+
+  useEffect(() => () => { epoch.current++; }, []);
+  useEffect(() => {
+    if (!orbit || matchMedia("(prefers-reduced-motion: reduce)").matches) { setOrbit(false); return; }
+    const timer = window.setInterval(() => setAngle(value => (value + angleStep) % 360), 500);
+    return () => window.clearInterval(timer);
+  }, [orbit, angleStep]);
+
+  const open = async () => {
+    if (!viewFile || !originalFile) return;
+    const token = ++epoch.current;
+    setBusy(true); setError(""); setView(null); setSelectedRow(null);
+    try {
+      if (viewFile.size < 1 || viewFile.size > MAX_VIEW_BYTES) throw new Error(t("Result view exceeds its 64 MiB limit.", "La vista de resultados supera el límite de 64 MiB."));
+      const raw = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(await viewFile.arrayBuffer())) as unknown;
+      const checked = await verifyMagneticLocalView(raw);
+      await verifyOriginalBytes(originalFile, checked);
+      if (epoch.current !== token) return;
+      setComponent(0); setLayer(0); setAngle(25); setView(checked);
+    } catch (reason) {
+      if (epoch.current === token) setError(reason instanceof Error ? reason.message : String(reason));
+    } finally { if (epoch.current === token) setBusy(false); }
+  };
+  const reset = (kind: "view" | "original", file: File | null) => {
+    epoch.current++; setView(null); setSelectedRow(null); setError(""); setOrbit(false);
+    if (kind === "view") setViewFile(file); else setOriginalFile(file);
+  };
+  const cells = useMemo(() => view ? view.model.active_indices.data.map((rawIndex, activeIndex) => {
+    const index = Number(rawIndex), nx = view.mesh.widths_x_m.data.length, ny = view.mesh.widths_y_m.data.length;
+    const x = index % nx, y = Math.floor(index / nx) % ny, z = Math.floor(index / (nx * ny));
+    const wx = Number(view.mesh.widths_x_m.data[x]), wy = Number(view.mesh.widths_y_m.data[y]), wz = Number(view.mesh.widths_z_m.data[z]);
+    const ox = Number(view.mesh.origin_m.data[0]), oy = Number(view.mesh.origin_m.data[1]), oz = Number(view.mesh.origin_m.data[2]);
+    const x0 = ox + view.mesh.widths_x_m.data.slice(0, x).reduce<number>((a, b) => a + Number(b), 0);
+    const y0 = oy + view.mesh.widths_y_m.data.slice(0, y).reduce<number>((a, b) => a + Number(b), 0);
+    const z0 = oz + view.mesh.widths_z_m.data.slice(0, z).reduce<number>((a, b) => a + Number(b), 0);
+    return { index, activeIndex, x, y, z, x0, y0, z0, wx, wy, wz, chi: Number(view.model.chi_si.data[activeIndex]) };
+  }) : [], [view]);
+  const chiRange = useMemo(() => finiteRange(cells.map(cell => cell.chi)), [cells]);
+  const projection = useMemo(() => view ? magneticProjection(view, angle) : null, [view, angle]);
+  const rows = view?.rows ?? [];
+  const sampleValues = rows.filter(row => row.usable).map(row => quantity === "observed" ? row.observed_nT[component] : quantity === "predicted" ? row.predicted_nT?.[component] : row.residual_nT?.[component]).filter((value): value is number => typeof value === "number" && Number.isFinite(value));
+  const sampleRange = finiteRange(sampleValues);
+  const xExtent = finiteRange(rows.map(row => row.xyz_m[0])), yExtent = finiteRange(rows.map(row => row.xyz_m[1]));
+  const selectedMetrics = view?.metrics.outer as Record<string, unknown> | undefined;
+
+  const download = () => {
+    if (!view) return;
+    const blob = new Blob([JSON.stringify(view, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob), link = document.createElement("a");
+    link.href = url; link.download = `${view.source.id}-magnetic-result-view.json`; link.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 30_000);
+  };
+
+  return <div className="page-body wide workbench processing-workbench m04-local-result-workbench">
+    <aside className={`instrument-sidebar processing-sidebar ${mobileOpen ? "expanded" : ""}`}>
+      <nav className="processing-actions"><button className="btn" onClick={onCurated}>{t("Return to experiments", "Volver a experimentos")}</button></nav>
+      <div className="instrument-brand"><span className="small-caps">M04 · MAGNETIC SURVEY · LOCAL RESULT</span><h1>{t("Inspect an inversion bundle", "Inspeccionar un paquete de inversión")}</h1><p>{t("Open the browser view exported by the local M04 pipeline together with the exact original acquisition file.", "Abra la vista de navegador exportada por la tubería M04 local junto con el archivo original exacto de adquisición.")}</p></div>
+      <button className="btn mobile-controls-toggle" aria-expanded={mobileOpen} onClick={() => setMobileOpen(value => !value)}>{mobileOpen ? t("Close controls", "Cerrar controles") : t("Open result files", "Abrir archivos de resultados")}</button>
+      <div className="processing-controls">
+        <label className="select-control"><span>{t("M04 result-view.json", "result-view.json de M04")}</span><input className="select" type="file" accept=".json,application/json" onChange={event => reset("view", event.currentTarget.files?.[0] ?? null)} /></label>
+        <label className="select-control"><span>{t("Exact original acquisition file", "Archivo original exacto de adquisición")}</span><input className="select" type="file" onChange={event => reset("original", event.currentTarget.files?.[0] ?? null)} /></label>
+        <button className="btn primary" disabled={!viewFile || !originalFile || busy} onClick={() => void open()}>{busy ? t("Verifying bundle and source…", "Verificando paquete y fuente…") : t("Verify and inspect", "Verificar e inspeccionar")}</button>
+        {error && <p role="alert" className="project-error">{error}</p>}
+        <p className="project-note">{t("Files stay in this browser. The original SHA-256 and byte count are checked against the result projection; every exported numeric descriptor is checked again. A local digest detects accidental changes but does not authenticate the solver or prove a field result.", "Los archivos permanecen en este navegador. Se comprueban el SHA-256 y el tamaño del original frente a la proyección; también se verifican los descriptores numéricos. Un digest local detecta cambios accidentales, pero no autentica el solver ni demuestra un resultado de campo.")}</p>
+        <p className="project-note">{t("Create result-view.json from a verified bundle with: python data-pipeline/run_magnetic_survey.py view --bundle-dir <bundle> --output <data-root>/result-view.json", "Cree result-view.json desde un paquete verificado con: python data-pipeline/run_magnetic_survey.py view --bundle-dir <bundle> --output <data-root>/result-view.json")}</p>
+      </div>
+    </aside>
+    <main className="instrument-main processing-main" aria-label={t("Magnetic inversion result inspection", "Inspección del resultado de inversión magnética")}>
+      {!view && <section className="project-note"><h2>{t("No result loaded", "No hay resultados cargados")}</h2><p>{t("This viewer never supplies a sample result or runs a second calculation. Select a completed local result view and the original file whose bytes it records.", "Esta vista nunca carga un ejemplo ni ejecuta un segundo cálculo. Seleccione una vista local de resultados completa y el archivo original cuyos bytes registra.")}</p></section>}
+      {view && <>
+        <header className="processing-status"><strong>{t("Local M04 result", "Resultado local M04")}</strong><span>{view.source.id} · {view.quantity} · {view.components.join(" / ")}</span></header>
+        <section className="processing-summary">
+          <span>{t("Rows", "Filas")} {view.rows.length} · {t("usable", "utilizables")} {view.rows.filter(row => row.usable).length}</span>
+          <span>{t("Selected candidate", "Candidato elegido")} {view.selected}</span>
+          <span>{t("Outer RMS", "RMS externo")} {number(Number(selectedMetrics?.rms_nT ?? NaN), es)} nT</span>
+          <span>φd {number(Number(selectedMetrics?.phi_d ?? NaN), es)}</span>
+          <button className="btn" onClick={download}>{t("Export verified view JSON", "Exportar JSON de la vista verificada")}</button>
+        </section>
+        <section className="project-note" data-testid="m04-local-source-identity"><h2>{t("Source and acceptance boundary", "Fuente y límite de aceptación")}</h2><p><code>{view.source.original_sha256}</code> · {view.source.original_bytes.toLocaleString(es ? "es-CL" : "en-US")} bytes · {view.source.rights}</p><p>{t("This artifact records a local replay. Its own claims remain false for field source verification, known geology, method acceptance and online admission. The outer score is displayed as stored and is not recomputed or used for tuning here.", "Este artefacto registra una reproducción local. Sus afirmaciones siguen en falso para fuente de campo verificada, geología conocida, aceptación del método y admisión en línea. El puntaje externo se muestra como fue guardado; aquí no se recalcula ni se usa para ajustar.")}</p></section>
+
+        <section className="project-note" data-testid="m04-linked-observation-view"><h2>{t("Acquisition rows and signed data residuals", "Filas de adquisición y residuos de datos con signo")}</h2>
+          <div className="processing-summary"><label className="select-control"><span>{t("Displayed quantity", "Magnitud mostrada")}</span><select className="select" value={quantity} onChange={event => setQuantity(event.target.value as typeof quantity)}><option value="observed">{t("Observed", "Observado")}</option><option value="predicted">{t("Predicted", "Predicho")}</option><option value="residual">{t("Observed − predicted", "Observado − predicho")}</option></select></label>
+            {view.components.length > 1 && <label className="select-control"><span>{t("Vector component", "Componente vectorial")}</span><select className="select" value={component} onChange={event => setComponent(Number(event.target.value))}>{view.components.map((name, index) => <option key={name} value={index}>{name}</option>)}</select></label>}
+            <span>{t("Color scale", "Escala de color")} {number(sampleRange[0], es)}–{number(sampleRange[1], es)} nT</span></div>
+          <svg viewBox="0 0 820 430" role="img" aria-label={t("Original magnetic acquisition geometry colored by selected value", "Geometría magnética original coloreada por la magnitud elegida")} style={{ width: "100%", minHeight: 260, maxHeight: 520, background: "var(--color-surface-2)" }}>
+            <line x1="82" y1="350" x2="780" y2="350" stroke="var(--color-border)"/><line x1="82" y1="35" x2="82" y2="350" stroke="var(--color-border)"/>
+            {rows.map(row => {
+              const x = 92 + 678 * (row.xyz_m[0] - xExtent[0]) / (xExtent[1] - xExtent[0]);
+              const y = 342 - 294 * (row.xyz_m[1] - yExtent[0]) / (yExtent[1] - yExtent[0]);
+              const value = quantity === "observed" ? row.observed_nT[component] : quantity === "predicted" ? row.predicted_nT?.[component] : row.residual_nT?.[component];
+              const fill = row.usable && typeof value === "number" ? color(value, sampleRange, "field") : "var(--color-fg-subtle)";
+              return <g key={row.row_id} onMouseEnter={() => setSelectedRow(row)} onFocus={() => setSelectedRow(row)} tabIndex={0} role="button" aria-label={`${row.row_id} · ${row.role} · ${value ?? "QC only"}`}>
+                <circle cx={x} cy={y} r={row.role === "outer" ? 5 : 4} fill={fill} stroke={row.role === "outer" ? "var(--color-fg)" : "var(--color-surface)"} strokeWidth={row.role === "outer" ? 2 : 1}/><title>{row.row_id} · {row.group_id} · {row.role} · {value === undefined ? t("no prediction", "sin predicción") : `${number(value, es)} nT`}</title>
+              </g>;
+            })}
+            <text x="430" y="395" textAnchor="middle">Easting [m]</text><text x="22" y="195" transform="rotate(-90 22 195)" textAnchor="middle">Northing [m]</text><text x="90" y="24">{quantity === "residual" ? t("Residual = observed − predicted", "Residuo = observado − predicho") : t(quantity, quantity === "observed" ? "observado" : "predicho")} · {t("outer rows outlined", "filas externas delineadas")}</text>
+          </svg>
+          <p className="project-note" aria-live="polite">{selectedRow ? `${selectedRow.row_id} · ${selectedRow.group_id} · row ${selectedRow.row + 1} · ${selectedRow.role} · ${selectedRow.qc_reason ?? t("usable", "utilizable")} · E ${number(selectedRow.xyz_m[0], es)} m · N ${number(selectedRow.xyz_m[1], es)} m · Z ${number(selectedRow.xyz_m[2], es)} m · ${quantity === "observed" ? number(selectedRow.observed_nT[component], es) : quantity === "predicted" ? number(selectedRow.predicted_nT?.[component] ?? NaN, es) : number(selectedRow.residual_nT?.[component] ?? NaN, es)} nT` : t("Focus or point to a row to inspect its original identity and values.", "Enfoque o apunte a una fila para inspeccionar su identidad original y sus valores.")}</p>
+        </section>
+
+        <section className="project-note" data-testid="m04-linked-model-view"><h2>{t("3D susceptibility model and physical section", "Modelo 3D de susceptibilidad y sección física")}</h2>
+          <div className="processing-summary"><label className="range-control"><span>{t("View angle", "Ángulo de vista")}<output>{angle}°</output></span><input className="range" type="range" min="0" max="359" step={angleStep} value={angle} onChange={event => { setOrbit(false); setAngle(Number(event.target.value)); }}/></label>
+            <label className="select-control"><span>{t("Angle step", "Paso angular")}</span><select className="select" value={angleStep} onChange={event => setAngleStep(Number(event.target.value))}>{[1, 5, 10, 15, 30, 45, 90].map(value => <option key={value} value={value}>{value}°</option>)}</select></label>
+            <button className="btn" onClick={() => setOrbit(value => !value)} disabled={matchMedia("(prefers-reduced-motion: reduce)").matches}>{orbit ? t("Pause orbit", "Pausar órbita") : t("Start orbit", "Iniciar órbita")}</button>
+            <label className="range-control"><span>{t("Depth cell layer", "Capa de profundidad")}<output>{layer + 1}/{view.mesh.widths_z_m.data.length}</output></span><input className="range" type="range" min="0" max={view.mesh.widths_z_m.data.length - 1} step="1" value={layer} onChange={event => setLayer(Number(event.target.value))}/></label></div>
+          <div className="two-plots"><div><h3>{t("3D cell volume", "Volumen de celdas 3D")}</h3><svg viewBox="0 0 720 440" role="img" aria-label={t(`3D susceptibility cells at ${angle} degrees`, `Celdas de susceptibilidad 3D a ${angle} grados`)} style={{ width: "100%", background: "var(--color-surface-2)" }}>
+            {projection && cells.map(cell => { const points = [[cell.x0,cell.y0,cell.z0],[cell.x0+cell.wx,cell.y0,cell.z0],[cell.x0+cell.wx,cell.y0+cell.wy,cell.z0],[cell.x0,cell.y0+cell.wy,cell.z0],[cell.x0,cell.y0,cell.z0+cell.wz],[cell.x0+cell.wx,cell.y0,cell.z0+cell.wz],[cell.x0+cell.wx,cell.y0+cell.wy,cell.z0+cell.wz],[cell.x0,cell.y0+cell.wy,cell.z0+cell.wz]].map(p => projection.project(p)); const face = [0,1,2,3,7,6,5,4]; const path = face.map(index => `${index ? "L" : "M"} ${points[index][0]} ${points[index][1]}`).join(" ") + " Z"; return <path key={cell.index} d={path} fill={color(cell.chi, chiRange, "field")} fillOpacity=".82" stroke="var(--color-fg-subtle)" strokeWidth=".55"><title>{`cell ${cell.index} · χ=${cell.chi} SI · ${cell.wx} × ${cell.wy} × ${cell.wz} m`}</title></path>; })}
+            <text x="350" y="420" textAnchor="middle">{t("Easting / northing projected · exact cell geometry", "Este / norte proyectados · geometría exacta de celdas")}</text></svg><p className="plot-note">{t("Each polygon is a stored active cell. The angle changes only the camera projection; no values are interpolated.", "Cada polígono corresponde a una celda activa guardada. El ángulo solo cambia la proyección de cámara; no se interpolan valores.")}</p></div>
+            <div><h3>{t("XY slice at selected depth layer", "Sección XY en la capa seleccionada")}</h3><svg viewBox="0 0 720 440" role="img" aria-label={t(`Susceptibility section, depth layer ${layer + 1}`, `Sección de susceptibilidad, capa ${layer + 1}`)} style={{ width: "100%", background: "var(--color-surface-2)" }}>
+              {(() => { const xw = view.mesh.widths_x_m.data.map(Number), yw = view.mesh.widths_y_m.data.map(Number), xe = edges(xw, Number(view.mesh.origin_m.data[0])), ye = edges(yw, Number(view.mesh.origin_m.data[1])); const width = xe.at(-1)! - xe[0], height = ye.at(-1)! - ye[0]; return cells.filter(cell => cell.z === layer).map(cell => { const x = 55 + 610 * (cell.x0 - xe[0]) / width, y = 375 - 340 * (cell.y0 + cell.wy - ye[0]) / height, w = 610 * cell.wx / width, h = 340 * cell.wy / height; return <rect key={cell.index} x={x} y={y} width={Math.max(.2,w)} height={Math.max(.2,h)} fill={color(cell.chi, chiRange, "field")} stroke="var(--color-surface)" strokeWidth=".5"><title>{`cell ${cell.index} · χ=${cell.chi} SI · depth ${number(cell.z0, es)}–${number(cell.z0+cell.wz, es)} m`}</title></rect>; }); })()}
+              <text x="360" y="420" textAnchor="middle">Easting [m]</text><text x="22" y="190" transform="rotate(-90 22 190)" textAnchor="middle">Northing [m]</text></svg><p className="plot-note">{t("The selected layer retains the mesh cell widths and origin. Susceptibility is shown in SI; a zero-valued model remains zero.", "La capa seleccionada conserva anchos y origen de las celdas. La susceptibilidad se muestra en SI; un modelo cero permanece en cero.")}</p></div></div>
+        </section>
+
+        <section className="project-note" data-testid="m04-objective-history"><h2>{t("Recorded objective history", "Historial de objetivo registrado")}</h2>
+          {view.history.length ? <svg viewBox="0 0 820 300" role="img" aria-label={t("Recorded objective by solver evaluation", "Objetivo registrado por evaluación del solver")} style={{ width: "100%", background: "var(--color-surface-2)" }}>{(() => { const values = view.history.map(item => Number(item.objective)).filter(Number.isFinite), range = finiteRange(values), points = view.history.map((item, index) => `${80 + 720 * index / Math.max(1,view.history.length-1)},${270 - 230 * (Number(item.objective)-range[0]) / (range[1]-range[0])}`).join(" "); return <><line x1="80" y1="270" x2="800" y2="270" stroke="var(--color-border)"/><line x1="80" y1="30" x2="80" y2="270" stroke="var(--color-border)"/><polyline points={points} fill="none" stroke="var(--color-accent)" strokeWidth="2"/>{view.history.map((item,index)=><circle key={`${String(item.candidate)}-${String(item.outer_iteration)}-${String(item.inner_iteration)}`} cx={80+720*index/Math.max(1,view.history.length-1)} cy={270-230*(Number(item.objective)-range[0])/(range[1]-range[0])} r="3" fill="var(--color-accent)"><title>{`${item.candidate} · ${item.phase} · step ${item.outer_iteration} · objective ${item.objective} · KKT∞ ${item.kkt_inf}`}</title></circle>)}<text x="440" y="294" textAnchor="middle">{t("Recorded evaluation index", "Índice de evaluación registrado")}</text><text x="18" y="150" transform="rotate(-90 18 150)" textAnchor="middle">Objective · {number(range[0],es)}–{number(range[1],es)}</text></>; })()}</svg> : <p>{t("This bundle contains no optimizer history rows; no trajectory is inferred or synthesized.", "Este paquete no contiene filas del historial del optimizador; no se infiere ni sintetiza una trayectoria.")}</p>}
+          <details className="processing-provenance"><summary>{t("Candidate and provenance records", "Registros de candidatos y procedencia")}</summary><p>{t("Outer metrics are retained separately from candidate selection. Failed candidates remain in the result.", "Las métricas externas se conservan separadas de la selección de candidatos. Los candidatos fallidos permanecen en el resultado.")}</p><pre>{JSON.stringify({metrics:view.metrics,candidates:view.candidates,provenance:view.provenance,diagnostics:view.diagnostics},null,2)}</pre></details>
+        </section>
+      </>}
+    </main>
+  </div>;
+}

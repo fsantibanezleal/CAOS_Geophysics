@@ -304,6 +304,34 @@ def test_import_revalidates_and_roundtrips_a_completed_bundle(tmp_path):
     assert reopened_payloads == payloads
 
 
+def test_view_exports_verified_local_result_for_browser_inspection(tmp_path):
+    from magnetic_bundle_support import make_complete_schema_fixture
+    import magnetic_survey_bundle
+
+    data_root = tmp_path / "research-data"
+    data_root.mkdir()
+    bundle_dir = data_root / "exported"
+    view_path = data_root / "result-view.json"
+    manifest, payloads = make_complete_schema_fixture()
+    magnetic_survey_bundle.write_bundle_generation(bundle_dir, manifest, payloads)
+
+    result = _run(["view", "--bundle-dir", bundle_dir, "--output", view_path], data_root)
+
+    assert result.returncode == 0, result.stdout + result.stderr
+    report = json.loads(result.stdout)
+    view = json.loads(view_path.read_bytes())
+    assert report["status"] == "view_exported"
+    assert report["generation_sha256"] == manifest["generation_sha256"]
+    assert view["schema"] == "magnetic-local-result-view-1"
+    assert view["rows"] and view["model"]["chi_si"]["data"] == [0.0] * 528
+    assert view["claims"]["full_method_accepted"] is False
+    assert not report["online_admitted"]
+
+    repeated = _run(["view", "--bundle-dir", bundle_dir, "--output", view_path], data_root)
+    assert repeated.returncode == 5
+    assert json.loads(repeated.stdout)["code"] == "durability"
+
+
 def test_import_refuses_overlapping_and_existing_destination_stores(tmp_path):
     from magnetic_bundle_support import make_manifest
     import magnetic_survey_bundle

@@ -39,6 +39,32 @@ def test_completed_schema_fixture_roundtrips_without_upgrading_acceptance_claims
     assert reopened_payloads == payloads
 
 
+def test_local_result_view_projects_exact_rows_model_mesh_and_history_without_acceptance_claims():
+    manifest, payloads = make_complete_schema_fixture()
+    view = bundle.build_local_result_view(manifest, payloads)
+    assert view["schema"] == "magnetic-local-result-view-1"
+    assert view["generation_sha256"] == manifest["generation_sha256"]
+    assert view["source"]["original_sha256"] == manifest["original"]["sha256"]
+    assert len(view["rows"]) == 288
+    assert view["mesh"]["widths_x_m"]["shape"] == [11]
+    assert view["model"]["chi_si"]["dtype"] == "float64"
+    assert view["history"] == []  # The schema fixture has no solver evaluations to display.
+    assert view["claims"] == {
+        "full_method_accepted": False, "field_source_verified": False,
+        "geology_truth_known": False, "online_admitted": False,
+    }
+    for row in view["rows"]:
+        if row["usable"]:
+            assert row["predicted_nT"] is not None
+            assert row["residual_nT"] == [
+                observed - predicted
+                for observed, predicted in zip(row["observed_nT"], row["predicted_nT"], strict=True)
+            ]
+        else:
+            assert row["predicted_nT"] is None
+            assert row["residual_nT"] is None
+
+
 def test_rehashed_complete_result_cannot_change_residual_sign_or_prediction_rows():
     from magnetic_survey_json import digest
 

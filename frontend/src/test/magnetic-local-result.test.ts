@@ -1,0 +1,65 @@
+import { createHash } from "node:crypto";
+import { describe, expect, it } from "vitest";
+import { verifyMagneticLocalView, verifyOriginalBytes } from "../api/magnetic-local-result";
+
+function descriptor(data: number[] | boolean[], dtype: "float64" | "int64" | "bool", shape: number[]) {
+  const bytes = new Uint8Array(data.length * (dtype === "bool" ? 1 : 8)), view = new DataView(bytes.buffer);
+  data.forEach((value, index) => {
+    if (dtype === "bool") view.setUint8(index, value ? 1 : 0);
+    else if (dtype === "float64") view.setFloat64(index * 8, Number(value), true);
+    else view.setBigInt64(index * 8, BigInt(Number(value)), true);
+  });
+  return { dtype, shape, data, sha256: createHash("sha256").update(bytes).digest("hex") };
+}
+
+function view() {
+  return {
+    schema: "magnetic-local-result-view-1",
+    source: { id: "local-control", original_sha256: "a".repeat(64), original_bytes: 6, scope: "complete_acquisition", rights: "private_user_supplied" },
+    generation_sha256: "b".repeat(64), configuration_sha256: "c".repeat(64),
+    quantity: "linear_tmi_nT", components: ["scalar"],
+    coordinate_frame: { axes: "ENU", coordinate_unit: "m", vertical_positive: "up" },
+    rows: [{ row: 0, row_id: "r0", group_id: "g0", xyz_m: [0, 0, 0], usable: true, qc_reason: null, role: "outer", observed_nT: [2], predicted_nT: [1], residual_nT: [1] }],
+    mesh: { origin_m: descriptor([0, 0, -1], "float64", [3]), widths_x_m: descriptor([1], "float64", [1]), widths_y_m: descriptor([1], "float64", [1]), widths_z_m: descriptor([1], "float64", [1]), active: descriptor([true], "bool", [1]) },
+    model: { chi_si: descriptor([0.001], "float64", [1]), active_indices: descriptor([0], "int64", [1]), mesh_sha256: "d".repeat(64), sha256: descriptor([0.001], "float64", [1]).sha256 },
+    selected: "candidate-00", candidates: Array.from({ length: 16 }, (_, index) => ({ id: `candidate-${String(index).padStart(2, "0")}` })),
+    metrics: { outer: { n_rows: 1, rms_nT: 1, phi_d: 1 } }, history: [], diagnostics: { reason: null, resolution_kind: "none", resolution_arrays: null },
+    claims: { full_method_accepted: false, field_source_verified: false, geology_truth_known: false, online_admitted: false },
+    provenance: { optimizer_source: "f".repeat(64) }, sensitivity: null, sensitivity_reason: "not computed", resolution_interpretation: "No resolution result is present.",
+  };
+}
+
+describe("portable M04 local result projection", () => {
+  it("checks physical row linkage, axes, descriptor hashes and false claims", async () => {
+    const checked = await verifyMagneticLocalView(view());
+    expect(checked.rows[0]).toMatchObject({ row_id: "r0", role: "outer", observed_nT: [2], predicted_nT: [1], residual_nT: [1] });
+    expect(checked.model.chi_si.data).toEqual([0.001]);
+    expect(Object.values(checked.claims).every(value => value === false)).toBe(true);
+  });
+
+  it("binds the loaded result to the exact original file bytes", async () => {
+    const original = new TextEncoder().encode("source"), document = view();
+    document.source.original_sha256 = createHash("sha256").update(original).digest("hex");
+    const checked = await verifyMagneticLocalView(document);
+    await expect(verifyOriginalBytes(new File([original], "source.csv"), checked)).resolves.toBeUndefined();
+    await expect(verifyOriginalBytes(new File(["xxxxxx"], "source.csv"), checked)).rejects.toThrow("SHA-256");
+  });
+
+  it.each(["array_hash", "residual_sign", "claimed_acceptance", "unknown_field"])("refuses %s tampering", async attack => {
+    const changed = structuredClone(view()) as Record<string, any>;
+    if (attack === "array_hash") changed.mesh.origin_m.sha256 = "0".repeat(64);
+    if (attack === "residual_sign") changed.rows[0].residual_nT[0] = -1;
+    if (attack === "claimed_acceptance") changed.claims.field_source_verified = true;
+    if (attack === "unknown_field") changed.extra = "not in the contract";
+    await expect(verifyMagneticLocalView(changed)).rejects.toThrow();
+  });
+
+  it("binds model SHA and dimensions to the exact susceptibility descriptor", async () => {
+    const changed = structuredClone(view()) as Record<string, any>;
+    changed.model.sha256 = "e".repeat(64);
+    await expect(verifyMagneticLocalView(changed)).rejects.toThrow(/model digest/);
+    const wrongShape = structuredClone(view()) as Record<string, any>;
+    wrongShape.model.chi_si.shape = [1, 1];
+    await expect(verifyMagneticLocalView(wrongShape)).rejects.toThrow(/model digest/);
+  });
+});

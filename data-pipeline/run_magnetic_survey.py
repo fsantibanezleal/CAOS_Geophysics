@@ -212,6 +212,12 @@ def _main(argv=None) -> int:
     bundle_import.add_argument("--output-dir", type=Path, required=True,
                                help="new store under GEOPHYSICS_LOCAL_DATA_ROOT")
 
+    view = sub.add_parser("view", help="verify a local result bundle and export its bounded browser view")
+    view.add_argument("--bundle-dir", type=Path, required=True,
+                      help="existing store written by this tool's export command")
+    view.add_argument("--output", type=Path, required=True,
+                      help="new JSON result view under GEOPHYSICS_LOCAL_DATA_ROOT")
+
     args = parser.parse_args(argv)
 
     # Establish the reviewed single-thread policy before importing NumPy,
@@ -295,6 +301,32 @@ def _main(argv=None) -> int:
                 "selected": manifest["result"]["selected"],
                 "result_status": manifest["result"]["status"],
                 "claims": manifest["result"]["claims"],
+            }))
+            return 0
+
+        if args.operation == "view":
+            bundle_dir = _data_path(args.bundle_dir, local_data_root(), must_exist=True)
+            target = _data_path(args.output, local_data_root(), must_exist=False)
+            if not bundle_dir.is_dir():
+                raise ValueError("bundle-dir: expected a verified generation store directory")
+            if not target.parent.is_dir():
+                raise ValueError("output: parent directory must already exist under GEOPHYSICS_LOCAL_DATA_ROOT")
+            if target.exists():
+                raise FileExistsError("output: local result views are write-once")
+            import magnetic_survey_bundle
+
+            projected = magnetic_survey_bundle.read_local_result_view(bundle_dir)
+            encoded = request_parser.canonical(projected)
+            if len(encoded) > magnetic_survey_bundle.MAX_LOCAL_VIEW_BYTES:
+                raise ValueError("output: local result view exceeds its declared byte limit")
+            _write_new_file(target, encoded)
+            print(_summary({
+                "status": "view_exported", "path": str(target),
+                "generation_sha256": projected["generation_sha256"],
+                "original_sha256": projected["source"]["original_sha256"],
+                "selected": projected["selected"], "rows": len(projected["rows"]),
+                "method_accepted": False, "field_source_verified": False,
+                "online_admitted": False,
             }))
             return 0
 

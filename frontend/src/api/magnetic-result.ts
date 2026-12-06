@@ -106,7 +106,7 @@ export function parseMagneticView(value: unknown, expected: MagneticBinding): Ma
   return value as MagneticView;
 }
 
-export function magneticCells(view: MagneticView) {
+export function magneticCells(view: Pick<MagneticView, "mesh" | "model">) {
   const mesh = view.mesh, widths = [mesh.widths_x_m, mesh.widths_y_m, mesh.widths_z_m].map(a => a.data as number[]);
   const centers = widths.map((w, axis) => { let edge = Number(mesh.origin_m.data[axis]); return w.map(h => { const c=edge+h/2; edge+=h; return c; }); });
   return (view.model.active_indices.data as number[]).map((index, k) => {
@@ -125,7 +125,7 @@ export function magneticStateCells(view: MagneticView, state: number) {
 }
 
 /** Orthographic camera, one physical metres-to-pixels scale, full mesh edges. */
-export function magneticProjection(view: MagneticView, angleDegrees: number) {
+export function magneticProjection(view: Pick<MagneticView, "mesh">, angleDegrees: number) {
   if (!Number.isFinite(angleDegrees)) fail("camera angle");
   const origin=view.mesh.origin_m.data as number[], widths=[view.mesh.widths_x_m,view.mesh.widths_y_m,view.mesh.widths_z_m].map(a=>(a.data as number[]).reduce((s,w)=>s+w,0));
   if (widths.some((w,i)=>!Number.isFinite(w) || !Number.isFinite(origin[i]+w) || w<=0)) fail("physical mesh extent");

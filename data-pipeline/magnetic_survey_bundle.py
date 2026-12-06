@@ -26,6 +26,7 @@ MAX_ARRAY_MEMBER_BYTES = 128 * 1024 * 1024
 MAX_ARRAY_HEADER_BYTES = 65536
 MAX_ARRAY_ELEMENTS = MAX_ARRAY_MEMBER_BYTES // 8
 MAX_BUNDLE_BYTES = 128 * 1024 * 1024
+MAX_LOCAL_VIEW_BYTES = 64 * 1024 * 1024
 MAX_MANIFEST_BYTES = 1024 * 1024
 MAX_BUNDLE_MEMBERS = 64
 _MEMBER_NAME = re.compile(r"[A-Za-z0-9_.-]{1,96}\.npy\Z", re.ASCII)
@@ -1270,6 +1271,165 @@ def read_bundle_generation(base_directory):
     if manifest["generation_sha256"] != pointer["generation_sha256"]:
         fail("hash", "$/pointer", "Pointer and generation identities differ")
     return manifest, payloads
+
+
+def _project_validated_result_view(manifest, payloads, report):
+    """Project a fully verified local result bundle into a browser inspection document.
+
+    The projection preserves scientific values and source identity while using a
+    distinct local-bundle schema. It does not create owner/job UUIDs, attest the
+    producer, or upgrade any of the bundle's false acceptance claims.
+    """
+    import numpy as np
+
+    result = manifest["result"]
+    if result["status"] != "complete":
+        fail("type", "$/result/status", "Only a complete result can be projected")
+    member_by_name = {member["name"]: member for member in manifest["members"]}
+
+    def array(reference, path):
+        if type(reference) is not dict or set(reference) != {"member"}:
+            fail("type", path, "Typed result member reference required")
+        name = reference["member"]
+        if name not in member_by_name or name not in payloads:
+            fail("count", path, "Result member is missing")
+        member = member_by_name[name]
+        decoded = decode_array_member(member, payloads[name])
+        if decoded.dtype == np.dtype(np.float64):
+            raw = np.asarray(decoded, dtype="<f8", order="C").tobytes()
+            dtype = "float64"
+        elif decoded.dtype == np.dtype(np.int64):
+            raw = np.asarray(decoded, dtype="<i8", order="C").tobytes()
+            dtype = "int64"
+        elif decoded.dtype == np.dtype(np.bool_):
+            raw = np.asarray(decoded, dtype=np.bool_, order="C").tobytes()
+            dtype = "bool"
+        else:
+            fail("type", path, "Unsupported result member dtype")
+        return {"dtype": dtype, "shape": list(decoded.shape), "data": decoded.reshape(-1).tolist(),
+                "sha256": hashlib.sha256(raw).hexdigest()}
+
+    request_raw = _validate_request_metadata(
+        manifest["request_metadata"], member_by_name, payloads,
+    )
+    handle = parse_request(request_raw)
+    request = json.loads(request_raw)
+    handle.metadata()  # Enforce the parsed request's physical contract before projection.
+    inventory = result["inventory"]
+    partition = result["partition"]
+    prediction = result["prediction"]
+    usable = array(inventory["usable"], "$/result/inventory/usable")["data"]
+    receivers = array(inventory["receivers_m"], "$/result/inventory/receivers_m")["data"]
+    outer_rows = set(array(partition["outer_rows"], "$/result/partition/outer_rows")["data"])
+    observed_descriptor = request["observations"]["values"]
+    component_count = len(prediction["components"])
+    observed = np.asarray(observed_descriptor["data"], dtype=np.float64).reshape(-1, component_count)
+    predicted_rows = array(prediction["rows"], "$/result/prediction/rows")["data"]
+    predicted_values = array(prediction["values_nT"], "$/result/prediction/values_nT")["data"]
+    residual_values = array(prediction["residual_nT"], "$/result/prediction/residual_nT")["data"]
+    predicted_values = np.asarray(predicted_values, dtype=np.float64).reshape(-1, component_count)
+    residual_values = np.asarray(residual_values, dtype=np.float64).reshape(-1, component_count)
+    value_by_row = {int(row): (predicted_values[i].tolist(), residual_values[i].tolist())
+                    for i, row in enumerate(predicted_rows)}
+    row_ids, group_ids = inventory["row_ids"], inventory["group_ids"]
+    reasons = inventory["qc_reason"]
+    rows = []
+    for index, point in enumerate(np.asarray(receivers, dtype=np.float64).reshape(-1, 3)):
+        usable_row = bool(usable[index])
+        pair = value_by_row.get(index)
+        rows.append({
+            "row": index, "row_id": row_ids[index], "group_id": group_ids[index],
+            "xyz_m": point.tolist(), "usable": usable_row,
+            "qc_reason": reasons[index], "role": "outer" if index in outer_rows else "development",
+            "observed_nT": observed[index].tolist(),
+            "predicted_nT": pair[0] if usable_row and pair else None,
+            "residual_nT": pair[1] if usable_row and pair else None,
+        })
+
+    mesh = request["geometry"]["mesh"]
+    history = decode_history_table(
+        [member_by_name[reference["member"]]
+         for reference in (result["history"]["index"], result["history"]["numeric"],
+                           result["history"]["model_hash_words"])],
+        {reference["member"]: payloads[reference["member"]]
+         for reference in (result["history"]["index"], result["history"]["numeric"],
+                           result["history"]["model_hash_words"])},
+        result["candidates"],
+    )
+    identity = result["identity"]
+    return {
+        "schema": "magnetic-local-result-view-1",
+        "source": {"id": request["source"]["id"], "original_sha256": manifest["original"]["sha256"],
+                   "original_bytes": manifest["original"]["bytes"], "scope": manifest["original"]["scope"],
+                   "rights": manifest["original"]["rights"]},
+        "generation_sha256": report["generation_sha256"],
+        "configuration_sha256": identity["configuration_sha256"],
+        "quantity": prediction["quantity"], "components": prediction["components"],
+        "coordinate_frame": request["frame"], "rows": rows,
+        "mesh": {
+            "origin_m": {"dtype": "float64", "shape": mesh["origin_m"]["shape"], "data": mesh["origin_m"]["data"],
+                         "sha256": hashlib.sha256(np.asarray(mesh["origin_m"]["data"], dtype="<f8").tobytes()).hexdigest()},
+            "widths_x_m": {"dtype": "float64", "shape": mesh["widths_x_m"]["shape"], "data": mesh["widths_x_m"]["data"],
+                           "sha256": hashlib.sha256(np.asarray(mesh["widths_x_m"]["data"], dtype="<f8").tobytes()).hexdigest()},
+            "widths_y_m": {"dtype": "float64", "shape": mesh["widths_y_m"]["shape"], "data": mesh["widths_y_m"]["data"],
+                           "sha256": hashlib.sha256(np.asarray(mesh["widths_y_m"]["data"], dtype="<f8").tobytes()).hexdigest()},
+            "widths_z_m": {"dtype": "float64", "shape": mesh["widths_z_m"]["shape"], "data": mesh["widths_z_m"]["data"],
+                           "sha256": hashlib.sha256(np.asarray(mesh["widths_z_m"]["data"], dtype="<f8").tobytes()).hexdigest()},
+            "active": {"dtype": "bool", "shape": mesh["active"]["shape"], "data": mesh["active"]["data"],
+                       "sha256": hashlib.sha256(np.asarray(mesh["active"]["data"], dtype=np.bool_).tobytes()).hexdigest()},
+        },
+        "model": {"chi_si": array(result["model"]["chi_si"], "$/result/model/chi_si"),
+                  "active_indices": array(result["model"]["active_indices"], "$/result/model/active_indices"),
+                  "mesh_sha256": result["model"]["mesh_sha256"], "sha256": result["model"]["sha256"]},
+        "selected": result["selected"], "candidates": result["candidates"],
+        "metrics": result["metrics"], "history": history,
+        "diagnostics": result["diagnostics"], "claims": result["claims"],
+        "provenance": {"seal_sha256": identity["seal_sha256"],
+                       "source_record_sha256": identity["source_record_sha256"],
+                       "observations_sha256": identity["observations_sha256"],
+                       "noise_sha256": identity["noise_sha256"],
+                       "optimizer_source": identity["optimizer_source"],
+                       "engine_epoch": identity["engine_epoch"]},
+        "sensitivity": None,
+        "sensitivity_reason": result["diagnostics"]["reason"] or "not computed in this bundle",
+        "resolution_interpretation": "No resolution result is present in the verified bundle.",
+    }
+
+
+def build_local_result_view(manifest, payloads):
+    """Validate a complete bundle once and return its local browser projection."""
+    report = validate_bundle_container(manifest, payloads)
+    view = _project_validated_result_view(manifest, payloads, report)
+    if len(canonical(view)) > MAX_LOCAL_VIEW_BYTES:
+        fail("resource", "$", "Local result view exceeds its 64 MiB export limit")
+    return view
+
+
+def read_local_result_view(base_directory):
+    """Read the selected immutable generation and project it after one full validation."""
+    root = Path(base_directory)
+    if root.is_symlink() or not root.is_dir():
+        fail("durability", "$", "Existing local bundle root directory required")
+    pointer_raw = _bundle_regular_file(root / "CURRENT.json", 1024)
+    lexer = _Lexer(pointer_raw, max_bytes=1024, max_string=256, max_strings=1024,
+                   max_tokens=32, defer=False)
+    pointer = lexer.document()
+    keys(pointer, "schema generation generation_sha256", "$/pointer")
+    if (pointer["schema"] != "magnetic-bundle-pointer-1"
+            or type(pointer["generation"]) is not str
+            or re.fullmatch(r"g-[0-9a-f]{32}", pointer["generation"], re.ASCII) is None
+            or type(pointer["generation_sha256"]) is not str
+            or not _SHA256.fullmatch(pointer["generation_sha256"])):
+        fail("type", "$/pointer", "Closed local generation pointer required")
+    manifest, payloads = _read_bundle_generation(root, pointer["generation"])
+    if manifest["generation_sha256"] != pointer["generation_sha256"]:
+        fail("hash", "$/pointer", "Pointer and generation identities differ")
+    view = _project_validated_result_view(
+        manifest, payloads, {"generation_sha256": manifest["generation_sha256"]},
+    )
+    if len(canonical(view)) > MAX_LOCAL_VIEW_BYTES:
+        fail("resource", "$", "Local result view exceeds its 64 MiB export limit")
+    return view
 
 
 def write_bundle_generation(base_directory, manifest, payloads):

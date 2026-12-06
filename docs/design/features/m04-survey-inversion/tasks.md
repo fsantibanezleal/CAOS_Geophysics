@@ -12,7 +12,8 @@ coordination and release records remain in management.
 ## Current implementation checkpoint: 2026-12-06
 
 `run_magnetic_survey.py` exposes prepare, validate, calibrate, evaluate, verify,
-export and import. The retained solver-backed S2-A L2 bundle has been exported,
+export, import and local `view` projection. The retained solver-backed S2-A L2
+bundle has been exported,
 reopened from a separate write-once store, and imported through the actual local
 CLI with the generation hash preserved. Its sealed outer result remains
 negative. A fresh current-source 24-cell candidate matrix completed at product
