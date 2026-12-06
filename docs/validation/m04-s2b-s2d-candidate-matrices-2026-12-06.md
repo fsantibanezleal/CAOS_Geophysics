@@ -11,6 +11,14 @@ existing CPU solver path. No beta, penalty, epsilon, fold, wall cap, data row,
 or outcome was changed or retried. Receipts were written outside the checkout
 under `$GEOPHYSICS_LOCAL_DATA_ROOT/research-runs/`.
 
+**Sequencing deviation:** the existing M04 validation record requires the
+first S2-A sparse fold to pass all eight epsilon stages and its independent
+certificate before any additional candidate matrix is run. That gate was still
+open when these S2-B and S2-D matrices were started. They are retained as
+supplementary diagnostic evidence only; this ordering deviation does not
+advance or satisfy the prescribed M04 gate. No further candidate matrix is to
+be run until the S2-A sparse-fold gate passes.
+
 These are synthetic controls, not field observations. Candidate-matrix
 completion does not include final refit, sealed outer evaluation, bundle
 export, field validation, method acceptance, or online admission.
