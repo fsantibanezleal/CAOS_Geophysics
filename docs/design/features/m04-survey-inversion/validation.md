@@ -138,7 +138,7 @@ background. It now consumes the ENU vector validated and returned by the
 actual SimPEG forward engine. The exact-total-anomaly regression compares the
 assembled prediction to that engine on the same fit rows; see the
 [field-sign validation](../../../validation/m04-positive-down-background-2026-11-02.md).
-The exact R-405 and R-406 gates now independently check all quantity Jacobians
+The exact MI-405 and MI-406 gates now independently check all quantity Jacobians
 against Choclo observations and full-covariance principal whitening against
 explicit solves; see the [gate evidence](../../../validation/m04-quantity-covariance-gates-2026-11-02.md).
 The current focused M04 regression passes 456 tests with no skips. Inverse,
@@ -148,7 +148,7 @@ optimizer, and product acceptance remain open.
 
 The geometry-first six-regime, three-quantity Choclo generator and its
 manifest-bound request/truth files are documented in the
-[current R-412 validation report](../../../validation/m04-synthetic-acquisition-2026-11-02.md).
+[current MI-412 validation report](../../../validation/m04-synthetic-acquisition-2026-11-02.md).
 The exact `test_independent_case_matrix` gate passes for all 18 cases, and the
 current focused M04 foundation/regression run passed 453 tests with no skips.
 This closes synthetic generation controls only; the full inverse and M04
@@ -174,7 +174,7 @@ An initial test exposed that the exported residual used `observed - (predicted
 - observed)`; the return path was corrected and regression-tested against
 `observed - predicted`. This increment does not create SimPEG kernels, solve
 for a model, bind an accepted optimizer, run a user survey, create artifacts,
-or satisfy R-405..R-420. The optimizer and all nonlinear precision gates remain
+or satisfy MI-405..MI-420. The optimizer and all nonlinear precision gates remain
 open; this is objective-component evidence only.
 
 ## 2026-10-28 optimizer-binding review
@@ -188,7 +188,7 @@ a normative binding amendment and independent M04 replay. It rejects three
 component observations, so that review does not qualify secondary ENU. The
 review also confirmed its existing tests exercise a quartic joint objective,
 not the new M04 likelihood, and that runtime resource containment is external
-to the optimizer. Consequently R-407 stays open: no M04 adapter may claim this
+to the optimizer. Consequently MI-407 stays open: no M04 adapter may claim this
 candidate is accepted, and the magnetic inverse remains unimplemented until the
 M02 accepted export/source, semantics, and M04-specific precision and resource
 evidence are bound. The open draft M02 survey-L2 PR is not acceptance evidence.
@@ -209,7 +209,7 @@ physical objective derivative. Command:
 ```
 
 This confirms those operator/likelihood pieces on the present checkout only.
-It does not satisfy R-407: the M02 optimizer remains a gravity-bound private
+It does not satisfy MI-407: the M02 optimizer remains a gravity-bound private
 class, and no accepted generic source/export/epoch exists. Consequently no
 magnetic model was optimized, no held-out survey was evaluated, and no M04
 artifact or resource profile is accepted by this rerun.
@@ -518,7 +518,7 @@ controls have a focused 48-test replay recorded in
 integrity evidence using a structural failure fixture. Request semantics and
 request-array unit binding are now checked by reconstruction and reparsing; full
 Result semantics, Result-array field-to-unit binding, fitted-result replay, Windows
-crash durability, optimizer binding, and R-415 acceptance remain open.
+crash durability, optimizer binding, and MI-415 acceptance remain open.
 
 ## 2026-11-06 current-checkout foundation replay
 
@@ -535,7 +535,7 @@ only the foundation evidence; M04 remains planned and unaccepted.
 ## 2026-11-06 declared-gate inventory
 
 At source revision `6711efd`, `scripts/check_magnetic_method_matrix.py` parses
-the twenty R-401..R-420 requirements, checks named Python test symbols and
+the twenty MI-401..MI-420 requirements, checks named Python test symbols and
 gate files, and reports whether declared implementation files exist. It fails
 closed by default when references are missing; `--report-only` is used to
 inspect an in-progress matrix. Four checker tests passed, Ruff passed, and the

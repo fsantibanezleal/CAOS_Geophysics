@@ -17,12 +17,12 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 REQUIREMENTS = ROOT / "docs/design/features/m04-survey-inversion/requirements.md"
-REQUIREMENT_IDS = tuple(f"R-{number}" for number in range(401, 421))
+REQUIREMENT_IDS = tuple(f"MI-{number}" for number in range(401, 421))
 GATE_REF = re.compile(
     r"^(?P<path>(?:scripts|tests|frontend|docs|notebooks)/[A-Za-z0-9_./-]+)"
     r"(?:::(?P<symbol>[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*))?$"
 )
-REQUIREMENT = re.compile(r"^R-(\d{3})\s+")
+REQUIREMENT = re.compile(r"^\|\s*(MI-(\d{3}))\s*\|")
 
 
 @dataclass(frozen=True)
@@ -71,40 +71,20 @@ def _repo_path(root: Path, relative: str) -> Path:
 
 
 def _parse_requirements(text: str) -> list[tuple[str, str | None, str]]:
-    """Read each numbered requirement, its optional implementation, and gate."""
+    """Read numbered EARS table requirements and their declared gates."""
     parsed: list[tuple[str, str | None, str]] = []
-    current_id: str | None = None
-    implementation: str | None = None
-    gate: str | None = None
-
-    def finish() -> None:
-        if current_id is None:
-            return
-        if gate is None:
-            raise ValueError(f"{current_id}: declared gate is missing")
-        parsed.append((current_id, implementation, gate))
-
     for line in text.splitlines():
         match = REQUIREMENT.match(line)
-        if match:
-            finish()
-            current_id = f"R-{match.group(1)}"
-            implementation = None
-            gate = None
+        if not match:
             continue
-        if current_id is None:
-            continue
-        if line.startswith("Implementation:"):
-            implementation = line.partition(":")[2].strip().strip("`")
-        elif line.startswith("Gate:"):
-            if gate is not None:
-                raise ValueError(f"{current_id}: duplicate declared gate")
-            gate = line.partition(":")[2].strip().strip("`")
-
-    finish()
+        cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
+        requirement_id = match.group(1)
+        if len(cells) != 3 or not cells[1] or not cells[2]:
+            raise ValueError(f"{requirement_id}: requirement table row must contain statement and gate")
+        parsed.append((requirement_id, None, cells[2]))
     ids = tuple(item[0] for item in parsed)
     if ids != REQUIREMENT_IDS:
-        raise ValueError(f"M04 requirements must enumerate R-401..R-420 in order; found {ids}")
+        raise ValueError(f"M04 requirements must enumerate MI-401..MI-420 in order; found {ids}")
     return parsed
 
 

@@ -37,16 +37,16 @@ class TestMagneticMethodMatrix(unittest.TestCase):
             self.assertEqual(CHECK.main([]), 1)
 
     def test_current_matrix_preserves_missing_inverse_as_a_missing_gate(self):
-        record = next(item for item in CHECK.audit() if item.requirement_id == "R-407")
+        record = next(item for item in CHECK.audit() if item.requirement_id == "MI-407")
         self.assertFalse(record.gate_exists)
         self.assertIn("test_accepted_optimizer_binding", record.issue)
 
     def test_malformed_and_duplicate_gate_declarations_fail_closed(self):
-        sample = """R-401 requirement
-Implementation: data-pipeline/magnetic_survey.py
-Gate: tests/data/test_magnetic_survey.py::test_original_inventory_and_masks
+        sample = """| ID | EARS requirement | Gate |
+| --- | --- | --- |
+| MI-401 | THE reader SHALL reject invalid data. | `tests/data/test_magnetic_survey.py::test_original_inventory_and_masks` |
 """
-        with self.assertRaisesRegex(ValueError, "R-401..R-420"):
+        with self.assertRaisesRegex(ValueError, "MI-401..MI-420"):
             CHECK._parse_requirements(sample)
         with self.assertRaisesRegex(ValueError, "invalid M04 gate reference"):
             CHECK._gate_parts("tests/data/test_magnetic_survey.py::")

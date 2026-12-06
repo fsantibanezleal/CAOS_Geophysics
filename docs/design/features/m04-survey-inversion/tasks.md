@@ -56,7 +56,7 @@ cap or scientific threshold was changed to obtain the selected fit.
 
 ## T41: source/protocol and geometry foundation
 
-Requirements R-401..404, R-413.
+Requirements MI-401..404, MI-413.
 Fully review these seven files, closed schemas and source semantics. Test-first
 byte/token/depth/duplicate/descriptor/count attacks and physical eligibility.
 Implement magnetic_survey_json.py and magnetic_survey.py only after that review.
@@ -70,7 +70,7 @@ A metadata PASS is not numerical/field/upper-profile acceptance.
 
 ## T42: accepted core boundary and physical likelihood
 
-Requirements R-405..408.
+Requirements MI-405..408.
 Bind the reviewed M02 mathematical core's ACTUAL accepted source pin/export/
 epoch/result stops/precision/budgets to algorithms section5. This is a mandatory
 dependency amendment, not a request to reimplement its private gravity problem.
@@ -88,7 +88,7 @@ runtime/algorithm/limits in same scientific unit.
 
 ## T43: actual L2 and sparse calibration
 
-Requirements R-408..412.
+Requirements MI-408..412.
 The complete S2-A beta/penalty/fold candidate matrix, development selection,
 final-development refit, immutable freeze and one-time sealed outer score are
 recorded in `validation.md`. Do not rerun or tune against that outer partition.
@@ -102,7 +102,7 @@ single failed held-out synthetic generalization result as method acceptance.
 
 ## T44: independent acquisition, resolution and resource controls
 
-Requirements R-412..413.
+Requirements MI-412..413.
 Add magnetic generation only after geometry fixture sealed. Use Choclo independent
 off-grid heterogeneous bodies and six frozen regimes, both scalar and vector
 quantity lanes. Preserve remanent/wrong-field inability-to-discriminate outcomes,
@@ -113,7 +113,7 @@ Publish hash-bound scientific artifacts, no field truth/geological certainty.
 
 ## T45: real local user-data tools and durability
 
-Requirements R-414..415.
+Requirements MI-414..415.
 Implement run_magnetic_survey.py local commands and magnetic_survey_bundle.py
 through existing raw/provenance contracts. Commands consume user bytes, declare
 source+physical metadata, produce actual fits, evaluate/export/reimport and
@@ -125,7 +125,7 @@ restore/mail are not owner-tested-stage prerequisites under product SDD section8
 
 ## T46: full field/user-data/API/view/course vertical
 
-Requirements R-416..419.
+Requirements MI-416..419.
 Coordinate only through management with existing API/auth/jobs/frontend owners.
 Bind sourceID/configHash/result bundle to existing typed contracts and native
 admission; no competing server/auth/ownership. Local and replay lanes remain
@@ -138,7 +138,7 @@ reactivity, pointer navigation, original-row display and export flows.
 
 ## T47: full convergence and integration
 
-Requirement R-420 and ALL preceding gates.
+Requirement MI-420 and ALL preceding gates.
 Enumerate each exact named test/result/hash independently, including failures,
 not-run, ineligible and unresolved dependencies. Compare full accepted M04 scope
 to source, tests, field matrix, user-data local/API, durability, UI/course and

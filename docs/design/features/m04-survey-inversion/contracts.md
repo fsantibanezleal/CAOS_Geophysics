@@ -410,7 +410,7 @@ The ordinary module's local command is exactly magnetic_survey.py validate
 Exit0 means complete geometry validation/export only,2 invalid input/partition,
 5 file/durability failure. It reads at most8MiB request bytes and never the
 provider original, so source.original_sha256 remains unverified raw provenance.
-It never advertises calibrate/evaluate. Those full tools remain R-414 scope.
+It never advertises calibrate/evaluate. Those full tools remain MI-414 scope.
 
 The separate `run_magnetic_survey.py prepare` workflow accepts a closed
 metadata template plus a caller-owned observation CSV. It replaces only the

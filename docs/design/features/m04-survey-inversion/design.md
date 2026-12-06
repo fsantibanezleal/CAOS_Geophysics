@@ -129,7 +129,7 @@ Internal exception traces remain private, not public result metadata.
 
 Local acceptance means genuinely executing these commands on at least two
 nonidentical owner-supplied controls and roundtripping their actual outputs;
-merely publishing this recipe or invoking validate does not satisfy R-414.
+merely publishing this recipe or invoking validate does not satisfy MI-414.
 
 ## Existing product integration, not a second app
 
