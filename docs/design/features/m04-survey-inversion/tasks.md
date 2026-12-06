@@ -15,10 +15,12 @@ coordination and release records remain in management.
 export and import. The retained solver-backed S2-A L2 bundle has been exported,
 reopened from a separate write-once store, and imported through the actual local
 CLI with the generation hash preserved. Its sealed outer result remains
-negative. The S2-A sparse first-fold certificate is a current-source resource
-refusal, not a convergence result; it does not authorize sparse selection or a
-sparse-selected bundle claim. See the 2026-12-05/06 evidence sections in
-`validation.md` for exact hashes, paths, scores and failure status.
+negative. The current-source S2-A sparse first fold completed all eight epsilon
+stages within its per-fit budget and passed the independent terminal
+certificate. This is one fold only, not candidate selection or a
+sparse-selected bundle claim; other matrix folds retain resource failures. See
+the 2026-12-05/06 evidence sections in `validation.md` for exact hashes, paths,
+scores and failure status.
 
 Still open: owner-supplied independent data controls and rights, sparse-selected
 end-to-end bundle, interrupted-write/durability limits, exact nonlinear
