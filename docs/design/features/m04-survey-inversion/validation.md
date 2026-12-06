@@ -1039,3 +1039,37 @@ remanence control. Sparse wall-cap and inherited L2 resource-cap outcomes were
 retained without retries. Neither run produced a sparse-selected receipt or
 changes scientific, field, or bundle acceptance. Exact identities and score
 tables are in the [paired matrix report](../../../validation/m04-s2b-s2d-candidate-matrices-2026-12-06.md).
+
+## 2026-12-06 current-source S2-A sparse first-fold certificate
+
+The earlier all-epsilon pass at commit `8945368` was not source-current for the
+December candidate matrices: `magnetic_calibration.py` had changed from
+`d5bdaae1c9181597540168c925d2b9af1f640b4d8400bb3878173aabb7a8761a` to
+`726af9b6e43afdbbdaa81c5de7d7f44c677d6884bbead7721461fbf535978604`. The
+prescribed S2-A `linear_tmi_nT`, fold-0, beta-`0.0001` replay was therefore run
+once against current product commit `96a2cc0`, using the frozen request
+`e8ada27dc7e2a9d911c8bf3c2f684a36753041ddb14e989f70ea1acafbba2afa`, the
+same-beta certified L2 start, the eight fixed epsilons, 120-second per-fit
+limit, 512-phase limit, and 805,306,368-byte resource ceiling. No solver
+tolerance, coefficient, fold, beta, or data value changed.
+
+All eight epsilon stages converged with one outer update per stage. The sparse
+solve used `111.609` seconds; the complete profile, including its L2 start,
+used `141.390` seconds. It recorded 24 direction calls and 24 conditioning
+phases. Each of the eight terminal audits passed the original physical
+residual/strong-convexity certificate; maximum normalized exact-bound KKT was
+`6.40275e-15`, maximum source KKT upper bound was `9.73178e-15`, and maximum
+residual-radius upper bound was `7.59333e-13`. The final refreshed projected
+gradient infinity norm was `4.92115e-15`. The current-source receipt is
+`$GEOPHYSICS_LOCAL_DATA_ROOT/research-runs/2026-12-06-current-source/s2a-sparse-fold0-beta-1e-4.json`,
+SHA-256 `d506b151b5f6cb227fc1570148568eea087c3671a839c29f6bb42935f1ba52e1`.
+
+The new `scripts/verify_m04_sparse_first_fold.py` checks the receipt's request
+and source hashes, commit ancestry, same-fold/same-beta L2 identity, all eight
+stage results, monotonicity, and terminal-certificate predicates without
+re-running the solve. It passed on the saved receipt. This closes only the
+current-source first-fold prerequisite for further candidate work. The fold is
+not a selected candidate; sparse wall-cap failures in the other matrices,
+sparse-selected final-refit bundle export, independent acquisition regimes,
+field/geology validation, hosted acceptance, and full M04 acceptance remain
+open. No method or product acceptance is inferred from this fold.
