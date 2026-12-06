@@ -98,12 +98,20 @@ python data-pipeline/acquire.py --source-id usgs-amargosa-full-1999-local `
 python data-pipeline/magnetic_amargosa_full.py --data-root $root `
   --bounds 538462 543462 4067437 4072437 `
   --channel levelled_tmi_nT `
+  --m03 `
   --output-dir data/derived/magnetic/amargosa-1999-roi-20261206-local
 ```
 
-The output is a write-once `selected.csv` and `audit.json` under the external
-data root. The recorded run audited all 3,744,904 source rows and independently
-replayed every selected source row. See the [full-survey source review](../design/features/m04-survey-inversion/research.md#full-survey-amargosa-archive-review-usgs-ofr-01-0145).
+The output is a write-once `selected.csv`, `audit.json` and `m03-result.json`
+under the external data root. `--m03` runs the existing line clustering,
+whole-flight-line holdout and masked Delaunay interpolation. The recorded run
+audited all 3,744,904 source rows and independently replayed every selected
+source row. Its local-only M03 result retained 11,948 samples and held out
+complete flight tracks F006–F008: 2,263 rows, 99.9558% interpolation support,
+23.5111 nT MAE and 32.9714 nT RMSE. This is interpolation QC, not inversion or
+independent-site accuracy. Redistribution rights for the contractor archive
+remain unestablished, so source-derived files stay local.
+See the [full-survey source review](../design/features/m04-survey-inversion/research.md#full-survey-amargosa-archive-review-usgs-ofr-01-0145).
 
 ## BAS SPARC Northern Palmer Land line data
 

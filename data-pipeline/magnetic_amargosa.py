@@ -213,6 +213,13 @@ def select_tracks(data: dict, *, bounds: tuple[float, float, float, float] = DEF
 
     chosen: list[dict] = []
     track_manifest = []
+    source_record_indices = data.get("source_record_indices")
+    if source_record_indices is not None:
+        if (len(source_record_indices) != len(x)
+                or any(isinstance(value, (bool, np.bool_)) or not isinstance(value, (int, np.integer)) or value <= 0
+                       for value in source_record_indices)
+                or len(set(source_record_indices)) != len(source_record_indices)):
+            raise AmargosaError("source_record_indices must be aligned, unique, positive one-based integers")
     for role, groups in (("flight", flight), ("tie", ties)):
         groups = sorted(groups, key=lambda group: (group[0]["track_coordinate_m"], group[0]["line_id"]))
         prefix = "F" if role == "flight" else "T"
@@ -231,6 +238,8 @@ def select_tracks(data: dict, *, bounds: tuple[float, float, float, float] = DEF
                 "role": role,
                 "radar_height_m": float(data["radar_height_m"][int(indices[pos])]),
                 "sample_order": float(position),
+                **({"source_record_index": int(source_record_indices[int(indices[pos])])}
+                   if source_record_indices is not None else {}),
             } for position, pos in enumerate(order))
             track_manifest.append({
                 "track_id": track_id,

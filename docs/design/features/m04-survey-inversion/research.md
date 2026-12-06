@@ -147,6 +147,7 @@ python data-pipeline/acquire.py --source-id usgs-amargosa-full-1999-local --data
 python data-pipeline/magnetic_amargosa_full.py --data-root $root `
   --bounds 538462 543462 4067437 4072437 `
   --channel levelled_tmi_nT `
+  --m03 `
   --output-dir data/derived/magnetic/amargosa-1999-roi-20261206-local
 ```
 
@@ -157,10 +158,21 @@ source confirmed the original coordinates, line IDs, levelled channel and
 remote-station missing marker for all 13,231 rows; every selected point lies in
 the requested bounds. The external CSV SHA-256 is
 `d42042e687c70237f7f0ee100ee896ce0d6a0c3661e8186e9aae21155ac737c5`.
-The artifact remains outside Git under the configured local data root. This
-result establishes a reproducible archive-QC and extraction path; it does not
-establish independent field predictive accuracy, magnetometer receiver height,
-or M04 field eligibility.
+The artifact remains outside Git under the configured local data root. The
+bundle's `m03-result.json` runs the existing geometric track clustering,
+tie-line QC, whole-flight-line holdout and masked Delaunay interpolation on the
+selected 1999 rows; each result sample links back to its original full-archive
+record number. It retained 11,948 samples in 12 flight tracks and 4 tie tracks.
+The contiguous interior holdout comprised complete flight tracks F006–F008:
+2,263 samples, 2,262 supported (99.9558%), 23.5111 nT MAE and 32.9714 nT
+RMSE. An independent replay from the selected CSV reproduced the row lineage,
+coverage and both scores; the result SHA-256 is
+`0fca88e2941a48e3ba4a63832cffac1bdaa1d1fff1e344f7b7446909de4173fb`. This is
+a measured-data interpolation QC result, not a magnetic inverse or an
+independent-site predictive-accuracy estimate. It does not establish the
+magnetometer receiver height or M04 field eligibility. Source-derived files
+remain local because redistribution rights for the contractor archive have
+not been established.
 
 The principal source references are the [USGS survey data index](https://pubs.usgs.gov/of/2001/ofr-01-0145/html/nevcal.html),
 the [contractor report](https://pubs.usgs.gov/of/2001/ofr-01-0145/data/amargosa-4230/nevcalrp.pdf),

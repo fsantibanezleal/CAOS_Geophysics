@@ -17,6 +17,10 @@ import re
 import sys
 import tempfile
 
+import numpy as np
+
+from magnetic_amargosa import AmargosaError as TrackSelectionError, select_tracks
+from magnetic_processing import MagneticProcessingError, process
 from sources import SourceError, acquire_source, local_data_root
 
 
@@ -205,7 +209,74 @@ def audit_and_select(path: Path, record: dict, *, bounds: tuple[float, float, fl
     return summary, selected
 
 
-def _write_selection(output_dir: Path, summary: dict, selected: list[dict], root: Path) -> Path:
+def process_m03(selected: list[dict], record: dict, source_sha256: str, *,
+                bounds: tuple[float, float, float, float], flight_cluster_m: float = 200.0,
+                tie_cluster_m: float = 500.0, orientation_limit_deg: float = 30.0,
+                grid_spacing_m: float = 100.0, holdout_fraction: float = 0.2,
+                seed: str = "amargosa-1999-m03-v1", acquisition_receipt: dict | None = None) -> dict:
+    """Run the established M03 line/QC/interpolation method on a bounded source ROI."""
+    if record.get("source_id") != SOURCE_ID or record.get("rights_decision") not in {
+            "provider-link-only", "mirror", "derivative-only"}:
+        raise AmargosaArchiveError("M03 requires this pinned source and an explicit local processing right")
+    data = {
+        "source_record_indices": [row["source_record_index"] for row in selected],
+        "line_ids": [row["line_id"] for row in selected],
+        "easting_m": np.asarray([row["easting_nad27_utm11_m"] for row in selected], dtype=np.float64),
+        "northing_m": np.asarray([row["northing_nad27_utm11_m"] for row in selected], dtype=np.float64),
+        "levelled_anomaly_nT": np.asarray([row["levelled_tmi_nT"] for row in selected], dtype=np.float64),
+        "radar_height_m": np.asarray([row["radar_clearance_reported_m"] for row in selected], dtype=np.float64),
+    }
+    try:
+        rows, selection = select_tracks(
+            data, bounds=bounds, flight_cluster_m=flight_cluster_m, tie_cluster_m=tie_cluster_m,
+            orientation_limit_deg=orientation_limit_deg,
+        )
+    except (TrackSelectionError, KeyError, TypeError, ValueError) as error:
+        raise AmargosaArchiveError(f"M03 line selection failed: {error}") from error
+    source_row_ids = [row.pop("source_record_index") for row in rows]
+    selection["selected_source_record_indices"] = source_row_ids
+    request = {
+        "schema": "magnetic-flightline-process-request-1",
+        "source": {
+            "source_id": SOURCE_ID,
+            "sha256": source_sha256,
+            "citation": "USGS OFR 01-0145; Sander Geophysics Ltd. 1999 Amargosa survey.",
+            "rights_decision": record["rights_decision"],
+            "processing_state": "USGS contractor-corrected and levelled anomaly; provider corrections retained and not repeated",
+            "value_unit": "nT",
+            "value_quantity": "provider-levelled total-field anomaly",
+            "sensor_height_reference": "reported radar terrain clearance; not magnetometer sensor MSL elevation",
+        },
+        "frame": {"crs": "NAD27 / UTM zone 11N (EPSG:26711)",
+                  "coordinates_are_projected": True, "linear_unit": "m"},
+        "mapping": {"easting": "E", "northing": "N", "value": "anomaly_nT", "line_id": "track_id",
+                    "line_role": "role", "sensor_height_m": "radar_height_m", "sample_order": "sample_order"},
+        "settings": {"grid_spacing_m": grid_spacing_m, "holdout_fraction": holdout_fraction, "seed": seed},
+        "rows": rows,
+    }
+    try:
+        result = process(request, source_hash_verified=True)
+    except MagneticProcessingError as error:
+        raise AmargosaArchiveError(f"M03 interpolation failed: {error}") from error
+    result["source_selection"] = selection
+    result["source_acquisition_receipt"] = {
+        "source_id": SOURCE_ID,
+        "asset_id": f"sha256:{source_sha256}",
+        "bytes": record["expected_bytes"],
+        "sha256": source_sha256,
+        "rights_decision": record["rights_decision"],
+        "local_only": record["rights_decision"] == "provider-link-only",
+        "citation": record["citation"],
+        "acquisition_method": acquisition_receipt.get("acquisition_method") if acquisition_receipt else "verified-source-ledger",
+        "validation_status": "hash-verified",
+    }
+    for sample, source_record_index in zip(result["survey_samples"], source_row_ids, strict=True):
+        sample["source_record_index"] = source_record_index
+    return result
+
+
+def _write_selection(output_dir: Path, summary: dict, selected: list[dict], root: Path,
+                     m03_result: dict | None = None) -> Path:
     output_dir = Path(output_dir)
     root = root.resolve()
     if output_dir.exists() or output_dir.is_symlink():
@@ -223,6 +294,19 @@ def _write_selection(output_dir: Path, summary: dict, selected: list[dict], root
             writer.writeheader()
             writer.writerows(selected)
         summary = {**summary, "selected_csv_sha256": _digest(csv_path)[1]}
+        if m03_result is not None:
+            encoded_result = json.dumps(m03_result, allow_nan=False, separators=(",", ":")).encode("utf-8")
+            (staged / "m03-result.json").write_bytes(encoded_result)
+            summary["m03_result_sha256"] = hashlib.sha256(encoded_result).hexdigest()
+            summary["m03_result_summary"] = {
+                "selected_rows": m03_result["source_selection"]["selected_row_count"],
+                "flight_tracks": m03_result["source_selection"]["track_count"]["flight"],
+                "tie_tracks": m03_result["source_selection"]["track_count"]["tie"],
+                "heldout_interpolation": m03_result["heldout_interpolation"],
+                "inverse_model": m03_result["claims"]["inverse_model"],
+                "scientific_release_accepted": m03_result["claims"]["scientific_release_accepted"],
+                "redistribution_allowed": m03_result["source_acquisition_receipt"]["rights_decision"] == "mirror",
+            }
         (staged / "audit.json").write_text(json.dumps(summary, indent=2, sort_keys=True) + "\n", encoding="utf-8")
         output_dir.parent.mkdir(parents=True, exist_ok=True)
         staged.rename(output_dir)
@@ -237,20 +321,39 @@ def main(argv: list[str] | None = None) -> int:
                         help="optional half-open NAD27 / UTM 11N selection in metres")
     parser.add_argument("--channel", choices=CHANNELS, default="levelled_tmi_nT")
     parser.add_argument("--output-dir", type=Path, help="new output directory under the external data root")
+    parser.add_argument("--m03", action="store_true", help="run the established local M03 line/QC/interpolation workflow")
+    parser.add_argument("--flight-cluster-m", type=float, default=200.0)
+    parser.add_argument("--tie-cluster-m", type=float, default=500.0)
+    parser.add_argument("--orientation-limit-deg", type=float, default=30.0)
+    parser.add_argument("--grid-spacing-m", type=float, default=100.0)
+    parser.add_argument("--holdout-fraction", type=float, default=0.2)
+    parser.add_argument("--seed", default="amargosa-1999-m03-v1")
     args = parser.parse_args(argv)
     if (args.bounds is None) != (args.output_dir is None):
         parser.error("--bounds and --output-dir must be provided together")
+    if args.m03 and (args.bounds is None or args.channel != "levelled_tmi_nT"):
+        parser.error("--m03 requires --bounds and the provider-levelled_tmi_nT channel")
     try:
         root = local_data_root(args.data_root)
-        source, acquired_path, _ = acquire_source(SOURCE_ID, local_file=args.input, root=root)
+        source, acquired_path, acquisition_receipt = acquire_source(SOURCE_ID, local_file=args.input, root=root)
         source_path = acquired_path if args.input is None else Path(args.input)
         summary, selected = audit_and_select(source_path, source, bounds=tuple(args.bounds) if args.bounds else None,
                                              channel=args.channel)
+        m03_result = None
+        if args.m03:
+            m03_result = process_m03(
+                selected, source, summary["source_sha256"], bounds=tuple(args.bounds),
+                flight_cluster_m=args.flight_cluster_m, tie_cluster_m=args.tie_cluster_m,
+                orientation_limit_deg=args.orientation_limit_deg, grid_spacing_m=args.grid_spacing_m,
+                holdout_fraction=args.holdout_fraction, seed=args.seed,
+                acquisition_receipt=acquisition_receipt,
+            )
         if args.output_dir:
             destination = args.output_dir
             if not destination.is_absolute():
                 destination = root / destination
-            print(json.dumps({**summary, "output_dir": str(_write_selection(destination, summary, selected, root))},
+            print(json.dumps({**summary, "output_dir": str(_write_selection(destination, summary, selected, root,
+                                                                               m03_result=m03_result))},
                              indent=2))
         else:
             print(json.dumps(summary, indent=2))

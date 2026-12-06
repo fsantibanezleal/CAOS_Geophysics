@@ -15,10 +15,11 @@ from magnetic_amargosa_full import (
     _parse_row,
     _write_selection,
     audit_and_select,
+    process_m03,
 )
 
 
-def _row(*, easting=549_843.0, northing=4_085_198.4, line_id="100SE"):
+def _row(*, easting=549_843.0, northing=4_085_198.4, line_id="100SE", levelled=3.12):
     values = {
         "line_id": line_id,
         "longitude_nad27_deg": -116.440466,
@@ -36,7 +37,7 @@ def _row(*, easting=549_843.0, northing=4_085_198.4, line_id="100SE"):
         "uncorrected_tmi_nT": 50425.87,
         "diurnally_corrected_tmi_nT": 50620.66,
         "igrf_removed_tmi_nT": 2.88,
-        "levelled_tmi_nT": 3.12,
+        "levelled_tmi_nT": levelled,
     }
     raw = bytearray(b" " * 150)
     for name, (start, end) in FIELDS.items():
@@ -58,6 +59,7 @@ def _pinned_archive(tmp_path: Path, rows: list[bytes]):
         "source_id": "usgs-amargosa-full-1999-local",
         "format": "usgs-amargosa-150byte-gz",
         "rights_decision": "provider-link-only",
+        "citation": "Local synthetic fixed-width control fixture",
         "expected_bytes": len(compressed),
         "sha256": hashlib.sha256(compressed).hexdigest(),
         "expanded_bytes": len(expanded),
@@ -145,3 +147,48 @@ def test_write_once_selection_stays_under_external_root(tmp_path):
         _write_selection(output, summary, selected, tmp_path)
     with pytest.raises(AmargosaArchiveError, match="external data root"):
         _write_selection(tmp_path.parent / "outside", summary, selected, tmp_path)
+
+
+def test_m03_pipeline_bridge_keeps_source_row_ids_and_field_limits():
+    rows = []
+    source_index = 1
+    for line, northing in enumerate((0.0, 50.0, 100.0, 150.0)):
+        for easting in (0.0, 50.0, 100.0, 150.0, 200.0):
+            rows.append({
+                "source_record_index": source_index,
+                "line_id": f"F{line:03d}",
+                "easting_nad27_utm11_m": easting,
+                "northing_nad27_utm11_m": northing,
+                "levelled_tmi_nT": 50_000.0 + 0.3 * easting - 0.15 * northing,
+                "radar_clearance_reported_m": 150.0 + 0.02 * northing,
+            })
+            source_index += 1
+    for northing in (0.0, 50.0, 100.0, 150.0, 200.0):
+        rows.append({
+            "source_record_index": source_index,
+            "line_id": "T000",
+            "easting_nad27_utm11_m": 100.0,
+            "northing_nad27_utm11_m": northing,
+            "levelled_tmi_nT": 50_000.0 + 0.3 * 100.0 - 0.15 * northing,
+            "radar_clearance_reported_m": 151.0,
+        })
+        source_index += 1
+    record = {
+        "source_id": "usgs-amargosa-full-1999-local",
+        "rights_decision": "provider-link-only",
+        "citation": "USGS contractor archive; local-only fixture test",
+        "expected_bytes": 123,
+    }
+    result = process_m03(
+        rows, record, "a" * 64, bounds=(-1.0, 201.0, -1.0, 201.0),
+        flight_cluster_m=10.0, tie_cluster_m=10.0, grid_spacing_m=50.0,
+        holdout_fraction=0.2, seed="amargosa-bridge-test-v1",
+    )
+    ids = [sample["source_record_index"] for sample in result["survey_samples"]]
+    assert len(ids) == 25 and len(set(ids)) == 25
+    assert ids == result["source_selection"]["selected_source_record_indices"]
+    assert result["source_acquisition_receipt"]["local_only"] is True
+    assert result["claims"]["inverse_model"] is False
+    assert result["claims"]["scientific_release_accepted"] is False
+    assert result["split"]["tie_lines_used_for_fit"] is False
+    assert result["heldout_interpolation"]["heldout_row_count"] > 0
