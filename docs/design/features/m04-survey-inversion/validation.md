@@ -1030,3 +1030,12 @@ RMS `39.824102`). This is an L2 end-to-end replay. No sparse-selected final
 refit receipt exists in the retained S2-A result, so sparse bundle export has
 unit and final-refit assembly coverage but not a full receipt-backed round trip.
 All field, geology, method-acceptance, and online-admission claims remain false.
+
+Two additional frozen S2-B and remanent S2-D linear-TMI candidate matrices
+were completed on 2026-12-06 to search for an eligible sparse-selected control.
+Both selected L2 (`beta-1000-l2`); all 24 cell-receipt hashes per matrix were
+verified. S2-B had 6/16 complete candidates; S2-D had 2/16 and is a negative
+remanence control. Sparse wall-cap and inherited L2 resource-cap outcomes were
+retained without retries. Neither run produced a sparse-selected receipt or
+changes scientific, field, or bundle acceptance. Exact identities and score
+tables are in the [paired matrix report](../../../validation/m04-s2b-s2d-candidate-matrices-2026-12-06.md).
