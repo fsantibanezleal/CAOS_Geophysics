@@ -48,7 +48,11 @@ test.afterAll(async()=>{
 const combo=(name:string)=>page.getByRole("combobox",{name,exact:true});
 async function open(protocol:typeof protocols[number],es=false,width=1600) {
   await page.goto(origin+"/?instrument=velocity-local");
-  if(width===390)await page.getByRole("button",{name:es?"Controles de resultado local":"Local result controls",exact:true}).click();
+  const mobileControls=page.getByRole("button",{name:es?"Controles de resultado local":"Local result controls",exact:true});
+  const inspect=page.getByRole("button",{name:es?"Inspeccionar un resultado Python local":"Inspect a local Python result",exact:true});
+  if(width===390)await mobileControls.click();
+  await inspect.click();
+  if(width===390)await mobileControls.click();
   await page.getByLabel(es?"result.json original":"Original result.json",{exact:true}).setInputFiles(join(generationRoot,"velocity-actual-"+protocol,"result.json"));
   await page.getByLabel(es?"manifest.json correspondiente":"Matching manifest.json",{exact:true}).setInputFiles(join(generationRoot,"velocity-actual-"+protocol,"manifest.json"));
   await page.getByRole("button",{name:es?"Abrir resultado local de velocidad":"Open local velocity result",exact:true}).click();
