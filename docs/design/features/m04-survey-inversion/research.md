@@ -197,3 +197,59 @@ oracle and documentation definitions here are independent of that pending pin.
 Independent components use actual Choclo 0.3.2; tiny scalar algebra uses portable
 Decimal80 direct norms, separately. Sparse images and deterministic regularization
 diagnostics are not posterior uncertainty, geological truth or resolution proof.
+
+## Public airborne line-source review — 2026-12-06
+
+Two official USGS line-data releases were reviewed as candidates for the still
+open MI-419 field-source gate. Neither is represented as a completed download or
+as accepted inversion evidence.
+
+The [Eastern Adirondacks magnetic flight-line release](https://www.usgs.gov/data/airborne-geophysical-surveys-over-eastern-adirondacks-new-york-state)
+is the stronger candidate for a regional geological inversion. USGS describes
+the Dec. 2015 Goldak survey as draped at a nominal 125 m terrain clearance,
+with 250 m traverse-line and 2500 m control-line spacing. Its line catalog
+lists projected and geographic positions, radar/barometric/GPS/DEM elevations,
+aircraft azimuth/pitch/roll, compensated and lag-corrected magnetic channels,
+two base-station channels, leveled/micro-leveled TMI, IGRF and residual
+anomaly. The release identifies USGS CC0 1.0 rights and a separate Goldak
+survey report. Its metadata states that corrections include aircraft
+acceleration, height, heading, attitude, lag, system noise, cultural
+interference and diurnal variation, with control-line leveling. The channel
+named `RAWMAG` is expressly described as **raw, compensated** TMI; it is not
+the untouched magnetometer stream. The observed candidate thus has unusually
+useful flight geometry and correction lineage, but a fair inversion still
+requires inspecting the actual CSV/report, establishing the sensor location
+and observation height from those sources, selecting a physically eligible
+field/anomaly channel, quantifying uncertainty, and sealing a spatially
+independent whole-line holdout before viewing its values. The 2500 m control
+spacing and provider processing may limit local resolution and independent
+reproduction; the catalog summary alone cannot settle either.
+
+The [Boulder Observatory UAS test release](https://www.usgs.gov/data/uncrewed-aerial-system-aeromagnetic-test-survey-boulder-magnetic-observatory)
+is a distinct processing/repeatability candidate. USGS says it contains raw
+and compensated recordings for four repeated test flights; the companion
+USGS article describes identical line plans at nominal 25 m and 40 m heights.
+The raw-data metadata identifies four CSVs, WGS84 positions and UTC time, and
+states that those raw streams are delivered unprocessed. The release is marked
+CC0 1.0. Its roughly 150 m test area, purpose (system precision/repeatability),
+and repeated coverage make it useful for testing acquisition QC and aircraft
+compensation; they do not make it representative regional geology or a
+standalone M04 target. A repeated flight is not automatically an independent
+geological holdout.
+
+The device's current source data root contains neither candidate release. The
+USGS metadata endpoint was readable, but the DOI/file route redirected to
+ScienceBase and returned HTTP 403 in this environment. Therefore no survey
+CSV, actual field values, row coverage, file hash, or processed artifact was
+downloaded in this review. The next data-processing step is to obtain the
+Adirondacks files and report through an accessible official mirror, hash the
+originals externally, parse all original rows without thinning, and apply the
+M04 physical-eligibility checks before selecting a sealed holdout. If the
+sensor-height or field-channel contract fails, preserve the result as a
+processing/QC case and do not use it for inversion acceptance.
+
+Primary sources: USGS [Adirondacks release and CC0 record](https://www.usgs.gov/data/airborne-geophysical-surveys-over-eastern-adirondacks-new-york-state),
+[USGS magnetic line catalog record](https://data.usgs.gov/datacatalog/data/USGS%3A582b9457e4b0c253be072a40),
+[USGS Boulder raw-data release](https://catalog.data.gov/dataset/uncrewed-aerial-system-aeromagnetic-test-survey-at-the-boulder-magnetic-observatory-raw-da),
+[USGS Boulder raw metadata](https://data.usgs.gov/datacatalog/metadata/USGS.6230bcadd34ec9f19eeaf462.xml),
+and Phelps et al., [UAS repeatability and compensation study](https://www.usgs.gov/publications/achieving-sub-nanotesla-precision-multirotor-uav-aeromagnetic-surveys).
