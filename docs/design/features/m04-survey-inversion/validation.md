@@ -1073,3 +1073,29 @@ not a selected candidate; sparse wall-cap failures in the other matrices,
 sparse-selected final-refit bundle export, independent acquisition regimes,
 field/geology validation, hosted acceptance, and full M04 acceptance remain
 open. No method or product acceptance is inferred from this fold.
+
+## 2026-12-06 persisted-result model/prediction adversarial check
+
+Adversarial inspection of the retained S2-A L2 bundle found a semantic gap:
+changing a physical susceptibility value, updating its NPY member digest and
+the model SHA-256, and recomputing the generation digest still passed bundle
+validation while the stored predictions remained unchanged. The unmodified
+bundle was independently replayed through the pinned M04 forward operator;
+all 288 scalar `linear_tmi_nT` predictions matched exactly in this local
+runtime.
+
+Complete-result import now recomputes the pinned forward response for all
+usable original rows from the reconstructed request and stored `chi_si` model,
+then compares it with the stored prediction using `rtol=1e-12` and
+`atol=1e-10 nT`. A new regression rehashes a physically bounded model mutation
+and requires fail-closed rejection. The reusable
+`scripts/verify_m04_bundle_adversarial.py` performs the same attack against a
+persisted user bundle without changing its `CURRENT.json` pointer.
+
+The persisted test used generation
+`6bcdaf5089e21d4265cc8f3c9a476554357d0e997417c5b443f829388741aa75`.
+The rehashed model/prediction contradiction was rejected with
+`Prediction does not reproduce from the declared physical model`, and the
+persisted pointer was unchanged. All four scientific and online acceptance
+claims remain false. This is a format and forward-consistency result, not
+scientific, field, or product acceptance.

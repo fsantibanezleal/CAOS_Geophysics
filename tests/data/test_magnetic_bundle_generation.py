@@ -51,6 +51,30 @@ def test_rehashed_complete_result_cannot_change_residual_sign_or_prediction_rows
             bundle.validate_bundle_container(manifest, payloads)
 
 
+def test_rehashed_model_change_cannot_retain_old_predictions():
+    manifest, payloads = make_complete_schema_fixture()
+    payloads = dict(payloads)
+    result = manifest["result"]
+    member_name = result["model"]["chi_si"]["member"]
+    descriptor = next(member for member in manifest["members"]
+                      if member["name"] == member_name)
+    model = bundle.decode_array_member(descriptor, payloads[member_name])
+    model[0] = 0.001
+    updated, raw = bundle.encode_array_member(model, name=member_name, unit="SI")
+    index = next(index for index, member in enumerate(manifest["members"])
+                 if member["name"] == member_name)
+    manifest["members"][index] = updated
+    payloads[member_name] = raw
+    import hashlib
+    import numpy as np
+    result["model"]["sha256"] = hashlib.sha256(
+        np.asarray(model, dtype="<f8", order="C").tobytes()).hexdigest()
+    manifest.pop("generation_sha256")
+    manifest["generation_sha256"] = digest(manifest)
+    with pytest.raises(InputError, match="Prediction does not reproduce"):
+        bundle.validate_bundle_container(manifest, payloads)
+
+
 @pytest.mark.parametrize("mutation", ["original", "claims", "reference", "member_name", "unit", "request_semantics"])
 def test_container_rejects_identity_claim_and_member_inventory_changes(mutation):
     manifest, payloads = make_manifest()

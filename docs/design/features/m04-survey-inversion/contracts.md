@@ -315,6 +315,14 @@ physical_metadata,lineage,geometry,partition,uncertainty,resource,dependency,
 numerical,convergence,durability; path Text, message Text. No result-success
 envelope for invalid input.
 
+For every `status=complete` generation, import also rebuilds the pinned M04
+forward operator from the reconstructed request and evaluates the declared
+physical `chi_si` model on every usable original receiver row. Stored
+predictions must match this recomputation at `rtol=1e-12`, `atol=1e-10 nT`;
+failure to run the bounded forward check is a refusal. This checks model-to-
+prediction consistency, not inverse convergence, source authenticity, method
+quality, field geology, or any acceptance claim. The inverse is not rerun.
+
 The local L2 engine receipt additionally carries `conditioning_attempts`: at
 most 4,096 records with bounded scalar solver/resource diagnostics and the core's
 bounded failure reason. Large working vectors and index arrays are not copied

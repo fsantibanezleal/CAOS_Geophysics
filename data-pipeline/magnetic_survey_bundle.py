@@ -954,6 +954,27 @@ def _validate_complete_result(result, request_raw, member_by_name, payloads):
     if not np.allclose(residual, observed[usable_rows] - values, rtol=2e-13, atol=1e-12):
         fail("type", "$/result/prediction/residual_nT", "Residual must equal observed minus predicted in original row order")
 
+    # A generation hash proves byte integrity, not that the stored response
+    # belongs to the stored physical model. Rebuild the pinned forward operator
+    # from the closed request and evaluate the bundled susceptibility so a
+    # rehashed but internally contradictory result cannot be imported.
+    from time import monotonic
+    from magnetic_inverse import build_operator
+    from magnetic_quantity import CHI_SCALE_SI
+    try:
+        operator = build_operator(
+            request_raw, tuple(int(row) for row in usable_rows),
+            deadline=monotonic() + 120.0,
+        )
+        model_prediction = operator.evaluate(chi / CHI_SCALE_SI)["prediction_nT"]
+        model_prediction = model_prediction.reshape(len(usable_rows), component_count)
+    except MemoryError:
+        fail("resource", "$/result/prediction/values_nT", "Forward consistency check exceeded available memory")
+    except (OSError, RuntimeError, TimeoutError, TypeError, ValueError):
+        fail("dependency", "$/result/prediction/values_nT", "Pinned forward engine could not verify the completed result")
+    if not np.allclose(model_prediction, values, rtol=1e-12, atol=1e-10):
+        fail("type", "$/result/prediction/values_nT", "Prediction does not reproduce from the declared physical model")
+
     metrics = result["metrics"]
     keys(metrics, "development outer l2_baseline sparse_comparison", "$/result/metrics")
     if type(metrics["development"]) is not dict or type(metrics["outer"]) is not dict:
