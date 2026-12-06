@@ -1074,6 +1074,27 @@ sparse-selected final-refit bundle export, independent acquisition regimes,
 field/geology validation, hosted acceptance, and full M04 acceptance remain
 open. No method or product acceptance is inferred from this fold.
 
+## 2026-12-06 M04 executable-gate references
+
+The M04 requirement table contained stale test names for inverse, L2, sparse,
+selection, outer-evaluation, and refusal behavior even though those current
+source gates had been added in separate modules. The table now points to the
+actual source-bound tests and the current-source eight-stage sparse receipt
+verifier. The inventory test now requires these gates to exist while keeping
+scientific and field acceptance explicitly false.
+
+The current structural inventory resolves 18/20 declared source/gate pairs.
+The two genuinely absent product acceptance gates remain the linked magnetic
+result-view journey (MI-417) and eligible full-source field acquisition with
+independent holdout (MI-419). This is structural presence only. The selected
+M04 S2-A result still fails its sealed synthetic outer evaluation, and no
+method, field, UI, hosted, or release acceptance follows from these tests.
+
+Validation: five method-inventory tests passed; the current-source solver gate
+selection passed six tests with one existing skip, and the stored sparse-fold
+receipt verifier passed all eight epsilon-stage, monotonicity, identity and
+terminal-certificate checks at current commit `5b56078`.
+
 ## 2026-12-06 persisted-result model/prediction adversarial check
 
 Adversarial inspection of the retained S2-A L2 bundle found a semantic gap:

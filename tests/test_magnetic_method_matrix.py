@@ -36,10 +36,20 @@ class TestMagneticMethodMatrix(unittest.TestCase):
         with redirect_stdout(io.StringIO()):
             self.assertEqual(CHECK.main([]), 1)
 
-    def test_current_matrix_preserves_missing_inverse_as_a_missing_gate(self):
+    def test_implemented_optimizer_binding_gate_does_not_imply_acceptance(self):
         record = next(item for item in CHECK.audit() if item.requirement_id == "MI-407")
-        self.assertFalse(record.gate_exists)
-        self.assertIn("test_accepted_optimizer_binding", record.issue)
+        self.assertTrue(record.gate_exists)
+        output = io.StringIO()
+        with redirect_stdout(output):
+            CHECK.main(["--json", "--report-only"])
+        report = json.loads(output.getvalue())
+        self.assertIs(report["scientific_acceptance"], False)
+        self.assertIs(report["field_acceptance"], False)
+
+    def test_actual_linked_result_views_and_field_acceptance_gates_remain_missing(self):
+        records = {record.requirement_id: record for record in CHECK.audit()}
+        self.assertFalse(records["MI-417"].gate_exists)
+        self.assertFalse(records["MI-419"].gate_exists)
 
     def test_malformed_and_duplicate_gate_declarations_fail_closed(self):
         sample = """| ID | EARS requirement | Gate |
