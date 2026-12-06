@@ -91,6 +91,8 @@ class _OriginalObjective:
 
     def quadratic_operands(self, q):
         operands = self.native.quadratic_operands(q)
+        if self.original_source_sha256 is not None:
+            self.chord_current_state.select_model(self.original_source_sha256, q)
         retained = self.chord_current_state.reserved_bytes
         try:
             source.validate(operands, self.identity(), q, deadline=self.budget.deadline,
@@ -107,6 +109,7 @@ class _OriginalObjective:
         sha = accuracy._source_digest(operands)
         if self.original_source_sha256 is None:
             self.original_source_sha256 = sha
+            self.chord_current_state.select_model(sha, q)
         elif self.original_source_sha256 != sha:
             raise ValueError('original solver: frozen original physical operand drift')
         return operands
