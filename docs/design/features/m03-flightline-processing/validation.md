@@ -164,3 +164,29 @@ sampling still excludes worker RSS, browser-process memory is not measured,
 and emulated phone viewports do not establish physical mobile-device
 performance. The outstanding cross-device resource gate, provider-source
 validation and VPS admission remain open.
+
+## 2026-12-06: measured Amargosa browser/native parity and responsive map
+
+The public USGS Amargosa gzip was reverified against its pinned source digest
+and processed with the reviewed fixed-width parser and track selector. Its
+1,194 selected measured rows were passed through the browser-local CSV lane.
+The exported browser result and native `magnetic_processing.py` result matched
+structurally and across all 10,011 numeric comparisons, with maximum absolute
+difference zero. The retained seed, exact source and CSV hashes, software
+versions, held-out lines and metrics are in the
+[measured-data browser validation receipt](../../../validation/m03-amargosa-browser-local-2026-12-06.md).
+
+Rendered inspection used the production build at desktop and phone viewport
+sizes. The measured-coordinate aspect ratio now determines the map view height,
+preserving equal metric scale while filling the available map width. SVG labels
+scale to remain legible on a phone, and only the selected line is labelled at
+narrow widths to avoid track-label collisions. A Spanish phone session selected
+tie line T001, advanced one sample to 64.1 m cumulative distance, respected
+reduced motion and exported the result. The receipt includes screenshots and
+browser/network observations. This is local desktop/phone viewport evidence,
+not physical-device qualification or Felipe's visual acceptance.
+
+The case remains descriptive interpolation, not inversion or truth recovery.
+Provider-grid comparison, corrections/lineage validation beyond the reviewed
+source report, independent-site validation, field continuation, host admission
+and full M03/product acceptance remain open.

@@ -1,0 +1,82 @@
+{
+  "pass": true,
+  "source_archive_sha256": "2698b48a79822f28122f7f8bcd49d0d28c3c103340ddc0012fee0228866ec22c",
+  "csv_sha256": "aa436b51859b48d345b835eca6e2ea7c6967453cac926488d9c7c9ff2fc9c99a",
+  "browser_bundle_sha256": "60cf8435fd79bb23a40a1ad568ea6cde67e7be2103f04d9568b03abf8dbd4acd",
+  "browser_python_sha256": "80d8874be3ce8bbb9e67ba01bcb49764bea154fc63f78c1cafee6253315bb2e3",
+  "native_python_sha256": "80d8874be3ce8bbb9e67ba01bcb49764bea154fc63f78c1cafee6253315bb2e3",
+  "browser_versions": {
+    "pyodide_version": "0.29.5",
+    "python_version": "3.13.2",
+    "numpy_version": "2.2.5",
+    "scipy_version": "1.14.1"
+  },
+  "execution_ms": {
+    "runtime_load_ms": 4294.5,
+    "processing_ms": 3068.0999999940395,
+    "total_worker_ms": 7364
+  },
+  "wasm_heap_capacity_bytes": 113770496,
+  "source_rows": 1194,
+  "line_roles": {
+    "flight": 12,
+    "tie": 4
+  },
+  "holdout": {
+    "heldout_line_ids": [
+      "F006",
+      "F007",
+      "F008"
+    ],
+    "heldout_row_count": 226,
+    "supported_heldout_row_count": 225,
+    "coverage_fraction": 0.995575221238938,
+    "mae": 23.569284045459256,
+    "rmse": 33.072451783594346,
+    "interpretation": "spatial interpolation on withheld whole flight lines; not a subsurface inverse"
+  },
+  "grid_shape_yx": [
+    45,
+    49
+  ],
+  "supported_cells": 2101,
+  "numeric_values_compared": 10011,
+  "maximum_absolute_difference": 0.0,
+  "mismatch_count": 0,
+  "browser_errors": [],
+  "network_mutating_requests": [],
+  "desktop_viewport": {
+    "width": 1440,
+    "document_width": 1440
+  },
+  "mobile_viewport": {
+    "width": 390,
+    "document_width": 390,
+    "map_label_count": 3,
+    "map_label_rendered_box_min_height_px": 15
+  },
+  "spanish_mobile_interaction": {
+    "viewport_css_px": [
+      390,
+      844
+    ],
+    "document_width_css_px": 390,
+    "selected_line": "T001 (tie)",
+    "selected_sample_order": 1,
+    "cumulative_distance_m": 64.1,
+    "reduced_motion": true,
+    "automatic_playback_disabled": true,
+    "result_export_completed": true,
+    "browser_errors": [],
+    "mutating_network_requests": []
+  },
+  "production_build": {
+    "passed": true,
+    "existing_workbench_chunk_warning_bytes": 568830
+  },
+  "rendered_screenshots": {
+    "m03-amargosa-desktop-2026-12-06.png": "5bb3293ec0ff5516a3232794e1fe3391ce6c45c5681f3cb0f6fa02140dcc6ef3",
+    "m03-amargosa-mobile-map-2026-12-06.png": "08f798e0956c2e6384023a079c4da76619ce0b1b9bb59d0f1aac87a7c5f102be",
+    "m03-amargosa-mobile-es-2026-12-06.png": "f007432054d2a3b48733e401a4aac86d4e9a104bd66d18eb29fa49fea7b53798"
+  }
+}
