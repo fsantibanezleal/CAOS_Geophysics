@@ -54,7 +54,7 @@ describe("scientific explanations and canonical presentation", () => {
     );
   });
   it("has bilingual token-themed architecture diagrams without custom fonts", () => {
-    const folder = new URL("../../public/svg/tech/", import.meta.url);
+    const folder = new URL("../assets/architecture-diagrams/", import.meta.url);
     for (const f of readdirSync(folder).filter((f) => f.endsWith(".svg"))) {
       const svg = readFileSync(new URL(f, folder), "utf8");
       expect(svg).toContain('class="l-en');

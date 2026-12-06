@@ -7,7 +7,7 @@ describe("target architecture communication", () => {
     expect(architecture.tabs).toHaveLength(5);
     for (const [index, tab] of architecture.tabs.entries()) {
       const file = ["01-the-app", "02-lanes", "03-web-flow", "04-the-science", "05-data-contracts"][index];
-      const svg = readFileSync(new URL(`../../public/svg/tech/${file}.svg`, import.meta.url), "utf8");
+      const svg = readFileSync(new URL(`../assets/architecture-diagrams/${file}.svg`, import.meta.url), "utf8");
       expect(svg).toContain("APPROVED TARGET");
       expect(svg).toContain("LIVE 0.04.001");
       expect(svg).toContain('class="arch-svg"');

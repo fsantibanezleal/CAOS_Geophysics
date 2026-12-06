@@ -1,9 +1,9 @@
 import type { ArchitectureConfig } from "@fasl-work/caos-app-shell";
-import diagram1 from "../public/svg/tech/01-the-app.svg?raw";
-import diagram2 from "../public/svg/tech/02-lanes.svg?raw";
-import diagram3 from "../public/svg/tech/03-web-flow.svg?raw";
-import diagram4 from "../public/svg/tech/04-the-science.svg?raw";
-import diagram5 from "../public/svg/tech/05-data-contracts.svg?raw";
+import diagram1 from "./assets/architecture-diagrams/01-the-app.svg?raw";
+import diagram2 from "./assets/architecture-diagrams/02-lanes.svg?raw";
+import diagram3 from "./assets/architecture-diagrams/03-web-flow.svg?raw";
+import diagram4 from "./assets/architecture-diagrams/04-the-science.svg?raw";
+import diagram5 from "./assets/architecture-diagrams/05-data-contracts.svg?raw";
 export const architecture: ArchitectureConfig = {
   tabs: [
     {
