@@ -49,6 +49,58 @@ class OriginalQuadraticOperands:
     prediction_projection: np.ndarray | None
 
 
+class ChordCurrentStateCache:
+    """Single-model cache local to one trusted original-noise optimizer."""
+
+    def __init__(self):
+        self._model_key = None
+        self._state_key = None
+        self._state = None
+        self._reserved_bytes = 0
+        self.disabled = False
+        self.hits = 0
+
+    @property
+    def reserved_bytes(self):
+        return self._reserved_bytes if self._state is not None else 0
+
+    def select_model(self, source_sha256, q):
+        if (type(source_sha256) is not str or len(source_sha256) != 64
+                or type(q) is not np.ndarray or q.dtype != np.float64 or q.ndim != 1
+                or not q.flags.c_contiguous):
+            raise ValueError('original chord cache: exact source and model key')
+        key = (source_sha256, q.astype('<f8', copy=False).tobytes())
+        if key != self._model_key:
+            self._state_key = None
+            self._state = None
+            self._reserved_bytes = 0
+            self._model_key = key
+
+    def get(self, digits, native_rows):
+        if self.disabled or self._state is None:
+            return None
+        if self._state_key != (digits, native_rows):
+            self._state_key = None
+            self._state = None
+            self._reserved_bytes = 0
+            return None
+        self.hits += 1
+        return self._state
+
+    def store(self, digits, native_rows, state, reserved_bytes):
+        if self.disabled:
+            return
+        self._state_key = (digits, native_rows)
+        self._state = state
+        self._reserved_bytes = reserved_bytes
+
+    def disable(self):
+        self.disabled = True
+        self._state_key = None
+        self._state = None
+        self._reserved_bytes = 0
+
+
 def _map_metadata(matrix, projection, rows, a, source):
     if projection is None:
         raw = rows
@@ -81,6 +133,12 @@ def _identity_metadata(identity):
     return identity['parameter_count'], identity['observation_rows']*identity['observation_components']
 
 
+def _chord_cache_reserve_bytes(o, identity):
+    a, m = _identity_metadata(identity)
+    interval_pairs = 2*a + m + sum(term.derivative.shape[0] for term in o.terms)
+    return ENDPOINT_PAIR_BYTES*interval_pairs + 8192 + 256*len(o.terms)
+
+
 def _vector(v, count):
     return owned._vector(v, count) and v.flags.c_contiguous
 
@@ -104,7 +162,8 @@ def _csr_metadata(v, rows, cols, maximum):
         raise ValueError('original quadratic: bounded original CSR metadata')
 
 
-def validate(o, identity, q, *, deadline, resource_limit_bytes, admitted_bytes):
+def validate(o, identity, q, *, deadline, resource_limit_bytes, admitted_bytes,
+             retained_cache_bytes=0):
     """Dimensions/storage/accounting BEFORE scans, factor checks or arithmetic."""
     a, m = _identity_metadata(identity)
     if (type(o) is not OriginalQuadraticOperands or type(o.binding) is not owned.OperandBinding
@@ -114,7 +173,9 @@ def validate(o, identity, q, *, deadline, resource_limit_bytes, admitted_bytes):
         or type(a) is not int or not 1 <= a <= 4096
         or type(deadline) is not float or not np.isfinite(deadline)
         or type(resource_limit_bytes) is not int or not 0 < resource_limit_bytes <= 2*1024**3
-        or type(admitted_bytes) is not int or not 0 < admitted_bytes <= resource_limit_bytes):
+        or type(admitted_bytes) is not int or not 0 < admitted_bytes <= resource_limit_bytes
+        or type(retained_cache_bytes) is not int
+        or not 0 <= retained_cache_bytes <= resource_limit_bytes):
         raise ValueError('original quadratic: closed source/count/mode/budget')
     _map_metadata(o.sensitivity, o.projection, m, a, o.source_components)
     if o.projection is not None and identity['observation_components'] != 1:
@@ -169,7 +230,8 @@ def validate(o, identity, q, *, deadline, resource_limit_bytes, admitted_bytes):
         endpoint_bytes=ENDPOINT_PAIR_BYTES*(6*a+6*o.source_components+4*maximum_term_rows),
         native_row_scratch_bytes=8*16*(a+o.source_components+maximum_term_rows), metadata_bytes=32768)
     arithmetic_phase_bytes = sum(phase.values())
-    maximum = allocation['maximum']+max(RESERVE_BYTES, arithmetic_phase_bytes)
+    maximum = (allocation['maximum']+retained_cache_bytes
+        +max(RESERVE_BYTES, arithmetic_phase_bytes))
     if payload > RESERVE_BYTES or maximum > admitted_bytes:
         raise ValueError('original quadratic: source-bound original phases plus operand reserve')
     if monotonic() > deadline:
@@ -317,7 +379,8 @@ def source_gradient(o, identity, q, *, deadline, resource_limit_bytes, admitted_
 
 
 def certify_chord(o, identity, q, qt, native_gradient, native_phi, native_phi_trial,
-        iteration, trial, *, deadline, resource_limit_bytes, admitted_bytes):
+        iteration, trial, *, deadline, resource_limit_bytes, admitted_bytes,
+        state_cache=None, state_cache_key=None):
     """Original14-key strict native-gradient / nested actual displacement proof."""
     a, _ = _identity_metadata(identity)
     if (any(not _vector(v, a) for v in (qt, native_gradient))
@@ -326,8 +389,43 @@ def certify_chord(o, identity, q, qt, native_gradient, native_phi, native_phi_tr
         or type(trial) is not int or not 0 <= trial <= 19):
         raise ValueError('original quadratic: actual native chord/counters')
     record = intervals._record(iteration, trial, native_phi, native_phi_trial)
+    cache = state_cache
+    cache_bytes = 0
     try:
-        validate(o, identity, q, deadline=deadline, resource_limit_bytes=resource_limit_bytes, admitted_bytes=admitted_bytes)
+        if cache is not None:
+            if type(cache) is not ChordCurrentStateCache or type(state_cache_key) is not str:
+                raise ValueError('original chord cache: exact private cache binding')
+            cache.select_model(state_cache_key, q)
+            if not cache.disabled:
+                cache_bytes = _chord_cache_reserve_bytes(o, identity)
+                if cache_bytes < admitted_bytes:
+                    validate(o, identity, q, deadline=deadline,
+                        resource_limit_bytes=resource_limit_bytes,
+                        admitted_bytes=admitted_bytes, retained_cache_bytes=cache_bytes)
+                else:
+                    cache.disable()
+                    cache = None
+                    validate(o, identity, q, deadline=deadline,
+                        resource_limit_bytes=resource_limit_bytes,
+                        admitted_bytes=admitted_bytes)
+            else:
+                cache = None
+                validate(o, identity, q, deadline=deadline,
+                    resource_limit_bytes=resource_limit_bytes,
+                    admitted_bytes=admitted_bytes)
+        else:
+            validate(o, identity, q, deadline=deadline,
+                resource_limit_bytes=resource_limit_bytes,
+                admitted_bytes=admitted_bytes)
+    except ValueError as error:
+        if (cache is None or str(error) !=
+                'original quadratic: source-bound original phases plus operand reserve'):
+            raise
+        cache.disable()
+        cache = None
+        cache_bytes = 0
+        validate(o, identity, q, deadline=deadline,
+            resource_limit_bytes=resource_limit_bytes, admitted_bytes=admitted_bytes)
     except intervals._Expired:
         record['cause'] = 'wall_cap'
         return intervals._validate_record(record)
@@ -345,28 +443,48 @@ def certify_chord(o, identity, q, qt, native_gradient, native_phi, native_phi_tr
         ar._use_native_rows = native_rows
         try:
             ar.check()
-            qv = [ar.exact(v) for v in q]
+            cached_state = None if cache is None else cache.get(digits, native_rows)
+            if cached_state is None:
+                qv = [ar.exact(v) for v in q]
+                delta = None
+                wr = None
+                regularizer_residuals = None
+            else:
+                qv, delta, wr, regularizer_residuals = cached_state
             dq = [ar.sub(ar.exact(v), old) for v, old in zip(qt, qv)]
             slope = ar.dot(native_gradient, dq)
             if slope[0] >= 0:
                 record.update(passes=passes, precision_digits=digits,
                     slope_interval=tuple(map(str, slope)), decision='certified_reject', cause='non_descent')
                 return intervals._validate_record(record)
-            residual = [ar.sub(v, ar.exact(d)) for v, d in zip(
-                _map(ar, o.sensitivity, o.projection, qv), o.observations)]
-            wr = _whiten(ar, o.whitening, residual)
+            if cached_state is None:
+                residual = [ar.sub(v, ar.exact(d)) for v, d in zip(
+                    _map(ar, o.sensitivity, o.projection, qv), o.observations)]
+                wr = _whiten(ar, o.whitening, residual)
+                delta = [ar.sub(v, ar.exact(ref)) for v, ref in zip(qv, o.reference)]
+                regularizer_residuals = []
+                for term in o.terms:
+                    weighted = _diagonal_unit_weighted_derivative(term)
+                    if weighted is None:
+                        current = ar.matrix(term.weights,
+                            ar.matrix(term.derivative, delta))
+                    else:
+                        current = ar.matrix(weighted, delta)
+                    regularizer_residuals.append(current)
+                regularizer_residuals = tuple(regularizer_residuals)
+                if cache is not None:
+                    cache.store(digits, native_rows,
+                        (qv, delta, wr, regularizer_residuals), cache_bytes)
             dy = _whiten(ar, o.whitening, _map(ar, o.sensitivity, o.projection, dq))
             change = ar.scalar(o.likelihood_scale, ar.change(wr, dy))
-            delta = [ar.sub(v, ar.exact(ref)) for v, ref in zip(qv, o.reference)]
-            for term in o.terms:
+            for term, current in zip(o.terms, regularizer_residuals):
                 weighted = _diagonal_unit_weighted_derivative(term)
                 if weighted is None:
-                    r = ar.matrix(term.weights, ar.matrix(term.derivative, delta))
                     dr = ar.matrix(term.weights, ar.matrix(term.derivative, dq))
                 else:
-                    r = ar.matrix(weighted, delta)
                     dr = ar.matrix(weighted, dq)
-                change = ar.add(change, ar.scalar(o.beta, ar.scalar(term.alpha, ar.change(r, dr))))
+                change = ar.add(change, ar.scalar(o.beta,
+                    ar.scalar(term.alpha, ar.change(current, dr))))
             margin = ar.sub(change, ar.scalar(1e-4, slope))
             record.update(passes=passes, precision_digits=digits,
                 slope_interval=tuple(map(str, slope)), delta_interval=tuple(map(str, change)),

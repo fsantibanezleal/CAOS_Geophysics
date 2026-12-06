@@ -59,6 +59,8 @@ def verify(receipt_path: Path, request_path: Path) -> dict:
     source_paths = {
         "calibration_sha256": ROOT / "data-pipeline/magnetic_calibration.py",
         "optimizer_sha256": ROOT / "data-pipeline/physical_reduced_optimizer.py",
+        "physical_optimizer_sha256": ROOT / "data-pipeline/physical_original_optimizer.py",
+        "physical_quadratic_sha256": ROOT / "data-pipeline/physical_original_quadratic.py",
         "profile_runner_sha256": ROOT / "scripts/profile_m04_sparse_first_fold.py",
     }
     for field, path in source_paths.items():
@@ -165,6 +167,11 @@ def verify(receipt_path: Path, request_path: Path) -> dict:
              and costs["complete_line_search_certificate"]["total_seconds"]
              <= fit["elapsed_seconds"],
              "nested line-search timing totals are inconsistent")
+    cache = receipt.get("chord_cache_profile")
+    _require(type(cache) is dict and cache.get("instances", 0) > 0
+             and cache.get("hits", 0) > 0
+             and cache.get("maximum_reserved_bytes", 0) <= 805306368,
+             "receipt does not demonstrate bounded exact chord-cache reuse")
     claims = receipt.get("claims")
     _require(type(claims) is dict and all(value is False for value in claims.values()),
              "diagnostic fold must not claim candidate, field, method, or online acceptance")
@@ -181,6 +188,9 @@ def verify(receipt_path: Path, request_path: Path) -> dict:
             "complete_line_search_certificate"]["total_seconds"],
         "chord_certificate_seconds": costs[
             "original_quadratic_chord_certificate"]["total_seconds"],
+        "chord_cache_instances": cache["instances"],
+        "chord_cache_hits": cache["hits"],
+        "chord_cache_maximum_reserved_bytes": cache["maximum_reserved_bytes"],
         "domain_check_seconds": costs["magnetic_domain_check"]["total_seconds"],
         "final_projected_gradient_inf": fit["normalized_projected_gradient_inf"],
         "full_method_accepted": False,

@@ -63,8 +63,19 @@ def profile(request_path: Path, wall_seconds: float = 120.) -> dict:
     raw = request_path.read_bytes()
     directions: list[dict] = []
     cost_events: list[dict] = []
+    chord_caches = []
     original = reduced._Linear.findSearchDirection
     timer_restores = []
+
+    cache_type = original_optimizer.source.ChordCurrentStateCache
+    original_cache_init = cache_type.__init__
+
+    def track_chord_cache(cache):
+        original_cache_init(cache)
+        chord_caches.append(cache)
+
+    cache_type.__init__ = track_chord_cache
+    timer_restores.append((cache_type, '__init__', original_cache_init))
 
     def observe(optimizer):
         start = len(optimizer.conditioning_attempts)
@@ -246,6 +257,10 @@ def profile(request_path: Path, wall_seconds: float = 120.) -> dict:
         'request_sha256': hashlib.sha256(raw).hexdigest(),
         'optimizer_sha256': hashlib.sha256(Path(reduced.__file__).read_bytes()).hexdigest(),
         'calibration_sha256': hashlib.sha256(Path(calibration.__file__).read_bytes()).hexdigest(),
+        'physical_optimizer_sha256': hashlib.sha256(
+            Path(original_optimizer.__file__).read_bytes()).hexdigest(),
+        'physical_quadratic_sha256': hashlib.sha256(
+            Path(original_optimizer.source.__file__).read_bytes()).hexdigest(),
         'status': result.get('status'),
         'reason': result.get('reason'),
         'elapsed_seconds': elapsed,
@@ -257,6 +272,13 @@ def profile(request_path: Path, wall_seconds: float = 120.) -> dict:
         'directions': directions,
         'cost_profile': costs,
         'cost_events': cost_events,
+        'chord_cache_profile': {
+            'instances': len(chord_caches),
+            'hits': sum(cache.hits for cache in chord_caches),
+            'disabled_instances': sum(cache.disabled for cache in chord_caches),
+            'maximum_reserved_bytes': max(
+                (cache.reserved_bytes for cache in chord_caches), default=0),
+        },
         'phase_count': sum(len(item['phases']) for item in directions),
         'phase_count_distribution': {
             str(n): sum(len(item['phases']) == n for item in directions)
