@@ -148,6 +148,7 @@ test("synthetic CSV requires explicit provenance declarations and runs locally w
   expect(output.request.ray_ids).toEqual(source.ray_ids);
   expect(output.provenance.source_filename).toBe("field-first-arrivals.csv");
   expect(output.provenance.source_file_sha256).toBe(sourceHash);
+  expect(output.provenance.effective_request_sha256).toBe(createHash("sha256").update(JSON.stringify(output.request)).digest("hex"));
   expect(output.metrics.kkt_relative).toBeLessThanOrEqual(output.metrics.kkt_relative_tolerance);
   expect(errors).toEqual([]); expect(apiRequests).toEqual([]);
 });
