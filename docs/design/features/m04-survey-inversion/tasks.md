@@ -15,12 +15,16 @@ coordination and release records remain in management.
 export and import. The retained solver-backed S2-A L2 bundle has been exported,
 reopened from a separate write-once store, and imported through the actual local
 CLI with the generation hash preserved. Its sealed outer result remains
-negative. The current-source S2-A sparse first fold completed all eight epsilon
-stages within its per-fit budget and passed the independent terminal
-certificate. This is one fold only, not candidate selection or a
-sparse-selected bundle claim; other matrix folds retain resource failures. See
-the 2026-12-05/06 evidence sections in `validation.md` for exact hashes, paths,
-scores and failure status.
+negative. A fresh current-source 24-cell candidate matrix completed at product
+commit `9205c6c`; nine of 16 candidates were eligible, and the frozen rule
+selected `beta-1000-l2`. A development-only final refit converged to the exact
+same model SHA-256 as the previously frozen model. Sparse candidates beyond
+beta 0.01 mostly hit the unchanged wall cap. The already-consumed outer result
+was not rescored. The current verifier rejects its old matrix because the
+calibration source hash changed; exact same-model reuse and that boundary are
+recorded in `validation.md`. This remains a negative synthetic generalization
+result, not method acceptance. See the current-source evidence section there
+for candidate scores, failure counts, hashes and fit times.
 
 Still open: owner-supplied independent data controls and rights, sparse-selected
 end-to-end bundle, interrupted-write/durability limits, exact nonlinear

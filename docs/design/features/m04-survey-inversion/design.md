@@ -46,12 +46,15 @@ trusted calibration state.
 `magnetic_optimizer_adapter.py` binds the two currently supported linear
 quantities to the repository's original physical optimizer and objective
 certificates. The exact total-field-anomaly lane is explicitly refused because
-its nonlinear Gauss–Newton binding is not accepted. The actual S2-A 528-cell
-linear-TMI matrix, selection, final-development refit, freeze and one-time outer
-evaluation are retained in `validation.md`; its held-out error is a negative
-generalization result, not a method pass. Sparse resource refusals remain in
-their original receipts and are not converted to convergence. The code and
-tests establish bounded local execution, not independent field accuracy.
+its nonlinear Gauss–Newton binding is not accepted. The current-source S2-A
+528-cell, 288-observation matrix completed all 24 beta/fold cells: 9/16
+candidates are eligible and the frozen rule selected `beta-1000-l2`. The new
+development-only refit has the same model SHA-256 as the prior frozen model.
+The retained one-time outer score is strongly negative and was not recomputed.
+The strict current verifier refuses the old outer receipt because its matrix
+pins an earlier `magnetic_calibration.py` source hash. Sparse resource refusals
+remain in their receipts and are not converted to convergence. This is bounded
+synthetic execution, not field accuracy or method acceptance.
 
 Actual SimPEG 0.25.2, Geoana 0.8.1, discretize 0.12.0, NumPy 2.2.6,
 SciPy 1.15.2 and Choclo 0.3.2 remain the existing reviewed environment.

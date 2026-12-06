@@ -1142,3 +1142,65 @@ truth known and online admitted. This proves the local result-generation
 import/readback path for the retained S2-A bundle; its sealed predictive score
 remains negative, and this does not close MI-417 linked views, MI-419 field
 eligibility, host admission or full M04 acceptance.
+
+## 2026-12-06 current-source full S2-A candidate matrix and freeze
+
+The frozen `S2-A linear_tmi_nT` request was rerun after the calibration source
+changed. The run used product commit `9205c6cd3ddc0718ec587e1610976bd61c9889ea`,
+the unchanged request SHA-256
+`e8ada27dc7e2a9d911c8bf3c2f684a36753041ddb14e989f70ea1acafbba2afa`, the same
+geometry seal and three sealed development folds, one numerical worker, and the
+unchanged 120-second per-fit cap. All 24 beta/fold receipts were written and
+bound into the aggregate matrix. Matrix file SHA-256:
+`3894396db83a46b13a6335129a8e42f030894dd04fb0a63d37eeb6c2cae7762c`.
+External location:
+`GEOPHYSICS_LOCAL_DATA_ROOT/research-runs/2026-12-06-current-source/candidate-matrix-9205c6c/`.
+
+Nine of 16 candidates completed all three folds. The frozen selection rule
+selected `beta-1000-l2`, with pooled `sum(phi_d)/sum(n_components)` equal to
+`1038.2769621173156`. Other eligible scores were:
+
+| Candidate | Pooled score | Status |
+| --- | ---: | --- |
+| `beta-0p001-l2` | 14150.086440551739 | complete |
+| `beta-0p001-sparse_smallness` | 14149.636952418035 | complete |
+| `beta-0p01-l2` | 14250.739700122243 | complete |
+| `beta-0p01-sparse_smallness` | 14247.05996674658 | complete |
+| `beta-0p1-l2` | 14766.82114397513 | complete |
+| `beta-1-l2` | 13934.623795184149 | complete |
+| `beta-10-l2` | 5791.367538448116 | complete |
+| `beta-100-l2` | 2483.5989111014446 | complete |
+| `beta-1000-l2` | 1038.2769621173156 | complete, selected |
+
+The retained failures are part of the matrix: one L2 fold stopped at
+`resource_cap`; the corresponding sparse fit was not started because its
+same-fold L2 initialization failed; and 13 sparse folds stopped at the existing
+`wall_cap`. Total recorded fit time was 631.549 seconds for L2 and 2576.845
+seconds for sparse. These sums exclude orchestration and are not end-to-end
+latency. A sampled process working set reached about 797 MB, but no continuous
+peak-RSS monitor was attached, so this is not a memory acceptance measurement.
+The process ran on an Intel Core i9-14900HX Windows host; no GPU was used for
+this CPU solver.
+
+`verify_m04_final_refit.py` independently reopened the complete matrix and the
+new development-only freeze. It converged on `beta-1000-l2`, receipt SHA-256
+`3734c336d623fed519f3a8967a26fb1604ef31c99d0b9313ddff1a062398a1a2`, model
+SHA-256 `2e16aa3a726f5df1381f45e7a4ee7a0f2ac08d6c903615524b9736dfa57bcb65`.
+The `test_magnetic_candidate_matrix.py` suite passed all four tests. The new
+model SHA exactly matches the prior final-refit freeze; the request, geometry,
+partition, `magnetic_survey.py` and `magnetic_fold_score.py` identities also
+match. The only changed matrix source is `magnetic_calibration.py`, whose hash
+changed from `dc3fd01f...` to `726af9b6...`.
+
+The one-time outer result was not rerun. Its stored file bytes still match the
+documented SHA-256 `8a2371db91f547baa0febb6a2c31bf0c49f376877d120969f4b6c284cdb03b1c`,
+its internal receipt digest is valid, and its selected model SHA matches both
+freezes exactly. It reports outer RMS `19.912051132289964 nT` and normalized
+RMS `39.82410226457993`: a severe negative synthetic generalization result.
+The current `verify_m04_outer_evaluation.py` intentionally refuses to certify
+that older matrix under the changed calibration-source hash. Reusing its
+negative score for the byte-identical frozen model, with unchanged forward and
+fold-scoring sources and unchanged request/partition, is an explicit same-model
+inference, not a current-source outer replay. No sealed rows were read in this
+run. Do not claim current-source outer verification, sparse-method acceptance,
+field accuracy, or M04/product release readiness from these results.
