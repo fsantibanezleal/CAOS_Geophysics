@@ -3,5 +3,8 @@ m04-survey-inversion: full sparse candidate selection and sealed outer acceptanc
 notebooks: bilingual coverage, content depth, fresh-kernel replay, and independent lesson review remain incomplete; requirements are planned and release acceptance is open
 physical-worker-accounting: host-specific process accounting and recovery controls are prospective and not deployed
 profile-phone-layout: the current profile view has bounded browser evidence, but complete device, font, theme and result-state acceptance remains open
+fwi-reproducibility: bounded synthetic replay evidence exists, but full workflow, adversarial admission and release integration remain open
+repository: local bootstrap and release helpers exist, but current-checkout and complete release/consumer acceptance remains open
+supplied-profile-workflow: local ERT and first-arrival pipelines exist, but complete app integration, source-format coverage and release acceptance remain open
 protected-profile-jobs: protected profile execution still requires complete service and actual-host qualification
 single-vps-service: release activation remains pending scientific, browser, security, host-capacity and rollback acceptance
