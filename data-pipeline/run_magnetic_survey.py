@@ -204,6 +204,14 @@ def _main(argv=None) -> int:
     export.add_argument("--outer-result", type=Path, required=True)
     export.add_argument("--output-dir", type=Path, required=True)
 
+    bundle_import = sub.add_parser(
+        "import", help="verify and copy a complete local result generation into a new store",
+    )
+    bundle_import.add_argument("--bundle-dir", type=Path, required=True,
+                               help="existing store written by this tool's export command")
+    bundle_import.add_argument("--output-dir", type=Path, required=True,
+                               help="new store under GEOPHYSICS_LOCAL_DATA_ROOT")
+
     args = parser.parse_args(argv)
 
     # Establish the reviewed single-thread policy before importing NumPy,
@@ -257,6 +265,37 @@ def _main(argv=None) -> int:
                             "selected": manifest["result"]["selected"],
                             "outer_metrics": manifest["result"]["metrics"]["outer"],
                             "claims": manifest["result"]["claims"]}))
+            return 0
+
+        if args.operation == "import":
+            bundle_dir = _data_path(args.bundle_dir, local_data_root(), must_exist=True)
+            output_dir = _data_path(args.output_dir, local_data_root(), must_exist=False)
+            if not bundle_dir.is_dir():
+                raise ValueError("bundle-dir: expected a verified generation store directory")
+            if output_dir.exists():
+                raise FileExistsError("output-dir: bundle imports are write-once")
+            if not output_dir.parent.is_dir():
+                raise ValueError("output-dir: parent directory must already exist under GEOPHYSICS_LOCAL_DATA_ROOT")
+            if (bundle_dir == output_dir or bundle_dir in output_dir.parents
+                    or output_dir in bundle_dir.parents):
+                raise ValueError("output-dir: source and destination stores must not overlap")
+
+            import magnetic_survey_bundle
+
+            manifest, payloads = magnetic_survey_bundle.read_bundle_generation(bundle_dir)
+            report = magnetic_survey_bundle.write_bundle_generation(
+                output_dir, manifest, payloads,
+            )
+            reopened, _ = magnetic_survey_bundle.read_bundle_generation(output_dir)
+            if reopened["generation_sha256"] != manifest["generation_sha256"]:
+                raise OSError("output-dir: imported generation differs after readback")
+            print(_summary({
+                "status": "imported",
+                **report,
+                "selected": manifest["result"]["selected"],
+                "result_status": manifest["result"]["status"],
+                "claims": manifest["result"]["claims"],
+            }))
             return 0
 
         request_raw = _read_regular(args.request, MAX_REQUEST_BYTES, "request")

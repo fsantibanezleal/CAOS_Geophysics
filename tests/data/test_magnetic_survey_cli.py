@@ -271,3 +271,56 @@ def test_export_rejects_missing_solver_receipts_before_creating_bundle(tmp_path)
     assert error["schema"] == "magnetic-local-error-1"
     assert error["code"] == "processing"
     assert not output_dir.exists()
+
+
+def test_import_revalidates_and_roundtrips_a_completed_bundle(tmp_path):
+    from magnetic_bundle_support import make_complete_schema_fixture
+    import magnetic_survey_bundle
+
+    data_root = tmp_path / "research-data"
+    data_root.mkdir()
+    manifest, payloads = make_complete_schema_fixture()
+    source = data_root / "exported"
+    destination = data_root / "imported"
+    magnetic_survey_bundle.write_bundle_generation(source, manifest, payloads)
+
+    result = _run([
+        "import", "--bundle-dir", source, "--output-dir", destination,
+    ], data_root)
+
+    assert result.returncode == 0, result.stdout + result.stderr
+    report = json.loads(result.stdout)
+    assert report["status"] == "imported"
+    assert report["result_status"] == "complete"
+    assert report["generation_sha256"] == manifest["generation_sha256"]
+    assert report["claims"] == {
+        "full_method_accepted": False,
+        "field_source_verified": False,
+        "geology_truth_known": False,
+        "online_admitted": False,
+    }
+    reopened, reopened_payloads = magnetic_survey_bundle.read_bundle_generation(destination)
+    assert reopened == manifest
+    assert reopened_payloads == payloads
+
+
+def test_import_refuses_overlapping_and_existing_destination_stores(tmp_path):
+    from magnetic_bundle_support import make_manifest
+    import magnetic_survey_bundle
+
+    data_root = tmp_path / "research-data"
+    data_root.mkdir()
+    source = data_root / "exported"
+    source.mkdir()
+    manifest, payloads = make_manifest()
+    magnetic_survey_bundle.write_bundle_generation(source, manifest, payloads)
+
+    overlap = _run(["import", "--bundle-dir", source,
+                    "--output-dir", source / "nested"], data_root)
+    assert overlap.returncode == 2
+    assert "must not overlap" in json.loads(overlap.stdout)["message"]
+
+    existing = _run(["import", "--bundle-dir", source,
+                     "--output-dir", source], data_root)
+    assert existing.returncode == 5
+    assert json.loads(existing.stdout)["code"] == "durability"
