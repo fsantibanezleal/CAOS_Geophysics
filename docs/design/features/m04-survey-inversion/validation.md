@@ -1213,16 +1213,19 @@ The Workbench now links to a local result viewer. The user selects both the expo
 
 Focused Python projection/CLI tests, seven TypeScript parser tests, standalone
 TypeScript checking, and the production build passed. A repeatable Playwright
-suite passed three browser journeys: linked survey/model views, phone file
-controls with reduced motion, and refusal of a same-length original file whose
-SHA-256 differs. The suite's explicitly structural-only fixture renders 12
-survey rows and 12 model cells. A separate manual Chromium layout run rendered
-288 rows and 528 cells at desktop and phone sizes without page errors. These
-fixtures and screenshots are layout/contract QA only, not scientific evidence
-or product content.
+suite passed four browser journeys: linked survey/model views with Enter/Space
+keyboard activation, phone file controls with reduced motion, refusal of a
+same-length original file whose SHA-256 differs, and refusal of a 64 MiB + 1
+byte result projection before parsing. The suite's explicitly structural-only
+fixture renders 12 survey rows and 12 model cells. A separate manual Chromium
+layout run rendered 288 rows and 528 cells at desktop and phone sizes without
+page errors. These fixtures and screenshots are layout/contract QA only, not
+scientific evidence or product content.
 
 MI-417 remains open: exercise the viewer against solver-produced output and its
-matching original acquisition, cover resource-cap failures and true keyboard
-operation, review final screenshots, and link the view into the complete
-project workflow. Independent acquisition and scientific M04 acceptance remain
-open as recorded above.
+matching original acquisition, cover source-file and aggregate-array resource
+caps, review final screenshots, and link the view into the complete project
+workflow. The retained M04 result bundle and acquisition bytes are not present
+under the current device data root, so the browser test uses only a
+structural-only fixture. Independent acquisition and scientific M04 acceptance
+remain open as recorded above.

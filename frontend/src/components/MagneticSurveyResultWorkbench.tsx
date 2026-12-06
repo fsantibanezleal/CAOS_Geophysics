@@ -112,7 +112,7 @@ export function MagneticSurveyResultWorkbench({ es, onCurated }: { es: boolean; 
               const y = 342 - 294 * (row.xyz_m[1] - yExtent[0]) / (yExtent[1] - yExtent[0]);
               const value = quantity === "observed" ? row.observed_nT[component] : quantity === "predicted" ? row.predicted_nT?.[component] : row.residual_nT?.[component];
               const fill = row.usable && typeof value === "number" ? color(value, sampleRange, "field") : "var(--color-fg-subtle)";
-              return <g key={row.row_id} onMouseEnter={() => setSelectedRow(row)} onFocus={() => setSelectedRow(row)} tabIndex={0} role="button" aria-label={`${row.row_id} · ${row.role} · ${value ?? "QC only"}`}>
+              return <g key={row.row_id} onMouseEnter={() => setSelectedRow(row)} onFocus={() => setSelectedRow(row)} onClick={() => setSelectedRow(row)} onKeyDown={event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); setSelectedRow(row); } }} tabIndex={0} role="button" aria-label={`${row.row_id} · ${row.role} · ${value ?? "QC only"}`}>
                 <circle cx={x} cy={y} r={row.role === "outer" ? 5 : 4} fill={fill} stroke={row.role === "outer" ? "var(--color-fg)" : "var(--color-surface)"} strokeWidth={row.role === "outer" ? 2 : 1}/><title>{row.row_id} · {row.group_id} · {row.role} · {value === undefined ? t("no prediction", "sin predicción") : `${number(value, es)} nT`}</title>
               </g>;
             })}

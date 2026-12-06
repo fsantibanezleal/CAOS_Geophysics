@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { mkdirSync } from "node:fs";
+import { closeSync, ftruncateSync, mkdirSync, openSync, unlinkSync } from "node:fs";
 import { join } from "node:path";
 import { test, expect } from "@playwright/test";
 
@@ -104,6 +104,10 @@ test("linked_physical_views", async ({ browser }) => {
     const row = survey.locator('svg g[role="button"]').first();
     await row.focus();
     await expect(survey.locator("p[aria-live='polite']")).toContainText("QA-L0-S0");
+    await row.press("Space");
+    await expect(survey.locator("p[aria-live='polite']")).toContainText("QA-L0-S0");
+    await row.press("Enter");
+    await expect(survey.locator("p[aria-live='polite']")).toContainText("QA-L0-S0");
     const angle = model.locator(".range-control input[type=range]").first();
     await angle.focus();
     await angle.press("End");
@@ -149,4 +153,26 @@ test("rejects_a_source_with_different_bytes", async ({ page }) => {
   await page.getByRole("button", { name: "Verify and inspect" }).click();
   await expect(page.getByRole("alert")).toContainText("SHA-256");
   await expect(page.getByTestId("m04-linked-observation-view")).toHaveCount(0);
+});
+
+test("rejects_an_oversized_view_before_parsing", async ({ page }) => {
+  await page.goto("/app?instrument=magnetic-survey-result");
+  const oversizedPath = join(evidence, "over-limit-result-view.json");
+  const descriptor = openSync(oversizedPath, "w");
+  try {
+    ftruncateSync(descriptor, 64 * 1024 ** 2 + 1);
+  } finally {
+    closeSync(descriptor);
+  }
+  try {
+    await page.getByLabel("M04 result-view.json").setInputFiles(oversizedPath);
+    await page.getByLabel("Exact original acquisition file").setInputFiles({
+      name: "small-source.txt", mimeType: "text/plain", buffer: Buffer.from("x"),
+    });
+    await page.getByRole("button", { name: "Verify and inspect" }).click();
+    await expect(page.getByRole("alert")).toContainText("64 MiB limit");
+    await expect(page.getByTestId("m04-linked-observation-view")).toHaveCount(0);
+  } finally {
+    unlinkSync(oversizedPath);
+  }
 });
