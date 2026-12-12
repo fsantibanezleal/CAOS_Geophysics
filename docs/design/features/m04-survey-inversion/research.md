@@ -253,3 +253,42 @@ Primary sources: USGS [Adirondacks release and CC0 record](https://www.usgs.gov/
 [USGS Boulder raw-data release](https://catalog.data.gov/dataset/uncrewed-aerial-system-aeromagnetic-test-survey-at-the-boulder-magnetic-observatory-raw-da),
 [USGS Boulder raw metadata](https://data.usgs.gov/datacatalog/metadata/USGS.6230bcadd34ec9f19eeaf462.xml),
 and Phelps et al., [UAS repeatability and compensation study](https://www.usgs.gov/publications/achieving-sub-nanotesla-precision-multirotor-uav-aeromagnetic-surveys).
+
+## 2026-12-12 refresh: Northwestern New York USGS release
+
+The newer [Northwestern New York 2023–2024 airborne magnetic and radiometric
+release](https://www.usgs.gov/data/airborne-magnetic-and-radiometric-survey-northwestern-new-york-2023-2024),
+DOI [10.5066/P13XDBR6](https://doi.org/10.5066/P13XDBR6), is a promising
+regional candidate that was not present in the 2026-12-06 review. The USGS
+release page marks it CC0 1.0. It describes about 38,500 line-km over
+approximately 8,845 km², acquired October 2023–November 2024 at nominal 100 m
+terrain clearance, with north–south traverse lines 250 m apart and east–west
+tie lines every 2,500 m. The USGS reports an unsurveyed Fort Drum airspace gap.
+Products include flight-line data, a survey/report, and a contractor archive
+containing Geosoft databases and grids. These facts make it a stronger
+candidate for an independently partitioned regional case than a small UAS
+repeatability survey; they do not establish that its magnetic channels,
+observation heights, uncertainty or correction history meet MI-419.
+
+The official USGS Science Data Catalog XML
+(`https://data.usgs.gov/datacatalog/metadata/USGS.689d0841d4be021863afc46b.xml`)
+was retrievable on 2026-12-12: HTTP 200, 40,891 bytes. It identifies the same
+release and DOI. The DOI resolves to ScienceBase item
+`689d0841d4be021863afc46b`; the ScienceBase item JSON request timed out after
+25 seconds from this device, including with an explicit JSON accept header.
+The USGS landing/catalog descriptions expose no direct file URL or attachment
+size. No CSV, contractor archive or report was downloaded; no source hash,
+line coverage, independent holdout, or solver receipt exists. Do not treat the
+metadata XML as the magnetic dataset or infer a manageable download size.
+
+The next M04 data step is still to retrieve the flight-line file and original
+report from an accessible official route, inventory their exact sizes and
+hashes, inspect the original channel/header and all rows, and determine whether
+the acquisition values support an eligible induced-field inverse. If the
+release supplies only processed anomaly or insufficient height/error lineage,
+keep it as a field-processing/QC case and leave inversion acceptance open.
+
+Additional primary sources: the USGS [release description and CC0 statement](https://www.usgs.gov/data/airborne-magnetic-and-radiometric-survey-northwestern-new-york-2023-2024),
+[catalog record](https://data.usgs.gov/datacatalog/data/USGS%3A689d0841d4be021863afc46b),
+[catalog metadata XML](https://data.usgs.gov/datacatalog/metadata/USGS.689d0841d4be021863afc46b.xml),
+and USGS [ScienceBase API guidance](https://www.usgs.gov/sciencebase-instructions-and-documentation/api-and-web-services).
