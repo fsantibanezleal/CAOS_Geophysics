@@ -1,33 +1,22 @@
-# M01 local corrections requirements
+# M01 local gravity-corrections requirements
 
-Status: local feature gates passed; full M01 unaccepted. Authorized by the approved product SDD and 2026-10-03 bounded implementation instruction. Exact receipts: [convergence](convergence.md).
+Status: local correction unit implemented and validated; full M01 method,
+field eligibility, transforms, browser, online and release acceptance remain
+open. Authorized by the approved product SDD and bounded 2026-10-03 scope.
+Local synthetic controls do not establish field accuracy.
 
-R-G01 THE processor SHALL preserve input values, source identity, units, sign and correction lineage in a deterministic derivative.
-Gate: tests/numerics/test_gravity_processing.py::test_station_correction_lineage
+| ID | EARS requirement | Gate |
+| --- | --- | --- |
+| GPC-001 | WHEN corrections are applied, THE processor SHALL preserve original station values, identity, units, signs and deterministic input/output lineage without mutating the source dataset. | `tests/numerics/test_gravity_processing.py::test_station_correction_lineage` |
+| GPC-002 | WHEN normal gravity is evaluated, THE processor SHALL use pinned Boule WGS84 and reproduce independent Somigliana and published-height controls within frozen precision. | `tests/numerics/test_gravity_processing.py::test_normal_gravity_oracles` |
+| GPC-003 | WHEN land plate removal is requested, THE processor SHALL use pinned Harmonica with the declared density and sign convention and satisfy independent plate-formula parity. | `tests/numerics/test_gravity_processing.py::test_plate_formula_and_sign` |
+| GPC-004 | IF a reference, elevation, plate or terrain correction is already applied, duplicated, changed or ambiguous, THEN THE processor SHALL reject the inconsistent replay. | `tests/numerics/test_gravity_processing.py::test_no_double_correction` |
+| GPC-005 | IF units, datum, coordinates, calibration, finite values or station identity are invalid, THEN THE processor SHALL refuse with a field-specific contract error. | `tests/numerics/test_gravity_processing.py::test_invalid_contract` and `tests/numerics/test_gravity_processing.py::test_invalid_metadata` |
+| GPC-006 | WHEN orthometric heights are supplied, THE processor SHALL require a named geoid undulation and propagate receiver, surface and common-geoid uncertainty. | `tests/numerics/test_gravity_processing.py::test_height_datum_and_uncertainty` |
+| GPC-007 | WHERE terrain is included, THE processor SHALL accept only a traceable signed residual to the selected plate and reject total-effect, height-reference or density mismatches. | `tests/numerics/test_gravity_processing.py::test_terrain_semantics` |
+| GPC-008 | WHEN QC identifies an outlier, THE processor SHALL retain its original coordinates and value, flag it, and SHALL NOT exclude or average it silently. | `tests/numerics/test_gravity_processing.py::test_qc_preserves_outliers` |
+| GPC-009 | WHEN the local CLI exports or resumes results, THE workflow SHALL preserve deterministic hashes and engine/config identity and refuse overwrite or malformed metadata. | `tests/numerics/test_gravity_processing.py::test_cli_roundtrip` and `tests/numerics/test_gravity_processing.py::test_config_and_resume_metadata_rejection` |
+| GPC-010 | THE bilingual gravity-corrections lesson SHALL state equations, assumptions, other-data guidance and the unresolved full-M01 verdict, with a theme-aware diagram. | `tests/numerics/test_gravity_processing.py::test_wiki_contract` |
 
-R-G02 WHEN normal gravity is requested, THE processor SHALL invoke pinned Boule WGS84 and satisfy independent Somigliana and published-height checks.
-Gate: tests/numerics/test_gravity_processing.py::test_normal_gravity_oracles
-
-R-G03 WHEN land plate removal is requested, THE processor SHALL invoke pinned Harmonica and subtract its effect with independent formula parity.
-Gate: tests/numerics/test_gravity_processing.py::test_plate_formula_and_sign
-
-R-G04 IF reference, elevation, plate or terrain has already been applied or the history is ambiguous, THEN THE processor SHALL reject duplicate or inconsistent processing.
-Gate: tests/numerics/test_gravity_processing.py::test_no_double_correction
-
-R-G05 IF units, datum, geometry, calibration, finite values or station identity are invalid, THEN THE processor SHALL reject with a field-specific reason.
-Gate: tests/numerics/test_gravity_processing.py::test_invalid_contract
-
-R-G06 WHEN orthometric heights are supplied, THE processor SHALL require named geoid undulation and propagate receiver/surface/common-geoid uncertainty.
-Gate: tests/numerics/test_gravity_processing.py::test_height_datum_and_uncertainty
-
-R-G07 WHERE terrain is included, THE processor SHALL accept only a traceable signed residual to the selected plate and reject a total-effect or density/reference mismatch.
-Gate: tests/numerics/test_gravity_processing.py::test_terrain_semantics
-
-R-G08 THE processor SHALL retain coordinate/value map arrays and flag outliers without exclusion or averaging.
-Gate: tests/numerics/test_gravity_processing.py::test_qc_preserves_outliers
-
-R-G09 WHEN the local CLI exports results, THE recipient SHALL obtain reproducible hashes, engine/config identity and fail on overwrite or malformed input.
-Gate: tests/numerics/test_gravity_processing.py::test_cli_roundtrip
-
-R-G10 THE documentation SHALL supply equations, assumptions, an other-data guide, a theme-aware diagram and an explicit unresolved full-M01 verdict.
-Gate: tests/numerics/test_gravity_processing.py::test_wiki_contract
+The unit does not admit unresolved field sources or claim that a local
+correction pass closes the parent M01 workflow.
