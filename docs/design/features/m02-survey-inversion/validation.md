@@ -46,25 +46,25 @@ reason. No passing summary after relaxing a failed threshold or replacing a seed
 
 | Requirement | Current test module(s) | Required evidence / negative |
 | --- | --- | --- |
-| M02-01 | `tests/data/test_gravity_survey_l2.py` | Immutable raw/parent hashes and rights; reject raw gravity, ambiguous CBA, double terrain/normal correction, broken M01 replay |
-| M02-02 | `tests/data/test_gravity_survey_l2.py` | mGal/SI/microGal, metres/two foot definitions, up/down and kg/m3/g/cc; reject absent units; original values reversible |
-| M02-03 | `tests/data/test_gravity_survey_l2.py` | Unknown vertical datum, geographic degrees, absent grids/surface, incompatible local axes and excessive projection error rejected |
-| M02-04 | `tests/data/test_gravity_survey_l2.py` | Stable ID/permutation roundtrip, excluded reasons/null prediction, masked values never zero fit data, repeat ambiguity rejected |
-| M02-05 | `tests/data/test_gravity_survey_l2.py` | Known correlated noise, independent principal-block whitening, heldout values unavailable to fit; conservative bounds not SD |
-| M02-06 | `tests/numerics/test_gravity_l2.py`; `tests/numerics/test_gravity_l2.py` | Actual engine called; separately implemented prism and physical limits pass proposed tolerances |
-| M02-07 | `tests/numerics/test_gravity_l2.py` | Air/active mapping, x-fast volume and cell bounds verified; uncovered topography rejected; refinement/padding outcomes retained |
-| M02-08 | `tests/numerics/test_gravity_l2.py`; `tests/numerics/test_gravity_l2.py` | Weighted factor-two derivatives, bounded KKT, physical volume/ref/length weights and source/version pins |
-| M02-09 | `tests/numerics/test_gravity_l2.py` | L2 initial state, actual stage weights/beta/epsilon, ordering, zero model floor and fixed-objective transitions replay |
-| M02-10 | `tests/numerics/test_gravity_l2_selection.py`; `tests/numerics/test_gravity_l2_selection.py` | Spatial groups/buffers disjoint; poison test values/permuted truth leave fit selection/model hashes unchanged |
-| M02-11 | `tests/numerics/test_gravity_l2_selection.py` | Same frozen data/mesh/bounds/covariance and search cap; all candidates/failures stored; all-data refit separately labelled |
-| M02-12 | `tests/numerics/test_gravity_l2.py` | Accepted model equals terminal exported state; max iterations/time, cancellation and nonconvergence remain literal negatives |
-| M02-13 | `tests/numerics/test_gravity_l2_selection.py`; `tests/numerics/test_gravity_l2.py` | Refits counted/hashed; conditioning/coverage nonclaims, near-null models and misleading sparse/diffuse cases retained |
-| M02-14 | `tests/api/test_gravity_l2_upload.py`; `tests/api/test_gravity_l2_upload.py` | Two independent replay checks, array/state seams and all tamper dimensions reject |
-| M02-15 | `tests/api/test_gravity_l2_upload.py` | Existing/empty destinations preserved, archive path rejection, private raw not mirrored, bounded caches source-bound |
-| M02-16 | `tests/numerics/test_gravity_l2_metric.py`; `tests/numerics/test_gravity_l2_metric.py` | Measured memory/scratch/time/headroom, conservative estimator, deterministic cancellation and isolated cleanup |
-| M02-17 | `tests/numerics/test_gravity_l2.py` | Approved parent gate aggregates independent physics plus complete locked synthetic/holdout receipts, all method outcomes |
-| M02-18 | `tests/api/test_gravity_l2_upload.py`; `tests/api/test_gravity_l2_upload.py` | Actual current source stays ineligible; distinct eligible measured field survey admission and conditional holdout/mesh/beta receipt required |
-| M02-19 | `tests/numerics/test_gravity_l2.py` | Other-data guide, equations, contractual rejection examples, source licences, limits, no-training state and full-M02 nonclaims |
+| SI-001 | `tests/data/test_gravity_survey_l2.py` | Immutable raw/parent hashes and rights; reject raw gravity, ambiguous CBA, double terrain/normal correction, broken M01 replay |
+| SI-002 | `tests/data/test_gravity_survey_l2.py` | mGal/SI/microGal, metres/two foot definitions, up/down and kg/m3/g/cc; reject absent units; original values reversible |
+| SI-003 | `tests/data/test_gravity_survey_l2.py` | Unknown vertical datum, geographic degrees, absent grids/surface, incompatible local axes and excessive projection error rejected |
+| SI-004 | `tests/data/test_gravity_survey_l2.py` | Stable ID/permutation roundtrip, excluded reasons/null prediction, masked values never zero fit data, repeat ambiguity rejected |
+| SI-005 | `tests/data/test_gravity_survey_l2.py` | Known correlated noise, independent principal-block whitening, heldout values unavailable to fit; conservative bounds not SD |
+| SI-006 | `tests/numerics/test_gravity_l2.py`; `tests/numerics/test_gravity_l2.py` | Actual engine called; separately implemented prism and physical limits pass proposed tolerances |
+| SI-007 | `tests/numerics/test_gravity_l2.py` | Air/active mapping, x-fast volume and cell bounds verified; uncovered topography rejected; refinement/padding outcomes retained |
+| SI-008 | `tests/numerics/test_gravity_l2.py`; `tests/numerics/test_gravity_l2.py` | Weighted factor-two derivatives, bounded KKT, physical volume/ref/length weights and source/version pins |
+| SI-009 | `tests/numerics/test_gravity_l2.py` | L2 initial state, actual stage weights/beta/epsilon, ordering, zero model floor and fixed-objective transitions replay |
+| SI-010 | `tests/numerics/test_gravity_l2_selection.py`; `tests/numerics/test_gravity_l2_selection.py` | Spatial groups/buffers disjoint; poison test values/permuted truth leave fit selection/model hashes unchanged |
+| SI-011 | `tests/numerics/test_gravity_l2_selection.py` | Same frozen data/mesh/bounds/covariance and search cap; all candidates/failures stored; all-data refit separately labelled |
+| SI-012 | `tests/numerics/test_gravity_l2.py` | Accepted model equals terminal exported state; max iterations/time, cancellation and nonconvergence remain literal negatives |
+| SI-013 | `tests/numerics/test_gravity_l2_selection.py`; `tests/numerics/test_gravity_l2.py` | Refits counted/hashed; conditioning/coverage nonclaims, near-null models and misleading sparse/diffuse cases retained |
+| SI-014 | `tests/api/test_gravity_l2_upload.py`; `tests/api/test_gravity_l2_upload.py` | Two independent replay checks, array/state seams and all tamper dimensions reject |
+| SI-015 | `tests/api/test_gravity_l2_upload.py` | Existing/empty destinations preserved, archive path rejection, private raw not mirrored, bounded caches source-bound |
+| SI-016 | `tests/numerics/test_gravity_l2_metric.py`; `tests/numerics/test_gravity_l2_metric.py` | Measured memory/scratch/time/headroom, conservative estimator, deterministic cancellation and isolated cleanup |
+| SI-017 | `tests/numerics/test_gravity_l2.py` | Approved parent gate aggregates independent physics plus complete locked synthetic/holdout receipts, all method outcomes |
+| SI-018 | `tests/api/test_gravity_l2_upload.py`; `tests/api/test_gravity_l2_upload.py` | Actual current source stays ineligible; distinct eligible measured field survey admission and conditional holdout/mesh/beta receipt required |
+| SI-019 | `tests/numerics/test_gravity_l2.py` | Other-data guide, equations, contractual rejection examples, source licences, limits, no-training state and full-M02 nonclaims |
 
 ## Locked independent synthetic matrix
 
