@@ -486,7 +486,7 @@ def somigliana(latitude):
     return ge * (1 + k * s) / np.sqrt(1 - e2 * s) * 1e5
 
 
-def test_scope_and_acceptance_boundaries(controls):
+def test_adversarial_scope_and_acceptance_boundaries(controls):
     for name, pin in PINS.items():
         assert sha256((ROOT / "data-pipeline" / name).read_bytes()).hexdigest() == pin
     for request, _ in controls:
@@ -498,7 +498,7 @@ def test_scope_and_acceptance_boundaries(controls):
     assert "field" in narrative and "M01" in narrative
 
 
-def test_reference_height_formula_and_no_double_correction(controls):
+def test_adversarial_reference_height_formula_and_no_double_correction(controls):
     latitude = np.array([-90, -60, -45, 0, 45, 60, 90])
     np.testing.assert_allclose(normal_gravity(latitude, 0), somigliana(latitude),
                                rtol=0, atol=1e-5)
@@ -515,7 +515,7 @@ def test_reference_height_formula_and_no_double_correction(controls):
         process_survey(result["dataset"], cfg)
 
 
-def test_datum_plate_and_supplied_terrain_contract(controls):
+def test_adversarial_datum_plate_and_supplied_terrain_contract(controls):
     parent = parent_from_control(controls[0][0])
     parent["metadata"].update(height_datum="orthometric", geoid_model="Authored constant N=30 m")
     for row in parent["stations"]:
@@ -541,7 +541,7 @@ def test_datum_plate_and_supplied_terrain_contract(controls):
         process_survey(parent, {**cfg, "terrain": terrain})
 
 
-def test_covariance_and_marginal_bound_definitions(controls):
+def test_adversarial_covariance_and_marginal_bound_definitions(controls):
     parent = parent_from_control(controls[0][0])
     parent["metadata"].update(height_datum="orthometric", geoid_model="Authored N, not a surveyed geoid")
     for row in parent["stations"]:
@@ -567,7 +567,7 @@ def test_covariance_and_marginal_bound_definitions(controls):
         process_survey(parent, cfg)
 
 
-def test_scalar_kernel_regularization_and_nonuniqueness(controls, records):
+def test_adversarial_scalar_kernel_regularization_and_nonuniqueness(controls, records):
     for (request, truth), (_, result, _) in zip(controls, records, strict=True):
         coords = truth["coordinates"]
         independent = prism_integral(coords, truth["prisms"], truth["densities"], order=22)
@@ -598,7 +598,7 @@ def test_scalar_kernel_regularization_and_nonuniqueness(controls, records):
     np.testing.assert_allclose(left @ cov @ left.T, right @ cov @ right.T, rtol=1e-7, atol=1e-12)
 
 
-def test_blocked_training_only_selection(controls, records):
+def test_adversarial_blocked_training_only_selection(controls, records):
     for _, result, _ in records:
         split = result["split"]
         blocks = dict(zip(split["active_indices"], split["block_ids_active"], strict=True))
@@ -620,7 +620,7 @@ def test_blocked_training_only_selection(controls, records):
     assert changed["evaluation"]["holdout"]["rmse_mgal"] > 6
 
 
-def test_continuation_support_height_and_residual_sign(controls, records):
+def test_adversarial_continuation_support_height_and_residual_sign(controls, records):
     for (_, truth), (request, result, _) in zip(controls, records, strict=True):
         assert result["evaluation"]["holdout"]["covered_count"] >= 20
         assert result["evaluation"]["holdout"]["rmse_mgal"] < 0.1
@@ -647,7 +647,7 @@ def test_continuation_support_height_and_residual_sign(controls, records):
         assert result["selection"]["height_m"] == min(g["height_m"] for g in result["grids"] if g["height_precision_passed"])
 
 
-def test_explanatory_controls_not_physical_jobs(frontend_checks):
+def test_adversarial_explanatory_controls_not_physical_jobs(frontend_checks):
     component = (ROOT / "frontend/src/components/M01CourseExercise.tsx").read_text(encoding="utf-8")
     data = (ROOT / "frontend/src/data/m01-scientific-course.ts").read_text(encoding="utf-8")
     assert all(e in data for e in ("E01", "E02", "E03", "E04"))
@@ -658,7 +658,7 @@ def test_explanatory_controls_not_physical_jobs(frontend_checks):
     assert frontend_checks["ssr_renders"] >= 150 and not frontend_checks["product_browser_qa"]
 
 
-def test_recorded_scenario_identity_and_stale_negatives(records, controls, frontend_checks):
+def test_adversarial_recorded_scenario_identity_and_stale_negatives(records, controls, frontend_checks):
     selected = os.environ.get("M01_COURSE_CANDIDATE_ROOT")
     base = Path(selected).resolve() if selected else WEB
     catalogue = [item for _, _, item in records]
@@ -703,7 +703,7 @@ def test_recorded_scenario_identity_and_stale_negatives(records, controls, front
             validate_record(bad, base)
 
 
-def test_user_file_workflow_and_parent_identity(controls, tmp_path):
+def test_adversarial_user_file_workflow_and_parent_identity(controls, tmp_path):
     request = controls[0][0]
     parent = parent_from_control(request)
     config = {"target": "gravity_disturbance", "uncertainty_model": "independent_first_order"}
@@ -730,7 +730,7 @@ def test_user_file_workflow_and_parent_identity(controls, tmp_path):
             compile(block.split("```")[0], str(chapter), "exec")
 
 
-def test_bilingual_questions_equations_and_physical_figures():
+def test_adversarial_bilingual_questions_equations_and_physical_figures():
     for name in CHAPTERS:
         text = (COURSE / f"{name}.md").read_text(encoding="utf-8")
         assert "## English" in text and "## Español" in text
@@ -743,7 +743,7 @@ def test_bilingual_questions_equations_and_physical_figures():
         assert "var(--" in path.read_text(encoding="utf-8")
 
 
-def test_shared_shell_and_scoped_mount():
+def test_adversarial_shared_shell_and_scoped_mount():
     for name in ("M01ScientificCourse", "M01CourseDiagram", "M01CourseExercise"):
         text = (ROOT / f"frontend/src/components/{name}.tsx").read_text(encoding="utf-8")
         assert "@fasl-work/caos-app-shell" in text
@@ -755,7 +755,7 @@ def test_shared_shell_and_scoped_mount():
     # This remains distinct from real rendered browser acceptance.
 
 
-def test_negative_controls_and_field_gate(controls):
+def test_adversarial_negative_controls_and_field_gate(controls):
     request = controls[0][0]
     for section, key, value in (("geometry", "coordinate_unit", "km"), ("geometry", "data_unit", "microGal"),
                                 ("geometry", "component", "g_z_upward"), ("config", "heights_m", [100.0])):
@@ -792,7 +792,7 @@ def test_negative_controls_and_field_gate(controls):
     # No private field bytes or fabricated field SD/datum are consumed here.
 
 
-def test_stage_authorization_and_nonclaims(tmp_path, monkeypatch):
+def test_adversarial_stage_authorization_and_nonclaims(tmp_path, monkeypatch):
     text = (FEATURE / "validation.md").read_text(encoding="utf-8")
     assert "--produce-course-records OUTPUT_ROOT" in text and "fresh absent output" in text
     assert "full_method_accepted=false" in text and "not rendered browser acceptance" in text
