@@ -34,7 +34,9 @@ async function verifyArray(value: unknown, maximumElements: number, maximumBytes
   if (!isObject(value)) fail("array descriptor object");
   const descriptor = value as Record<string, unknown>;
   exactKeys(descriptor, ["dtype", "shape", "data", "sha256"], "array descriptor");
-  if (!Array.isArray(descriptor.shape) || !descriptor.shape.length || descriptor.shape.some((x: unknown) => !Number.isSafeInteger(x) || Number(x) < 0) || !Array.isArray(descriptor.data)) fail("array shape");
+  // Every exported descriptor is a flat physical vector. Reject high-rank
+  // shapes before walking attacker-controlled dimensions or allocating bytes.
+  if (!Array.isArray(descriptor.shape) || descriptor.shape.length !== 1 || descriptor.shape.some((x: unknown) => !Number.isSafeInteger(x) || Number(x) < 0) || !Array.isArray(descriptor.data)) fail("array shape");
   const shape = descriptor.shape as number[], values = descriptor.data as unknown[];
   const count = shape.reduce((product, dimension) => product * dimension, 1);
   const width = descriptor.dtype === "bool" ? 1 : 8;
@@ -73,8 +75,9 @@ export async function verifyMagneticLocalView(raw: unknown): Promise<MagneticLoc
   exactKeys(claims, ["full_method_accepted", "field_source_verified", "geology_truth_known", "online_admitted"], "claims");
   if (Object.values(claims).some(value => value !== false)) fail("non-false scientific claims");
   if (!Array.isArray(document.rows) || document.rows.length < 1 || document.rows.length > 2048) fail("original row count");
+  const rows = document.rows as MagneticRow[];
   const rowIds = new Set<string>();
-  (document.rows as unknown[]).forEach((item, index) => {
+  rows.forEach((item, index) => {
     if (!isObject(item)) fail("original row identity or shape");
     const row = item as Record<string, unknown>;
     if (row.row !== index || typeof row.row_id !== "string" || rowIds.has(row.row_id) || typeof row.group_id !== "string" || !finiteArray(row.xyz_m, 3) || !finiteArray(row.observed_nT, componentNames.length) || typeof row.usable !== "boolean" || !["development", "outer"].includes(String(row.role))) fail("original row identity or shape");
@@ -100,6 +103,65 @@ export async function verifyMagneticLocalView(raw: unknown): Promise<MagneticLoc
   const fullCount = x.data.length * y.data.length * z.data.length;
   if (JSON.stringify(active.shape) !== JSON.stringify([fullCount]) || JSON.stringify(indices.shape) !== JSON.stringify([indices.data.length]) || JSON.stringify(model.shape) !== JSON.stringify([model.data.length]) || active.data.length !== fullCount || JSON.stringify(indices.data) !== JSON.stringify(active.data.flatMap((flag, index) => flag ? [index] : [])) || model.data.length !== indices.data.length || model.data.some(value => Number(value) < 0 || Number(value) > .1) || modelDoc.sha256 !== model.sha256 || !sha256Pattern.test(String(modelDoc.mesh_sha256))) fail("active-cell mapping or model digest");
   if (!Array.isArray(document.candidates) || document.candidates.length !== 16 || !Array.isArray(document.history) || document.history.length > 4096 || !isObject(document.metrics) || !isObject(document.diagnostics) || !isObject(document.provenance) || document.sensitivity !== null || typeof document.sensitivity_reason !== "string" || typeof document.resolution_interpretation !== "string") fail("result evidence envelope");
+  const candidates = document.candidates as unknown[];
+  const candidateIds = new Set<string>();
+  const betaLevels = [0.0001, 0.001, 0.01, 0.1, 1, 10, 100, 1000];
+  const candidateById = new Map<string, Record<string, unknown>>();
+  for (const [index, item] of candidates.entries()) {
+    if (!isObject(item)) fail("candidate record");
+    const candidate = item as Record<string, unknown>;
+    exactKeys(candidate, ["id", "beta", "penalty", "folds", "status", "score"], "candidate");
+    const expectedBeta = betaLevels[Math.floor(index / 2)];
+    const expectedPenalty = index % 2 ? "sparse_smallness" : "l2";
+    if (typeof candidate.id !== "string" || !/^[A-Za-z0-9_.-]{1,96}$/.test(candidate.id) || candidateIds.has(candidate.id) || candidate.beta !== expectedBeta || candidate.penalty !== expectedPenalty || !Array.isArray(candidate.folds) || candidate.folds.length !== 3) fail("candidate record values");
+    let complete = true, scorePhi = 0, scoreComponents = 0;
+    for (const [foldIndex, foldValue] of candidate.folds.entries()) {
+      if (!isObject(foldValue)) fail("candidate fold record");
+      const fold = foldValue as Record<string, unknown>;
+      exactKeys(fold, ["fold", "status", "reason", "n_rows", "n_components", "phi_d", "rms_nT", "normalized_rms", "kkt_inf", "model_sha256"], "candidate fold");
+      if (fold.fold !== foldIndex) fail("candidate fold order");
+      if (fold.status === "failed") {
+        complete = false;
+        if (typeof fold.reason !== "string" || !fold.reason.trim() || fold.n_rows !== 0 || fold.n_components !== 0 || [fold.phi_d, fold.rms_nT, fold.normalized_rms, fold.kkt_inf, fold.model_sha256].some(value => value !== null)) fail("failed candidate fold");
+      } else if (fold.status === "converged") {
+        if (fold.reason !== null || !Number.isSafeInteger(fold.n_rows) || Number(fold.n_rows) < 1 || !Number.isSafeInteger(fold.n_components) || Number(fold.n_components) < Number(fold.n_rows) || Number(fold.n_components) % Number(fold.n_rows) !== 0 || [fold.phi_d, fold.rms_nT, fold.normalized_rms, fold.kkt_inf].some(value => typeof value !== "number" || !Number.isFinite(value) || value < 0) || !sha256Pattern.test(String(fold.model_sha256))) fail("converged candidate fold");
+        scorePhi += Number(fold.phi_d);
+        scoreComponents += Number(fold.n_components);
+      } else fail("candidate fold status");
+    }
+    const expectedScore = complete && scoreComponents > 0 ? scorePhi / scoreComponents : null;
+    if (candidate.status !== (complete ? "complete" : "failed") || (expectedScore === null ? candidate.score !== null : typeof candidate.score !== "number" || !Number.isFinite(candidate.score) || !Number.isFinite(expectedScore) || Math.abs(candidate.score - expectedScore) > 2e-13 * Math.max(1, Math.abs(expectedScore)))) fail("candidate score or status");
+    candidateIds.add(candidate.id);
+    candidateById.set(candidate.id, candidate);
+  }
+  if (typeof document.selected !== "string" || !candidateIds.has(document.selected)) fail("selected candidate reference");
+  const metrics = document.metrics as Record<string, unknown>;
+  exactKeys(metrics, ["development", "outer", "l2_baseline", "sparse_comparison"], "metrics");
+  const expectedMetricKeys = ["n_rows", "n_components", "phi_d", "rms_nT", "normalized_rms"];
+  for (const name of ["development", "outer"] as const) {
+    const metric = metrics[name];
+    if (!isObject(metric)) fail(`${name} metrics`);
+    exactKeys(metric, expectedMetricKeys, `${name} metrics`);
+    if (!Number.isSafeInteger(metric.n_rows) || Number(metric.n_rows) < 1 || !Number.isSafeInteger(metric.n_components) || metric.n_components !== Number(metric.n_rows) * componentNames.length || [metric.phi_d, metric.rms_nT, metric.normalized_rms].some(value => typeof value !== "number" || !Number.isFinite(value) || value < 0)) fail(`${name} metric values`);
+  }
+  for (const key of ["l2_baseline", "sparse_comparison"] as const) {
+    const penalty = key === "l2_baseline" ? "l2" : "sparse_smallness";
+    if (metrics[key] !== null && (typeof metrics[key] !== "string" || !candidateIds.has(metrics[key]) || candidateById.get(metrics[key])?.penalty !== penalty)) fail("comparison candidate reference");
+  }
+  const outerMetric = metrics.outer as Record<string, unknown>;
+  if (outerMetric.n_rows !== rows.filter(row => row.role === "outer").length) fail("outer metric row count");
+  for (const [index, item] of (document.history as unknown[]).entries()) {
+    if (!isObject(item)) fail("history record");
+    const record = item as Record<string, unknown>;
+    exactKeys(record, ["candidate", "fold", "phase", "outer_iteration", "inner_iteration", "beta", "epsilon_q", "phi_d", "phi_regularizer", "objective", "kkt_inf", "model_sha256", "status"], `history ${index}`);
+    if (typeof record.candidate !== "string" || !candidateIds.has(record.candidate) || !Number.isSafeInteger(record.fold) || ![-1, 0, 1, 2].includes(Number(record.fold)) || !["l2", "irls_surrogate", "irls_fixed"].includes(String(record.phase)) || !Number.isSafeInteger(record.outer_iteration) || Number(record.outer_iteration) < 0 || !Number.isSafeInteger(record.inner_iteration) || Number(record.inner_iteration) < 0 || !["iterating", "converged", "failed"].includes(String(record.status)) || !sha256Pattern.test(String(record.model_sha256)) || [record.beta, record.epsilon_q, record.phi_d, record.phi_regularizer, record.objective, record.kkt_inf].some(value => typeof value !== "number" || !Number.isFinite(value) || value < 0) || record.beta !== candidateById.get(record.candidate)?.beta || ((record.phase === "l2") !== (record.epsilon_q === 0)) || Math.abs(Number(record.objective) - (Number(record.phi_d) + Number(record.beta) * Number(record.phi_regularizer))) > 2e-12 * Math.max(1, Math.abs(Number(record.objective)))) fail("history record values");
+  }
+  const diagnostics = document.diagnostics as Record<string, unknown>;
+  exactKeys(diagnostics, ["reason", "resolution_kind", "resolution_arrays", "resources"], "diagnostics");
+  const provenance = document.provenance as Record<string, unknown>;
+  exactKeys(provenance, ["seal_sha256", "source_record_sha256", "observations_sha256", "noise_sha256", "optimizer_source", "engine_epoch"], "provenance");
+  for (const key of ["seal_sha256", "source_record_sha256", "observations_sha256", "noise_sha256", "optimizer_source"] as const) if (!sha256Pattern.test(String(provenance[key]))) fail("provenance digest");
+  if (typeof provenance.engine_epoch !== "string" || provenance.engine_epoch.length > 4096) fail("engine epoch");
   return document as unknown as MagneticLocalView;
 }
 

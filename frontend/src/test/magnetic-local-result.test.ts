@@ -22,10 +22,23 @@ function view() {
     rows: [{ row: 0, row_id: "r0", group_id: "g0", xyz_m: [0, 0, 0], usable: true, qc_reason: null, role: "outer", observed_nT: [2], predicted_nT: [1], residual_nT: [1] }],
     mesh: { origin_m: descriptor([0, 0, -1], "float64", [3]), widths_x_m: descriptor([1], "float64", [1]), widths_y_m: descriptor([1], "float64", [1]), widths_z_m: descriptor([1], "float64", [1]), active: descriptor([true], "bool", [1]) },
     model: { chi_si: descriptor([0.001], "float64", [1]), active_indices: descriptor([0], "int64", [1]), mesh_sha256: "d".repeat(64), sha256: descriptor([0.001], "float64", [1]).sha256 },
-    selected: "candidate-00", candidates: Array.from({ length: 16 }, (_, index) => ({ id: `candidate-${String(index).padStart(2, "0")}` })),
-    metrics: { outer: { n_rows: 1, rms_nT: 1, phi_d: 1 } }, history: [], diagnostics: { reason: null, resolution_kind: "none", resolution_arrays: null },
+    selected: "candidate-00", candidates: Array.from({ length: 16 }, (_, index) => ({
+      id: `candidate-${String(index).padStart(2, "0")}`, beta: 0.0001 * 10 ** Math.floor(index / 2),
+      penalty: index % 2 ? "sparse_smallness" : "l2", folds: Array.from({ length: 3 }, (_, fold) => index === 0
+        ? { fold, status: "converged", reason: null, n_rows: 1, n_components: 1, phi_d: 1, rms_nT: 1, normalized_rms: 1, kkt_inf: 0, model_sha256: "a".repeat(64) }
+        : { fold, status: "failed", reason: "wall_cap", n_rows: 0, n_components: 0, phi_d: null, rms_nT: null, normalized_rms: null, kkt_inf: null, model_sha256: null }),
+      status: index === 0 ? "complete" : "failed", score: index === 0 ? 1 : null,
+    })),
+    metrics: {
+      development: { n_rows: 1, n_components: 1, phi_d: 1, rms_nT: 1, normalized_rms: 1 },
+      outer: { n_rows: 1, n_components: 1, phi_d: 1, rms_nT: 1, normalized_rms: 1 },
+      l2_baseline: "candidate-00", sparse_comparison: null,
+    }, history: [], diagnostics: { reason: null, resolution_kind: "none", resolution_arrays: null, resources: null },
     claims: { full_method_accepted: false, field_source_verified: false, geology_truth_known: false, online_admitted: false },
-    provenance: { optimizer_source: "f".repeat(64) }, sensitivity: null, sensitivity_reason: "not computed", resolution_interpretation: "No resolution result is present.",
+    provenance: {
+      seal_sha256: "1".repeat(64), source_record_sha256: "2".repeat(64), observations_sha256: "3".repeat(64),
+      noise_sha256: "4".repeat(64), optimizer_source: "f".repeat(64), engine_epoch: "{}",
+    }, sensitivity: null, sensitivity_reason: "not computed", resolution_interpretation: "No resolution result is present.",
   };
 }
 
@@ -60,7 +73,7 @@ describe("portable M04 local result projection", () => {
     await expect(verifyMagneticLocalView(changed)).rejects.toThrow(/model digest/);
     const wrongShape = structuredClone(view()) as Record<string, any>;
     wrongShape.model.chi_si.shape = [1, 1];
-    await expect(verifyMagneticLocalView(wrongShape)).rejects.toThrow(/model digest/);
+    await expect(verifyMagneticLocalView(wrongShape)).rejects.toThrow(/array shape/);
   });
 
   it("rejects aggregate numeric payloads above the preallocation budget", async () => {
@@ -72,6 +85,20 @@ describe("portable M04 local result projection", () => {
     changed.model.chi_si = descriptor(Array(8192).fill(0.001), "float64", [8192]);
     changed.model.active_indices = descriptor(Array.from({ length: 8192 }, (_, index) => index), "int64", [8192]);
     await expect(verifyMagneticLocalView(changed)).rejects.toThrow(/array size or descriptor/);
+  });
+
+  it.each(["metric_nan", "missing_outer_metrics", "candidate_not_selected", "unbounded_shape", "malformed_history", "candidate_fold_score", "candidate_complete_mismatch", "outer_row_count", "history_objective_mismatch"]) ("refuses malformed scientific view envelope: %s", async attack => {
+    const changed = structuredClone(view()) as Record<string, any>;
+    if (attack === "metric_nan") changed.metrics.outer.rms_nT = Number.NaN;
+    if (attack === "missing_outer_metrics") delete changed.metrics.outer;
+    if (attack === "candidate_not_selected") changed.selected = "unknown-candidate";
+    if (attack === "unbounded_shape") changed.mesh.widths_x_m.shape = [1, 1, 1, 1, 1];
+    if (attack === "malformed_history") changed.history = [{ objective: "not-a-number" }];
+    if (attack === "candidate_fold_score") changed.candidates[0].score = 99;
+    if (attack === "candidate_complete_mismatch") { changed.candidates[1].status = "complete"; changed.candidates[1].score = 1; }
+    if (attack === "outer_row_count") changed.metrics.outer.n_rows = 2;
+    if (attack === "history_objective_mismatch") changed.history = [{ candidate: "candidate-00", fold: -1, phase: "l2", outer_iteration: 0, inner_iteration: 0, beta: 0.0001, epsilon_q: 0, phi_d: 1, phi_regularizer: 2, objective: 8, kkt_inf: 0.001, model_sha256: "a".repeat(64), status: "converged" }];
+    await expect(verifyMagneticLocalView(changed)).rejects.toThrow();
   });
 
   it("rejects an oversized original before reading any file bytes", async () => {

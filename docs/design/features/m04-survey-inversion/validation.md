@@ -1254,3 +1254,28 @@ The E2E data remains explicitly structural-only; it is not solver-produced
 scientific evidence. MI-417's actual-result/source round trip, complete-workflow
 integration, independent acquisition and M04 scientific acceptance remain
 open.
+
+## 2026-12-12 browser projection envelope validation
+
+The browser reader now checks the exported projection's candidate order and
+beta/penalty mapping, each fold's closed status and numeric envelope, pooled
+candidate score, comparison references, development/outer metric envelopes,
+outer-row count, bounded flat-array shapes, history objective arithmetic and
+provenance digest formats before the view is accepted. These checks mirror
+the corresponding consistency rules enforced by the local Python bundle
+writer; they do not recompute survey predictions or authenticate the producing process.
+Unknown/missing fields, a selected candidate absent from the candidate list,
+nonfinite metrics and malformed history are refused rather than rendered as
+misleading values.
+
+Validation on the current task branch:
+
+- `npm test -- --run src/test/magnetic-local-result.test.ts`: 18 passed,
+  including nine new malformed-envelope controls for score/fold mismatch,
+  nonfinite or missing metrics, bad selection/history references, and high-rank
+  shape refusal.
+- `npx tsc --noEmit`: passed.
+- Production build passed. E2E and actual solver-result acceptance were not run
+  by this scoped parser change. Existing structural-only browser evidence
+  remains unchanged; MI-417, field eligibility and product release gates
+  remain open.
