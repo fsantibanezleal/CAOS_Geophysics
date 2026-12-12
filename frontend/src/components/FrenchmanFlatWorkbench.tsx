@@ -3,8 +3,8 @@ import { appBase } from "../science";
 import artifactIndex from "../data/frenchman-flat-profile-index.json";
 import { Plot } from "./ScientificPlots";
 import {
-  cumulativeFrenchmanDistance, decompressProfile, nonuniformProfileDerivative,
-  parseFrenchmanProfileCsv, type FrenchmanObservation, type FrenchmanOverview,
+  cumulativeFrenchmanDistance, nonuniformProfileDerivative,
+  parseFrenchmanProfileCsv, verifyFrenchmanProfilePayload, type FrenchmanObservation, type FrenchmanOverview,
   type FrenchmanProfileManifest,
 } from "../api/magnetic-frenchman-flat";
 
@@ -134,16 +134,8 @@ export function FrenchmanFlatWorkbench({ es, onCurated }: { es: boolean; onCurat
         const response = await fetch(`${appBase}data/field/frenchman-flat/${profileRef.path}`, { signal: controller.signal, cache: "no-cache" });
         if (!response.ok) throw new Error(`HTTP ${response.status} while loading traverse ${profileRef.line_id}.`);
         const received = new Uint8Array(await response.arrayBuffer());
-        let text: string;
-        if (received.byteLength === profileRef.bytes && await sha256(received) === profileRef.sha256) {
-          text = decompressProfile(received);
-        } else if (received.byteLength === profileRef.uncompressed_bytes &&
-                   await sha256(received) === profileRef.uncompressed_sha256) {
-          // Static servers may transparently decode Content-Encoding: gzip.
-          text = new TextDecoder("utf-8", { fatal: true }).decode(received);
-        } else {
-          throw new Error("Selected Frenchman Flat profile failed its compressed or transparently decoded byte identity check.");
-        }
+        // Static servers may transparently decode Content-Encoding: gzip.
+        const text = await verifyFrenchmanProfilePayload(received, profileRef, artifactIndex.maximum_profile_uncompressed_bytes);
         const parsed = parseFrenchmanProfileCsv(text, profileRef.line_id, profileRef.records);
         if (active) { setRows(parsed); setCsvText(text); }
       } catch (error) {

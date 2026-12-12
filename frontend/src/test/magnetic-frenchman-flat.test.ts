@@ -39,4 +39,5 @@ describe("Frenchman Flat measured profile contract", () => {
     expect(nonuniformProfileDerivative([0, 1, 3, 7, 8], [0, null, 9, 49, 64])).toEqual([null, null, null, 14, 16]);
     expect(() => nonuniformProfileDerivative([0, 2, 1], [0, 4, 1])).toThrow("nondecreasing");
   });
+
 });

@@ -6,13 +6,13 @@
   "profile_count": 29,
   "manifest": {
     "path": "manifest.json",
-    "bytes": 12537,
-    "sha256": "dba0bb4c4f2c6ef8a0fdb2501f21c45f6acb48cc689449806f65171211615299"
+    "bytes": 12216,
+    "sha256": "be9e9efacdc7561898c4ad0dcc4e3b1059f67f5c09c40aa3d9f69a84596e3ec4"
   },
   "overview": {
     "path": "overview.json",
-    "bytes": 686242,
-    "sha256": "1de6dbba0127a36aef60c6b0f4346583a747a20ef1a1fecbe1cd6a6b6c907e8f"
+    "bytes": 686241,
+    "sha256": "8d7a7ee7f3c81b53ae74042153a955b1e23517140697758cca682c71593d4059"
   },
   "profile_payload_bytes": 22552956,
   "maximum_profile_payload_bytes": 24000000,

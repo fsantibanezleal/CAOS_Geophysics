@@ -124,3 +124,29 @@ export function decompressProfile(bytes: Uint8Array): string {
   const plain = bytes[0] === 0x1f && bytes[1] === 0x8b ? gunzipSync(bytes) : bytes;
   return new TextDecoder("utf-8", { fatal: true }).decode(plain);
 }
+
+export async function verifyFrenchmanProfilePayload(
+  received: Uint8Array, ref: FrenchmanProfileRef, maximumUncompressedBytes: number,
+): Promise<string> {
+  if (!Number.isSafeInteger(maximumUncompressedBytes) || maximumUncompressedBytes <= 0 ||
+      !Number.isSafeInteger(ref.uncompressed_bytes) || ref.uncompressed_bytes <= 0 ||
+      ref.uncompressed_bytes > maximumUncompressedBytes) {
+    throw new Error("Frenchman Flat profile exceeds its reviewed decoded-size limit.");
+  }
+  const receivedSha = await crypto.subtle.digest("SHA-256", received.slice().buffer);
+  const digest = [...new Uint8Array(receivedSha)].map(value => value.toString(16).padStart(2, "0")).join("");
+  if (received.byteLength === ref.bytes && digest === ref.sha256) {
+    const text = decompressProfile(received);
+    const decoded = new TextEncoder().encode(text);
+    const decodedHash = await crypto.subtle.digest("SHA-256", decoded.buffer);
+    const decodedDigest = [...new Uint8Array(decodedHash)].map(value => value.toString(16).padStart(2, "0")).join("");
+    if (decoded.byteLength !== ref.uncompressed_bytes || decodedDigest !== ref.uncompressed_sha256) {
+      throw new Error("Frenchman Flat compressed profile does not match its pinned decoded identity.");
+    }
+    return text;
+  }
+  if (received.byteLength === ref.uncompressed_bytes && digest === ref.uncompressed_sha256) {
+    return new TextDecoder("utf-8", { fatal: true }).decode(received);
+  }
+  throw new Error("Frenchman Flat profile failed its compressed or transparently decoded byte identity check.");
+}
