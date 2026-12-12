@@ -690,7 +690,7 @@
         },
         {
           "path": "docs/design/features/m04-survey-inversion/validation.md",
-          "sha256": "12e6171532b01920d167a1b61e14a779b791414a7f51f96b6d631c266f11f8d7"
+          "sha256": "8b9d4b75e27d7fc42231f2e6c9f430c2f5bb284ae1d0afb2a044462f5edabe67"
         },
         {
           "path": "docs/validation/ui-shell-gate-2026-11-21.json",
@@ -698,11 +698,11 @@
         },
         {
           "path": "docs/design/features/m03-flightline-processing/design.md",
-          "sha256": "4ab51f8e93d62bffc30d1753d495c311254c21caf930c2ad2e45dfdda7970366"
+          "sha256": "da102c6256c9770fa0455aed92871aac0311d95698704a752c5881ad06e62724"
         },
         {
           "path": "docs/guides/05_sources.md",
-          "sha256": "bab468221444d24a6ad5f2c2f826a162139517f8d787b6368a53c5914af92c08"
+          "sha256": "031a1f02dd7823f242dc2a082382d146e61d8ae07dbceba3a71883db9d62fba1"
         },
         {
           "path": "docs/guides/m03-flightline-processing.md",
@@ -718,7 +718,7 @@
         },
         {
           "path": "data/source-ledger.json",
-          "sha256": "e26acb670fc684d8aab8d5a9bec1c6cd9a62f8ba11afcbbdad4a265b41fadc43"
+          "sha256": "0280575ed633502b16c1b3c4d44c7f72e32ece315a9c2b46543b7a2ebee1a045"
         },
         {
           "path": "data-pipeline/sparc_magnetic.py",
@@ -730,7 +730,7 @@
         },
         {
           "path": "data-pipeline/sources.py",
-          "sha256": "b10f37b258a153f0196fcba11d2ce4023497698526602866e486c30d1ca79ab4"
+          "sha256": "82c31e64109253a69d9420795380ce950e9edee64ba233615cd7df9e11413b6a"
         },
         {
           "path": "tests/data/test_sparc_magnetic.py",
@@ -758,7 +758,7 @@
         },
         {
           "path": "manuscripts/inverse-earth-studio-report-0.04.003/body.tex",
-          "sha256": "168211199fa4dd3b78ed382a0df067b1959a4d6e57b527bced604b9a90a49aca"
+          "sha256": "bad7e5b4c7b1b02a1a420b82b1d6b763d96b18d1c41e5701e188d06aba2d0d5f"
         },
         {
           "path": "manuscripts/inverse-earth-studio-report-0.04.003/method-details.tex",
