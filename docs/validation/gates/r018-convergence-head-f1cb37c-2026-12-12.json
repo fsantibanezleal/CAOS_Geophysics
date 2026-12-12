@@ -12,11 +12,11 @@
     "--root",
     "."
   ],
-  "measured_at": "2026-12-12T20:14:50Z",
+  "measured_at": "2026-12-12T20:18:57Z",
   "outputs": [
     {
       "path": "docs/validation/r018-convergence-current-f1cb37c-2026-12-12.txt",
-      "sha256": "b13b776d4dda254fbe5f381cefd563d2b7c9c8e87eb61eb6ce7e36914533e547"
+      "sha256": "1fc7f31336b9d7fc6b3d2ceb2d26134bd5e667baa3e9caa7897db5dbf3018b05"
     }
   ]
 }
