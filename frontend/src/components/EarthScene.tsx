@@ -52,6 +52,7 @@ export function EarthScene({
   const [readout, setReadout] = useState("");
   const [error, setError] = useState("");
   const [visibleCells, setVisibleCells] = useState(0);
+  const totalCells = run.grid?.shape.reduce((count, size) => count * size, 1) ?? 0;
   const stationDiameter = run.survey ? surveyGlyphDiameter(run.survey.locations) : 0;
   const pose = useRef<{
     position: THREE.Vector3;
@@ -467,6 +468,7 @@ export function EarthScene({
       ref={host}
       role="img"
       data-visible-cells={visibleCells}
+      data-total-cells={totalCells}
       data-survey-glyph-diameter-m={stationDiameter}
       aria-label={`${label}: ${es ? "modelo tridimensional y levantamiento" : "three-dimensional subsurface model and survey"}`}
     >
@@ -482,7 +484,7 @@ export function EarthScene({
       <output className="scene-readout">
         {error ||
           readout ||
-          `${run.grid?.shape.join(" × ")} ${es ? "celdas" : "cells"} · ${visibleCells} ${es ? "sobre umbral" : "above threshold"} · ${run.units}`}
+          `${visibleCells.toLocaleString(es ? "es-CL" : "en-US")} / ${totalCells.toLocaleString(es ? "es-CL" : "en-US")} ${es ? "celdas visibles tras aplicar el umbral y el corte" : "cells shown after threshold and cut"} · ${run.units}`}
       </output>
     </div>
   );

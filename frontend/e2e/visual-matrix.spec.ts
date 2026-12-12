@@ -61,6 +61,19 @@ async function pointerClick(page: Page, locator: Locator) {
 
 async function fit(page: Page, mode: MatrixMode, route: string) {
   await expect(page.locator("main")).toBeVisible();
+  if (route === "/app") {
+    await expect(page.locator("select[data-control='representation']"))
+      .toHaveValue("cells");
+    const scene = page.locator(".earth-scene");
+    await expect(scene).toHaveAttribute("data-total-cells", /^\d+$/);
+    const visibleCells = Number(await scene.getAttribute("data-visible-cells"));
+    const totalCells = Number(await scene.getAttribute("data-total-cells"));
+    expect(visibleCells).toBeGreaterThan(0);
+    expect(visibleCells).toBeLessThanOrEqual(totalCells);
+    await expect(scene.locator(".scene-readout")).toContainText(mode.lang === "es"
+      ? "celdas visibles tras aplicar el umbral y el corte"
+      : "cells shown after threshold and cut");
+  }
   await expect(page.locator("main")).not.toContainText(/Loading geophysics view|Cargando la vista geofísica/i);
   await expect.poll(async () => (await page.locator("main").innerText()).trim().length).toBeGreaterThan(100);
   // Main text can be supplied by the shell while the selected experiment is

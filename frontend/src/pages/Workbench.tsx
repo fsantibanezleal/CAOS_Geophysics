@@ -120,7 +120,7 @@ export default function Workbench() {
   const [section, setSection] = useState(12);
   const [cut, setCut] = useState(960);
   const [representation, setRepresentation] = useState<"surface" | "cells">(
-    "surface",
+    "cells",
   );
   const [threshold, setThreshold] = useState<number | null>(null);
   const [opacity, setOpacity] = useState(1);
@@ -466,13 +466,13 @@ export default function Workbench() {
               palette={comparisonScale.signed ? "field" : "earth"}
             />
             <span>
-              {run.grid.shape.slice().reverse().join(" × ")} {t("computed cells", "celdas calculadas")}; Δx, Δy, Δz = {run.grid.spacing.join(", ")} m.{" "}
+              {run.grid.shape.slice().reverse().join(" × ")} {t("computed cells", "celdas calculadas")}; Δx, Δy, Δz = {run.grid.spacing.join(", ")} m ({t("voxel height = Δz; colour = property", "altura del voxel = Δz; color = propiedad")}).{" "}
               {entry?.display_scales ? t(
-                "Model colours and the reference-inverse display threshold are fixed across six conditions for each property; the threshold is adjustable. Interpolated surfaces add no resolution.",
-                "El color y el umbral de visualización derivado de la inversión de referencia son fijos entre seis condiciones para cada propiedad; el umbral es ajustable. Las superficies interpoladas no agregan resolución.",
+                "Shared colour scale and reference-inverse threshold (display-only; adjustable). Surfaces add no resolution.",
+                "Escala de color y umbral de referencia-inversión compartidos (solo visualización; ajustable). Las superficies no agregan resolución.",
               ) : t(
-                "Fixed colour scale and absolute threshold across target, methods and saved states. A surface interpolates computed cells; it does not add resolution.",
-                "Escala y umbral absoluto fijos entre objetivo, métodos y estados. La superficie interpola celdas calculadas; no agrega resolución.",
+                "Fixed scale and absolute threshold across target, methods and saved states; surfaces add no resolution.",
+                "Escala y umbral absolutos fijos para objetivo, métodos y estados; las superficies no agregan resolución.",
               )}
               {survey && entry?.survey_max_abs ? ` ${t("Survey colours", "Colores del levantamiento")} ±${format(entry.survey_max_abs)} ${run.data_units}.` : ""}
             </span>
