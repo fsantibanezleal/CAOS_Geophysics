@@ -1,9 +1,9 @@
 {
   "schema": "geophysics.sdd-convergence/v1",
   "sdd_path": "docs/design/SDD.md",
-  "sdd_sha256": "8f54fe13649144521abdabacfc736e41b22384210f47807ec337025111b6a28e",
-  "assessed_revision": "30a29693658efa8c397697ccc566c8cfe5bcec62",
-  "assessed_at": "2026-11-12T12:12:23Z",
+  "sdd_sha256": "84a472973712039dee905c68a00b66a185abdec71a49ea6adb217cae0ea63605",
+  "assessed_revision": "f1cb37ccdc493706715e29c8fbfa4a82c91e7ddf",
+  "assessed_at": "2026-12-12T20:14:50Z",
   "release": {
     "replacement_accepted": false,
     "class": "legacy-static",
@@ -162,7 +162,7 @@
       "id": "R-006",
       "verdict": "pass",
       "declared_gate": "tests/api/test_gravity_l2_upload.py::test_admission_memory_preflight_does_not_import_solver_engines, tests/api/test_gravity_l2_upload.py::test_uploaded_user_survey_runs_isolated_inverse_and_parameter_changes_predictions, and tests/api/test_online_mt.py::test_inverse_parameter_effect_and_independent_oracle.",
-      "note": "On 2026-11-11 at source revision b3b4303, all three named gates passed in one fresh run (3 passed, 0 failed, 0 skipped): admission preflight, authenticated authored gravity execution with independent Choclo response and parameter-dependent predictions, and uploaded EDI MT inverse against its independent oracle. The JUnit receipt records a 411.139 s total across the three tests. This is local authored-data evidence only; actual-host admission remains R-017, method coverage remains R-008, and no field-geology acceptance follows. A repeat at current source revision d582cf5 on 2026-11-12 also passed all three named tests (97.872 seconds; 3 passed, zero failures/skips); current JUnit and per-gate receipts are bound as supplemental evidence. This does not change the host or field-data limits above.",
+      "note": "At source revision f1cb37ccdc493706715e29c8fbfa4a82c91e7ddf, all three declared current-source API gates passed in one fresh run (3 passed, zero failures/skips; 100.760 s). The JUnit output is bound as a measured receipt. The gates cover authored gravity execution and an independent Choclo response plus parameter-dependent MT predictions; synthetic/local evidence only. Actual-host admission remains R-017, method/data coverage remains R-008, and no field-geology acceptance follows.",
       "evidence": [
         {
           "path": "docs/design/features/project-processing-jobs/tasks.md",
@@ -246,7 +246,7 @@
         },
         {
           "path": "frontend/src/components/GravityDensityView.tsx",
-          "sha256": "63a9437473de00e08072b40762ed073d7527965ca37af6064909484f2df45452"
+          "sha256": "ae5f728145915cde643c52c293976d4a7a31df600f223eb293500805dd39f0ad"
         },
         {
           "path": "frontend/src/api/gravity-density-contract.ts",
@@ -311,16 +311,16 @@
       ],
       "receipts": [
         {
-          "path": "docs/validation/gates/r006-01-head-30a2969-2026-11-12.json",
-          "sha256": "776fb42623f286fc591da1d7befcd6e88a33ae020bd766af346c57745dee8df2"
+          "path": "docs/validation/gates/r006-01-head-f1cb37c-2026-12-12.json",
+          "sha256": "c31be25b6432e89119496e569ae2145a5edfa2f1745d1caed7d953c24e18f263"
         },
         {
-          "path": "docs/validation/gates/r006-02-head-30a2969-2026-11-12.json",
-          "sha256": "bf366fb4651c101039b25397701f21097af910e58cefa7d02eb38f13e28d166a"
+          "path": "docs/validation/gates/r006-02-head-f1cb37c-2026-12-12.json",
+          "sha256": "8d1bd70a2224983b9761ea7998885c783f999fae7a2b6b6fd25ce0b08e697387"
         },
         {
-          "path": "docs/validation/gates/r006-03-head-30a2969-2026-11-12.json",
-          "sha256": "a57c30aab12ed61aa688f89302d6dd96fcf14c5529f729131e220286dedf1fb7"
+          "path": "docs/validation/gates/r006-03-head-f1cb37c-2026-12-12.json",
+          "sha256": "780a02a657ae77aaeec3257d3a01b56f5f77a48f29a472d25a8b75478f98c268"
         }
       ]
     },
@@ -410,7 +410,7 @@
       "id": "R-008",
       "verdict": "fail",
       "declared_gate": "scripts/check_method_matrix.py::main plus the M01-M13 gates in section 4.",
-      "note": "M04 induced forward physics independently passes176 tests with no skips; full survey inverse is not accepted. The frozen M02 ordinary L2 controls now pass locally: 213 supporting tests and all24 locked family/condition outcomes, zero skips, under the required single-thread native policy. This is synthetic/local scope only; independent replay, owner custody, broader field, API/UI, host and full product acceptance remain pending. Actual user-data first-arrival tools compute weighted classical estimates and real checkpoint inference with verified exports. A fresh40-epoch CUDA M12 study corrects ray-length feature units, independently replays on CPU and retains failed joint comparator ratios2.1875 model/5.4173 forward; original failed checkpoint/results are unchanged. Combined velocity controls33PASS/zero skips establish scoped implementations, not learned superiority or field validity. R-008 remains failed because M12 and full M01-M13/user-data/host/visual acceptance are not accepted. A fresh predeclared 100-epoch RTX 4070 residual-v3.1 run passed CPU/CUDA parity and independent CPU replay, but joint held-out learned/classical ratios remain 1.04368 for velocity and 1.39609 for oracle travel time; the frozen verdict remains failed. A corrected nullspace-constrained follow-up now replays successfully on four fresh held-out synthetic cohorts (480 cases); its 2026-10-27 result is recorded in the v1.1 protocol. Joint-OOD velocity RMSE ratio is 0.9701 and independent oracle-time ratio 0.9967, both narrowly below one. This is bounded evidence, not field validation or completion of the M01-M13 acceptance matrix. A bilingual M12 v1.1 notebook now validates the immutable receipt and reconstructs per-cohort paired-error summaries; this strengthens inspectability only and does not change M12/product acceptance. A bilingual M11 lesson now inspects the exact reviewed 24-case physical gravity-magnetic workflow receipt, retained nonconvergence and resource boundary; it is local synthetic evidence and does not change method or product acceptance. M03 now includes a standalone source-linked Fourier upward-continuation utility with analytic mode/affine-plane controls and a bilingual executed lesson. Authenticated M03 intake, isolated child execution, typed result storage and bounded rights/provenance export now run end to end on an authored planar control. Eight deterministic rotated M03 surveys now pass native/browser parity, with exact contracts/splits/support masks and explicit floating tolerance; duplicate-order and collapsed-direction rejections agree. A 25,000-row client benchmark measured 8.83-second cold wall time, three 2.01???2.12-second warm reruns and 187,695,104-byte WASM heap capacity on one local headless Chromium host. This is authored synthetic evidence, not a device population or total RSS measurement. Charleston assets/field holdout, actual host admission, broader device memory and latency, and full product acceptance remain open. Current Linux CPython 3.12.10 M02 forward controls independently rerun: 80 pass; scoped integration 118 pass, 2 existing skips. This verifies the ordinary operator source epoch only. The previous M02 service-runtime packaging defects are repaired in the current branch: pymatsolver is pinned and isolated Linux runtime-profile audit verifies 21 installed-source hashes plus pure-Python SimPEG/PyMatSolver wheel tags. This remains local staging-profile evidence only; immutable VPS release staging, method acceptance, user-data/UI, host and full-product gates remain open. R-008 remains failed. The fresh VPS replay for candidate 033a5e7 passed all 381 named gravity/magnetic forward, locked L2 selection and joint-plan controls under Linux CPython 3.12.16. This closes that bounded cross-runtime numerical replay only; M12 remains failed and full method/user-data/owner/host/browser acceptance remains open, so R-008 remains failed. The uploaded M02 control now independently checks the returned model forward response and recomputes its withheld residual metrics from the exported values. This authored one-cell path does not validate field geology or complete M01-M13 acceptance; R-008 remains failed. A focused Windows rerun of four locked M02 controls (condition/family 0/1) passed under the declared single-thread environment; see docs/validation/m02-windows-focused-rerun-2026-10-28.md. The full Windows matrix and whole-method acceptance remain open. The complete current-source Windows matrix subsequently passed all24 locked condition/family controls with zero failures, errors or skips under the declared single-thread policy; see docs/validation/m02-windows-full-matrix-2026-10-28.md and its per-case receipt. This closes only that local synthetic control rerun. The new bilingual M12 checkpoint notebook pair freshly trains and source-verifies the fixed 40-epoch CPU model, reconstructs six cohorts, compares same-input classical outputs and independent forward predictions, and retains the failed joint comparator (velocity ratio5.616; oracle-time ratio12.231). This improves reproducibility and teaching; M12 and R-008 remain failed, and full method, field, hosted and release acceptance remain open. On 2026-10-31, the retained v1.1 nullspace study completed a fresh full held-out replay from its immutable checkpoint and split receipt after a narrow source-compatibility repair proved its executed feature function and producer code unchanged; the bounded synthetic verdict reproduced and scientific_acceptance remains false. Receipt: docs/validation/m12-nullspace-v1_1-compatible-replay-2026-10-31.json. R-008 remains failed. On 2026-11-02, the full frontend suite was rerun with the retained original joint intake/output/instrument/custody fixtures correctly bound: 445 tests passed and 12 skipped; only two M04 suites fail at setup because their exact selected-final extraction and owned-custody browser controls are absent. This resolves the prior joint fixture-binding failures, not R-008: full M01-M13 method acceptance, the two M04 controls, and whole-product scientific/host acceptance remain open. See docs/validation/frontend-fixture-suite-2026-11-02.md. On 2026-11-02, the user approved a narrow additive CPU2 exact fixed-point certificate design for a zero-iteration absolute-stationary final quadratic at the existing 20-update epsilon floor; the source version and design amendment are recorded at docs/design/features/m02-survey-l2/terminal-certificate-amendment-2026-11-02.md. Focused native/adversarial tests pass under the required single-thread workspace pins. On 2026-11-02, the candidate CPU2 terminal certificate passed 36 focused tests under the pinned native workspace. All 24 original24 matrix nodes selected a candidate; 22 passed held-out evaluation, while two exceeded the unchanged 120-second fit cap by 2.656 and 0.047 seconds. Fresh-root replays of both cases passed the same cap, with maximum fit times 107.984 and 49.000 seconds and held-out WRMS 1.198917 and 1.085903. Twenty cap-bound and 20 nominal resource trials passed with complete sampling; p95 process-tree RSS was 285,356,032 bytes (cap) and 308,989,952 bytes (nominal). The local receipt still sets resource_upper_proof=false and host_accepted=false. This candidate evidence does not change R-008 fail or establish independent certificate review, broad method acceptance, field eligibility, host admission, or release eligibility. On 2026-11-02, an exact current uploaded gravity job exposed and then fixed a scalar-bound KKT shape error. The current gravity L2 core module passed 113 tests and the uploaded API job passed independent Choclo/residual checks after the correction. The previous failed job is preserved; the full source-bound matrices and independent review must be rerun against corrected source, so R-008 remains failed. On 2026-11-02 the full locked synthetic gravity L2 six-family/four-condition matrix was rerun after the scalar-bound KKT fix on exact current source: 24 passed, zero failures/skips, all four declared-noise controls were within 2 sigma and all six unmodelled-nuisance controls were flagged above 2 sigma. The raw JUnit and independent matrix validation report are hash-bound in docs/validation/gravity-l2-post-kkt-2026-11-02.md. This does not close the complete method ladder or independent review. On 2026-11-02, the retained-source M04 original optimizer controls reran against the current dirty checkout: 8 passed, 1 exact 528-parameter test skipped for its unavailable retained request/receipt, zero failures. The current JUnit is retained externally and the scoped report is hash-bound here. This does not close the skipped full-scale case, owned-custody browser controls, full survey workflow, hosted admission, or M04/product acceptance. The explicit M04 control runner was also corrected to inject its default module when pytest receives options but no test target; its default invocation replays the same 8 pass/1 skip result. A preceding whole-repository collection failure was caused by that harness defect and ran no M04 test. On 2026-11-02, current-source M04 foundation replay passed 430 focused tests with zero failures, errors, or skips; it covers parsing/geometry, the physical forward and objective foundations, and fold scoring only. The hash-bound report explicitly leaves the optimizer, full calibration, field and product gates open. On 2026-11-02, the geometry-first S2 acquisition generator completed all six frozen regimes across secondary ENU, linear TMI, and exact total-anomaly channels. Its 18 requests and 18 separately stored truth files are manifest-bound; the exact R-412 independent-case-matrix test and 453 focused current-source tests pass. This is synthetic-generation evidence only and does not close the M04 inverse or release gates. On 2026-11-02, the fit-fold assembler was corrected to use the positive-down ENU background returned by the validated SimPEG forward operator; an exact-anomaly regression now compares assembled and forward predictions. The exact R-405 quantity/Jacobian and R-406 full-covariance gates pass against direct Choclo and principal-covariance solve oracles. The expanded focused M04 replay passes 456 tests with no failures or skips. Full inversion and R-407 optimizer acceptance remain unresolved. A 2026-11-05 current-source Windows rerun passed all 281 L2, metric-ownership, precision and selection tests with zero failures, errors or skips, including the 24 locked family-condition cells; see docs/validation/gravity-l2-current-source-2026-11-05.md. Its local suite time was 8,977.710 seconds and no process-tree resource sampling was performed. This strengthens only the local ordinary-L2 evidence; R-008 remains failed. On 2026-11-06, the frozen residual-v3.1 CUDA protocol and nullspace-v1.1 refinement were rerun from current source, then independently verified: v3.1 reproduced its failed joint-OOD ratios (1.0437 velocity, 1.3961 oracle time), while v1.1 reproduced its bounded synthetic ratios (0.9701, 0.9967) on four held-out cohorts. The v1.1 receipt keeps scientific_acceptance=false; field, method-wide, and product acceptance remain open. On 2026-11-06 the supplied first-arrival user-data processor and browser now solve the bounded weighted slowness quadratic directly instead of solving then clipping. Python exports v2 results and independently replays KKT from serialized velocities; browser and Python match the 128-ray active-bound control and Python matches SciPy bounded least-squares oracles. Focused Python/browser suites, production build, and desktop/phone browser interaction passed. This is scoped synthetic numerical evidence only: it does not qualify bent-ray M09, learned M12, field accuracy, other modalities, host admission, or product/release acceptance; R-008 remains failed. The EN/ES M12 checkpoint lesson was rebuilt as a frozen-inference comparison across four held-out cohorts, with an added-pick-noise sweep and local synthetic-control input exercise; this closes didactic execution evidence only and does not alter the failed learned comparator or R-008 verdict. On 2026-11-11, the current-source M04 528-cell linear-TMI L2 fold passed four focused calibration tests after receipt provenance was expanded to bind the calibration module, likelihood decoder, quantity composition and SimPEG regularization. The 144-row fit converged in 113 iterations with the original-accuracy certificate; validation and outer rows remained sealed. This is one authored synthetic fold only and does not close M04 selection, sparse/nonlinear fitting, field evaluation or R-008. On 2026-11-12, a source-bound same-case post-hoc analysis regenerated raw and projected CNN predictions for the identical 480 v1.1 test cases, reproduced projected scores against the frozen receipt, and quantified cohort-specific velocity/travel-time trade-offs. The manuscript now reports this bounded ablation; the receipt retains scientific_acceptance=false and R-008 remains failed. On 2026-11-13, the approved CPU2 terminal-certificate source passed all 24 frozen family/condition calibration workflows: 576 candidate-fold fits, 24 selected refits, and independent outer scoring. The archive retained 376 converged and 224 nonconverged candidate/fold records; the latter were not silently counted as selected fits. This is synthetic calibration evidence only. It does not reverse the learned M12 failure or complete the full M01-M13, user-data, resource, visual, or host acceptance matrix. Current M04 status is further bounded by `docs/design/features/m04-survey-inversion/validation.md`: the full authored S2-A candidate matrix and final 216-row refit converged and were frozen; the one-time sealed 72-row outer evaluation is negative (19.912 nT RMS versus 1.258 nT development RMS, about 15.8x). No field accuracy or eligibility is inferred. M04 scientific/product acceptance remains open, and the consumed outer evaluation was not repeated. The M06 feature SDD was normalized to the current requirement-row and adversarial-validation contract; its bounded field negative result is unchanged. The M07 weighting formula is now a named validated helper; adversarial controls cover invalid resistance, strict parsing, source mismatch, spatial holdouts and fail-closed factor mismatch. This improves local contract evidence only and does not replace retained field solver or host acceptance. Measured-data work added a pinned BAS SPARC 2002/03 source, lossless 21-column inventory and geometry/marker cross-check, paired MagL/MagML whole-profile replays, and per-crossing sensor-height deltas. The held-out RMSEs (223.900 and 223.979 nT) and crossover RMSE (36.780 nT) are one-block descriptive processing evidence; large height differences remain uncorrected. The bilingual browser view and report expose this limit. This does not validate magnetic inversion, leveling accuracy, M03 release acceptance, the remaining methods, host admission, or full product acceptance.",
+      "note": "M04 induced forward physics independently passes176 tests with no skips; full survey inverse is not accepted. The frozen M02 ordinary L2 controls now pass locally: 213 supporting tests and all24 locked family/condition outcomes, zero skips, under the required single-thread native policy. This is synthetic/local scope only; independent replay, owner custody, broader field, API/UI, host and full product acceptance remain pending. Actual user-data first-arrival tools compute weighted classical estimates and real checkpoint inference with verified exports. A fresh40-epoch CUDA M12 study corrects ray-length feature units, independently replays on CPU and retains failed joint comparator ratios2.1875 model/5.4173 forward; original failed checkpoint/results are unchanged. Combined velocity controls33PASS/zero skips establish scoped implementations, not learned superiority or field validity. R-008 remains failed because M12 and full M01-M13/user-data/host/visual acceptance are not accepted. A fresh predeclared 100-epoch RTX 4070 residual-v3.1 run passed CPU/CUDA parity and independent CPU replay, but joint held-out learned/classical ratios remain 1.04368 for velocity and 1.39609 for oracle travel time; the frozen verdict remains failed. A corrected nullspace-constrained follow-up now replays successfully on four fresh held-out synthetic cohorts (480 cases); its 2026-10-27 result is recorded in the v1.1 protocol. Joint-OOD velocity RMSE ratio is 0.9701 and independent oracle-time ratio 0.9967, both narrowly below one. This is bounded evidence, not field validation or completion of the M01-M13 acceptance matrix. A bilingual M12 v1.1 notebook now validates the immutable receipt and reconstructs per-cohort paired-error summaries; this strengthens inspectability only and does not change M12/product acceptance. A bilingual M11 lesson now inspects the exact reviewed 24-case physical gravity-magnetic workflow receipt, retained nonconvergence and resource boundary; it is local synthetic evidence and does not change method or product acceptance. M03 now includes a standalone source-linked Fourier upward-continuation utility with analytic mode/affine-plane controls and a bilingual executed lesson. Authenticated M03 intake, isolated child execution, typed result storage and bounded rights/provenance export now run end to end on an authored planar control. Eight deterministic rotated M03 surveys now pass native/browser parity, with exact contracts/splits/support masks and explicit floating tolerance; duplicate-order and collapsed-direction rejections agree. A 25,000-row client benchmark measured 8.83-second cold wall time, three 2.01???2.12-second warm reruns and 187,695,104-byte WASM heap capacity on one local headless Chromium host. This is authored synthetic evidence, not a device population or total RSS measurement. Charleston assets/field holdout, actual host admission, broader device memory and latency, and full product acceptance remain open. Current Linux CPython 3.12.10 M02 forward controls independently rerun: 80 pass; scoped integration 118 pass, 2 existing skips. This verifies the ordinary operator source epoch only. The previous M02 service-runtime packaging defects are repaired in the current branch: pymatsolver is pinned and isolated Linux runtime-profile audit verifies 21 installed-source hashes plus pure-Python SimPEG/PyMatSolver wheel tags. This remains local staging-profile evidence only; immutable VPS release staging, method acceptance, user-data/UI, host and full-product gates remain open. R-008 remains failed. The fresh VPS replay for candidate 033a5e7 passed all 381 named gravity/magnetic forward, locked L2 selection and joint-plan controls under Linux CPython 3.12.16. This closes that bounded cross-runtime numerical replay only; M12 remains failed and full method/user-data/owner/host/browser acceptance remains open, so R-008 remains failed. The uploaded M02 control now independently checks the returned model forward response and recomputes its withheld residual metrics from the exported values. This authored one-cell path does not validate field geology or complete M01-M13 acceptance; R-008 remains failed. A focused Windows rerun of four locked M02 controls (condition/family 0/1) passed under the declared single-thread environment; see docs/validation/m02-windows-focused-rerun-2026-10-28.md. The full Windows matrix and whole-method acceptance remain open. The complete current-source Windows matrix subsequently passed all24 locked condition/family controls with zero failures, errors or skips under the declared single-thread policy; see docs/validation/m02-windows-full-matrix-2026-10-28.md and its per-case receipt. This closes only that local synthetic control rerun. The new bilingual M12 checkpoint notebook pair freshly trains and source-verifies the fixed 40-epoch CPU model, reconstructs six cohorts, compares same-input classical outputs and independent forward predictions, and retains the failed joint comparator (velocity ratio5.616; oracle-time ratio12.231). This improves reproducibility and teaching; M12 and R-008 remain failed, and full method, field, hosted and release acceptance remain open. On 2026-10-31, the retained v1.1 nullspace study completed a fresh full held-out replay from its immutable checkpoint and split receipt after a narrow source-compatibility repair proved its executed feature function and producer code unchanged; the bounded synthetic verdict reproduced and scientific_acceptance remains false. Receipt: docs/validation/m12-nullspace-v1_1-compatible-replay-2026-10-31.json. R-008 remains failed. On 2026-11-02, the full frontend suite was rerun with the retained original joint intake/output/instrument/custody fixtures correctly bound: 445 tests passed and 12 skipped; only two M04 suites fail at setup because their exact selected-final extraction and owned-custody browser controls are absent. This resolves the prior joint fixture-binding failures, not R-008: full M01-M13 method acceptance, the two M04 controls, and whole-product scientific/host acceptance remain open. See docs/validation/frontend-fixture-suite-2026-11-02.md. On 2026-11-02, the user approved a narrow additive CPU2 exact fixed-point certificate design for a zero-iteration absolute-stationary final quadratic at the existing 20-update epsilon floor; the source version and design amendment are recorded at docs/design/features/m02-survey-l2/terminal-certificate-amendment-2026-11-02.md. Focused native/adversarial tests pass under the required single-thread workspace pins. On 2026-11-02, the candidate CPU2 terminal certificate passed 36 focused tests under the pinned native workspace. All 24 original24 matrix nodes selected a candidate; 22 passed held-out evaluation, while two exceeded the unchanged 120-second fit cap by 2.656 and 0.047 seconds. Fresh-root replays of both cases passed the same cap, with maximum fit times 107.984 and 49.000 seconds and held-out WRMS 1.198917 and 1.085903. Twenty cap-bound and 20 nominal resource trials passed with complete sampling; p95 process-tree RSS was 285,356,032 bytes (cap) and 308,989,952 bytes (nominal). The local receipt still sets resource_upper_proof=false and host_accepted=false. This candidate evidence does not change R-008 fail or establish independent certificate review, broad method acceptance, field eligibility, host admission, or release eligibility. On 2026-11-02, an exact current uploaded gravity job exposed and then fixed a scalar-bound KKT shape error. The current gravity L2 core module passed 113 tests and the uploaded API job passed independent Choclo/residual checks after the correction. The previous failed job is preserved; the full source-bound matrices and independent review must be rerun against corrected source, so R-008 remains failed. On 2026-11-02 the full locked synthetic gravity L2 six-family/four-condition matrix was rerun after the scalar-bound KKT fix on exact current source: 24 passed, zero failures/skips, all four declared-noise controls were within 2 sigma and all six unmodelled-nuisance controls were flagged above 2 sigma. The raw JUnit and independent matrix validation report are hash-bound in docs/validation/gravity-l2-post-kkt-2026-11-02.md. This does not close the complete method ladder or independent review. On 2026-11-02, the retained-source M04 original optimizer controls reran against the current dirty checkout: 8 passed, 1 exact 528-parameter test skipped for its unavailable retained request/receipt, zero failures. The current JUnit is retained externally and the scoped report is hash-bound here. This does not close the skipped full-scale case, owned-custody browser controls, full survey workflow, hosted admission, or M04/product acceptance. The explicit M04 control runner was also corrected to inject its default module when pytest receives options but no test target; its default invocation replays the same 8 pass/1 skip result. A preceding whole-repository collection failure was caused by that harness defect and ran no M04 test. On 2026-11-02, current-source M04 foundation replay passed 430 focused tests with zero failures, errors, or skips; it covers parsing/geometry, the physical forward and objective foundations, and fold scoring only. The hash-bound report explicitly leaves the optimizer, full calibration, field and product gates open. On 2026-11-02, the geometry-first S2 acquisition generator completed all six frozen regimes across secondary ENU, linear TMI, and exact total-anomaly channels. Its 18 requests and 18 separately stored truth files are manifest-bound; the exact R-412 independent-case-matrix test and 453 focused current-source tests pass. This is synthetic-generation evidence only and does not close the M04 inverse or release gates. On 2026-11-02, the fit-fold assembler was corrected to use the positive-down ENU background returned by the validated SimPEG forward operator; an exact-anomaly regression now compares assembled and forward predictions. The exact R-405 quantity/Jacobian and R-406 full-covariance gates pass against direct Choclo and principal-covariance solve oracles. The expanded focused M04 replay passes 456 tests with no failures or skips. Full inversion and R-407 optimizer acceptance remain unresolved. A 2026-11-05 current-source Windows rerun passed all 281 L2, metric-ownership, precision and selection tests with zero failures, errors or skips, including the 24 locked family-condition cells; see docs/validation/gravity-l2-current-source-2026-11-05.md. Its local suite time was 8,977.710 seconds and no process-tree resource sampling was performed. This strengthens only the local ordinary-L2 evidence; R-008 remains failed. On 2026-11-06, the frozen residual-v3.1 CUDA protocol and nullspace-v1.1 refinement were rerun from current source, then independently verified: v3.1 reproduced its failed joint-OOD ratios (1.0437 velocity, 1.3961 oracle time), while v1.1 reproduced its bounded synthetic ratios (0.9701, 0.9967) on four held-out cohorts. The v1.1 receipt keeps scientific_acceptance=false; field, method-wide, and product acceptance remain open. On 2026-11-06 the supplied first-arrival user-data processor and browser now solve the bounded weighted slowness quadratic directly instead of solving then clipping. Python exports v2 results and independently replays KKT from serialized velocities; browser and Python match the 128-ray active-bound control and Python matches SciPy bounded least-squares oracles. Focused Python/browser suites, production build, and desktop/phone browser interaction passed. This is scoped synthetic numerical evidence only: it does not qualify bent-ray M09, learned M12, field accuracy, other modalities, host admission, or product/release acceptance; R-008 remains failed. The EN/ES M12 checkpoint lesson was rebuilt as a frozen-inference comparison across four held-out cohorts, with an added-pick-noise sweep and local synthetic-control input exercise; this closes didactic execution evidence only and does not alter the failed learned comparator or R-008 verdict. On 2026-11-11, the current-source M04 528-cell linear-TMI L2 fold passed four focused calibration tests after receipt provenance was expanded to bind the calibration module, likelihood decoder, quantity composition and SimPEG regularization. The 144-row fit converged in 113 iterations with the original-accuracy certificate; validation and outer rows remained sealed. This is one authored synthetic fold only and does not close M04 selection, sparse/nonlinear fitting, field evaluation or R-008. On 2026-11-12, a source-bound same-case post-hoc analysis regenerated raw and projected CNN predictions for the identical 480 v1.1 test cases, reproduced projected scores against the frozen receipt, and quantified cohort-specific velocity/travel-time trade-offs. The manuscript now reports this bounded ablation; the receipt retains scientific_acceptance=false and R-008 remains failed. On 2026-11-13, the approved CPU2 terminal-certificate source passed all 24 frozen family/condition calibration workflows: 576 candidate-fold fits, 24 selected refits, and independent outer scoring. The archive retained 376 converged and 224 nonconverged candidate/fold records; the latter were not silently counted as selected fits. This is synthetic calibration evidence only. It does not reverse the learned M12 failure or complete the full M01-M13, user-data, resource, visual, or host acceptance matrix. Current M04 status is further bounded by `docs/design/features/m04-survey-inversion/validation.md`: the full authored S2-A candidate matrix and final 216-row refit converged and were frozen; the one-time sealed 72-row outer evaluation is negative (19.912 nT RMS versus 1.258 nT development RMS, about 15.8x). No field accuracy or eligibility is inferred. M04 scientific/product acceptance remains open, and the consumed outer evaluation was not repeated. The M06 feature SDD was normalized to the current requirement-row and adversarial-validation contract; its bounded field negative result is unchanged. The M07 weighting formula is now a named validated helper; adversarial controls cover invalid resistance, strict parsing, source mismatch, spatial holdouts and fail-closed factor mismatch. This improves local contract evidence only and does not replace retained field solver or host acceptance. Measured-data work added a pinned BAS SPARC 2002/03 source, lossless 21-column inventory and geometry/marker cross-check, paired MagL/MagML whole-profile replays, and per-crossing sensor-height deltas. The held-out RMSEs (223.900 and 223.979 nT) and crossover RMSE (36.780 nT) are one-block descriptive processing evidence; large height differences remain uncorrected. The bilingual browser view and report expose this limit. This does not validate magnetic inversion, leveling accuracy, M03 release acceptance, the remaining methods, host admission, or full product acceptance. Current evidence hashes were reconciled to this checkout; the failed method/product acceptance verdict is unchanged.",
       "evidence": [
         {
           "path": "app/magnetic_bundle.py",
@@ -442,7 +442,7 @@
         },
         {
           "path": "docs/design/features/m03-flightline-processing/validation.md",
-          "sha256": "b709024e95353cc994423c75f8faed389c83494e2d3d6c8fd0c60438dc4968f4"
+          "sha256": "1666abb5b06a22ed4aa0e117c35c93cf8ef74e6d6af99606a0ec3b06d2093b4f"
         },
         {
           "path": "docs/design/features/m06-field-mt/convergence.md",
@@ -458,7 +458,7 @@
         },
         {
           "path": "docs/research/m03-charleston-flightline-research-2026-10-25.md",
-          "sha256": "f2eaa26832d0651fdbc75e4f68b71fc01c6fc3045576d8b9fdc652dd7dfcf7a5"
+          "sha256": "ec6d65619e0a8e8c0620270e68f3a6025658b70ac76f6f2123ae240a26959ea9"
         },
         {
           "path": "docs/validation/fwi-canonical-import-20261003.json",
@@ -510,7 +510,7 @@
         },
         {
           "path": "notebooks/en/07-joint/04-m11-physical-matrix-evidence.ipynb",
-          "sha256": "71a0d61e4f872a7fcfcc2f58e9a207fedee6857d33d63d351c75386b54e20e78"
+          "sha256": "e5a4fd2df28ba3e9d411f401ec780793c8a28023300c8a89d34e58649f112d15"
         },
         {
           "path": "notebooks/en/08-learning/05-m12-velocity-checkpoint.ipynb",
@@ -518,7 +518,7 @@
         },
         {
           "path": "notebooks/es/07-joint/04-m11-physical-matrix-evidence.ipynb",
-          "sha256": "9da9ceff185c271933f512c341306ef0d70713627ae42bf5856a80bc87504d98"
+          "sha256": "9fbb26497ceab6023bac899aa975bc0099ee2a11f01d1b0519511c63bd61178f"
         },
         {
           "path": "notebooks/es/08-learning/05-m12-velocity-checkpoint.ipynb",
@@ -558,7 +558,7 @@
         },
         {
           "path": "frontend/src/components/GravityDensityView.tsx",
-          "sha256": "63a9437473de00e08072b40762ed073d7527965ca37af6064909484f2df45452"
+          "sha256": "ae5f728145915cde643c52c293976d4a7a31df600f223eb293500805dd39f0ad"
         },
         {
           "path": "frontend/src/api/gravity-density-contract.ts",
@@ -638,7 +638,7 @@
         },
         {
           "path": "frontend/src/api/velocity-browser.ts",
-          "sha256": "31d178c1a3dba96bacfe3110fac3dd8d73ccb6813dd68fdb7783198702948aee"
+          "sha256": "f76ce22bff00a3f3db94c4d11f64c667b1fce081550ea3539c49aeb638d97a77"
         },
         {
           "path": "frontend/src/api/velocity-local-contracts.ts",
@@ -646,15 +646,15 @@
         },
         {
           "path": "frontend/src/test/velocity-browser.test.ts",
-          "sha256": "7edfd0054de28cad54ff68d6c410503fb5eee7f776cf94c3b6af8a76fdaf3c13"
+          "sha256": "9ad449e9279e6b99f22d91066b35d92ab20d00242dfec1a708b526ab2ad061ae"
         },
         {
           "path": "frontend/src/test/velocity-local.test.ts",
-          "sha256": "6f31e3a1cee222efdab9ab9ac1a085c141ae3188b6828c2848dd9bbc75789a5c"
+          "sha256": "52f2d70e954f944fb4e39b16ddc2e6aa77cb3f960b13d4cdd612521ee53786f0"
         },
         {
           "path": "frontend/e2e/velocity-browser-calculator.spec.ts",
-          "sha256": "ebf02ca7a7bee5cebef89f5d38448552fb16d1ee10035528d383d1a72af84791"
+          "sha256": "84e53b2ccadaeb76f56366ce06643cdd08eed7171874f6139b1da17d2b0a3f67"
         },
         {
           "path": "tests/numerics/test_velocity_bounded_qp.py",
@@ -666,11 +666,11 @@
         },
         {
           "path": "docs/design/features/velocity-user-data/requirements.md",
-          "sha256": "4bf318ffded4d967420af33c42e895121a8755e040bed2ef9d980462afce8b8b"
+          "sha256": "dcfb7d7d7b2791b5fae9eaec44535fdeb1420f48b0cb61a0cb96373f56626695"
         },
         {
           "path": "docs/design/features/local-velocity-results/requirements.md",
-          "sha256": "0dec95f7e4a1f64d39810a50cdb226644e2b1e1afce8c567033f97fa38c3a308"
+          "sha256": "0606930c467a6226781c8f7c7a967587b6562b5737c784ac4a46f4f71168ec50"
         },
         {
           "path": "docs/guides/19_local_velocity_data.md",
@@ -690,7 +690,7 @@
         },
         {
           "path": "docs/design/features/m04-survey-inversion/validation.md",
-          "sha256": "d34fcbb1e0da756167ebc0be69aefd3bf65750ac0bfb1ab49dbf2cedfe684a49"
+          "sha256": "12e6171532b01920d167a1b61e14a779b791414a7f51f96b6d631c266f11f8d7"
         },
         {
           "path": "docs/validation/ui-shell-gate-2026-11-21.json",
@@ -698,11 +698,11 @@
         },
         {
           "path": "docs/design/features/m03-flightline-processing/design.md",
-          "sha256": "1d5866d29b0842c47be67b8a9f0a95d3e1ab6eee9d2930213df599a0e8768d73"
+          "sha256": "4ab51f8e93d62bffc30d1753d495c311254c21caf930c2ad2e45dfdda7970366"
         },
         {
           "path": "docs/guides/05_sources.md",
-          "sha256": "9614c51734b9c05b6853672d90479ddaf9cabcdb545a06d3458ab0e55b53e101"
+          "sha256": "bab468221444d24a6ad5f2c2f826a162139517f8d787b6368a53c5914af92c08"
         },
         {
           "path": "docs/guides/m03-flightline-processing.md",
@@ -718,7 +718,7 @@
         },
         {
           "path": "data/source-ledger.json",
-          "sha256": "d161a6f29740dc5398cae3613d3fd25a6a23003c7930484b8a5e4cac99826544"
+          "sha256": "e26acb670fc684d8aab8d5a9bec1c6cd9a62f8ba11afcbbdad4a265b41fadc43"
         },
         {
           "path": "data-pipeline/sparc_magnetic.py",
@@ -726,11 +726,11 @@
         },
         {
           "path": "data-pipeline/magnetic_processing.py",
-          "sha256": "610dbebad84e97c9250ee07c114f7e77fa3f23cd5ccc0ebf9fd8702edb33fd8b"
+          "sha256": "80d8874be3ce8bbb9e67ba01bcb49764bea154fc63f78c1cafee6253315bb2e3"
         },
         {
           "path": "data-pipeline/sources.py",
-          "sha256": "e77cd4382310f65d607c089e88a8385e52c1da7ee788744d4164e2cc4b391cc2"
+          "sha256": "b10f37b258a153f0196fcba11d2ce4023497698526602866e486c30d1ca79ab4"
         },
         {
           "path": "tests/data/test_sparc_magnetic.py",
@@ -738,7 +738,7 @@
         },
         {
           "path": "tests/numerics/test_magnetic_processing.py",
-          "sha256": "d16e56ce8191ccacc596fe171858c46d94cdce88c364dd3f977dd997dfedb729"
+          "sha256": "fbbf583fee2beeb3597229df6a054fd894ef459806d5ab026e2bdb0897ece730"
         },
         {
           "path": "frontend/src/api/magnetic-flightline.ts",
@@ -746,7 +746,7 @@
         },
         {
           "path": "frontend/src/components/MagneticFlightlineWorkbench.tsx",
-          "sha256": "ac3d1e590bf58f3dd4c196079454519ff16024140dffafa4739cc27ca872f369"
+          "sha256": "2a1993b1dd715b113f5d30cc5c979fc28e63dfc5875d928fba0c70773aa6c414"
         },
         {
           "path": "frontend/src/test/magnetic-flightline-workbench.test.tsx",
@@ -762,7 +762,7 @@
         },
         {
           "path": "manuscripts/inverse-earth-studio-report-0.04.003/method-details.tex",
-          "sha256": "1a1a94a04b6001ac26304dec9825dd1f7701f526af411667f0cd13c84d5446f4"
+          "sha256": "ddd938a876f2d9eddfcec080586e1846aea162e985571b3da7f36a9b97fe64d4"
         },
         {
           "path": "manuscripts/inverse-earth-studio-report-0.04.003/main.tex.in",
@@ -778,7 +778,7 @@
         },
         {
           "path": "frontend/src/components/MagneticLocalWorkbench.tsx",
-          "sha256": "3a9e37760095532642946130f07fb20bae5580f0055d1a1faecb027cdd92b80b"
+          "sha256": "3919f81fe99cfcd9e62cb4c3c09dd51203c0a8a40b385e2df26d00405ff13473"
         },
         {
           "path": "frontend/src/test/magnetic-local-workbench.test.tsx",
@@ -786,7 +786,7 @@
         },
         {
           "path": "frontend/src/components/CrossoverHeightEvidence.tsx",
-          "sha256": "f8ce43ab4022b2556ba827179e99e2d61c340baaaee2247eded4d05d8e9697e3"
+          "sha256": "b2e89eb49dabcbf742342db59638be6bf51af3dab0c0914f686a2a64a44e2a5f"
         }
       ],
       "receipts": []
@@ -828,7 +828,7 @@
         },
         {
           "path": "docs/design/SDD.md",
-          "sha256": "8f54fe13649144521abdabacfc736e41b22384210f47807ec337025111b6a28e"
+          "sha256": "84a472973712039dee905c68a00b66a185abdec71a49ea6adb217cae0ea63605"
         },
         {
           "path": "docs/design/features/m12-velocity-validation/convergence.md",
@@ -1037,7 +1037,7 @@
       "id": "R-015",
       "verdict": "pass",
       "declared_gate": "frontend/e2e/visual-matrix.spec.ts::fit_and_pointer_navigation.",
-      "note": "On 2026-11-11 at source revision b3b4303, the exact 16-case rendered browser matrix passed (16 expected, 0 skipped, 0 unexpected, 0 flaky; 123.9 s): EN/ES, light/dark, desktop/phone, and reduced-motion/no-preference. Playwright screenshots are retained outside the checkout at E:\\_Datos\\CAOS_Geophysics\\validation\\r015-visual-matrix-2026-11-11. This accepts that named local visual gate only; scientific, owner and actual-host release gates remain separate. A fresh build and the 2026-11-12 current-source matrix passed all 16 EN/ES, light/dark, desktop/phone, and motion combinations; the versioned report and screenshots in E:\\_Datos\\CAOS_Geophysics\\validation\\r015-visual-matrix-2026-11-12 are bound as supplemental evidence. This is route/layout coverage, not complete visual acceptance.",
+      "note": "At source revision f1cb37ccdc493706715e29c8fbfa4a82c91e7ddf, `npm run build` succeeded and the exact six-route browser matrix passed 16 expected states with zero skipped, unexpected or flaky cases in 42.517 s: EN/ES, light/dark, desktop/phone, and reduced-motion/no-preference. The versioned JSON report is committed; Playwright result artifacts are retained at D:\\_Datos\\CAOS_Geophysics\\validation\\r015-visual-matrix-head-f1cb37c-2026-12-12. This qualifies the named layout/pointer gate only; product aesthetic acceptance, scientific acceptance, host admission and release acceptance remain separate.",
       "evidence": [
         {
           "path": "docs/validation/shell-gate-20261025.json",
@@ -1086,8 +1086,8 @@
       ],
       "receipts": [
         {
-          "path": "docs/validation/gates/r015-visual-matrix-head-30a2969-2026-11-12.json",
-          "sha256": "a488ea340c46197f227734e9235c6f9bb88fa61b71694bdd433e2d47be8e2f73"
+          "path": "docs/validation/gates/r015-visual-matrix-head-f1cb37c-2026-12-12.json",
+          "sha256": "fb71cc59bedf8d59aa887a1416fc7343c616a85e64cafe8d299a0bde3e166cbe"
         }
       ]
     },
@@ -1095,7 +1095,7 @@
       "id": "R-016",
       "verdict": "unresolved",
       "declared_gate": "scripts/check_docs_matrix.py::main and docs/validation/source-to-content-review.md.",
-      "note": "The bilingual M01-M13 wiki remains indexed. Earlier 52-, 56- and 58-notebook snapshots are historical. The current source review inventories 62 mirrored EN/ES notebooks; its M04 fit-fold pair freshly executes objective assembly, derivative checking and frozen validation scoring in separate kernels and explicitly does not run an inversion. The bilingual M12 checkpoint-inference pair freshly replays its source-bound verifier and independent held-out comparison, retaining failed comparator ratios. The M13 rights review records a scoped CC BY 4.0 distribution decision for the attributed package and does not establish model field accuracy or product deployment. Docs-matrix, notebook structure, content-standard and scoped replay gates pass. Complete in-app course coverage, rendered whole-product acceptance, scientific correctness, field qualification and release acceptance remain unresolved. The 2026-10-30 fresh-kernel gate executed all 62 notebooks successfully; the docs matrix binds the 62 current notebook files to the bilingual review manifest. This closes execution and traceability checks only, not the remaining course, science, field, or release requirements. A 2026-10-30 follow-up refreshed the English and Spanish M12 null-space figure outputs after terminology and legend-placement edits; the English/Spanish null-space pair, held-out learning plot and FWI control all pass fresh-kernel replay. Their evidence hashes now match these current notebook files; scientific, course, field and release gates remain open. The new Long Valley English/Spanish processing lessons freshly execute against the source table; their source-linked browser feature and validation record are recorded in docs/validation/long-valley-time-lapse-2026-11-02.md. This adds one field-data case and does not close remaining course or release gates. On 2026-11-05, both Long Valley lessons passed the fresh-kernel --check using the external CAOS data root; the pinned source was parsed, the prepared field artifact replayed byte-identically, and the compact-input staging regression passed. This closes only this lesson pair, not course-wide or scientific-release acceptance. The 2026-11-05 replay refreshes the M10 FWI case-matrix, M11 physical-matrix, and M12 checkpoint/null-space bilingual notebook outputs after fresh-kernel execution; M12 checkpoint retains its failed-held-out-comparator result. These replays close only their current notebook bytes and execution evidence, not scientific, course, field, or release acceptance. On 2026-11-06 the expanded bilingual M09 lesson passed fresh-kernel execution in both languages. The M03 continuation utility now binds in-memory derived results to a canonical parent SHA-256 and distinguishes CLI source-byte hashes; 13 focused numerical tests pass. Both revised M03 geometry/holdout lessons execute in fresh kernels, each has zero findings, and all 66 notebooks remain bound by the docs matrix. Visual review corrected the crossover reference to the flight-minus-tie sign and gave the attenuated harmonic map its own amplitude scale. The repository-wide static notebook gate now reports 192 findings across 52 notebooks; the M12 bilingual pair now passes its content and fresh-kernel checks, while the remaining findings are in other lessons; whole-course content, in-app coverage, science, field qualification, rendered acceptance and release acceptance remain unresolved, so R-016 remains unresolved. The revised M12 EN/ES lesson pair measures 1,620 content-bar words each, three figures, two equations and six sources; both isolated fresh-kernel byte checks pass and the focused staging regression tests pass. This closes only this pair. Supplemental current-source checks on 2026-11-12: docs-matrix structure passes for 13 methods and 66 bilingual notebook files, but notebook depth reports 153 findings; manuscript depth reports four findings (identifiability LaTeX main absent, two coverage manifests absent, and no report classified as technical-report). Full educational/manuscript quality remains open. A fresh 2026-11-12 review of the M12 null-space lesson pair records 2,332 English and 2,297 Spanish explanatory words, three computed figures, two distinct display equations and five sources per language. Both files pass targeted notebook-depth and structural checks and fresh-kernel replay. This closes only the M12 pair; course-wide notebook depth still has 123 findings, and scientific, rendered, field and release acceptance remain unresolved. On 2026-11-12, the bilingual null-space notebook source list was reconciled with its five notebook metadata sources. The current docs matrix passes structurally for 13 methods and 66 EN/ES notebook files. This is source traceability evidence only: the notebook-depth ledger still records broad content findings, so R-016 remains unresolved. On 2026-11-12 remeasurement, the bilingual M12 null-space evidence notebooks contain 2,332/2,297 content words, three figures, two display equations, and five cited sources each; the prior 809-word depth entry was stale. The full depth checker now reports 123 findings, so R-016 remains unresolved. Current 2026-11-21 refresh: all 66 bilingual notebooks executed in fresh kernels across the full run and the two measured PNG-only ERT reruns; notebook structure/depth, docs matrix, manuscript depth, focused Python tests and production build pass. The docs manifest is refreshed against seven current English source inventories. The broader app remains unresolved: the SDD checker reports 102 structural issues after the M06 feature row/adversarial-contract migration, two M04 browser suites lack retained original controls, four exact scientific source inputs are absent, and the read-only VPS verifier reports build_mismatch. See docs/validation/release-readiness-review-2026-11-21.md. This refresh updates evidence hashes and course replay status only; R-016 remains unresolved. Follow-up 2026-11-21: the M06 measured-MT requirements now use current AB-nnn SDD IDs, and the missing adversarial validation table is supplied. Six new synthetic/source-bound adversarial tests pass; C15 remains a negative QC-only field result. Course-wide SDD conformance remains incomplete at 102 findings. Follow-up 2026-11-21: the M07 Slagdump feature now has current requirement-level adversarial validation, with the ERT-08 gate bound to a live documentation test. The new local weighting helper rejects nonpositive/nonfinite inputs and preserves the declared 3%/0.001-Ohm floor. The M07 adversarial and existing parser/QC tests pass; field scientific acceptance remains bound to the external retained source and solver receipt. Follow-up 2026-11-21: M09 TT-01 through TT-10 now map to explicit adversarial validation gates; the named assumed pick-uncertainty helper and ten source/split/receipt/provenance controls pass with the existing M09 parser/QC subset (14 passed). The course-wide SDD checker falls from 102 to 99 findings and reports no M09 findings; broader content and product acceptance remain unresolved. Current manuscript recheck: both LaTeX documents pass structural depth and voice checks, while BS-1 remains a negative synthetic result without demonstrated novelty or beyond-SOTA performance. Fresh online EDI documentation and replay checks passed 17 API tests and 9 reconciliation tests; this does not close broad notebook/wiki depth findings or any live-host gate.",
+      "note": "The bilingual M01-M13 wiki remains indexed. Earlier 52-, 56- and 58-notebook snapshots are historical. The current source review inventories 62 mirrored EN/ES notebooks; its M04 fit-fold pair freshly executes objective assembly, derivative checking and frozen validation scoring in separate kernels and explicitly does not run an inversion. The bilingual M12 checkpoint-inference pair freshly replays its source-bound verifier and independent held-out comparison, retaining failed comparator ratios. The M13 rights review records a scoped CC BY 4.0 distribution decision for the attributed package and does not establish model field accuracy or product deployment. Docs-matrix, notebook structure, content-standard and scoped replay gates pass. Complete in-app course coverage, rendered whole-product acceptance, scientific correctness, field qualification and release acceptance remain unresolved. The 2026-10-30 fresh-kernel gate executed all 62 notebooks successfully; the docs matrix binds the 62 current notebook files to the bilingual review manifest. This closes execution and traceability checks only, not the remaining course, science, field, or release requirements. A 2026-10-30 follow-up refreshed the English and Spanish M12 null-space figure outputs after terminology and legend-placement edits; the English/Spanish null-space pair, held-out learning plot and FWI control all pass fresh-kernel replay. Their evidence hashes now match these current notebook files; scientific, course, field and release gates remain open. The new Long Valley English/Spanish processing lessons freshly execute against the source table; their source-linked browser feature and validation record are recorded in docs/validation/long-valley-time-lapse-2026-11-02.md. This adds one field-data case and does not close remaining course or release gates. On 2026-11-05, both Long Valley lessons passed the fresh-kernel --check using the external CAOS data root; the pinned source was parsed, the prepared field artifact replayed byte-identically, and the compact-input staging regression passed. This closes only this lesson pair, not course-wide or scientific-release acceptance. The 2026-11-05 replay refreshes the M10 FWI case-matrix, M11 physical-matrix, and M12 checkpoint/null-space bilingual notebook outputs after fresh-kernel execution; M12 checkpoint retains its failed-held-out-comparator result. These replays close only their current notebook bytes and execution evidence, not scientific, course, field, or release acceptance. On 2026-11-06 the expanded bilingual M09 lesson passed fresh-kernel execution in both languages. The M03 continuation utility now binds in-memory derived results to a canonical parent SHA-256 and distinguishes CLI source-byte hashes; 13 focused numerical tests pass. Both revised M03 geometry/holdout lessons execute in fresh kernels, each has zero findings, and all 66 notebooks remain bound by the docs matrix. Visual review corrected the crossover reference to the flight-minus-tie sign and gave the attenuated harmonic map its own amplitude scale. The repository-wide static notebook gate now reports 192 findings across 52 notebooks; the M12 bilingual pair now passes its content and fresh-kernel checks, while the remaining findings are in other lessons; whole-course content, in-app coverage, science, field qualification, rendered acceptance and release acceptance remain unresolved, so R-016 remains unresolved. The revised M12 EN/ES lesson pair measures 1,620 content-bar words each, three figures, two equations and six sources; both isolated fresh-kernel byte checks pass and the focused staging regression tests pass. This closes only this pair. Supplemental current-source checks on 2026-11-12: docs-matrix structure passes for 13 methods and 66 bilingual notebook files, but notebook depth reports 153 findings; manuscript depth reports four findings (identifiability LaTeX main absent, two coverage manifests absent, and no report classified as technical-report). Full educational/manuscript quality remains open. A fresh 2026-11-12 review of the M12 null-space lesson pair records 2,332 English and 2,297 Spanish explanatory words, three computed figures, two distinct display equations and five sources per language. Both files pass targeted notebook-depth and structural checks and fresh-kernel replay. This closes only the M12 pair; course-wide notebook depth still has 123 findings, and scientific, rendered, field and release acceptance remain unresolved. On 2026-11-12, the bilingual null-space notebook source list was reconciled with its five notebook metadata sources. The current docs matrix passes structurally for 13 methods and 66 EN/ES notebook files. This is source traceability evidence only: the notebook-depth ledger still records broad content findings, so R-016 remains unresolved. On 2026-11-12 remeasurement, the bilingual M12 null-space evidence notebooks contain 2,332/2,297 content words, three figures, two display equations, and five cited sources each; the prior 809-word depth entry was stale. The full depth checker now reports 123 findings, so R-016 remains unresolved. Current 2026-11-21 refresh: all 66 bilingual notebooks executed in fresh kernels across the full run and the two measured PNG-only ERT reruns; notebook structure/depth, docs matrix, manuscript depth, focused Python tests and production build pass. The docs manifest is refreshed against seven current English source inventories. The broader app remains unresolved: the SDD checker reports 102 structural issues after the M06 feature row/adversarial-contract migration, two M04 browser suites lack retained original controls, four exact scientific source inputs are absent, and the read-only VPS verifier reports build_mismatch. See docs/validation/release-readiness-review-2026-11-21.md. This refresh updates evidence hashes and course replay status only; R-016 remains unresolved. Follow-up 2026-11-21: the M06 measured-MT requirements now use current AB-nnn SDD IDs, and the missing adversarial validation table is supplied. Six new synthetic/source-bound adversarial tests pass; C15 remains a negative QC-only field result. Course-wide SDD conformance remains incomplete at 102 findings. Follow-up 2026-11-21: the M07 Slagdump feature now has current requirement-level adversarial validation, with the ERT-08 gate bound to a live documentation test. The new local weighting helper rejects nonpositive/nonfinite inputs and preserves the declared 3%/0.001-Ohm floor. The M07 adversarial and existing parser/QC tests pass; field scientific acceptance remains bound to the external retained source and solver receipt. Follow-up 2026-11-21: M09 TT-01 through TT-10 now map to explicit adversarial validation gates; the named assumed pick-uncertainty helper and ten source/split/receipt/provenance controls pass with the existing M09 parser/QC subset (14 passed). The course-wide SDD checker falls from 102 to 99 findings and reports no M09 findings; broader content and product acceptance remain unresolved. Current manuscript recheck: both LaTeX documents pass structural depth and voice checks, while BS-1 remains a negative synthetic result without demonstrated novelty or beyond-SOTA performance. Fresh online EDI documentation and replay checks passed 17 API tests and 9 reconciliation tests; this does not close broad notebook/wiki depth findings or any live-host gate. Current evidence hashes were reconciled to this checkout; full release qualification remains unresolved.",
       "evidence": [
         {
           "path": "data-pipeline/traveltime.py",
@@ -1103,11 +1103,11 @@
         },
         {
           "path": "docs/design/SDD.md",
-          "sha256": "8f54fe13649144521abdabacfc736e41b22384210f47807ec337025111b6a28e"
+          "sha256": "84a472973712039dee905c68a00b66a185abdec71a49ea6adb217cae0ea63605"
         },
         {
           "path": "docs/design/features/m03-flightline-processing/validation.md",
-          "sha256": "b709024e95353cc994423c75f8faed389c83494e2d3d6c8fd0c60438dc4968f4"
+          "sha256": "1666abb5b06a22ed4aa0e117c35c93cf8ef74e6d6af99606a0ec3b06d2093b4f"
         },
         {
           "path": "docs/design/features/m09-koenigsee-traveltime/requirements.md",
@@ -1131,7 +1131,7 @@
         },
         {
           "path": "docs/research/m03-charleston-flightline-research-2026-10-25.md",
-          "sha256": "f2eaa26832d0651fdbc75e4f68b71fc01c6fc3045576d8b9fdc652dd7dfcf7a5"
+          "sha256": "ec6d65619e0a8e8c0620270e68f3a6025658b70ac76f6f2123ae240a26959ea9"
         },
         {
           "path": "docs/validation/long-valley-time-lapse-2026-11-02.md",
@@ -1167,11 +1167,11 @@
         },
         {
           "path": "docs/validation/source-content-coverage.json",
-          "sha256": "0cfc025823f8329f51ca8713d71722a5c8607d8ee611656a4a47ece2dcd54738"
+          "sha256": "0bb0c5ea3e035bdab6bd0ca2e5d0c5640724246d405d68288e9f8c69c2ba8db3"
         },
         {
           "path": "docs/validation/source-to-content-review.md",
-          "sha256": "46260ee6a823533ff2b26b632e927bd52dd11775c45bc81313b90cb6310e011e"
+          "sha256": "890f7e7aa62c9cc1e7e003280a94d6d8e85f10558c2f6030f0ea19371fa9a864"
         },
         {
           "path": "docs/wiki/README.md",
@@ -1179,11 +1179,11 @@
         },
         {
           "path": "docs/wiki/methods/m01-m06.es.md",
-          "sha256": "32f987c5b31a91ee718abafa6d465592f574d8ec3623f3559d8d5677be397fe2"
+          "sha256": "6b5d53585610a66cc9b3f3bb525c894a54e94917ec4cd5a23194c74fd4bf5f74"
         },
         {
           "path": "docs/wiki/methods/m01-m06.md",
-          "sha256": "e5db0bda5273a097bed637de7a8ef68af0714e13ae753200533345f58642170f"
+          "sha256": "70c6963e765e23e7ac567fa0ec9fd6d168806e577406a24672256473dfe01d40"
         },
         {
           "path": "docs/wiki/methods/m07-m13.es.md",
@@ -1195,7 +1195,7 @@
         },
         {
           "path": "frontend/package.json",
-          "sha256": "c0d40cb67bf358029f7699a5fdf2e4f9f7ae2a0da481fcfdbaba6d5eb63b4e42"
+          "sha256": "b5f4593552464e4cf62d2c01507ba39492fb0cfe1f8fb7bb6516b4d6c8e4588b"
         },
         {
           "path": "notebooks/en/02-gravity/03-long-valley-time-lapse-processing.ipynb",
@@ -1203,15 +1203,15 @@
         },
         {
           "path": "notebooks/en/03-magnetics/02-m03-survey-geometry-and-holdout.ipynb",
-          "sha256": "2d3b44f48997f50f5fd697cf4bdc8e7e26050d4f6f52095c5dbb49a2e1fd487c"
+          "sha256": "1a4664fc871e90be43b67c5814df866f464b94030936c82c9d8b38f2de92b359"
         },
         {
           "path": "notebooks/en/06-seismology/05-m10-fwi-case-matrix.ipynb",
-          "sha256": "9046bac75978aae9f3d2afa00a510d0f64f36ba09d2f7f7772f910c75432af07"
+          "sha256": "10f6e55c13991739abac2fcd34e510234ba3d5a60e98e85cd0dd926f44ef6825"
         },
         {
           "path": "notebooks/en/07-joint/04-m11-physical-matrix-evidence.ipynb",
-          "sha256": "71a0d61e4f872a7fcfcc2f58e9a207fedee6857d33d63d351c75386b54e20e78"
+          "sha256": "e5a4fd2df28ba3e9d411f401ec780793c8a28023300c8a89d34e58649f112d15"
         },
         {
           "path": "notebooks/en/08-learning/05-m12-velocity-checkpoint.ipynb",
@@ -1219,7 +1219,7 @@
         },
         {
           "path": "notebooks/en/08-learning/06-nullspace-refinement-evidence.ipynb",
-          "sha256": "83a1ecee296fc87c78f90eeea0fb8aea4ce3d56e73ffa7491d64adf2272103c5"
+          "sha256": "447de60ff73aa3c7488776978b373a4efb86f71d0b3f0041fbf2c52b514197b2"
         },
         {
           "path": "notebooks/es/02-gravity/03-long-valley-time-lapse-processing.ipynb",
@@ -1227,15 +1227,15 @@
         },
         {
           "path": "notebooks/es/03-magnetics/02-m03-survey-geometry-and-holdout.ipynb",
-          "sha256": "5626f71d591bf8ed1bd5c8ef8431fa2c8d7686778dd3dfac941478bc38df8816"
+          "sha256": "a7d29b03dfc3355d65d71ecf2eba257b5963aa7d84c4df8384c7a48bb679124a"
         },
         {
           "path": "notebooks/es/06-seismology/05-m10-fwi-case-matrix.ipynb",
-          "sha256": "d1cbaeda107e95e6a279871664695adaf49190605f78da245623fa490922fc0f"
+          "sha256": "4b29e8844feb24395fd55c217c5f5792bbba74da70dd6189df6e9b1af2e63980"
         },
         {
           "path": "notebooks/es/07-joint/04-m11-physical-matrix-evidence.ipynb",
-          "sha256": "9da9ceff185c271933f512c341306ef0d70713627ae42bf5856a80bc87504d98"
+          "sha256": "9fbb26497ceab6023bac899aa975bc0099ee2a11f01d1b0519511c63bd61178f"
         },
         {
           "path": "notebooks/es/08-learning/05-m12-velocity-checkpoint.ipynb",
@@ -1243,7 +1243,7 @@
         },
         {
           "path": "notebooks/es/08-learning/06-nullspace-refinement-evidence.ipynb",
-          "sha256": "2fe11ba7d2d10a6f396e03121745c0347c8ad440c61f7cb316b8477629d539f8"
+          "sha256": "0bcedc4baaca5411f18cf6e87b897804756fcb9e5d2493f03c640932e935e8d2"
         },
         {
           "path": "scripts/check_docs_matrix.py",
@@ -1288,7 +1288,7 @@
       "id": "R-017",
       "verdict": "unresolved",
       "declared_gate": "scripts/verify_single_vps_release.py::main plus independently reviewed private scientific/UI/actual-host jobs/ownership/HTTPS/browser/retired-publication/rollback receipts. The read-only verifier alone cannot accept this requirement.",
-      "note": "Main/public app remain legacy0.04.001 with no replacement cutover. Pages publication was withdrawn and active source/build paths removed; this is not replacement acceptance. The owner amendment on 2026-10-03 removes SMTP, off-host backup/deletion-journal and arbitrary whole-host 30% free-space prerequisites for this test deployment. Full scientific/UI, actual-host job capacity, account/ownership and single-origin cutover gates remain unresolved. Existing hostname retained; current plus two rollback releases required. Historical failed disk/restore evidence is preserved, not relabelled passed. The initial candidate bootstrap integration was not ready: `release-9d203f1` produced a 5,119,892-byte v2 runtime receipt while the shared strict parser allowed only 4 MiB. Read-only verification refused before private database creation. A caller-bounded parser fix and regression test are implemented; fresh immutable-candidate host verification remains required. Candidate `release-8f192e8b` failed read-only bootstrap verification because the shared CPython r2 tree had 163 generated bytecode files beyond its immutable receipt (4,913 entries observed versus 4,732 expected). No database/state was created and the active release remained unchanged. Runtime staging now uses a new immutable r3 identity and verifies its receipt before and after dependency installation; fresh candidate qualification remains pending. Candidate `release-0517c13` passed complete bundle verification, pinned CPython r3 staging, API/gravity installation, both dependency checks, gravity source audit, and both runtime probes. Read-only bootstrap verification exposed a verifier/schema mismatch: dependency receipt values are the documented file-digest objects `{bytes, sha256}`, not bare hash strings. The verifier and malformed-shape tests are corrected locally; no database/state was created and the active release did not change. Fresh-candidate qualification remains pending. Fresh 2026-10-28 checks returned HTTP 200 from the canonical VPS origin, HTTP 404 from the former GitHub Pages URL, and 404 from the GitHub Pages API. The VPS still serves legacy 0.04.001 and no replacement cutover occurred; R-017 remains unresolved. A 2026-11-06 isolated DynamicUser, private-network-disabled M05/M06 run completed without public activation. The canonical current release and two rollback IDs remained unchanged, the API/worker stayed inactive, and the temporary source/venv staging was removed after raw evidence verification. This is bounded actual-host evidence only; the replacement release, all-method capacity, ownership/security, HTTPS/browser and rollback acceptance remain unresolved, so R-017 remains unresolved. Fresh 2026-11-21 single-origin build passed; direct root comparison confirms the canonical VPS still serves an older bundle (local index 657 bytes/hash d9ceb6e7; remote 801 bytes/hash 466ac797). No upload or activation occurred; this is a release identity mismatch pending full acceptance, not a failed capacity measurement.",
+      "note": "Main/public app remain legacy0.04.001 with no replacement cutover. Pages publication was withdrawn and active source/build paths removed; this is not replacement acceptance. The owner amendment on 2026-10-03 removes SMTP, off-host backup/deletion-journal and arbitrary whole-host 30% free-space prerequisites for this test deployment. Full scientific/UI, actual-host job capacity, account/ownership and single-origin cutover gates remain unresolved. Existing hostname retained; current plus two rollback releases required. Historical failed disk/restore evidence is preserved, not relabelled passed. The initial candidate bootstrap integration was not ready: `release-9d203f1` produced a 5,119,892-byte v2 runtime receipt while the shared strict parser allowed only 4 MiB. Read-only verification refused before private database creation. A caller-bounded parser fix and regression test are implemented; fresh immutable-candidate host verification remains required. Candidate `release-8f192e8b` failed read-only bootstrap verification because the shared CPython r2 tree had 163 generated bytecode files beyond its immutable receipt (4,913 entries observed versus 4,732 expected). No database/state was created and the active release remained unchanged. Runtime staging now uses a new immutable r3 identity and verifies its receipt before and after dependency installation; fresh candidate qualification remains pending. Candidate `release-0517c13` passed complete bundle verification, pinned CPython r3 staging, API/gravity installation, both dependency checks, gravity source audit, and both runtime probes. Read-only bootstrap verification exposed a verifier/schema mismatch: dependency receipt values are the documented file-digest objects `{bytes, sha256}`, not bare hash strings. The verifier and malformed-shape tests are corrected locally; no database/state was created and the active release did not change. Fresh-candidate qualification remains pending. Fresh 2026-10-28 checks returned HTTP 200 from the canonical VPS origin, HTTP 404 from the former GitHub Pages URL, and 404 from the GitHub Pages API. The VPS still serves legacy 0.04.001 and no replacement cutover occurred; R-017 remains unresolved. A 2026-11-06 isolated DynamicUser, private-network-disabled M05/M06 run completed without public activation. The canonical current release and two rollback IDs remained unchanged, the API/worker stayed inactive, and the temporary source/venv staging was removed after raw evidence verification. This is bounded actual-host evidence only; the replacement release, all-method capacity, ownership/security, HTTPS/browser and rollback acceptance remain unresolved, so R-017 remains unresolved. Fresh 2026-11-21 single-origin build passed; direct root comparison confirms the canonical VPS still serves an older bundle (local index 657 bytes/hash d9ceb6e7; remote 801 bytes/hash 466ac797). No upload or activation occurred; this is a release identity mismatch pending full acceptance, not a failed capacity measurement. Current evidence hashes were reconciled to this checkout; the VPS could not be inspected from this device because the available SSH identity was rejected, so actual-host admission remains unresolved.",
       "evidence": [
         {
           "path": "docs/validation/actual-host-admission-mt-2026-11-06.json",
@@ -1324,7 +1324,7 @@
         },
         {
           "path": "frontend/package.json",
-          "sha256": "c0d40cb67bf358029f7699a5fdf2e4f9f7ae2a0da481fcfdbaba6d5eb63b4e42"
+          "sha256": "b5f4593552464e4cf62d2c01507ba39492fb0cfe1f8fb7bb6516b4d6c8e4588b"
         },
         {
           "path": "scripts/verify_single_vps_release.py",
@@ -1337,11 +1337,11 @@
       "id": "R-018",
       "verdict": "pass",
       "declared_gate": "scripts/check_sdd_convergence.py::main and docs/design/convergence.json.",
-      "note": "On 2026-11-11 at source revision b3b4303, the structural checker passed: 3 current local requirements pass, 15 remain unresolved, and 1 remains failed. It validates the complete SDD gate map, evidence hashes, and source-bound receipts; this is ledger integrity only, not scientific acceptance or release acceptance. A second structural checker run on 2026-11-12 passes against the refreshed SDD/evidence hashes and retains the same 1 failed / 15 unresolved / 3 passed counts. Its current output is separately captured; this is ledger integrity only.",
+      "note": "On 2026-12-12 at source revision f1cb37ccdc493706715e29c8fbfa4a82c91e7ddf, the fresh structural convergence checker passed and validated the current SDD declarations, evidence digests and measured receipts. Current counts are 3 passed, 15 unresolved and 1 failed; the R-008 scientific/product failure and all unresolved release gates remain open. This is ledger integrity only, not scientific or deployment acceptance.",
       "evidence": [
         {
           "path": "docs/design/features/m03-flightline-processing/validation.md",
-          "sha256": "b709024e95353cc994423c75f8faed389c83494e2d3d6c8fd0c60438dc4968f4"
+          "sha256": "1666abb5b06a22ed4aa0e117c35c93cf8ef74e6d6af99606a0ec3b06d2093b4f"
         },
         {
           "path": "docs/validation/m03-browser-resource-profile-2026-10-27.json",
@@ -1398,8 +1398,8 @@
       ],
       "receipts": [
         {
-          "path": "docs/validation/gates/r018-convergence-head-30a2969-2026-11-12.json",
-          "sha256": "37688d9a10c6f4e7c3bbee13333069abf9393f7cfb9ff8fc2001c05e42dad530"
+          "path": "docs/validation/gates/r018-convergence-head-f1cb37c-2026-12-12.json",
+          "sha256": "2e68fc8471e2ad00a333f72d2ed173742ac56a741c176295a9f1950fec2bac28"
         }
       ]
     },
