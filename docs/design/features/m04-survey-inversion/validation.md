@@ -1275,7 +1275,10 @@ Validation on the current task branch:
   nonfinite or missing metrics, bad selection/history references, and high-rank
   shape refusal.
 - `npx tsc --noEmit`: passed.
-- Production build passed. E2E and actual solver-result acceptance were not run
-  by this scoped parser change. Existing structural-only browser evidence
-  remains unchanged; MI-417, field eligibility and product release gates
-  remain open.
+- Production build passed. The structural-only Playwright fixture was updated
+  to the same typed envelope; with `MAGNETIC_RESULT_QA_OUTPUT` set to an
+  external validation directory, `npm run test:e2e:magnetic-result` passed
+  4/4. The first invocation without that required environment variable stopped
+  at gate configuration and did not run a browser test. The fixture remains
+  layout/contract evidence only, not a solver result. MI-417, field eligibility
+  and product release gates remain open.

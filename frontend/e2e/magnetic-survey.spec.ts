@@ -55,16 +55,30 @@ const rawView = {
     sha256: descriptor(values, "float64", [12]).sha256,
   },
   selected: "candidate-00",
-  candidates: Array.from({ length: 16 }, (_, index) => ({ id: `candidate-${String(index).padStart(2, "0")}` })),
-  metrics: { outer: { n_rows: 4, rms_nT: 1, phi_d: 4 } },
+  candidates: Array.from({ length: 16 }, (_, index) => ({
+    id: `candidate-${String(index).padStart(2, "0")}`, beta: 0.0001 * 10 ** Math.floor(index / 2),
+    penalty: index % 2 ? "sparse_smallness" : "l2",
+    folds: Array.from({ length: 3 }, (_, fold) => index === 0
+      ? { fold, status: "converged", reason: null, n_rows: 1, n_components: 1, phi_d: 1, rms_nT: 1, normalized_rms: 1, kkt_inf: 0, model_sha256: "a".repeat(64) }
+      : { fold, status: "failed", reason: "wall_cap", n_rows: 0, n_components: 0, phi_d: null, rms_nT: null, normalized_rms: null, kkt_inf: null, model_sha256: null }),
+    status: index === 0 ? "complete" : "failed", score: index === 0 ? 1 : null,
+  })),
+  metrics: {
+    development: { n_rows: 8, n_components: 8, phi_d: 8.5, rms_nT: 1.0307764064044151, normalized_rms: 1.0307764064044151 },
+    outer: { n_rows: 4, n_components: 4, phi_d: 4.25, rms_nT: 1.0307764064044151, normalized_rms: 1.0307764064044151 },
+    l2_baseline: "candidate-00", sparse_comparison: null,
+  },
   history: [
-    { candidate: "candidate-00", phase: "development", outer_iteration: 0, inner_iteration: 0, objective: 20, kkt_inf: 0.1 },
-    { candidate: "candidate-00", phase: "development", outer_iteration: 1, inner_iteration: 1, objective: 12, kkt_inf: 0.05 },
-    { candidate: "candidate-00", phase: "development", outer_iteration: 2, inner_iteration: 2, objective: 8, kkt_inf: 0.01 },
+    { candidate: "candidate-00", fold: -1, phase: "l2", outer_iteration: 0, inner_iteration: 0, beta: 0.0001, epsilon_q: 0, phi_d: 20, phi_regularizer: 2, objective: 20.0002, kkt_inf: 0.1, model_sha256: "b".repeat(64), status: "iterating" },
+    { candidate: "candidate-00", fold: -1, phase: "l2", outer_iteration: 1, inner_iteration: 1, beta: 0.0001, epsilon_q: 0, phi_d: 12, phi_regularizer: 2, objective: 12.0002, kkt_inf: 0.05, model_sha256: "c".repeat(64), status: "iterating" },
+    { candidate: "candidate-00", fold: -1, phase: "l2", outer_iteration: 2, inner_iteration: 2, beta: 0.0001, epsilon_q: 0, phi_d: 8, phi_regularizer: 2, objective: 8.0002, kkt_inf: 0.01, model_sha256: "e".repeat(64), status: "converged" },
   ],
-  diagnostics: { reason: null, resolution_kind: "none", resolution_arrays: null },
+  diagnostics: { reason: null, resolution_kind: "none", resolution_arrays: null, resources: null },
   claims: { full_method_accepted: false, field_source_verified: false, geology_truth_known: false, online_admitted: false },
-  provenance: { optimizer_source: "f".repeat(64) },
+  provenance: {
+    seal_sha256: "1".repeat(64), source_record_sha256: "2".repeat(64), observations_sha256: "3".repeat(64),
+    noise_sha256: "4".repeat(64), optimizer_source: "f".repeat(64), engine_epoch: "structural-only fixture",
+  },
   sensitivity: null, sensitivity_reason: "not computed in this structural fixture",
   resolution_interpretation: "Structural test data have no scientific interpretation.",
 };
