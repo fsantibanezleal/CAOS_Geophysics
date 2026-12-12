@@ -613,3 +613,72 @@ def test_committed_scientific_evidence(results):
     assert history["api_approval"] is False and history["field_bytes_read"] == 0
     assert history["historical_revision"].startswith("bfa5c24")
     assert all(image["unchanged"] for image in history["plot_artifacts"])
+
+
+def test_adversarial_GTR_001_changed_observation_breaks_receipt(controls):
+    request = deepcopy(controls[0][0])
+    request["correction_result"]["dataset"]["stations"][0]["value_mgal"] += 0.01
+    with pytest.raises(GravityContractError, match="history|lineage|hash"):
+        admit(request)
+
+
+def test_adversarial_GTR_002_unknown_receipt_field_is_not_ignored(controls):
+    request = deepcopy(controls[0][0])
+    request["correction_result"]["processing"]["unreviewed_claim"] = True
+    with pytest.raises(GravityContractError, match="processing|receipt|keys"):
+        admit(request)
+
+
+def test_adversarial_GTR_003_wrong_physical_component_refuses(controls):
+    request = deepcopy(controls[0][0])
+    request["geometry"]["component"] = "gravity_magnitude"
+    with pytest.raises(GravityContractError):
+        admit(request)
+
+
+def test_adversarial_GTR_004_outer_values_cannot_change_selected_model(controls, results):
+    request, _ = controls[0]
+    reference = results[0]
+    alternate = rebuild(request, reference["split"]["holdout_indices"], delta=7.0)
+    replay = transform_survey(alternate)
+    assert replay["selection"] == reference["selection"]
+    assert replay["model"] == reference["model"]
+    assert replay["grids"] == reference["grids"]
+    assert replay["evaluation"]["holdout"]["rmse_mgal"] > 6.0
+
+
+def test_adversarial_GTR_005_masked_station_cannot_supply_invented_coordinate(controls):
+    request = deepcopy(controls[0][0])
+    request["geometry"]["easting_m"][83] = None
+    with pytest.raises(GravityContractError):
+        admit(request)
+
+
+def test_adversarial_GTR_006_unbounded_grid_spacing_refuses(controls):
+    request = deepcopy(controls[0][0])
+    request["config"]["grid_spacing_m"] = 0.1
+    with pytest.raises(GravityContractError, match="oversampling|spacing"):
+        transform_survey(request)
+
+
+def test_adversarial_GTR_007_equivalent_coefficients_do_not_claim_density(results):
+    for result in results:
+        assert "not density" in result["model"]["interpretation"]
+        assert result["provenance"]["full_method_accepted"] is False
+        assert result["provenance"]["field_gate"] == "open"
+
+
+def test_adversarial_GTR_008_bundle_overwrite_refuses(controls, results, tmp_path):
+    output = tmp_path / "bundle"
+    export_bundle(controls[0][0], results[0], output)
+    with pytest.raises(GravityContractError, match="already exists"):
+        export_bundle(controls[0][0], results[0], output)
+
+
+def test_adversarial_GTR_009_diagram_has_bounded_explanatory_content():
+    guide = ROOT / "docs/methods/gravity-processing/02_equivalent-source-transforms.md"
+    text = guide.read_text(encoding="utf-8")
+    assert all(term in text for term in ("training-only", "nonuniqueness", "Other data", "Exercise"))
+    svg = ET.parse(ROOT / "docs/methods/gravity-processing/assets/equivalent-source-transforms.svg").getroot()
+    assert svg.attrib["viewBox"] == "0 0 1200 820"
+    assert svg.find("{http://www.w3.org/2000/svg}title") is not None
