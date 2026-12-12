@@ -131,9 +131,13 @@ test("linked_physical_views", async ({ browser }) => {
     await expect(angle).toHaveValue("350");
     await expect(model.getByTestId("m04-physical-3d-volume")).toHaveAttribute("data-angle", "350");
     expect(await volumeCanvas.screenshot()).not.toEqual(initialVolume);
+    const lightThemeVolume = await volumeCanvas.screenshot();
+    await page.getByRole("button", { name: "Toggle light / dark" }).click();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+    await expect.poll(async () => (await volumeCanvas.screenshot()).equals(lightThemeVolume)).toBe(false);
     await page.screenshot({ path: join(evidence, "m04-linked-result-desktop.png"), fullPage: true });
     await model.getByTestId("m04-physical-3d-volume").scrollIntoViewIfNeeded();
-    await page.screenshot({ path: join(evidence, "m04-linked-volume-desktop.png") });
+    await page.screenshot({ path: join(evidence, "m04-linked-volume-dark-desktop.png") });
 
     await page.setViewportSize({ width: 390, height: 844 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);

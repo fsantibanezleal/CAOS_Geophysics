@@ -82,12 +82,20 @@ export function MagneticModelVolume({ cells, range, angle, es }: {
     scene.add(new THREE.Mesh(geometry, material));
     const edgeGeometry = new THREE.BufferGeometry();
     edgeGeometry.setAttribute("position", new THREE.Float32BufferAttribute(edgePositions, 3));
-    const edgeMaterial = new THREE.LineBasicMaterial({ color: 0x31434a, transparent: true, opacity: 0.64 });
+    const themeColors = () => {
+      const tokens = getComputedStyle(element);
+      return {
+        border: tokens.getPropertyValue("--color-border").trim() || "#738489",
+        foreground: tokens.getPropertyValue("--color-fg-subtle").trim() || "#53646a",
+      };
+    };
+    const { border, foreground } = themeColors();
+    const edgeMaterial = new THREE.LineBasicMaterial({ color: new THREE.Color(foreground), transparent: true, opacity: 0.64 });
     const edges = new THREE.LineSegments(edgeGeometry, edgeMaterial);
     scene.add(edges);
 
     const extent = Math.max(...spans.map(value => value / physicalScale), 0.1);
-    const grid = new THREE.GridHelper(extent * 1.12, 12, 0x738489, 0x53646a);
+    const grid = new THREE.GridHelper(extent * 1.12, 12, new THREE.Color(border), new THREE.Color(foreground));
     grid.position.y = (lower[2] - centre[2]) / physicalScale - 0.006;
     scene.add(grid);
     const target = new THREE.Vector3(0, 0, 0);
@@ -96,6 +104,16 @@ export function MagneticModelVolume({ cells, range, angle, es }: {
     const render = () => renderer.render(scene, camera);
     controls.addEventListener("change", render);
     pose.current = { camera, controls, angle: latestAngle.current, render };
+    const updateTheme = () => {
+      const current = themeColors();
+      edgeMaterial.color.set(current.foreground);
+      const gridMaterials = Array.isArray(grid.material) ? grid.material : [grid.material];
+      gridMaterials[0]?.color.set(current.border);
+      gridMaterials[1]?.color.set(current.foreground);
+      render();
+    };
+    const themeObserver = new MutationObserver(updateTheme);
+    themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
     const resize = new ResizeObserver(() => {
       if (!element.clientWidth || !element.clientHeight) return;
       camera.aspect = element.clientWidth / element.clientHeight;
@@ -111,7 +129,7 @@ export function MagneticModelVolume({ cells, range, angle, es }: {
     }
     render();
     return () => {
-      resize.disconnect(); controls.removeEventListener("change", render); controls.dispose();
+      resize.disconnect(); themeObserver.disconnect(); controls.removeEventListener("change", render); controls.dispose();
       pose.current = null;
       geometry.dispose(); material.dispose(); edgeGeometry.dispose(); edgeMaterial.dispose();
       grid.geometry.dispose(); (grid.material as THREE.Material).dispose();

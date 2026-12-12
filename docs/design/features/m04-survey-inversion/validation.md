@@ -1313,10 +1313,12 @@ edges. Coordinates are displayed in an explicit E/N/U mapping; the color bar
 reports dimensionless SI susceptibility and uses the shared sequential earth
 palette, appropriate for the nonnegative induced-susceptibility model. Signed
 magnetic observations/residuals retain the distinct diverging field palette.
-Orbit, zoom, keyboard navigation, the configured camera-angle increment and
-the existing physical XY slice affect only presentation. The result parser
-still gates all arrays before this geometry is allocated. A WebGL-unavailable
-browser receives a clear message and retains the 2D slice.
+Grid and cell-edge contrast re-read the CAOS shell's border/foreground tokens
+when its light/dark theme changes. Orbit, zoom, keyboard navigation, the
+configured camera-angle increment and the existing physical XY slice affect
+only presentation. The result parser still gates all arrays before this
+geometry is allocated. A WebGL-unavailable browser receives a clear message
+and retains the 2D slice.
 
 Validation on the current task branch:
 
@@ -1325,8 +1327,9 @@ Validation on the current task branch:
 - `npm run test:e2e:magnetic-result`: 4 passed, including desktop, phone,
   reduced-motion and local-file refusal flows. The structural-only fixture now
   asserts an actual canvas, sequential SI color scale and angle control, and
-  verifies that changing the angle changes the rendered canvas pixels. It is
-  explicitly not an acquired survey or solver result.
+  verifies that camera angle and CAOS light/dark theme changes alter the
+  rendered canvas pixels. It is explicitly not an acquired survey or solver
+  result.
 - Desktop and 390 px phone captures were inspected at
   `D:\_Datos\CAOS_Geophysics\validation\m04-result-threejs-2026-12-12\evidence`.
 
