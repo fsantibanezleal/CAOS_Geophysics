@@ -110,7 +110,9 @@ test("linked_physical_views", async ({ browser }) => {
     await expect(survey).toBeVisible();
     await expect(model).toBeVisible();
     await expect(survey.locator('svg g[role="button"]')).toHaveCount(12);
-    await expect(model.locator("svg path")).toHaveCount(12);
+    const volumeCanvas = model.getByTestId("m04-physical-3d-volume").locator("canvas");
+    await expect(volumeCanvas).toHaveCount(1);
+    await expect(model.getByRole("img", { name: "Sequential susceptibility color scale in dimensionless SI units" })).toBeVisible();
     await expect(model.locator("svg rect")).toHaveCount(6);
     await expect(page.getByTestId("m04-objective-history").locator("polyline")).toHaveCount(1);
     await expect(page.getByTestId("m04-local-source-identity")).toContainText("known geology");
@@ -122,11 +124,16 @@ test("linked_physical_views", async ({ browser }) => {
     await expect(survey.locator("p[aria-live='polite']")).toContainText("QA-L0-S0");
     await row.press("Enter");
     await expect(survey.locator("p[aria-live='polite']")).toContainText("QA-L0-S0");
+    const initialVolume = await volumeCanvas.screenshot();
     const angle = model.locator(".range-control input[type=range]").first();
     await angle.focus();
     await angle.press("End");
-    await expect(model.locator('svg[aria-label*="350 degrees"]')).toBeVisible();
+    await expect(angle).toHaveValue("350");
+    await expect(model.getByTestId("m04-physical-3d-volume")).toHaveAttribute("data-angle", "350");
+    expect(await volumeCanvas.screenshot()).not.toEqual(initialVolume);
     await page.screenshot({ path: join(evidence, "m04-linked-result-desktop.png"), fullPage: true });
+    await model.getByTestId("m04-physical-3d-volume").scrollIntoViewIfNeeded();
+    await page.screenshot({ path: join(evidence, "m04-linked-volume-desktop.png") });
 
     await page.setViewportSize({ width: 390, height: 844 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
