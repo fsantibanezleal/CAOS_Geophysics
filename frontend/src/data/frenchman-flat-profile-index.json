@@ -1,0 +1,21 @@
+{
+  "schema": "geophysics.frenchman-flat-profile-index/v1",
+  "source_id": "usgs-frenchman-flat-ground-magnetic",
+  "source_sha256": "637379fb0dbcdc51a2e93de0d4d6b3684c148069d9d2f00834f9a092961f25e6",
+  "records": 622185,
+  "profile_count": 29,
+  "manifest": {
+    "path": "manifest.json",
+    "bytes": 12537,
+    "sha256": "dba0bb4c4f2c6ef8a0fdb2501f21c45f6acb48cc689449806f65171211615299"
+  },
+  "overview": {
+    "path": "overview.json",
+    "bytes": 686242,
+    "sha256": "1de6dbba0127a36aef60c6b0f4346583a747a20ef1a1fecbe1cd6a6b6c907e8f"
+  },
+  "profile_payload_bytes": 22552956,
+  "maximum_profile_payload_bytes": 24000000,
+  "profile_max_bytes": 3000000,
+  "maximum_profile_uncompressed_bytes": 12803593
+}

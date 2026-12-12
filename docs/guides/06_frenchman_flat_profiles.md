@@ -1,0 +1,76 @@
+# Frenchman Flat measured magnetic profiles
+
+## Scope and scientific question
+
+This case exposes the USGS ground survey as measured profiles and evaluates whether its reported magnetic channels close numerically. The immediate question is: **do the observed total field, base-station field, and provider's observed-minus-base channel agree at the precision represented by the source file, and what spatial variation is actually sampled along each traverse?** The case does not assert that a field anomaly identifies one body or a unique subsurface boundary.
+
+The source is Phillips, Burton, Curry-Elrod, and Drellack (2014), [USGS Open-File Report 2014-1187](https://doi.org/10.3133/ofr20141187), with the [official line archive](https://pubs.usgs.gov/of/2014/1187/downloads/FF_Mag_858_lines.xyz). The source file is 161,769,397 bytes with SHA-256 `637379fb0dbcdc51a2e93de0d4d6b3684c148069d9d2f00834f9a092961f25e6`. USGS material is reused with public-domain attribution; see the [USGS reuse guidance](https://www.usgs.gov/faqs/do-i-have-permission-use-imagesgraphsdata-usgs-publications).
+
+## Survey and source channels
+
+The archive has 622,185 records: 23 traverses named A through W and six connectors named AA, DD, FF, GG, OO, and RR. The source publishes NAD27 / UTM zone 11N coordinates in metres, separate elevation fields in US survey feet, sensor height in metres above ground, acquisition time and date, magnetometer total field `Mag_nT`, base-station total field `BaseMag_nT`, and `Diurnal_nT`. The report's Appendix A defines `Diurnal_nT` as observed minus base. Appendix B lists local field intensity 49,638 nT, declination 12.7 degrees east, and inclination 61.9 degrees down.
+
+The importer retains every row and every channel, original archive line number, source line name, date-section marker, row-level date, and notes. A `*` remains a missing provider value. The two zero-valued absolute `Mag_nT` sentinels remain present and are flagged; neither is used in a physical range summary. Of 622,185 rows, 177,420 have a row date that differs from the enclosing date-section marker. Both values remain explicit because the source does not establish which representation should overwrite the other.
+
+The browser release contains the compact, deterministic profile bundle at `data/derived/field/frenchman-flat/`. It is 22,552,956 bytes compressed across 29 complete profile CSVs. `overview.json` contains 6,340 source-order coordinate samples to draw the map; this is display decimation only. Selecting a traverse fetches that line's full CSV and accepts either the exact compressed representation or the exact decoded CSV representation. This handles static servers that transparently apply HTTP `Content-Encoding: gzip`; in both cases the corresponding pinned byte count and SHA-256 are checked before parsing. The browser then verifies row count and strictly increasing original source line numbers. A 15 MB uncompressed per-profile limit bounds the selected-profile response and parse allocation. The original 161 MB provider archive and the 118 MB normalized full-survey table stay in the configured external data root.
+
+## Channel closure experiment
+
+For each row with numeric values and a nonzero absolute total field, compute the independent residual
+
+\[
+  r_i = M_i - B_i - D_i,
+\]
+
+where \(M_i\) is `Mag_nT`, \(B_i\) is `BaseMag_nT`, and \(D_i\) is the reported `Diurnal_nT`. No source value is replaced by this recomputation. The experiment uses all 622,161 eligible rows from all profiles, without fitting, filtering, or selecting on the residual. The pinned result is mean signed residual \(3.9700\times10^{-5}\) nT, mean absolute residual 0.00227153 nT, maximum absolute residual 0.01000000001 nT, and 555,886 / 622,161 (89.35%) within 0.01 nT.
+
+The 0.01 nT threshold reflects the decimal serialization resolution used for this diagnostic. It is not a provider uncertainty, instrument precision statement, survey accuracy estimate, or acceptance threshold for a geological interpretation. The residual distribution shows that the source channel identity is broadly consistent to its printed precision, with a measurable tail at the final decimal. The browser reports that tail instead of forcing a channel equality.
+
+## Along-profile coordinate and derivative
+
+For source rows \(i=0,\dots,N-1\), the displayed coordinate is cumulative Euclidean distance through consecutive published projected coordinates, in the original order:
+
+\[
+  s_0=0, \qquad s_i=s_{i-1}+\sqrt{(E_i-E_{i-1})^2+(N_i-N_{i-1})^2}.
+\]
+
+This follows a measured path; it does not replace a curved traverse with a straight profile axis. For field samples \(f_i\) at nonuniform distances with \(h_-=s_i-s_{i-1}>0\) and \(h_+=s_{i+1}-s_i>0\), the three-point Lagrange derivative at an interior point is
+
+\[
+ f'(s_i)=-\frac{h_+}{h_-(h_-+h_+)}f_{i-1}
+ +\frac{h_+-h_-}{h_-h_+}f_i
+ +\frac{h_-}{h_+(h_-+h_+)}f_{i+1}.
+\]
+
+The first and last points use the matching one-sided three-point Lagrange formulas. The implementation returns no value when a stencil contains a missing channel or repeated station position; it does not interpolate across that unsupported stencil. It returns \(d f/ds\) in nT/m. The derivative is directional along one traverse. It is not the two-dimensional Horizontal Gradient method, does not provide a vertical derivative, and cannot alone estimate source depth.
+
+## Published interpretation methods and implementation boundary
+
+The USGS report describes a larger profile interpretation chain. It upward continued profiles by 200 ft using Fourier filtering to reduce high-frequency noise. It then reports:
+
+| Published method | Reported setup | Scientific limit stated in the report |
+|---|---|---|
+| Horizontal Gradient (HG) | 31-point peak and curvature windows on upward-continued reduced-to-pole and pseudogravity profiles | Contact solutions assume vertical dip and can plot downdip of the true contact. |
+| Multiple-Source Werner (MSW) | 175-point moving windows; three sheet solutions per window; clusters use radius 15% of depth and retain at least five solutions | Many shallow solutions remain and some solutions plot above ground. |
+| Analytic Signal (AS) | 31-point peak windows on upward-continued magnetic field and its horizontal derivative | Numerous shallow solutions occur in younger alluvium; amplitudes provide only crude magnetization-contrast evidence. |
+
+These profile methods are not represented by the app's finite-difference curve. The present case implements source-bound channel QC, geometry, channel selection, exact point inspection, and the explicitly named one-dimensional derivative. It does not claim PDEPTH parity, reduction-to-pole or pseudogravity parity, the report's peak-picking or MSW algorithms, digitized cross-section truth, or source recovery. The paper notes high noise, steep gradients over much of the survey, numerous shallow/ambiguous interpretations, and that sparse irregular traverses cannot establish strike or fault continuity. Its interpreted result must therefore remain a comparator and caveat, not hidden ground truth.
+
+The archive also reports normally and reversely magnetized units. An induced-only susceptibility inversion would require magnetization aligned to the inducing field and is not an adequate default for this source. No per-reading uncertainty model is supplied. The survey is therefore not admitted as a validation target for induced-only M04 inversion.
+
+## Reproduction
+
+Set `GEOPHYSICS_LOCAL_DATA_ROOT` to a device-local absolute path outside the repository, or pass `--data-root` explicitly. The pinned source must first be acquired through the source ledger. Then run:
+
+```powershell
+./.venv-pipeline/Scripts/python.exe data-pipeline/magnetic_frenchman_flat.py --data-root $env:GEOPHYSICS_LOCAL_DATA_ROOT
+./.venv-pipeline/Scripts/python.exe data-pipeline/magnetic_frenchman_profiles.py --data-root $env:GEOPHYSICS_LOCAL_DATA_ROOT
+```
+
+The second command refuses to overwrite an existing output directory. It validates the normalized table hash and exact row totals before writing the profile bundle. The copied browser assets are pinned by `frontend/src/data/frenchman-flat-profile-index.json`; the Vite data-copy hook verifies the manifest, overview, every compressed profile, byte totals, and source identity. Tests cover full row retention in the builder, exact profile parsing, asterisk missing values, coordinate distance, a quadratic derivative on irregular spacing, duplicate positions, and missing-stencil refusal.
+
+## References
+
+1. Phillips, J. D., Burton, B. L., Curry-Elrod, E., and Drellack, S. (2014). *A ground-based magnetic survey of Frenchman Flat, Nevada National Security Site and Nevada Test and Training Range, Nevada: Data release and preliminary interpretation*. USGS Open-File Report 2014-1187. [https://doi.org/10.3133/ofr20141187](https://doi.org/10.3133/ofr20141187).
+2. Nabighian, M. N. (1972). The analytic signal of two-dimensional magnetic bodies with polygonal cross-section: its properties and use for automated anomaly interpretation. *Geophysics*, 37(3), 507-517. [https://doi.org/10.1190/1.1440276](https://doi.org/10.1190/1.1440276).
+3. Hansen, R. O., and Simmonds, M. (1993). Multiple-source Werner deconvolution. *Geophysics*, 58(12), 1792-1800. [https://doi.org/10.1190/1.1443397](https://doi.org/10.1190/1.1443397).

@@ -160,6 +160,52 @@ export default function copyProductData({ derived, out, repo }) {
     copied.push(...fieldIndex.artifacts.map((field) => pin(join(derived, 'field', field.path), out,
       `field/${field.path}`, field.bytes, field.sha256, 2 * 1024 * 1024)));
 
+    const frenchmanIndex = productIndex(repo, 'frontend/src/data/frenchman-flat-profile-index.json');
+    const frenchmanRoot = join(derived, 'field/frenchman-flat');
+    const frenchmanManifest = frenchmanIndex.manifest;
+    const frenchmanOverview = frenchmanIndex.overview;
+    if (frenchmanIndex.schema !== 'geophysics.frenchman-flat-profile-index/v1' ||
+        frenchmanIndex.source_id !== 'usgs-frenchman-flat-ground-magnetic' ||
+        frenchmanIndex.source_sha256 !== '637379fb0dbcdc51a2e93de0d4d6b3684c148069d9d2f00834f9a092961f25e6' ||
+        frenchmanIndex.records !== 622185 || frenchmanIndex.profile_count !== 29 ||
+        frenchmanIndex.profile_payload_bytes > frenchmanIndex.maximum_profile_payload_bytes ||
+        frenchmanIndex.maximum_profile_payload_bytes > 24_000_000 ||
+        !Number.isSafeInteger(frenchmanIndex.maximum_profile_uncompressed_bytes) ||
+        frenchmanIndex.maximum_profile_uncompressed_bytes > 15_000_000 ||
+        !frenchmanManifest || frenchmanManifest.path !== 'manifest.json' || frenchmanManifest.bytes > 16_384 ||
+        !frenchmanOverview || frenchmanOverview.path !== 'overview.json' || frenchmanOverview.bytes > 1_500_000) {
+      throw new Error('Frenchman Flat public-profile index differs from the reviewed source identity or payload bounds');
+    }
+    copied.push(pin(join(frenchmanRoot, frenchmanManifest.path), out,
+      'field/frenchman-flat/manifest.json', frenchmanManifest.bytes, frenchmanManifest.sha256, 16_384));
+    copied.push(pin(join(frenchmanRoot, frenchmanOverview.path), out,
+      'field/frenchman-flat/overview.json', frenchmanOverview.bytes, frenchmanOverview.sha256, 1_500_000));
+    const frenchmanBytes = readFileSync(join(out, 'field/frenchman-flat/manifest.json'));
+    const frenchman = JSON.parse(frenchmanBytes.toString('utf8'));
+    if (frenchman.schema !== 'inverse-earth.usgs-frenchman-flat-profile-bundle/v1' ||
+        frenchman.source_id !== frenchmanIndex.source_id || frenchman.source_sha256 !== frenchmanIndex.source_sha256 ||
+        frenchman.records !== frenchmanIndex.records || frenchman.profile_count !== frenchmanIndex.profile_count ||
+        frenchman.profiles?.length !== frenchmanIndex.profile_count || frenchman.overview?.path !== frenchmanOverview.path ||
+        new Set(frenchman.profiles.map((profile) => profile.line_id)).size !== frenchmanIndex.profile_count ||
+        frenchman.profiles.some((profile) => !/^[A-Z]{1,4}$/.test(profile.line_id) ||
+          profile.path !== `profiles/${profile.line_id}.csv.gz` || !Number.isSafeInteger(profile.records) ||
+          !Number.isSafeInteger(profile.bytes) || profile.bytes > frenchmanIndex.profile_max_bytes ||
+          !/^[0-9a-f]{64}$/.test(profile.sha256) || !Number.isSafeInteger(profile.uncompressed_bytes) ||
+          profile.uncompressed_bytes > frenchmanIndex.maximum_profile_uncompressed_bytes ||
+          !/^[0-9a-f]{64}$/.test(profile.uncompressed_sha256))) {
+      throw new Error('Frenchman Flat profile manifest differs from the checked source and profile inventory');
+    }
+    const profileBytes = frenchman.profiles.reduce((sum, profile) => sum + profile.bytes, 0);
+    const profileRows = frenchman.profiles.reduce((sum, profile) => sum + profile.records, 0);
+    if (profileBytes !== frenchmanIndex.profile_payload_bytes || profileBytes > frenchmanIndex.maximum_profile_payload_bytes ||
+        profileRows !== frenchmanIndex.records || frenchman.channel_closure?.valid_closure_count !== 622161) {
+      throw new Error('Frenchman Flat profile bytes, row total, or channel-closure inventory differs from its pinned acceptance');
+    }
+    copied.push(...frenchman.profiles.map((profile) => pin(
+      join(frenchmanRoot, profile.path), out, `field/frenchman-flat/${profile.path}`,
+      profile.bytes, profile.sha256, frenchmanIndex.profile_max_bytes,
+    )));
+
     const ediRoot = join(derived, 'v2', 'edi');
     const ediManifestPath = join(ediRoot, 'manifest.json');
     const ediManifestBytes = readFileSync(ediManifestPath);

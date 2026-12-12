@@ -311,7 +311,7 @@
       "raw_path": "data/downloads/usgs-frenchman-flat-2014-1187/FF_Mag_858_lines.xyz",
       "rights_decision": "mirror",
       "rights_statement": "USGS-produced field data and information are generally public domain under USGS data-use guidance. Cite the report; its notice says the information product may contain separately copyrighted material. This source file contains the survey observations and field channels.",
-      "citation": "Phillips, J.D., Burton, B.L., Curry-Elrod, E., and Drellack, S., 2014, A ground-based magnetic survey of Frenchman Flat, Nevada National Security Site and Nevada Test and Training Range, Nevada—Data release and preliminary interpretation: U.S. Geological Survey Open-File Report 2014–1187, https://doi.org/10.3133/ofr20141187.",
+      "citation": "Phillips, J.D., Burton, B.L., Curry-Elrod, E., and Drellack, S., 2014, A ground-based magnetic survey of Frenchman Flat, Nevada National Security Site and Nevada Test and Training Range, Nevada\u2014Data release and preliminary interpretation: U.S. Geological Survey Open-File Report 2014\u20131187, https://doi.org/10.3133/ofr20141187.",
       "use": "Real line-profile acquisition, geophysical QC and source-location method study. The report documents high noise, ambiguous shallow source solutions and normal/reversed magnetic units. Sensor height and local inducing field are reported, but per-reading magnetic uncertainty is not; do not treat this as an eligible induced-only M04 validation without further qualification. Preserve the report's negative findings and cite its source interpretation."
     }
   ]
