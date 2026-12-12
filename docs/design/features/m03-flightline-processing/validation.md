@@ -17,6 +17,9 @@
 | MP-013 | Mutate the fixed-width source and its pinned compressed digest independently; require both refusals. | `tests/adversarial/test_m03_contracts.py::test_adversarial_amargosa_archive_pins_bytes_and_fixed_width` |
 | MP-014 | Add a short duplicate source segment and verify deterministic representative selection and original row identity. | `tests/adversarial/test_m03_contracts.py::test_adversarial_track_clustering_preserves_source_membership` |
 
+| MP-015 | Parse Taos fields on a controlled source fixture, bind the known truncation to its exact source line, and reject an additional malformed record. | tests/data/test_magnetic_taos_qc.py::test_normalizes_all_valid_channels_and_records_the_one_pinned_omission |
+| MP-016 | Verify Taos remains QC-only and radar clearance is never relabeled as sensor altitude. | tests/data/test_magnetic_taos_qc.py::test_normalizes_all_valid_channels_and_records_the_one_pinned_omission |
+
 These are bounded implementation counterexamples and contract checks. They do
 not qualify provider processing, field prediction, sensor elevation, method
 acceptance or actual-host capacity.
@@ -211,3 +214,10 @@ The case remains descriptive interpolation, not inversion or truth recovery.
 Provider-grid comparison, corrections/lineage validation beyond the reviewed
 source report, independent-site validation, field continuation, host admission
 and full M03/product acceptance remain open.
+## USGS Taos archive ingestion: 2026-12-12
+
+The pinned external source at D:/_Datos/CAOS_Geophysics/data/downloads/usgs-taos-2004-1229/tlines.asc was rehashed and parsed in full. Source size/SHA-256: 72,681,237 bytes / c13176cd7c0f8af4af9300c3e0597d5db19b45b6731db422fdb1be1cdbdfe154. The parser retained 338,854 observations across 138 flight-line and 9 tie-line sections (301,905 flight; 36,949 tie), without thinning. Every normalized record points to an increasing physical source-line number. One record at source line 261030 (line ID 30070) contains 163,840 NUL bytes and is rejected as malformed; it is counted in the output manifest and remains untouched in the original source file.
+
+The ignored external normalized CSV is 57,458,634 bytes, SHA-256 62c78f7aee0706dc38af83a77f3406398c47040bb7d900ba7c6497d8748a8677. A separate CSV reread confirmed manifest row counts, role counts and the normalized-file hash. The local acquisition receipt reports existing-verified. The exact archive and derived CSV remain outside Git because the reviewed source rights do not establish derivative redistribution permission.
+
+This proves the parser and source channel inventory on the provider archive. It does not validate field corrections, interpolation, continuation, subsurface recovery or susceptibility inversion. The source remains M03/QC research only and is explicitly ineligible for M04 until actual magnetometer trajectory/lever-arm evidence is obtained. The targeted parser/source-ledger tests pass; this record does not close broader M03 or product acceptance.

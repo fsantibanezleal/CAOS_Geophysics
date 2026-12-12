@@ -1,5 +1,19 @@
 # Acquire and inspect external sources locally
 
+## USGS Taos County helicopter survey: local channel inventory
+
+The [official Open-File Report archive](https://pubs.usgs.gov/of/2004/1229/A/) publishes the 2003 Taos County helicopter survey. The file **tlines.asc** contains 19 whitespace-delimited fields; the accompanying [field dictionary](https://pubs.usgs.gov/of/2004/1229/A/Linedata/LINESINFO.TXT) defines WGS84 UTM zone 13N, raw total field (**MAGR**), corrected residual (**MAG_IGRF**), final provider residual (**MAG2_GL**), radar clearance (**RALT_ML**) and GPS elevation (**Z_FIN**). The [report metadata](https://pubs.usgs.gov/of/2004/1229/A/taos_meta.txt) records the source processing lineage. The source ledger pins the exact **tlines.asc** bytes, but keeps the decision **provider-link-only**: local use is supported; redistribution of raw or derivative arrays is not assumed.
+
+Run the strict importer after setting **GEOPHYSICS_LOCAL_DATA_ROOT** to an absolute path outside this repository:
+
+    if (-not $env:GEOPHYSICS_LOCAL_DATA_ROOT) { throw 'Set GEOPHYSICS_LOCAL_DATA_ROOT to an external data directory' }
+    ./.venv-pipeline/Scripts/python.exe data-pipeline/acquire.py --source-id usgs-taos-airborne-lines --file "$env:GEOPHYSICS_LOCAL_DATA_ROOT/data/downloads/usgs-taos-2004-1229/tlines.asc"
+    ./.venv-pipeline/Scripts/python.exe data-pipeline/magnetic_taos_qc.py --data-root $env:GEOPHYSICS_LOCAL_DATA_ROOT
+
+The importer verifies the immutable local receipt, SHA-256, full source length, 138 Line and 9 Tie sections, row-to-section identity, date syntax and finite numeric channels. It writes all 338,854 valid observations, without thinning, to the ignored local **data/derived/usgs-taos-2004-1229/observations.csv**; **qc-manifest.json** stores per-line counts, channel ranges, provenance and limitations. The archive contains one known record truncated by embedded NUL bytes at source line 261030. That exact anomaly is hash-bound, excluded from parsed observations and recorded in the manifest; any changed anomaly signature or any additional malformed row fails closed. The original bytes remain untouched.
+
+This is a genuine source-ingestion and channel-lineage product, not an inverse result. **Taos is QC-only for M04:** **RALT_ML** is radar terrain clearance and the reviewed material does not establish the magnetometer sensor trajectory or sensor-to-navigation vertical lever arm. Do not relabel radar height as sensor height, run susceptibility inversion on this source, or claim correction/grid reproduction. No levelling or corrections are applied. Only **MAG2_GL** is described by the provider as its final residual, and this importer preserves all channels rather than selecting or altering them.
+
 This guide covers the source-to-raw boundary and the adapters implemented in this unit. It does not turn a field observation into a geological truth label. `data/source-ledger.json` is the reviewed allowlist; the CLI accepts its stable `source_id`, never an arbitrary network URL. Run the commands from the repository root with Python 3.12 and the offline requirements installed. Use `python data-pipeline/acquire.py --list` to inspect the current modes and provider links.
 
 ## Source inventory and rights

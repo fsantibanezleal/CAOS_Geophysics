@@ -264,6 +264,33 @@
       "rights_statement": "The contractor-produced archive is publicly distributed in the official USGS Open-File Report 01-0145 directory, but the reviewed report does not establish the contract's redistribution license. Permit only a locally supplied copy for private processing; do not redistribute this archive or source-derived arrays until rights are confirmed. Attribute USGS and Sander Geophysics Limited and preserve the report caveats.",
       "citation": "Sander Geophysics Limited (2001), Aeromagnetic Survey, California/Nevada 1999, USGS Open-File Report 01-0145 data appendices; U.S. Geological Survey (2001), Six Aeromagnetic Surveys in Nevada and California: A Web Site for Distribution of Data, Open-File Report 01-0145.",
       "use": "Full-source measured-data acquisition, channel lineage, geometry and processing/QC research. Not eligible M04 susceptibility inversion until the magnetic-sensor trajectory/vertical lever arm is supported; not raw instrument samples or an independent reproduction of contractor corrections."
+    },
+    {
+      "source_id": "usgs-taos-airborne-lines",
+      "name": "USGS Taos County helicopter magnetic flight-line archive",
+      "provider": "United States Geological Survey; survey acquired by Fugro Airborne Surveys Corp.",
+      "provider_url": "https://pubs.usgs.gov/of/2004/1229/A/",
+      "object_url": "https://pubs.usgs.gov/of/2004/1229/A/Linedata/tlines.asc",
+      "acquisition": "manual",
+      "format": "usgs-taos-airborne-lines",
+      "quantity": "Helicopter survey flight-line channels: raw total field, IGRF-removed residual and final residual after provider corrections",
+      "value_unit": "Magnetic channels in nT; projected positions, radar clearance, GPS altitude and terrain elevation in metres; UTC in seconds",
+      "coordinate_convention": "Use X_84F and Y_84F, WGS84 / UTM zone 13N, as explicitly defined in LINESINFO.TXT. Header sections identify flight or tie lines. Radar altitude is platform terrain clearance, not magnetometer sensor altitude.",
+      "expected_bytes": 72681237,
+      "sha256": "c13176cd7c0f8af4af9300c3e0597d5db19b45b6731db422fdb1be1cdbdfe154",
+      "record_count": 338854,
+      "known_truncated_records": 1,
+      "known_truncated_line": 261030,
+      "known_truncated_line_id": "30070",
+      "expected_sections": {
+        "flight": 138,
+        "tie": 9
+      },
+      "raw_path": "data/downloads/usgs-taos-2004-1229/tlines.asc",
+      "rights_decision": "provider-link-only",
+      "rights_statement": "The reviewed USGS report provides the files publicly but the reviewed metadata does not state a redistribution license. Keep raw and derived data local; do not publish source-derived arrays unless rights are confirmed.",
+      "citation": "U.S. Geological Survey (2004), Digital Data Archive for an Airborne Geophysical Survey Conducted in New Mexico: Taos County Area, Open-File Report 2004-1229A, https://pubs.usgs.gov/of/2004/1229/A/.",
+      "use": "Local source acquisition, complete channel inventory, flight/tie geometry QC and provider-processing lineage study. The lone NUL-truncated record is excluded from normalized rows and enumerated. Radar terrain clearance is not the magnetic-sensor trajectory. No levelling, correction, provider-grid reproduction, inversion or field-data acceptance is claimed."
     }
   ]
 }

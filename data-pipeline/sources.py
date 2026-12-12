@@ -20,12 +20,14 @@ ROOT = Path(__file__).resolve().parents[1]
 LEDGER = ROOT / "data/source-ledger.json"
 FORMATS = {"simpeg-obs-tar-gz", "edi-transfer-function", "pygimli-ert-ohm", "research-zip", "fgdc-metadata-xml",
            "usgs-amargosa-xyz-gz", "usgs-amargosa-150byte-gz", "bas-sparc-xyz",
+           "usgs-taos-airborne-lines",
            "pygimli-traveltime-sgt", "stead-metadata-csv", "generated-case"}
 RIGHTS = {"mirror", "provider-link-only", "derivative-only", "forbidden"}
 FETCH_HOSTS = {"storage.googleapis.com", "raw.githubusercontent.com", "data.earthscope.org", "data.usgs.gov",
                "pubs.usgs.gov", "ramadda.data.bas.ac.uk", "zenodo.org"}
 MIME = {"simpeg-obs-tar-gz": "application/gzip", "edi-transfer-function": "text/plain",
         "usgs-amargosa-xyz-gz": "application/gzip", "bas-sparc-xyz": "text/plain",
+        "usgs-taos-airborne-lines": "text/plain",
         "usgs-amargosa-150byte-gz": "application/gzip",
         "pygimli-ert-ohm": "text/plain", "pygimli-traveltime-sgt": "text/plain",
         "research-zip": "application/zip", "fgdc-metadata-xml": "application/xml"}
@@ -260,6 +262,19 @@ def load_ledger(path: Path = LEDGER) -> dict[str, dict]:
                     or any(not isinstance(record.get(field), str) or not record[field].strip()
                            for field in ("quantity", "value_unit", "coordinate_convention"))):
                 raise SourceError(f"{source_id}: BAS SPARC XYZ requires the reviewed object pin, attribution rights, units and CRS")
+        if record["format"] == "usgs-taos-airborne-lines":
+            if (mode != "manual" or record["rights_decision"] != "provider-link-only"
+                    or record["expected_bytes"] != 72_681_237
+                    or record["sha256"] != "c13176cd7c0f8af4af9300c3e0597d5db19b45b6731db422fdb1be1cdbdfe154"
+                    or any(not isinstance(record.get(field), str) or not record[field].strip()
+                           for field in ("quantity", "value_unit", "coordinate_convention"))
+                    or type(record.get("record_count")) is not int or record["record_count"] != 338_854
+                    or type(record.get("known_truncated_records")) is not int
+                    or record["known_truncated_records"] != 1
+                    or record.get("known_truncated_line") != 261_030
+                    or record.get("known_truncated_line_id") != "30070"
+                    or record.get("expected_sections") != {"flight": 138, "tie": 9}):
+                raise SourceError(f"{source_id}: Taos archive requires the reviewed local-only source pin and limitations")
         if record["format"] == "research-zip":
             validate_archive_contract(record.get("archive_contract"))
         elif "archive_contract" in record:
