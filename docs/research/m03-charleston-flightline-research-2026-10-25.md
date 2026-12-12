@@ -63,3 +63,16 @@ API and Web Services guidance](https://www.usgs.gov/sciencebase-instructions-and
 The exact files remain a real access blocker from this environment. Do not
 replace them with an authored survey or claim Charleston validation until the
 provider bytes are obtained and hashed.
+
+## Access refresh: 2026-12-12
+
+The parent USGS metadata XML endpoint returned HTTP 200 and 16,902 bytes. The
+ScienceBase parent item HTML route returned HTTP 200 in one request, but the
+subsequent body request timed out before its contents could be inspected. The
+documented parent `?format=json` request timed out after 20 seconds. These
+responses yielded no asset names with verified attachment URLs, no content
+length and no CSV, dictionary, report or GeoTIFF bytes. No acquisition or
+processing receipt was created. The earlier exact-file requests from
+2026-11-06 remain HTTP 403/404 as recorded above. The public release's CC0
+metadata does not make an unreceived payload an available dataset; Charleston
+still cannot be used as field validation here.
