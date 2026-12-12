@@ -21,6 +21,7 @@ LEDGER = ROOT / "data/source-ledger.json"
 FORMATS = {"simpeg-obs-tar-gz", "edi-transfer-function", "pygimli-ert-ohm", "research-zip", "fgdc-metadata-xml",
            "usgs-amargosa-xyz-gz", "usgs-amargosa-150byte-gz", "bas-sparc-xyz",
            "usgs-taos-airborne-lines",
+           "usgs-frenchman-flat-lines",
            "pygimli-traveltime-sgt", "stead-metadata-csv", "generated-case"}
 RIGHTS = {"mirror", "provider-link-only", "derivative-only", "forbidden"}
 FETCH_HOSTS = {"storage.googleapis.com", "raw.githubusercontent.com", "data.earthscope.org", "data.usgs.gov",
@@ -28,6 +29,7 @@ FETCH_HOSTS = {"storage.googleapis.com", "raw.githubusercontent.com", "data.eart
 MIME = {"simpeg-obs-tar-gz": "application/gzip", "edi-transfer-function": "text/plain",
         "usgs-amargosa-xyz-gz": "application/gzip", "bas-sparc-xyz": "text/plain",
         "usgs-taos-airborne-lines": "text/plain",
+        "usgs-frenchman-flat-lines": "text/plain",
         "usgs-amargosa-150byte-gz": "application/gzip",
         "pygimli-ert-ohm": "text/plain", "pygimli-traveltime-sgt": "text/plain",
         "research-zip": "application/zip", "fgdc-metadata-xml": "application/xml"}
@@ -275,6 +277,16 @@ def load_ledger(path: Path = LEDGER) -> dict[str, dict]:
                     or record.get("known_truncated_line_id") != "30070"
                     or record.get("expected_sections") != {"flight": 138, "tie": 9}):
                 raise SourceError(f"{source_id}: Taos archive requires the reviewed local-only source pin and limitations")
+        if record["format"] == "usgs-frenchman-flat-lines":
+            if (mode != "fetch" or record["rights_decision"] != "mirror"
+                    or record["expected_bytes"] != 161_769_397
+                    or record["sha256"] != "637379fb0dbcdc51a2e93de0d4d6b3684c148069d9d2f00834f9a092961f25e6"
+                    or any(not isinstance(record.get(field), str) or not record[field].strip()
+                           for field in ("quantity", "value_unit", "coordinate_convention"))
+                    or type(record.get("record_count")) is not int or record["record_count"] != 622_185
+                    or record.get("expected_line_sections") != 29
+                    or record.get("expected_date_sections") != 13):
+                raise SourceError(f"{source_id}: Frenchman Flat archive requires its reviewed source pin and channel contract")
         if record["format"] == "research-zip":
             validate_archive_contract(record.get("archive_contract"))
         elif "archive_contract" in record:

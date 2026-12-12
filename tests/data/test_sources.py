@@ -33,7 +33,8 @@ def test_ledger_contract_and_rights():
                             "clear-lake-cl061", "auslamp-nsw-c15", "pygimli-slagdump", "pygimli-koenigsee",
                             "stead-metadata", "bartlett-fgdc", "clear-lake-author-potentials-v2",
                             "usgs-amargosa-aeromagnetic", "usgs-amargosa-full-1999-local",
-                            "sparc-northern-palmer-magnetic", "usgs-taos-airborne-lines"}
+                            "sparc-northern-palmer-magnetic", "usgs-taos-airborne-lines",
+                            "usgs-frenchman-flat-ground-magnetic"}
     assert {record["rights_decision"] for record in records.values()} <= {
         "mirror", "provider-link-only", "derivative-only", "forbidden"}
     assert all(record["raw_path"].startswith("data/downloads/") for record in records.values()

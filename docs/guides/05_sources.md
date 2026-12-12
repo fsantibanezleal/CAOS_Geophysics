@@ -1,5 +1,18 @@
 # Acquire and inspect external sources locally
 
+## USGS Frenchman Flat ground-magnetic profiles
+
+The [USGS Open-File Report 2014-1187](https://doi.org/10.3133/ofr20141187) publishes measured ground profiles in **FF_Mag_858_lines.xyz**. The [official download index](https://pubs.usgs.gov/of/2014/1187/downloads/) lists the 154.2 MiB line-ordered source. Its field dictionary identifies NAD27 / UTM zone 11N coordinates, NGVD29 and NAVD88 elevation channels, per-row magnetometer height, total field, base field, and an observed-minus-base channel. Appendix B gives the local field parameters: 49,638 nT intensity, 12.7 degrees east declination, and 61.9 degrees down inclination. Cite the report; the source is a USGS-produced data file and is stored with public-domain attribution.
+
+The strict local import verifies the original byte pin and writes all 622,185 rows, with original source line, profile ID, date-section identity, notes, and every reported channel, under ignored external data storage:
+
+    ./.venv-pipeline/Scripts/python.exe data-pipeline/acquire.py --source-id usgs-frenchman-flat-ground-magnetic
+    ./.venv-pipeline/Scripts/python.exe data-pipeline/magnetic_frenchman_flat.py --data-root $env:GEOPHYSICS_LOCAL_DATA_ROOT
+
+The parser does not interpolate gaps, reorder/reverse profiles, remove diurnal values, detrend, filter, or invert. It preserves each row's DATE separately from its surrounding date-section marker and counts disagreements rather than silently repairing or dropping them. It also summarizes profile/date counts plus the consistency between the two recorded elevation channels and sensor height. On the pinned archive, 177,420 of 622,185 row dates differ from the surrounding section marker; the parser keeps both fields. Twenty-four Diurnal_nT and twenty-one Mag_nT cells contain the provider's asterisk missing marker; two additional absolute Mag_nT values are zero, physically implausible against the approximately 49,638 nT local field, and retained with a QC flag. Across valid records, the reported magnetometer elevation and ground elevation imply SensorHt_m within -1.65 to +1.53 mm, consistent with the source's stated geometry.
+
+The report states the magnetic profiles were noisy enough that steep gradients appeared almost everywhere; it reports shallow, ambiguous source-location results and warns the sparse irregular traverses cannot establish fault strike or continuity. The same report describes normal and reversed remanent units. This is useful real field data for method comparison and negative-result teaching, but it is **not an induced-only M04 validation case** and has no supplied per-reading magnetic uncertainty model. Keep those limits visible in any product view.
+
 ## USGS Taos County helicopter survey: local channel inventory
 
 The [official Open-File Report archive](https://pubs.usgs.gov/of/2004/1229/A/) publishes the 2003 Taos County helicopter survey. The file **tlines.asc** contains 19 whitespace-delimited fields; the accompanying [field dictionary](https://pubs.usgs.gov/of/2004/1229/A/Linedata/LINESINFO.TXT) defines WGS84 UTM zone 13N, raw total field (**MAGR**), corrected residual (**MAG_IGRF**), final provider residual (**MAG2_GL**), radar clearance (**RALT_ML**) and GPS elevation (**Z_FIN**). The [report metadata](https://pubs.usgs.gov/of/2004/1229/A/taos_meta.txt) records the source processing lineage. The source ledger pins the exact **tlines.asc** bytes, but keeps the decision **provider-link-only**: local use is supported; redistribution of raw or derivative arrays is not assumed.

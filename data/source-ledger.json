@@ -291,6 +291,28 @@
       "rights_statement": "The reviewed USGS report provides the files publicly but the reviewed metadata does not state a redistribution license. Keep raw and derived data local; do not publish source-derived arrays unless rights are confirmed.",
       "citation": "U.S. Geological Survey (2004), Digital Data Archive for an Airborne Geophysical Survey Conducted in New Mexico: Taos County Area, Open-File Report 2004-1229A, https://pubs.usgs.gov/of/2004/1229/A/.",
       "use": "Local source acquisition, complete channel inventory, flight/tie geometry QC and provider-processing lineage study. The lone NUL-truncated record is excluded from normalized rows and enumerated. Radar terrain clearance is not the magnetic-sensor trajectory. No levelling, correction, provider-grid reproduction, inversion or field-data acceptance is claimed."
+    },
+    {
+      "source_id": "usgs-frenchman-flat-ground-magnetic",
+      "name": "USGS Frenchman Flat ground magnetic profiles",
+      "provider": "United States Geological Survey",
+      "provider_url": "https://pubs.usgs.gov/of/2014/1187/",
+      "object_url": "https://pubs.usgs.gov/of/2014/1187/downloads/FF_Mag_858_lines.xyz",
+      "acquisition": "fetch",
+      "format": "usgs-frenchman-flat-lines",
+      "quantity": "Ground-based total magnetic field, base-station field, and provider tabulated observed-minus-base profile anomaly",
+      "value_unit": "Magnetic field and anomaly in nT; line distances in feet; NAD27 UTM coordinates in metres; source elevations in US survey feet; magnetometer height above ground in metres",
+      "coordinate_convention": "Use published x_UTMmNAD27 and y_UTMmNAD27 in NAD27 / UTM zone 11N (EPSG:26711); sensor elevation is NGVD29 in US survey feet; SensorHt_m is source-reported magnetometer height above ground.",
+      "expected_bytes": 161769397,
+      "sha256": "637379fb0dbcdc51a2e93de0d4d6b3684c148069d9d2f00834f9a092961f25e6",
+      "record_count": 622185,
+      "expected_line_sections": 29,
+      "expected_date_sections": 13,
+      "raw_path": "data/downloads/usgs-frenchman-flat-2014-1187/FF_Mag_858_lines.xyz",
+      "rights_decision": "mirror",
+      "rights_statement": "USGS-produced field data and information are generally public domain under USGS data-use guidance. Cite the report; its notice says the information product may contain separately copyrighted material. This source file contains the survey observations and field channels.",
+      "citation": "Phillips, J.D., Burton, B.L., Curry-Elrod, E., and Drellack, S., 2014, A ground-based magnetic survey of Frenchman Flat, Nevada National Security Site and Nevada Test and Training Range, Nevada—Data release and preliminary interpretation: U.S. Geological Survey Open-File Report 2014–1187, https://doi.org/10.3133/ofr20141187.",
+      "use": "Real line-profile acquisition, geophysical QC and source-location method study. The report documents high noise, ambiguous shallow source solutions and normal/reversed magnetic units. Sensor height and local inducing field are reported, but per-reading magnetic uncertainty is not; do not treat this as an eligible induced-only M04 validation without further qualification. Preserve the report's negative findings and cite its source interpretation."
     }
   ]
 }
