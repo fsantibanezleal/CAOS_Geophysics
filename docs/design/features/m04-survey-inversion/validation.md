@@ -1223,9 +1223,34 @@ page errors. These fixtures and screenshots are layout/contract QA only, not
 scientific evidence or product content.
 
 MI-417 remains open: exercise the viewer against solver-produced output and its
-matching original acquisition, cover source-file and aggregate-array resource
-caps, review final screenshots, and link the view into the complete project
-workflow. The retained M04 result bundle and acquisition bytes are not present
-under the current device data root, so the browser test uses only a
-structural-only fixture. Independent acquisition and scientific M04 acceptance
-remain open as recorded above.
+matching original acquisition, review final screenshots, and link the view into
+the complete project workflow. The retained M04 result bundle and acquisition
+bytes are not present under the current device data root, so the browser test
+uses only a structural-only fixture. Independent acquisition and scientific
+M04 acceptance remain open as recorded above.
+
+## 2026-12-12 original-file and decoded-array limits
+
+The browser verifier now refuses a linked original larger than 128 MiB before
+calling `File.arrayBuffer()`. It also caps the combined binary size of all
+verified numeric descriptors at 256 KiB; each descriptor is checked against
+the remaining aggregate budget before a typed byte buffer is allocated.
+These limits apply after the result JSON's existing 64 MiB file-size check.
+
+Validation on the current task branch:
+
+- `npm test -- --run src/test/magnetic-local-result.test.ts`: 9 passed,
+  including over-budget aggregate descriptors and a 128 MiB + 1 byte fake file
+  whose `arrayBuffer()` spy is confirmed unused.
+- `npx tsc --noEmit`: passed.
+- `npm run build`: passed; Vite still reports the existing 500 KiB chunk
+  advisory for the three.js/workbench chunks.
+- `npm run test:e2e:magnetic-result`: 4 passed. Desktop/phone and reduced-motion
+  journeys, original-byte mismatch refusal and the 64 MiB + 1 byte view refusal
+  remain green. Evidence is external at
+  `D:\_Datos\CAOS_Geophysics\validation\m04-resource-bounds-2026-12-12`.
+
+The E2E data remains explicitly structural-only; it is not solver-produced
+scientific evidence. MI-417's actual-result/source round trip, complete-workflow
+integration, independent acquisition and M04 scientific acceptance remain
+open.

@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { verifyMagneticLocalView, verifyOriginalBytes } from "../api/magnetic-local-result";
 
 function descriptor(data: number[] | boolean[], dtype: "float64" | "int64" | "bool", shape: number[]) {
@@ -61,5 +61,23 @@ describe("portable M04 local result projection", () => {
     const wrongShape = structuredClone(view()) as Record<string, any>;
     wrongShape.model.chi_si.shape = [1, 1];
     await expect(verifyMagneticLocalView(wrongShape)).rejects.toThrow(/model digest/);
+  });
+
+  it("rejects aggregate numeric payloads above the preallocation budget", async () => {
+    const changed = structuredClone(view()) as Record<string, any>;
+    changed.mesh.widths_x_m = descriptor(Array(8192).fill(1), "float64", [8192]);
+    changed.mesh.widths_y_m = descriptor(Array(8192).fill(1), "float64", [8192]);
+    changed.mesh.widths_z_m = descriptor([1], "float64", [1]);
+    changed.mesh.active = descriptor(Array(8192).fill(true), "bool", [8192]);
+    changed.model.chi_si = descriptor(Array(8192).fill(0.001), "float64", [8192]);
+    changed.model.active_indices = descriptor(Array.from({ length: 8192 }, (_, index) => index), "int64", [8192]);
+    await expect(verifyMagneticLocalView(changed)).rejects.toThrow(/array size or descriptor/);
+  });
+
+  it("rejects an oversized original before reading any file bytes", async () => {
+    const file = { size: 128 * 1024 ** 2 + 1, arrayBuffer: vi.fn() } as unknown as File;
+    const checked = await verifyMagneticLocalView(view());
+    await expect(verifyOriginalBytes(file, checked)).rejects.toThrow(/128 MiB limit/);
+    expect(file.arrayBuffer).not.toHaveBeenCalled();
   });
 });

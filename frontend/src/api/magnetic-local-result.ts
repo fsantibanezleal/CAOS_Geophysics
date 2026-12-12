@@ -17,6 +17,8 @@ export interface MagneticLocalView {
 function fail(reason: string): never { throw new Error(`Local magnetic result: ${reason}`); }
 const isObject = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === "object" && !Array.isArray(value);
 const sha256Pattern = /^[0-9a-f]{64}$/;
+const MAX_TOTAL_ARRAY_BYTES = 256 * 1024;
+const MAX_ORIGINAL_BYTES = 128 * 1024 ** 2;
 const exactKeys = (value: Record<string, unknown>, keys: string[], name: string) => {
   if (Object.keys(value).sort().join("\0") !== [...keys].sort().join("\0")) fail(`${name} fields`);
 };
@@ -90,7 +92,7 @@ export async function verifyMagneticLocalView(raw: unknown): Promise<MagneticLoc
   exactKeys(mesh, ["origin_m", "widths_x_m", "widths_y_m", "widths_z_m", "active"], "mesh");
   exactKeys(modelDoc, ["chi_si", "active_indices", "mesh_sha256", "sha256"], "model");
   let bytes = 0;
-  const check = async (value: unknown, count: number) => { const result = await verifyArray(value, count, 128 * 1024 ** 2 - bytes); bytes += result.data.length * (result.dtype === "bool" ? 1 : 8); if (bytes > 128 * 1024 ** 2) fail("total array bytes"); return result; };
+  const check = async (value: unknown, count: number) => { const result = await verifyArray(value, count, MAX_TOTAL_ARRAY_BYTES - bytes); bytes += result.data.length * (result.dtype === "bool" ? 1 : 8); if (bytes > MAX_TOTAL_ARRAY_BYTES) fail("total array bytes"); return result; };
   const origin = await check(mesh.origin_m, 3), x = await check(mesh.widths_x_m, 8192), y = await check(mesh.widths_y_m, 8192), z = await check(mesh.widths_z_m, 8192), active = await check(mesh.active, 8192);
   const model = await check(modelDoc.chi_si, 8192), indices = await check(modelDoc.active_indices, 8192);
   if (origin.dtype !== "float64" || x.dtype !== "float64" || y.dtype !== "float64" || z.dtype !== "float64" || active.dtype !== "bool" || model.dtype !== "float64" || indices.dtype !== "int64" || JSON.stringify(origin.shape) !== "[3]" || x.shape.length !== 1 || y.shape.length !== 1 || z.shape.length !== 1) fail("physical array dtype or shape");
@@ -102,6 +104,7 @@ export async function verifyMagneticLocalView(raw: unknown): Promise<MagneticLoc
 }
 
 export async function verifyOriginalBytes(file: File, view: MagneticLocalView) {
-  if (file.size !== view.source.original_bytes || file.size < 1 || file.size > 128 * 1024 ** 2) fail("original file byte count");
+  if (file.size > MAX_ORIGINAL_BYTES) fail("original file exceeds its 128 MiB limit");
+  if (file.size !== view.source.original_bytes || file.size < 1) fail("original file byte count");
   if (await digest(new Uint8Array(await file.arrayBuffer())) !== view.source.original_sha256) fail("original file SHA-256 differs from the result source");
 }
