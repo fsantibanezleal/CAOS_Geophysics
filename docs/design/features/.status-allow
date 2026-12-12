@@ -9,3 +9,4 @@ supplied-profile-workflow: local ERT and first-arrival pipelines exist, but comp
 protected-profile-jobs: protected profile execution still requires complete service and actual-host qualification
 single-vps-service: release activation remains pending scientific, browser, security, host-capacity and rollback acceptance
 m02-survey-l2: current-source 24-condition replay and independent review of the ordinary-L2 and CPU2 amendment are not yet recorded
+m02-prism-operator: local CPU controls exist but current-source independent code and test review remain pending
