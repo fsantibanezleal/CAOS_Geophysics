@@ -198,7 +198,7 @@ Independent components use actual Choclo 0.3.2; tiny scalar algebra uses portabl
 Decimal80 direct norms, separately. Sparse images and deterministic regularization
 diagnostics are not posterior uncertainty, geological truth or resolution proof.
 
-## Public airborne line-source review — 2026-12-06
+## Public airborne line-source review: 2026-12-06
 
 Two official USGS line-data releases were reviewed as candidates for the still
 open MI-419 field-source gate. Neither is represented as a completed download or
