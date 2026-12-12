@@ -1,52 +1,21 @@
 # M04 ordinary induced prism requirements
 
-Status: proposed, implementation and all named gates NOT_RUN.
-This bounded local unit is a prerequisite, not full parent M04 closure.
+Status: bounded forward component implemented and locally validated; complete
+parent M04 inverse, field, online and release acceptance remain open. This
+component is a prerequisite and cannot establish those parent claims.
 
-P04-01 THE operator SHALL accept only the exact typed request in contracts and
-check metadata bounds for every array before scans, snapshots or kernel allocation.
-Gate: tests/numerics/test_magnetic_forward.py::test_exact_protocol_preallocation
+| ID | EARS requirement | Gate |
+| --- | --- | --- |
+| MIPR-001 | WHEN a request enters the operator, THE operator SHALL enforce its exact typed schema and metadata caps before scanning values, snapshotting arrays or allocating a kernel. | `tests/adversarial/test_magnetic_forward_contracts.py::test_adversarial_P04_01_closed_schema_precedes_snapshot` |
+| MIPR-002 | WHEN valid mesh and receiver arrays are supplied, THE operator SHALL preserve ENU metre geometry, x-fast active-cell order, receiver order and caller-owned input state. | `tests/adversarial/test_magnetic_forward_contracts.py::test_adversarial_P04_02_permuted_rows_keep_identity` |
+| MIPR-003 | IF any receiver lies inside or on the closed full source tensor, THEN THE operator SHALL reject before invoking the physical engine, independent of active cells or susceptibility. | `tests/adversarial/test_magnetic_forward_contracts.py::test_adversarial_P04_03_closed_volume_boundary_refuses` |
+| MIPR-004 | THE operator SHALL require explicit inducing-field amplitude, positive-down inclination and clockwise-from-north declination, with no inferred or default field values. | `tests/adversarial/test_magnetic_forward_contracts.py::test_adversarial_P04_04_missing_field_direction_refuses` |
+| MIPR-005 | THE operator SHALL use the pinned SimPEG/Geoana scalar-induced RAM sensitivity backend, float64 sensitivities and one numerical process, and SHALL refuse an unreviewed runtime. | `tests/adversarial/test_magnetic_forward_contracts.py::test_adversarial_P04_05_runtime_mismatch_refuses` |
+| MIPR-006 | THE operator SHALL expose component flux, projected linear TMI, susceptibility Jacobian and exact magnitude anomaly as distinct quantities and SHALL preserve nonzero tiny-magnitude responses. | `tests/adversarial/test_magnetic_forward_contracts.py::test_adversarial_P04_06_tiny_magnitude_is_not_rounded_to_zero` |
+| MIPR-007 | THE physical controls SHALL reject a changed field convention and retain independent physical-kernel and quadrature comparisons under the frozen tolerances. | `tests/adversarial/test_magnetic_forward_contracts.py::test_adversarial_P04_07_field_change_changes_response` |
+| MIPR-008 | WHEN induced interpretation is shown, THE component SHALL retain wrong-field/remanent counterexamples and SHALL NOT label forward agreement as evidence that remanence is absent. | `tests/adversarial/test_magnetic_forward_contracts.py::test_adversarial_P04_08_forward_result_does_not_claim_induced_validity` |
+| MIPR-009 | IF runtime output shape, dtype, finiteness or ownership is invalid, THEN THE operator SHALL refuse without returning partial results; returned arrays SHALL be independent C-order snapshots read-only at return. | `tests/adversarial/test_magnetic_forward_contracts.py::test_adversarial_P04_09_malformed_kernel_refuses` |
+| MIPR-010 | WHEN local forward evidence is produced, THE harness SHALL preserve source/runtime boundaries and SHALL NOT promote that evidence to inverse, field, host or product acceptance. | `tests/adversarial/test_magnetic_forward_contracts.py::test_adversarial_P04_10_forward_claims_stay_false` |
 
-P04-02 THE operator SHALL preserve ENU metre geometry, actual tensor bounds,
-x-fast active-cell order and receiver order without mutating caller arrays.
-Gate: tests/numerics/test_magnetic_forward.py::test_geometry_order_and_immutability
-
-P04-03 IF a receiver is inside or on the closed full tensor volume, THEN THE
-operator SHALL reject before evaluating any kernel, independent of activity/chi.
-Gate: tests/numerics/test_magnetic_forward.py::test_receiver_volume_rejection
-
-P04-04 THE operator SHALL require explicit nT amplitude and positive-down
-inclination/clockwise-from-north declination, with no field default or inference.
-Gate: tests/numerics/test_magnetic_forward.py::test_field_direction_and_units
-
-P04-05 THE operator SHALL invoke pinned actual SimPEG/Geoana scalar induction
-with float64 RAM sensitivities, one process and an identity active susceptibility map.
-Gate: tests/numerics/test_magnetic_forward.py::test_actual_engine_precision_order
-
-P04-06 THE operator SHALL return component flux densities, projected linear TMI,
-its susceptibility Jacobian and exact scalar magnitude anomaly as distinct quantities;
-THE tests SHALL verify tiny scalar-magnitude controls using the independent
-stdlib Decimal80 direct norm oracle and nonzero-relative checks in validation.
-Gate: tests/numerics/test_magnetic_forward.py::test_components_projection_exact_magnitude
-
-P04-07 THE operator SHALL satisfy separate Choclo and volume-dipole quadrature
-controls, null/linearity/far-field/field-change controls under frozen tolerances;
-THE tests SHALL verify physical unit-SI susceptibility Jacobian columns with
-mathematical chi=1 and M=B0(T)/mu0, without submitting chi=1 to production.
-Gate: tests/numerics/test_magnetic_forward.py::test_independent_prism_and_quadrature
-
-P04-08 WHEN an induced interpretation is evaluated, THE tests SHALL retain an
-independently constructed remanent/wrong-field counterexample; THE operator
-SHALL NOT claim that forward agreement proves absence of remanence.
-Gate: tests/numerics/test_magnetic_forward.py::test_remanence_and_wrong_field_nonclaims
-
-P04-09 THE operator SHALL reject wrong runtime, dtype, shape or nonfinite kernel
-output and return independently owned C-order snapshot arrays write-protected
-at return, with no input/result aliasing or filesystem/network I/O;
-THE contract SHALL disclose that owners can reenable writes and that this is
-not tamperproof in-memory or durable-storage immutability.
-Gate: tests/numerics/test_magnetic_forward.py::test_runtime_output_and_scope
-
-P04-10 THE independent harness SHALL retain actual pins, commands, failed and
-successful evidence separately; a local forward result SHALL NOT admit a host/method.
-Gate: tests/numerics/test_magnetic_forward.py::test_external_pins_and_acceptance_boundary
+The parent M04 inverse and deployment gates are specified in the survey
+inversion feature. Passing this bounded component does not satisfy them.

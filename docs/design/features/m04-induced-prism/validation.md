@@ -1,5 +1,24 @@
 # M04 forward test-first and independent validation
 
+## Requirement-level adversarial map
+
+| requirement | adversarial check | gate |
+| --- | --- | --- |
+| MIPR-001 | Added an undeclared root key and trapped any premature snapshot. | `tests/adversarial/test_magnetic_forward_contracts.py::test_adversarial_P04_01_closed_schema_precedes_snapshot` |
+| MIPR-002 | Reordered receiver rows and selected the second x-fast cell; verified identities, order, and input ownership. | `tests/adversarial/test_magnetic_forward_contracts.py::test_adversarial_P04_02_permuted_rows_keep_identity` |
+| MIPR-003 | Placed a receiver exactly on the closed tensor face and trapped runtime entry. | `tests/adversarial/test_magnetic_forward_contracts.py::test_adversarial_P04_03_closed_volume_boundary_refuses` |
+| MIPR-004 | Removed the declared field azimuth and trapped array snapshotting. | `tests/adversarial/test_magnetic_forward_contracts.py::test_adversarial_P04_04_missing_field_direction_refuses` |
+| MIPR-005 | Changed the loaded SimPEG version to an unreviewed value and required runtime refusal. | `tests/adversarial/test_magnetic_forward_contracts.py::test_adversarial_P04_05_runtime_mismatch_refuses` |
+| MIPR-006 | Used a transverse 1e-4 nT perturbation against a 50,000 nT field and checked the nonzero response against an independent Decimal80 oracle. | `tests/adversarial/test_magnetic_forward_contracts.py::test_adversarial_P04_06_tiny_magnitude_is_not_rounded_to_zero` |
+| MIPR-007 | Rotated the declared inducing field by 90 degrees and rejected an invariant forward response. | `tests/adversarial/test_magnetic_forward_contracts.py::test_adversarial_P04_07_field_change_changes_response` |
+| MIPR-008 | Inspected forward-result interpretation and acceptance flags for an unsupported field-validity claim. | `tests/adversarial/test_magnetic_forward_contracts.py::test_adversarial_P04_08_forward_result_does_not_claim_induced_validity` |
+| MIPR-009 | Replaced the physical engine with a wrong-shape sensitivity matrix and required a non-success refusal. | `tests/adversarial/test_magnetic_forward_contracts.py::test_adversarial_P04_09_malformed_kernel_refuses` |
+| MIPR-010 | Checked that local forward output cannot set field, inverse-method or host acceptance. | `tests/adversarial/test_magnetic_forward_contracts.py::test_adversarial_P04_10_forward_claims_stay_false` |
+
+These controls challenge the operator contract. They do not independently
+recreate the physical kernel or close the parent survey inverse, field or host
+gates; those remain in the evidence and limits below.
+
 Protocol: tolerances fixed before candidate code. Independent execution of the
 forward component reports 176 passing tests with no skips at source c3f9d73;
 this does not establish survey inversion, field validity or online admission.
@@ -110,3 +129,27 @@ Cold/warm nominal and upper allocation tests are separate prospective measuremen
 not dangerous uncontained controls authorized by this SDD. Native Job/cgroup,
 memory floor, CPU/timeout/crash/resource admission and VPS deployment remain
 CLOSED until their own concrete reviewed mechanisms and actual-host gates pass.
+
+## 2026-12-12 requirement-map adversarial replay
+
+On the current checkout before this documentation/test-only change, the pinned
+`.venv-pipeline` interpreter ran the new adversarial contracts together with
+the complete magnetic-forward module: 193 passed, zero failures and zero skips.
+The command used `python -B -m pytest -q
+tests/adversarial/test_magnetic_forward_contracts.py
+tests/numerics/test_magnetic_forward.py --disable-warnings --maxfail=1` with
+OMP, OpenBLAS, MKL and NumExpr each limited to one thread. Ruff passes on the
+new adversarial module. The new checks challenge closed-schema ordering,
+x-fast/receiver identity, closed-volume refusal, explicit field metadata,
+runtime pins, tiny scalar magnitude against Decimal80, field sensitivity,
+non-claims and malformed-kernel refusal.
+
+The first new-check attempt failed in its Decimal80 test fixture because it
+passed a (1,3) background where the production helper accepts a (3,) vector.
+That test-only shape was corrected; the final 193-case replay above passed.
+`check_magnetic_docs.py` passes. `check_magnetic_method_matrix.py` still
+reports 19/20 structural source/gate pairs and keeps scientific and field
+acceptance false because the independently sourced field-case fixture is
+absent. The product SDD checker now reports no findings for this feature, but
+still fails on 42 other feature requirement files without machine-readable
+requirement rows. This bounded component is not a product release pass.
