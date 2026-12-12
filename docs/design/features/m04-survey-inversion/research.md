@@ -276,14 +276,23 @@ was retrievable on 2026-12-12: HTTP 200, 40,891 bytes. It identifies the same
 release and DOI. The DOI resolves to ScienceBase item
 `689d0841d4be021863afc46b`; the ScienceBase item JSON request timed out after
 25 seconds from this device, including with an explicit JSON accept header.
-The USGS landing/catalog descriptions expose no direct file URL or attachment
-size. No CSV, contractor archive or report was downloaded; no source hash,
-line coverage, independent holdout, or solver receipt exists. Do not treat the
-metadata XML as the magnetic dataset or infer a manageable download size.
+The ScienceBase item and individual-file HEAD route also timed out on
+2026-12-12, so no attachment was acquired. Parsing each FGDC `transize` field
+from the XML shows that the contractor archive is 4,666.245371 MB, the
+contractor report is 3.313088 MB, the line-path shapefile is 1.334689 MB, and
+the footprint shapefile is 0.005511 MB. The archive description lists
+`2300052_Mag_Survey.csv` and the contractor report/readme among its contents,
+but does not provide their individual archive-member sizes. The USGS file
+route is therefore a 4.67 GB acquisition; metadata alone does not provide a
+verified direct CSV attachment URL. No CSV, archive, report or shapefile was
+downloaded; there is no source hash, line coverage, independent holdout or
+solver receipt. Do not treat the metadata XML as the magnetic dataset or
+report a retrieved file from its listed package contents.
 
-The next M04 data step is still to retrieve the flight-line file and original
-report from an accessible official route, inventory their exact sizes and
-hashes, inspect the original channel/header and all rows, and determine whether
+The next M04 data step is still to obtain the individual flight-line file and
+original report through an accessible official route without pulling the
+4.67 GB archive if possible, inventory exact downloaded sizes and hashes,
+inspect the original channel/header and all rows, and determine whether
 the acquisition values support an eligible induced-field inverse. If the
 release supplies only processed anomaly or insufficient height/error lineage,
 keep it as a field-processing/QC case and leave inversion acceptance open.
