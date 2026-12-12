@@ -1282,3 +1282,24 @@ Validation on the current task branch:
   at gate configuration and did not run a browser test. The fixture remains
   layout/contract evidence only, not a solver result. MI-417, field eligibility
   and product release gates remain open.
+
+## 2026-12-12 browser RMS-to-row integrity
+
+The portable result reader now independently recomputes the unweighted RMS
+from the exact linked residual vectors for both development and outer rows.
+It also requires each metric's row and component counts to match usable rows
+with predictions in that partition. This closes a display-integrity gap: the
+headline outer RMS can no longer disagree with the residual values shown on the
+map while still passing the browser's structural contract. The check does not
+recompute covariance-weighted `phi_d`, normalized RMS, predictions or solver
+provenance.
+
+Validation on the current task branch:
+
+- `npm test -- --run src/test/magnetic-local-result.test.ts`: 20 passed,
+  including distinct development and outer RMS mismatch refusals.
+- `npx tsc --noEmit`: passed.
+- `git diff --check`: passed.
+
+This strengthens browser artifact consistency only. It does not close MI-417,
+field-data eligibility, M04 scientific acceptance or deployment readiness.

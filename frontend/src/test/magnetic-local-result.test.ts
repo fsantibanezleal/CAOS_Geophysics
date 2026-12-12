@@ -19,7 +19,10 @@ function view() {
     generation_sha256: "b".repeat(64), configuration_sha256: "c".repeat(64),
     quantity: "linear_tmi_nT", components: ["scalar"],
     coordinate_frame: { axes: "ENU", coordinate_unit: "m", vertical_positive: "up" },
-    rows: [{ row: 0, row_id: "r0", group_id: "g0", xyz_m: [0, 0, 0], usable: true, qc_reason: null, role: "outer", observed_nT: [2], predicted_nT: [1], residual_nT: [1] }],
+    rows: [
+      { row: 0, row_id: "r0", group_id: "g0", xyz_m: [0, 0, 0], usable: true, qc_reason: null, role: "outer", observed_nT: [2], predicted_nT: [1], residual_nT: [1] },
+      { row: 1, row_id: "r1", group_id: "g1", xyz_m: [1, 0, 0], usable: true, qc_reason: null, role: "development", observed_nT: [3], predicted_nT: [2], residual_nT: [1] },
+    ],
     mesh: { origin_m: descriptor([0, 0, -1], "float64", [3]), widths_x_m: descriptor([1], "float64", [1]), widths_y_m: descriptor([1], "float64", [1]), widths_z_m: descriptor([1], "float64", [1]), active: descriptor([true], "bool", [1]) },
     model: { chi_si: descriptor([0.001], "float64", [1]), active_indices: descriptor([0], "int64", [1]), mesh_sha256: "d".repeat(64), sha256: descriptor([0.001], "float64", [1]).sha256 },
     selected: "candidate-00", candidates: Array.from({ length: 16 }, (_, index) => ({
@@ -87,7 +90,7 @@ describe("portable M04 local result projection", () => {
     await expect(verifyMagneticLocalView(changed)).rejects.toThrow(/array size or descriptor/);
   });
 
-  it.each(["metric_nan", "missing_outer_metrics", "candidate_not_selected", "unbounded_shape", "malformed_history", "candidate_fold_score", "candidate_complete_mismatch", "outer_row_count", "history_objective_mismatch"]) ("refuses malformed scientific view envelope: %s", async attack => {
+  it.each(["metric_nan", "missing_outer_metrics", "candidate_not_selected", "unbounded_shape", "malformed_history", "candidate_fold_score", "candidate_complete_mismatch", "outer_row_count", "outer_rms_mismatch", "development_rms_mismatch", "history_objective_mismatch"]) ("refuses malformed scientific view envelope: %s", async attack => {
     const changed = structuredClone(view()) as Record<string, any>;
     if (attack === "metric_nan") changed.metrics.outer.rms_nT = Number.NaN;
     if (attack === "missing_outer_metrics") delete changed.metrics.outer;
@@ -97,6 +100,8 @@ describe("portable M04 local result projection", () => {
     if (attack === "candidate_fold_score") changed.candidates[0].score = 99;
     if (attack === "candidate_complete_mismatch") { changed.candidates[1].status = "complete"; changed.candidates[1].score = 1; }
     if (attack === "outer_row_count") changed.metrics.outer.n_rows = 2;
+    if (attack === "outer_rms_mismatch") changed.metrics.outer.rms_nT = 2;
+    if (attack === "development_rms_mismatch") changed.metrics.development.rms_nT = 2;
     if (attack === "history_objective_mismatch") changed.history = [{ candidate: "candidate-00", fold: -1, phase: "l2", outer_iteration: 0, inner_iteration: 0, beta: 0.0001, epsilon_q: 0, phi_d: 1, phi_regularizer: 2, objective: 8, kkt_inf: 0.001, model_sha256: "a".repeat(64), status: "converged" }];
     await expect(verifyMagneticLocalView(changed)).rejects.toThrow();
   });

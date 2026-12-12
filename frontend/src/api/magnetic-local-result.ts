@@ -143,6 +143,13 @@ export async function verifyMagneticLocalView(raw: unknown): Promise<MagneticLoc
     if (!isObject(metric)) fail(`${name} metrics`);
     exactKeys(metric, expectedMetricKeys, `${name} metrics`);
     if (!Number.isSafeInteger(metric.n_rows) || Number(metric.n_rows) < 1 || !Number.isSafeInteger(metric.n_components) || metric.n_components !== Number(metric.n_rows) * componentNames.length || [metric.phi_d, metric.rms_nT, metric.normalized_rms].some(value => typeof value !== "number" || !Number.isFinite(value) || value < 0)) fail(`${name} metric values`);
+    const scored = rows.filter(row => row.role === name && row.usable && Array.isArray(row.residual_nT));
+    if (metric.n_rows !== scored.length) fail(`${name} metrics row linkage`);
+    const residuals = scored.flatMap(row => row.residual_nT ?? []);
+    if (residuals.length !== metric.n_components) fail(`${name} metrics component linkage`);
+    const reproducedRms = Math.sqrt(residuals.reduce((sum, value) => sum + value * value, 0) / residuals.length);
+    const rmsTolerance = 1e-12 * Math.max(1, reproducedRms, Number(metric.rms_nT));
+    if (Math.abs(Number(metric.rms_nT) - reproducedRms) > rmsTolerance) fail(`${name} RMS does not match linked residual rows`);
   }
   for (const key of ["l2_baseline", "sparse_comparison"] as const) {
     const penalty = key === "l2_baseline" ? "l2" : "sparse_smallness";
