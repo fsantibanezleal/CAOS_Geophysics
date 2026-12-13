@@ -1,7 +1,8 @@
+import { randomUUID } from "node:crypto";
 import { test, expect, type APIRequestContext, type BrowserContext, type Page } from "@playwright/test";
 
 const origin = "http://127.0.0.1:8877";
-const email = "eligibility-owner@example.org";
+let email = "";
 const password = "a separate long R-005 QA password";
 const bytes = Buffer.from("station,x,y,z,g,sigma\nS1,500000,6200000,100,1,0.1\nS2,500010,6200010,100,2,0.1\nS3,500020,6200000,100,3,0.1\nS4,500030,6200010,100,4,0.1\nS5,500040,6200000,100,100,0.1\n");
 const magneticBytes = Buffer.from([
@@ -34,18 +35,30 @@ async function post(request: APIRequestContext, path: string, data?: unknown, fo
   });
 }
 
-test.beforeAll(async ({ browser }) => {
+test.beforeEach(async ({ browser }) => {
   context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   page = await context.newPage();
+  email = `eligibility-${randomUUID()}@example.org`;
   expect((await context.request.get(`${origin}/__qa/processing`)).ok()).toBe(true);
   expect((await post(context.request, "/api/auth/register", { email, password })).status()).toBe(201);
   const { token } = await (await context.request.get(`${origin}/__qa/mail/latest`)).json();
   expect((await post(context.request, "/api/auth/verify/verify", { token })).ok()).toBe(true);
   expect((await post(context.request, "/api/auth/cookie/login", undefined, { username: email, password })).ok()).toBe(true);
-
-  const project = await post(context.request, "/api/projects", { name: "R-005 eligibility QA", description: "Contract QA input, not a scientific case" });
+  const project = await post(context.request, "/api/projects", {
+    name: "R-005 eligibility QA", description: "Contract QA input, not a scientific case",
+  });
   expect(project.status(), await project.text()).toBe(201);
   projectId = (await project.json()).id;
+});
+
+test.afterEach(async () => { await context?.close(); });
+
+async function cryptoHash(value: Buffer) {
+  const { createHash } = await import("node:crypto");
+  return createHash("sha256").update(value).digest("hex");
+}
+
+async function createGravityDataset() {
   const metadata = {
     filename: "r005-owned-stations.csv", mime: "text/csv", format: "gravity_csv",
     source: { provider: "QA owner supplied input", rights_statement: "Private R-005 test input",
@@ -57,25 +70,19 @@ test.beforeAll(async ({ browser }) => {
       geometry: { station_id_column: "station", x_column: "x", y_column: "y", z_column: "z",
         value_column: "g", sigma_column: "sigma" } },
   };
-  const uploadCsrf = await (await context.request.get(`${origin}/api/auth/csrf`)).json();
+  const csrf = await (await context.request.get(`${origin}/api/auth/csrf`)).json();
   const asset = await context.request.post(`${origin}/api/projects/${projectId}/assets`, {
-    headers: { Origin: origin, "X-CSRF-Token": uploadCsrf.csrf_token,
+    headers: { Origin: origin, "X-CSRF-Token": csrf.csrf_token,
       "Content-Type": "text/csv", "X-Asset-Metadata": JSON.stringify(metadata) }, data: bytes,
   });
   expect(asset.status(), await asset.text()).toBe(201);
   const dataset = await post(context.request, `/api/projects/${projectId}/datasets`, { asset_id: (await asset.json()).asset_id });
   expect(dataset.status(), await dataset.text()).toBe(201);
-  datasetId = (await dataset.json()).dataset_id;
-});
-
-test.afterAll(async () => { await context?.close(); });
-
-async function cryptoHash(value: Buffer) {
-  const { createHash } = await import("node:crypto");
-  return createHash("sha256").update(value).digest("hex");
+  return (await dataset.json()).dataset_id as string;
 }
 
 test("eligible method only is submittable; offline and incompatible methods show field paths", async () => {
+  datasetId = await createGravityDataset();
   const endpoint = `${origin}/api/projects/${projectId}/datasets/${datasetId}/methods`;
   const response = await context.request.get(endpoint);
   expect(response.ok()).toBe(true);
@@ -127,7 +134,6 @@ test("owned magnetic survey shows source eligibility and refuses pending VPS adm
   expect(asset.status(), await asset.text()).toBe(201);
   const assetReceipt = await asset.json();
 
-  await page.evaluate(() => localStorage.setItem("caos.lang", "en"));
   await page.goto(`${origin}/?project=${projectId}&instrument=magnetic-flightline`);
   await expect(page.getByTestId("m03-eligibility")).toHaveCount(0);
   await page.getByRole("combobox", { name: "Stored magnetic CSV", exact: true }).selectOption(assetReceipt.asset_id);
@@ -142,7 +148,7 @@ test("owned magnetic survey shows source eligibility and refuses pending VPS adm
   const eligibility = page.getByTestId("m03-eligibility");
   await expect(eligibility).toContainText("M03 unavailable");
   await expect(eligibility).toContainText("host.magnetic_online_admission");
-  await expect(page.getByRole("heading", { name: "Online M03 execution is pending host admission" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Online M03 execution is disabled" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Run M03 line QC and grid", exact: true })).toHaveCount(0);
   await expect(page.getByText("Dataset receipt", { exact: true })).toBeVisible();
 });
