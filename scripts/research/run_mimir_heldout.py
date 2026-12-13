@@ -17,7 +17,7 @@ import math
 import sys
 import time
 from datetime import datetime, timezone
-from importlib.metadata import PackageNotFoundError, version
+from importlib.metadata import PackageNotFoundError, distributions, version
 from pathlib import Path
 from typing import Sequence
 
@@ -302,6 +302,7 @@ def run(args: argparse.Namespace) -> Path:
                 "elapsed_s": elapsed,
                 "gpu_peak_allocated_bytes": peak_allocated,
                 "gpu_peak_reserved_bytes": peak_reserved,
+                "gpu_name": torch.cuda.get_device_name(device) if device.type == "cuda" else None,
                 "checkpoint_sha256": sha256_file(run_dir / "best.pt"),
             }
             rows.append(row)
@@ -321,13 +322,19 @@ def run(args: argparse.Namespace) -> Path:
             package_versions[name] = version(name)
         except PackageNotFoundError:
             package_versions[name] = None
+    full_environment = {
+        str(dist.metadata.get("Name", "unknown")): dist.version
+        for dist in distributions()
+    }
     manifest = {
         "protocol": "source-grouped observation-only MIMIR-TGV2 checkpoint selection",
         "mimir_commit": PINNED_COMMIT,
         "device": str(device),
         "torch_cuda": torch.version.cuda,
+        "gpu_name": torch.cuda.get_device_name(device) if device.type == "cuda" else None,
         "python": sys.version,
         "packages": package_versions,
+        "environment_packages": dict(sorted(full_environment.items(), key=lambda item: item[0].casefold())),
         "benchmarks": list(args.benchmarks),
         "seeds": list(args.seeds),
         "iterations": args.iterations,
@@ -336,6 +343,16 @@ def run(args: argparse.Namespace) -> Path:
         "source_data_sha256": {
             name: sha256_file(source_root / "data" / "synthetic" / f"{name}.npz")
             for name in args.benchmarks
+        },
+        "source_code_sha256": {
+            rel: sha256_file(source_root / rel)
+            for rel in (
+                "scripts/40_train_tgv.py",
+                "src/mimir/training/tgv_trainer.py",
+                "src/mimir/training/trainer.py",
+                "src/mimir/physics/ray_tracing.py",
+                "src/mimir/data/acquisition.py",
+            )
         },
         "results_sha256": sha256_file(run_root / "results.csv"),
         "created_utc": datetime.now(timezone.utc).isoformat(),
