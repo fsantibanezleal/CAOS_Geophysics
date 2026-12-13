@@ -1,0 +1,169 @@
+"""Numerically guarded 2-D multiple-source Werner contact deconvolution.
+
+The solver implements the complex least-squares/polynomial-root formulation
+described by Hansen & Simmonds (1993).  It deliberately reports candidate
+roots and conditioning; it does not silently filter roots into geological
+interpretations or claim PDEPTH parity.
+"""
+from __future__ import annotations
+
+from dataclasses import asdict, dataclass
+import math
+
+import numpy as np
+from numpy.typing import NDArray
+
+
+FloatArray = NDArray[np.float64]
+ComplexArray = NDArray[np.complex128]
+
+
+class WernerError(ValueError):
+    """Input or numerical state is outside the supported MSW contract."""
+
+
+@dataclass(frozen=True)
+class WernerRoot:
+    """One polynomial root expressed in profile distance and positive-down depth."""
+
+    distance_m: float
+    depth_m: float
+    residue_real: float
+    residue_imag: float
+
+
+@dataclass(frozen=True)
+class WernerFit:
+    """Auditable fit diagnostics for one fixed-source-count window."""
+
+    source_count: int
+    center_m: float
+    scale_m: float
+    relative_l2_residual: float
+    design_condition_number: float
+    roots: tuple[WernerRoot, ...]
+    accepted: bool
+    rejection_reason: str | None
+
+    def to_dict(self) -> dict:
+        return asdict(self)
+
+
+def _finite_vector(values: NDArray, name: str, *, complex_values: bool = False) -> NDArray:
+    array = np.asarray(values, dtype=np.complex128 if complex_values else np.float64)
+    if array.ndim != 1 or not np.all(np.isfinite(array)):
+        raise WernerError(f"{name} must be a finite one-dimensional array")
+    return array
+
+
+def fit_analytic_signal_window(
+    distance_m: NDArray,
+    analytic_signal: NDArray,
+    source_count: int,
+    *,
+    max_condition_number: float = 1.0e10,
+    max_relative_residual: float = 0.25,
+    min_depth_m: float = 0.0,
+) -> WernerFit:
+    """Fit the published MSW contact equation to one complex-signal window.
+
+    For ``A(x) = sum(alpha_j / (x - w_j))``, the fitted linear system is
+
+        sum(alpha_k t**k) + sum(b_k t**k A_t) + t**n A_t = 0,
+
+    where ``t=(x-center)/scale`` and ``A_t=scale*A``.  The complex roots of
+    ``t**n + sum(b_k*t**k)`` map back to ``w_j=x_j+i*z_j``.  Positive imaginary
+    part is depth below the observation plane.  Centering/scaling changes the
+    conditioning of the solve without changing the physical roots.
+
+    The equations and analytic-signal formulation follow Hansen & Simmonds
+    (1993), DOI 10.1190/1.1443394. This implementation is an independent
+    numerical implementation, not source-code or output parity with PDEPTH.
+    """
+    x = _finite_vector(distance_m, "distance")
+    signal = _finite_vector(analytic_signal, "analytic signal", complex_values=True)
+    if x.size != signal.size:
+        raise WernerError("distance and analytic signal lengths differ")
+    if not isinstance(source_count, int) or isinstance(source_count, bool) or source_count < 1 or source_count > 10:
+        raise WernerError("source_count must be an integer from 1 through 10")
+    if x.size < 2 * source_count + 4:
+        raise WernerError("window needs at least 2*source_count+4 samples")
+    if np.any(np.diff(x) <= 0):
+        raise WernerError("distance must be strictly increasing within a window")
+    for value, name in ((max_condition_number, "max_condition_number"),
+                        (max_relative_residual, "max_relative_residual"),
+                        (min_depth_m, "min_depth_m")):
+        if not math.isfinite(value) or value < 0:
+            raise WernerError(f"{name} must be finite and nonnegative")
+
+    center = float((x[0] + x[-1]) / 2.0)
+    scale = float((x[-1] - x[0]) / 2.0)
+    if not math.isfinite(scale) or scale <= 0.0:
+        raise WernerError("window coordinate scale must be positive")
+    t = (x - center) / scale
+    a = signal * scale
+    n = source_count
+
+    # Columns are [1,t,...,t^(n-1), A,tA,...,t^(n-1)A]. Solve B*c=-t^n*A.
+    powers = np.column_stack([t**k for k in range(n)]).astype(np.complex128)
+    design = np.column_stack((powers, powers * a[:, None]))
+    target = -(t**n) * a
+    coeff, _, rank, singular = np.linalg.lstsq(design, target, rcond=None)
+    condition = float(singular[0] / singular[-1]) if singular.size and singular[-1] > 0 else math.inf
+    predicted = design @ coeff
+    denominator = float(np.linalg.norm(target))
+    residual = float(np.linalg.norm(predicted - target) / denominator) if denominator else float(np.linalg.norm(predicted))
+    reason: str | None = None
+    if rank < 2 * n:
+        reason = "rank_deficient_design"
+    elif not math.isfinite(condition) or condition > max_condition_number:
+        reason = "ill_conditioned_design"
+    elif not math.isfinite(residual) or residual > max_relative_residual:
+        reason = "large_equation_residual"
+
+    roots: list[WernerRoot] = []
+    if reason is None:
+        # np.roots expects descending powers; coeff[n:] are b_0...b_(n-1).
+        roots_scaled = np.roots(np.concatenate(([1.0 + 0j], coeff[n:][::-1])))
+        # Recover residues from the fitted numerator polynomial. At each root
+        # v_j, alpha_j = -P(v_j)/Q'(v_j), with Q(t)=prod(t-v_j).
+        alpha_coeff = coeff[:n]
+        for root in roots_scaled:
+            # Evaluate Q' directly from the fitted denominator coefficients.
+            b = coeff[n:]
+            derivative = n * root ** (n - 1) + sum(k * b[k] * root ** (k - 1) for k in range(1, n))
+            numerator = sum(alpha_coeff[k] * root**k for k in range(n))
+            residue = -numerator / derivative if derivative != 0 else complex(math.nan, math.nan)
+            distance = center + scale * float(root.real)
+            depth = scale * float(root.imag)
+            if not all(math.isfinite(v) for v in (distance, depth, residue.real, residue.imag)):
+                reason = "nonfinite_polynomial_root"
+                roots = []
+                break
+            roots.append(WernerRoot(distance, depth, float(residue.real), float(residue.imag)))
+        if reason is None and any(root.depth_m <= min_depth_m for root in roots):
+            reason = "root_not_below_observation_surface"
+
+    roots.sort(key=lambda root: (root.distance_m, root.depth_m))
+    return WernerFit(n, center, scale, residual, condition, tuple(roots), reason is None, reason)
+
+
+def synthesize_contact_analytic_signal(
+    distance_m: NDArray,
+    contacts_m: tuple[tuple[float, float, complex], ...],
+) -> ComplexArray:
+    """Evaluate the exact 2-D contact analytic-signal model for verification.
+
+    Each tuple is ``(x_m, positive_down_depth_m, complex_residue)`` and the
+    field is ``sum(residue/(x - x0 - i*z0))``. This transparent generator is
+    intended for controlled numerical validation, not as a geology model.
+    """
+    x = _finite_vector(distance_m, "distance")
+    if np.any(np.diff(x) <= 0):
+        raise WernerError("distance must be strictly increasing")
+    result = np.zeros(x.size, dtype=np.complex128)
+    for x0, depth, residue in contacts_m:
+        if not all(math.isfinite(v) for v in (x0, depth, residue.real, residue.imag)) or depth <= 0:
+            raise WernerError("synthetic contacts require finite values and positive depth")
+        result += residue / (x - x0 - 1j * depth)
+    return result
