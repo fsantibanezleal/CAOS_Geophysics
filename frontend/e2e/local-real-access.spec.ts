@@ -3,7 +3,7 @@ import { spawn, execFileSync, type ChildProcess } from "node:child_process";
 import { createServer } from "node:net";
 import { createHash, randomUUID } from "node:crypto";
 import { existsSync, readFileSync, readdirSync, mkdirSync, writeFileSync } from "node:fs";
-import { resolve, join } from "node:path";
+import { isAbsolute, resolve, join } from "node:path";
 
 // Opt-in actual HTTP integration, never route-intercepted or an operating-host gate.
 const required = (name: string) => { const value = process.env[name]; if (!value) throw new Error(`Set ${name} to the trusted existing local review resource`); return resolve(value); };
@@ -12,7 +12,9 @@ let before: Record<string, string>, frontendBefore: Record<string, string>, owne
 let ownerDb: string, backendRevision: string;
 let harnessBefore: Record<string, string>;
 const accounts = [0, 1].map(() => ({ email: `qa-${randomUUID()}@example.org`, password: randomUUID() + randomUUID() }));
-const evidence = resolve(process.env.GEOPHYSICS_QA_EVIDENCE ?? "../data/experiments/local-account-access/real-http");
+const evidenceValue = process.env.GEOPHYSICS_QA_EVIDENCE;
+if (!evidenceValue || !isAbsolute(evidenceValue)) throw new Error("Select an absolute external GEOPHYSICS_QA_EVIDENCE directory");
+const evidence = resolve(evidenceValue);
 const sha = (path: string) => createHash("sha256").update(readFileSync(path)).digest("hex");
 function inventory(root: string, relative = ""): Record<string, string> {
   return Object.fromEntries(readdirSync(join(root, relative), { withFileTypes: true }).flatMap(item => {
@@ -117,7 +119,7 @@ test("fixed UTC bucket scheduling, not a rolling-window assumption", () => {
   expect(() => fixedBucketDelayMs("not a date")).toThrow("Invalid server HTTP Date");
 });
 
-test("real anonymous public routes and API project/upload/job refusal; no mail endpoints", async ({ browser }) => {
+test("adversarial: real anonymous public routes and API project/upload/job refusal; no mail endpoints", async ({ browser }) => {
   const context = await browser.newContext(), page = await context.newPage();
   await context.addInitScript(() => localStorage.setItem("caos.lang", "en"));
   for (const route of ["/", "/introduction", "/methodology", "/implementation", "/experiments", "/benchmark"]) {

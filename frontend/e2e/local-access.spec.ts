@@ -1,11 +1,13 @@
 import { test, expect, type BrowserContext, type Page } from "@playwright/test";
 import { mkdirSync } from "node:fs";
-import { resolve } from "node:path";
+import { isAbsolute, resolve } from "node:path";
 import { randomUUID } from "node:crypto";
 
 // Real built UI with intercepted protocol responses. NOT live API/host evidence.
 const origin = process.env.GEOPHYSICS_QA_URL ?? "http://127.0.0.1:8899";
-const evidence = resolve(process.env.GEOPHYSICS_QA_EVIDENCE ?? "../data/experiments/local-account-access/browser");
+const evidenceValue = process.env.GEOPHYSICS_QA_EVIDENCE;
+if (!evidenceValue || !isAbsolute(evidenceValue)) throw new Error("Select an absolute external GEOPHYSICS_QA_EVIDENCE directory");
+const evidence = resolve(evidenceValue);
 mkdirSync(evidence, { recursive: true });
 const config = { mode: "local", registration_enabled: false, mail_flows_enabled: false };
 const ids = ["22222222-2222-4222-8222-222222222222", "33333333-3333-4333-8333-333333333333"];
@@ -38,6 +40,10 @@ async function protocol(context: BrowserContext) {
 }
 async function open(page: Page, es = false) {
   await page.goto(origin + "/app", { waitUntil: "domcontentloaded" });
+  await page.getByRole("button", { name: es ? "Controles del experimento" : "Experiment controls", exact: true }).click();
+  if (await page.evaluate(() => window.matchMedia("(max-width: 760px)").matches)) {
+    await page.getByRole("button", { name: es ? /Controles de experimento y método/ : /Experiment & method controls/ }).click();
+  }
   await page.getByRole("button", { name: es ? "Proyectos y datos originales" : "Projects & raw data", exact: true }).click();
   await expect(page.getByRole("button", { name: es ? "Iniciar sesión" : "Sign in", exact: true })).toBeVisible();
 }
@@ -47,6 +53,25 @@ async function login(page: Page, es = false, email = user.email) {
   await page.getByLabel(es ? "Contraseña" : "Password", { exact: true }).fill(randomUUID());
   await page.getByLabel(es ? "Contraseña" : "Password", { exact: true }).press("Enter");
 }
+
+test("adversarial: phone login panel remains contained", async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  await context.addInitScript(() => { localStorage.setItem("caos.lang", "en"); localStorage.setItem("caos.theme", "light"); });
+  await protocol(context);
+  const page = await context.newPage();
+  await open(page);
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByLabel("Email", { exact: true })).toBeVisible();
+  await expect(dialog.getByLabel("Password", { exact: true })).toBeVisible();
+  const metrics = await page.evaluate(() => ({
+    viewport: document.documentElement.clientWidth,
+    document: document.documentElement.scrollWidth,
+    dialog: document.querySelector("dialog")?.getBoundingClientRect().width ?? Infinity,
+  }));
+  expect(metrics.document).toBeLessThanOrEqual(metrics.viewport);
+  expect(metrics.dialog).toBeLessThanOrEqual(metrics.viewport);
+  await context.close();
+});
 
 for (const lang of ["en", "es"] as const) for (const theme of ["light", "dark"] as const) for (const device of ["desktop", "phone"] as const) {
   test(`local login-only real UI ${lang} ${theme} ${device}`, async ({ browser }) => {
@@ -87,7 +112,7 @@ for (const lang of ["en", "es"] as const) for (const theme of ["light", "dark"] 
   });
 }
 
-test("invalid login clears secret; plural account switch and expiry clear private state", async ({ browser }) => {
+test("adversarial: invalid login clears secret; account switch and expiry clear private state", async ({ browser }) => {
   const context = await browser.newContext(); const state = await protocol(context), page = await context.newPage();
   await context.addInitScript(() => localStorage.setItem("caos.lang", "en"));
   await open(page); state.badLogin = true; await login(page);
@@ -122,7 +147,7 @@ test("anonymous browser MT forward calculator remains interactive without an API
   await context.close();
 });
 
-test("unknown/unavailable profiles fail private closed without blocking six public routes or replay", async ({ browser }) => {
+test("adversarial: unknown/unavailable profiles fail private closed without blocking six public routes or replay", async ({ browser }) => {
   const context = await browser.newContext(); const state = await protocol(context), page = await context.newPage();
   await context.addInitScript(() => localStorage.setItem("caos.lang", "en"));
   for (const route of ["/", "/introduction", "/methodology", "/implementation", "/experiments", "/benchmark"]) {
@@ -147,7 +172,7 @@ test("unknown/unavailable profiles fail private closed without blocking six publ
   await context.close();
 });
 
-test("direct private project and MT URLs deny guests before project/upload/server-job requests", async ({ browser }) => {
+test("adversarial: direct private project and MT URLs deny guests before project/upload/server-job requests", async ({ browser }) => {
   const context = await browser.newContext(); const state = await protocol(context), page = await context.newPage();
   await context.addInitScript(() => localStorage.setItem("caos.lang", "en"));
   for (const suffix of ["", "&instrument=mt"]) {

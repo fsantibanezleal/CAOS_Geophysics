@@ -67,6 +67,13 @@ describe("explicit local account access (transport stubs, not live API)", () => 
     await expect(action).rejects.toThrow("disabled");
     expect(calls.map(([path]) => path)).toEqual(["/api/auth/config"]);
   });
+  it("adversarial: local mail actions make no unsafe request", async () => {
+    const { api, calls } = harness();
+    await expect(api.register("fixture", "fixture")).rejects.toThrow("disabled");
+    await expect(api.forgotPassword("fixture")).rejects.toThrow("disabled");
+    await expect(api.resetPassword("fixture", "fixture")).rejects.toThrow("disabled");
+    expect(calls.map(([path]) => path)).toEqual(["/api/auth/config", "/api/auth/config", "/api/auth/config"]);
+  });
   it("blocks explicitly disabled email registration/mail and keeps logout independent of profile discovery", async () => {
     const { api, calls } = harness({ mode: "email", registration_enabled: false, mail_flows_enabled: false });
     await expect(api.register("fixture", "fixture")).rejects.toThrow("disabled");
@@ -82,5 +89,13 @@ describe("explicit local account access (transport stubs, not live API)", () => 
   it.each(["erased", "unknown", null])("rejects unrecognized deletion state %j rather than inventing backup erasure", async state => {
     const transport = (async (url: URL) => json(url.pathname === "/api/auth/csrf" ? { csrf_token: "fixture-csrf" } : { deleted: true, project_id: account.id, receipt_id: "22222222-2222-4222-8222-222222222222", backup_erasure_status: "not_attempted", external_backup_status: state })) as unknown as typeof fetch;
     await expect(new LifecycleApi(new ApiClient("https://fixture.example.invalid", transport)).deleteProject(account.id)).rejects.toThrow("backup state");
+  });
+  it("adversarial: unknown deletion status is rejected", async () => {
+    const transport = (async (url: URL) => json(url.pathname === "/api/auth/csrf" ? { csrf_token: "fixture-csrf" } : {
+      deleted: true, project_id: account.id, receipt_id: "22222222-2222-4222-8222-222222222222",
+      backup_erasure_status: "not_attempted", external_backup_status: "erased",
+    })) as unknown as typeof fetch;
+    await expect(new LifecycleApi(new ApiClient("https://fixture.example.invalid", transport)).deleteProject(account.id))
+      .rejects.toThrow("backup state");
   });
 });
