@@ -16,6 +16,7 @@ import hashlib
 import json
 import math
 import platform
+import threading
 import sys
 import time
 from datetime import datetime, timezone
@@ -24,11 +25,44 @@ from pathlib import Path
 from typing import Sequence
 
 import numpy as np
+import psutil
 import skfmm
 import torch
 
 PINNED_COMMIT = "c7fb9c6a5839662ad2dd4a60869dec2dd74927a0"
 BENCHMARKS = ("gaussian_anomaly", "layered", "curvefault_lookalike")
+
+
+class PeakRssSampler:
+    """Sample whole-process resident memory during one bounded run."""
+
+    def __init__(self, interval_s: float = 0.05) -> None:
+        self.process = psutil.Process()
+        self.interval_s = interval_s
+        self.baseline_bytes = self.process.memory_info().rss
+        self.peak_bytes = self.baseline_bytes
+        self._stop = threading.Event()
+        self._thread = threading.Thread(target=self._sample_loop, daemon=True)
+
+    def _sample(self) -> None:
+        try:
+            self.peak_bytes = max(self.peak_bytes, self.process.memory_info().rss)
+        except psutil.Error:
+            pass
+
+    def _sample_loop(self) -> None:
+        while not self._stop.wait(self.interval_s):
+            self._sample()
+
+    def start(self) -> None:
+        self._sample()
+        self._thread.start()
+
+    def stop(self) -> tuple[int, int]:
+        self._stop.set()
+        self._thread.join()
+        self._sample()
+        return self.baseline_bytes, self.peak_bytes
 
 
 def source_group_partitions(
@@ -234,6 +268,8 @@ def run(args: argparse.Namespace) -> Path:
             validation_index = torch.from_numpy(validation_mask).to(device=device, dtype=torch.bool)
             test_index = torch.from_numpy(test_mask).to(device=device, dtype=torch.bool)
 
+            host_memory = PeakRssSampler()
+            host_memory.start()
             field = NeuralVelocityField(NVFConfig(
                 domain_x=spec.domain_x, domain_z=spec.domain_z, base_velocity=3.0,
                 velocity_range=(2.0, 5.5), fourier_dim=64, fourier_scale=4.0,
@@ -311,6 +347,7 @@ def run(args: argparse.Namespace) -> Path:
                               if device.type == "cuda" else None)
             peak_reserved = (torch.cuda.max_memory_reserved(device)
                              if device.type == "cuda" else None)
+            host_rss_before, host_peak_rss = host_memory.stop()
             row = {
                 "benchmark": benchmark,
                 "seed": seed,
@@ -336,6 +373,10 @@ def run(args: argparse.Namespace) -> Path:
                 "post_selection_eikonal_evaluation_s": eikonal_elapsed,
                 "post_selection_velocity_rmse_km_s": float(np.sqrt(np.mean((velocity - truth) ** 2))),
                 "elapsed_s": elapsed,
+                "host_rss_before_bytes": host_rss_before,
+                "host_peak_rss_bytes": host_peak_rss,
+                "host_peak_rss_delta_bytes": max(0, host_peak_rss - host_rss_before),
+                "host_rss_sample_interval_ms": 50,
                 "gpu_peak_allocated_bytes": peak_allocated,
                 "gpu_peak_reserved_bytes": peak_reserved,
                 "gpu_name": torch.cuda.get_device_name(device) if device.type == "cuda" else None,
@@ -354,7 +395,7 @@ def run(args: argparse.Namespace) -> Path:
         writer.writerows(rows)
 
     package_versions = {}
-    for name in ("torch", "numpy", "scipy", "scikit-image", "scikit-fmm", "tqdm"):
+    for name in ("torch", "numpy", "scipy", "scikit-image", "scikit-fmm", "tqdm", "psutil"):
         try:
             package_versions[name] = version(name)
         except PackageNotFoundError:
