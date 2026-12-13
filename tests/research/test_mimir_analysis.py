@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 
 from scripts.research.analyze_mimir_heldout import BENCHMARKS, SEEDS, analyze
+from scripts.research.seal_mimir_heldout_provenance import seal
 
 
 COMMIT = "c7fb9c6a5839662ad2dd4a60869dec2dd74927a0"
@@ -58,6 +59,7 @@ def write_matrix(root: Path, *, neural: bool, omit: tuple[str, int] | None = Non
         "test_fraction": 0.25,
         "results_sha256": hashlib.sha256(results_path.read_bytes()).hexdigest(),
         "runner_sha256": "synthetic-test-runner" if not neural else None,
+        "split_algorithm_sha256": "same-source-group-split-algorithm",
     }
     (root / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
 
@@ -98,3 +100,33 @@ def test_paired_analysis_rejects_different_split_sizes(tmp_path: Path) -> None:
 
     with pytest.raises(ValueError, match="split size mismatch"):
         analyze(neural, classical, tmp_path / "out")
+
+
+def test_provenance_seal_verifies_every_external_run_artifact(tmp_path: Path) -> None:
+    root = tmp_path / "mimir-heldout-seal-test"
+    write_matrix(root, neural=True)
+    for case in BENCHMARKS:
+        for seed in SEEDS:
+            folder = root / case / f"seed_{seed}"
+            checkpoint = b"synthetic checkpoint fixture"
+            training_log = b"synthetic training log fixture"
+            (folder / "best.pt").write_bytes(checkpoint)
+            (folder / "training.log").write_bytes(training_log)
+            metrics_path = folder / "heldout_metrics.json"
+            metrics = json.loads(metrics_path.read_text(encoding="utf-8"))
+            metrics["checkpoint_sha256"] = hashlib.sha256(checkpoint).hexdigest()
+            metrics["training_log_sha256"] = hashlib.sha256(training_log).hexdigest()
+            metrics_path.write_text(json.dumps(metrics), encoding="utf-8")
+
+    manifest_path = seal(
+        root,
+        Path(__file__).resolve().parents[2],
+        "600a54ecce855335088c39d5a730c8f39e4bfa12",
+    )
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+
+    assert manifest["product_commit"] == "600a54ecce855335088c39d5a730c8f39e4bfa12"
+    assert manifest["split_algorithm_sha256"] == manifest["runner_sha256"]
+    assert manifest["provenance_seal"]["purpose"].startswith("attach launch-time")
+    with pytest.raises(ValueError, match="already has a provenance seal"):
+        seal(root, Path(__file__).resolve().parents[2], "600a54ecce855335088c39d5a730c8f39e4bfa12")

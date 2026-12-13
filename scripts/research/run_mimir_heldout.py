@@ -424,6 +424,7 @@ def run(args: argparse.Namespace) -> Path:
         "mimir_commit": PINNED_COMMIT,
         "product_commit": product_commit,
         "runner_sha256": sha256_file(Path(__file__).resolve()),
+        "split_algorithm_sha256": sha256_file(Path(__file__).resolve()),
         "device": str(device),
         "torch_cuda": torch.version.cuda,
         "gpu_name": torch.cuda.get_device_name(device) if device.type == "cuda" else None,

@@ -286,6 +286,7 @@ def run(args: argparse.Namespace) -> Path:
             )
         },
         "runner_sha256": sha256_file(Path(__file__).resolve()),
+        "split_algorithm_sha256": sha256_file(Path(__file__).with_name("run_mimir_heldout.py")),
         "results_sha256": sha256_file(run_root / "results.csv"),
         "environment": {
             "python": sys.version,

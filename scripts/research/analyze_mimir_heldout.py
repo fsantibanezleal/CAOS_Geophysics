@@ -108,6 +108,10 @@ def analyze(neural_root: Path, classical_root: Path, output: Path) -> dict[str, 
         raise ValueError("validation fractions differ")
     if neural_manifest.get("test_fraction") != classical_manifest.get("test_fraction"):
         raise ValueError("test fractions differ")
+    neural_split_hash = neural_manifest.get("split_algorithm_sha256")
+    classical_split_hash = classical_manifest.get("split_algorithm_sha256")
+    if not neural_split_hash or neural_split_hash != classical_split_hash:
+        raise ValueError("source-group split algorithm hashes are absent or differ")
     for key in neural:
         a, b = neural[key], classical[key]
         for field in ("train_sources", "validation_sources", "test_sources",
@@ -123,6 +127,7 @@ def analyze(neural_root: Path, classical_root: Path, output: Path) -> dict[str, 
             "classical_product_commit": classical_manifest.get("product_commit"),
             "neural_runner_sha256": neural_manifest.get("runner_sha256"),
             "classical_runner_sha256": classical_manifest.get("runner_sha256"),
+            "split_algorithm_sha256": neural_split_hash,
             "neural_manifest_sha256": _sha256(neural_root / "manifest.json"),
             "classical_manifest_sha256": _sha256(classical_root / "manifest.json"),
             "neural_results_sha256": neural_manifest.get("results_sha256"),
