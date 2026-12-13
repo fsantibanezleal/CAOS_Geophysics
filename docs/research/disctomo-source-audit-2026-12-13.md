@@ -22,8 +22,34 @@ paper and protocol are verified.
 | Declared dependencies | NumPy, SciPy, Matplotlib, `pyseistr`, `pyekfmm`, GSTools |
 | Auxiliary source licenses | Pyseistr and Pyekfmm repositories identify MIT licenses; pin both independently before reproducing |
 | Included data | `marmousi_portion.npy`, `travel_time.dat`, `vel1.npy`, `vel_fault.npy`, `velsalt.npy`, `vsmooth5063.bin`; the repository does not provide a machine-readable data manifest or per-file provenance/license ledger in the reviewed tree |
-| Tests and paper artifact | No test directory or tagged release was present in the pinned tree; README's manuscript citation has DOI/volume/pages marked TBD |
+| Tests and paper artifact | No test directory or tagged release was present in the pinned tree. The README citation for the Seismica paper has DOI/volume/pages marked TBD. A distinct software snapshot is archived below; that archive DOI is not a peer-reviewed-paper DOI |
 | Local acquisition | Source pinned outside the product checkout at `D:\_Datos\CAOS_Geophysics\research_sources\DISCtomo`; the product repository contains no third-party source copy |
+
+### Archived software snapshot is a different revision
+
+The separate [Zenodo software record 21763359](https://doi.org/10.5281/zenodo.21763359)
+is dated 2026-08-02 and declares CC BY 4.0. Its one `DISCtomo-main.zip` file
+is 16,313,706 bytes with MD5
+`86cdc039e77a3f799647b37c09783390`; the acquired archive was checked against
+both values before extraction. It contains source, notebooks, figures and six
+data files. The record is a computational-notebook/software archive, not the
+peer-reviewed article.
+
+The archived package and the later GitHub `main` commit are not interchangeable.
+The velocity model arrays `vel_fault.npy`, `velsalt.npy`, `vel1.npy`,
+`marmousi_portion.npy` and `vsmooth5063.bin` match byte-for-byte. `travel_time.dat`
+does not (2,020,122 bytes in the archive versus 2,046,021 bytes in the pinned
+GitHub tree); `disc/raytrace.py`, `disc/svgd.py`, metadata, README and license
+also differ. Keep the Zenodo record and Git commit as separate immutable source
+inputs, and specify which snapshot a reproduction uses. The archive license
+must be attributed under CC BY 4.0; the GitHub source tree separately states
+MIT. Neither source's license supplies the missing provenance and reuse
+description for the bundled geological arrays.
+
+The PyPI 0.1.1 wheel and sdist are each 17.2 kB, uploaded without provenance.
+They are package distributions, not the complete data/notebook benchmark
+bundle. Do not treat the current installable package as an equivalent of either
+source archive without inspecting the release files.
 
 The root README describes two workflows that should not be conflated: (1) a
 fixed initial-model eikonal calculation followed by ray-path matrix
@@ -93,5 +119,6 @@ misrepresented as scientific validation.
 - [Pinned ray tracing and tomography implementation](https://github.com/ChaoDeepGeo/DISCtomo/blob/135e673abcea8d31e7d56dd231d44925e70b56ac/disc/raytrace.py).
 - [Pinned SVGD implementation](https://github.com/ChaoDeepGeo/DISCtomo/blob/135e673abcea8d31e7d56dd231d44925e70b56ac/disc/svgd.py).
 - [Pinned project metadata and dependencies](https://github.com/ChaoDeepGeo/DISCtomo/blob/135e673abcea8d31e7d56dd231d44925e70b56ac/pyproject.toml).
+- [Archived software bundle and its CC BY 4.0 record](https://doi.org/10.5281/zenodo.21763359).
 - [Pyekfmm](https://github.com/aaspip/pyekfmm) and [Pyseistr](https://github.com/aaspip/pyseistr), each identifying MIT in its repository license.
 - [Published distribution listing](https://pypi.org/project/disctomo/).
