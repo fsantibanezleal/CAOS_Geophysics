@@ -29,8 +29,10 @@ def main() -> None:
     declaration = json.loads(sys.stdin.readline())
     root = Path(os.environ["GEOPHYSICS_REAL_QA_ROOT"]).resolve()
     checkout = Path.cwd().resolve()
-    if root.parent != (checkout / "data" / "raw").resolve() or not root.name.startswith("frontend-local-account-review-"):
-        raise ValueError("QA storage must be a new named child of the trusted checkout's ignored raw root")
+    qa_parent = Path(os.environ["GEOPHYSICS_REAL_QA_PARENT"]).resolve()
+    if (root.parent != qa_parent or not root.name.startswith("local-account-test-db-")
+            or root == checkout or checkout in root.parents):
+        raise ValueError("QA storage must be a new named directory outside the product checkout")
     root.parent.mkdir(parents=True, exist_ok=True)
     root.mkdir(exist_ok=False)
     os.environ["GEOPHYSICS_DATA_DIR"] = str(root)

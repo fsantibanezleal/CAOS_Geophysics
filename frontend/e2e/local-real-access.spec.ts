@@ -2,8 +2,9 @@ import { test, expect, type BrowserContext, type Page } from "@playwright/test";
 import { spawn, execFileSync, type ChildProcess } from "node:child_process";
 import { createServer } from "node:net";
 import { createHash, randomUUID } from "node:crypto";
-import { existsSync, readFileSync, readdirSync, mkdirSync, writeFileSync } from "node:fs";
-import { isAbsolute, resolve, join } from "node:path";
+import { existsSync, readFileSync, readdirSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { basename, dirname, isAbsolute, resolve, join } from "node:path";
+import { assertDisposableQaDatabase, assertExternalQaEvidence } from "./local-qa-storage";
 
 // Opt-in actual HTTP integration, never route-intercepted or an operating-host gate.
 const required = (name: string) => { const value = process.env[name]; if (!value) throw new Error(`Set ${name} to the trusted existing local review resource`); return resolve(value); };
@@ -15,6 +16,8 @@ const accounts = [0, 1].map(() => ({ email: `qa-${randomUUID()}@example.org`, pa
 const evidenceValue = process.env.GEOPHYSICS_QA_EVIDENCE;
 if (!evidenceValue || !isAbsolute(evidenceValue)) throw new Error("Select an absolute external GEOPHYSICS_QA_EVIDENCE directory");
 const evidence = resolve(evidenceValue);
+const checkoutRoot = resolve("..");
+assertExternalQaEvidence(checkoutRoot, evidence);
 const sha = (path: string) => createHash("sha256").update(readFileSync(path)).digest("hex");
 function inventory(root: string, relative = ""): Record<string, string> {
   return Object.fromEntries(readdirSync(join(root, relative), { withFileTypes: true }).flatMap(item => {
@@ -31,7 +34,8 @@ test.beforeEach(async () => {
   test.setTimeout(60_000);
   checkout = required("GEOPHYSICS_REVIEW_CHECKOUT"); build = required("GEOPHYSICS_REVIEW_BUILD");
   const python = required("GEOPHYSICS_REVIEW_PYTHON"), port = await unusedPort(); origin = `http://127.0.0.1:${port}`;
-  qaRoot = join(checkout, "data", "raw", `frontend-local-account-review-${randomUUID()}`);
+  qaRoot = join(dirname(evidence), `local-account-test-db-${randomUUID()}`);
+  assertDisposableQaDatabase(checkout, evidence, qaRoot);
   before = inventory(join(checkout, "app"));
   ownerDb = required("GEOPHYSICS_OPERATOR_DB_GUARD"); ownerDbHash = sha(ownerDb);
   backendRevision = process.env.GEOPHYSICS_REVIEW_BACKEND_REVISION ?? "";
@@ -42,11 +46,13 @@ test.beforeEach(async () => {
   }
   frontendBefore = inventory(build);
   harnessBefore = Object.fromEntries(["e2e/local-api-server.py", "e2e/local-real-access.spec.ts",
-    "src/api/lifecycle.ts", "src/components/ProjectDrawer.tsx"].map(path => [path, sha(resolve(path))]));
+    "e2e/local-qa-storage.ts", "src/api/lifecycle.ts", "src/components/ProjectDrawer.tsx"]
+    .map(path => [path, sha(resolve(path))]));
   mkdirSync(evidence, { recursive: true });
   server = spawn(python, [resolve("e2e/local-api-server.py")], { cwd: checkout, windowsHide: true,
     env: { ...process.env, PYTHONDONTWRITEBYTECODE: "1", PYTHONPATH: checkout,
       GEOPHYSICS_REAL_QA_ROOT: qaRoot, GEOPHYSICS_REAL_QA_ORIGIN: origin,
+      GEOPHYSICS_REAL_QA_PARENT: dirname(evidence),
       GEOPHYSICS_REAL_QA_PORT: String(port), GEOPHYSICS_REVIEW_BUILD: build }, stdio: ["pipe", "pipe", "pipe"] });
   server.stdin!.end(JSON.stringify({ accounts }) + "\n");
   server.stdout!.resume();
@@ -64,21 +70,27 @@ test.afterEach(async () => {
     server.kill(); await exited;
   }
   if (!checkout || !before) return;
-  const after = inventory(join(checkout, "app"));
-  const frontendAfter = inventory(build);
-  const harnessAfter = Object.fromEntries(Object.keys(harnessBefore).map(path => [path, sha(resolve(path))]));
-  const ownerDbAfter = existsSync(ownerDb) ? sha(ownerDb) : null;
-  writeFileSync(join(evidence, `source-and-storage-${qaRoot.split(/[\\/]/).at(-1)}.json`), JSON.stringify({ schema: "caos.local-account-http-review.v1",
-    backend_revision: backendRevision, source_kind: "immutable git archive; actual extracted file hashes below",
-    backend_sha256_before: before, backend_sha256_after: after, frontend_index_sha256: sha(join(build, "index.html")),
-    frontend_sha256_before: frontendBefore, frontend_sha256_after: frontendAfter,
-    harness_and_frontend_source_sha256_before: harnessBefore, harness_and_frontend_source_sha256_after: harnessAfter,
-    existing_owner_db_sha256_before: ownerDbHash, existing_owner_db_sha256_after: ownerDbAfter,
-    source_unchanged: JSON.stringify(before) === JSON.stringify(after), owner_db_unchanged: ownerDbHash === ownerDbAfter,
-    private_qa_root: qaRoot, transport: "actual HTTP loopback", cookie_secure: false,
-    api_interception: false, smtp: false, workers_started: false, credentials_recorded: false }, null, 2));
-  expect(after).toEqual(before); expect(frontendAfter).toEqual(frontendBefore);
-  expect(harnessAfter).toEqual(harnessBefore); expect(ownerDbAfter).toBe(ownerDbHash);
+  const qaPath = resolve(qaRoot);
+  assertDisposableQaDatabase(checkout, evidence, qaPath);
+  try {
+    const after = inventory(join(checkout, "app"));
+    const frontendAfter = inventory(build);
+    const harnessAfter = Object.fromEntries(Object.keys(harnessBefore).map(path => [path, sha(resolve(path))]));
+    const ownerDbAfter = existsSync(ownerDb) ? sha(ownerDb) : null;
+    writeFileSync(join(evidence, `source-and-storage-${basename(qaPath)}.json`), JSON.stringify({ schema: "caos.local-account-http-review.v1",
+      backend_revision: backendRevision, source_kind: "immutable git archive; actual extracted file hashes below",
+      backend_sha256_before: before, backend_sha256_after: after, frontend_index_sha256: sha(join(build, "index.html")),
+      frontend_sha256_before: frontendBefore, frontend_sha256_after: frontendAfter,
+      harness_and_frontend_source_sha256_before: harnessBefore, harness_and_frontend_source_sha256_after: harnessAfter,
+      existing_owner_db_sha256_before: ownerDbHash, existing_owner_db_sha256_after: ownerDbAfter,
+      source_unchanged: JSON.stringify(before) === JSON.stringify(after), owner_db_unchanged: ownerDbHash === ownerDbAfter,
+      private_qa_root: qaRoot, transport: "actual HTTP loopback", cookie_secure: false,
+      api_interception: false, smtp: false, workers_started: false, credentials_recorded: false }, null, 2));
+    expect(after).toEqual(before); expect(frontendAfter).toEqual(frontendBefore);
+    expect(harnessAfter).toEqual(harnessBefore); expect(ownerDbAfter).toBe(ownerDbHash);
+  } finally {
+    if (existsSync(qaPath)) rmSync(qaPath, { recursive: true, force: false });
+  }
 });
 async function session(context: BrowserContext, lang = "en", theme = "light") {
   await context.addInitScript(({ lang, theme }) => { localStorage.setItem("caos.lang", lang); localStorage.setItem("caos.theme", theme); }, { lang, theme });
