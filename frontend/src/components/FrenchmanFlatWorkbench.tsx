@@ -12,6 +12,12 @@ import type { AnalyticSignalProfile } from "../api/magnetic-profile-methods";
 const MANIFEST_PATH = "field/frenchman-flat/manifest.json";
 const OVERVIEW_PATH = "field/frenchman-flat/overview.json";
 const MAIN_LINES = new Set("A B C D E F G H I J K L M N O P Q R S T U V W".split(" "));
+type WernerCandidate = { distance_m: number; depth_m: number; residue_real: number; residue_imag: number };
+type WernerWindowSummary = {
+  attemptedWindows: number; acceptedWindows: number; rejectedReasons: Record<string, number>;
+  medianRelativeL2Residual: number | null; maximumRelativeL2Residual: number | null;
+  maximumDesignConditionNumber: number | null; candidates: WernerCandidate[];
+};
 type Channel = "Diurnal_nT" | "Mag_nT" | "BaseMag_nT" | "closure";
 const CHANNELS: Record<Channel, [string, string, string]> = {
   Diurnal_nT: ["Diurnal_nT · source channel", "Diurnal_nT · canal fuente", "nT"],
@@ -54,6 +60,10 @@ const FrenchmanAnalyticSignal = memo(function FrenchmanAnalyticSignal({ es, rows
   const [peakWindow, setPeakWindow] = useState(31);
   const [analyticSignal, setAnalyticSignal] = useState<{ result: AnalyticSignalProfile | null; error: string; working: boolean } | null>(null);
   const [runSettings, setRunSettings] = useState<{ heightFt: number; peakWindow: number } | null>(null);
+  const [wernerSourceCount, setWernerSourceCount] = useState(3);
+  const [wernerStride, setWernerStride] = useState(8);
+  const [wernerRun, setWernerRun] = useState<{ sourceCount: number; stride: number } | null>(null);
+  const [wernerResult, setWernerResult] = useState<{ results: WernerWindowSummary[]; error: string; stage: string } | null>(null);
 
   useEffect(() => {
     if (!rows.length || !mainLine || !runSettings) return;
@@ -73,6 +83,50 @@ const FrenchmanAnalyticSignal = memo(function FrenchmanAnalyticSignal({ es, rows
       continuationHeightM: runSettings.heightFt * 0.3048, peakWindowSamples: runSettings.peakWindow });
     return () => worker.terminate();
   }, [rows, distance, mainLine, runSettings]);
+
+  useEffect(() => {
+    if (!analyticSignal?.result || !wernerRun) return;
+    const result = analyticSignal.result;
+    const segments: { distanceM: number[]; horizontal: number[]; vertical: number[] }[] = [];
+    let segment: { distanceM: number[]; horizontal: number[]; vertical: number[] } = { distanceM: [], horizontal: [], vertical: [] };
+    const flush = () => {
+      if (segment.distanceM.length >= 30) segments.push(segment);
+      segment = { distanceM: [], horizontal: [], vertical: [] };
+    };
+    for (let i = 0; i < result.distanceM.length; i++) {
+      const horizontal = result.horizontalDerivativeNtPerM[i];
+      const vertical = result.verticalDerivativeNtPerM[i];
+      if (horizontal === null || vertical === null || !Number.isFinite(horizontal) || !Number.isFinite(vertical) ||
+          (segment.distanceM.length && result.distanceM[i] <= segment.distanceM[segment.distanceM.length - 1])) {
+        flush();
+        continue;
+      }
+      segment.distanceM.push(result.distanceM[i]);
+      segment.horizontal.push(horizontal);
+      segment.vertical.push(vertical);
+    }
+    flush();
+    if (!segments.length) {
+      setWernerResult({ results: [], error: t("No supported contiguous interval is long enough for the selected solver window.", "Ningún intervalo continuo válido alcanza la ventana del método."), stage: "" });
+      return;
+    }
+    setWernerResult({ results: [], error: "", stage: t("Starting local Python runtime…", "Iniciando Python local…") });
+    const worker = new Worker(new URL("../workers/frenchman-msw.worker.ts", import.meta.url), { type: "module" });
+    worker.onmessage = (event: MessageEvent<{ stage?: string; result?: WernerWindowSummary[]; error?: string }>) => {
+      if (event.data.stage) setWernerResult(current => current ? { ...current, stage: event.data.stage === "loading-python-numpy"
+        ? t("Loading the local Python and NumPy runtime from jsDelivr…", "Cargando el entorno local de Python y NumPy desde jsDelivr…")
+        : t("Solving overlapping windows locally in this browser…", "Resolviendo ventanas superpuestas localmente en este navegador…") } : current);
+      if (event.data.result) setWernerResult({ results: event.data.result, error: "", stage: "" });
+      if (event.data.error) setWernerResult({ results: [], error: event.data.error, stage: "" });
+      if (event.data.result || event.data.error) worker.terminate();
+    };
+    worker.onerror = event => {
+      setWernerResult({ results: [], error: event.message || t("The local Werner worker failed.", "Falló el proceso local Werner."), stage: "" });
+      worker.terminate();
+    };
+    worker.postMessage({ segments, sourceCount: wernerRun.sourceCount, sampleStride: wernerRun.stride });
+    return () => worker.terminate();
+  }, [analyticSignal?.result, wernerRun]);
 
   const duplicateRows = distance.filter((value, index) =>
     (index > 0 && value === distance[index - 1]) || (index + 1 < distance.length && value === distance[index + 1])).length;
@@ -105,6 +159,29 @@ const FrenchmanAnalyticSignal = memo(function FrenchmanAnalyticSignal({ es, rows
     downloadText(`USGS-Frenchman-Flat-${lineId}-1d-analytic-signal.csv`, lines.join("\n") + "\n", "text/csv;charset=utf-8");
   };
 
+  const wernerCandidates = wernerResult?.results.flatMap(result => result.candidates) ?? [];
+  const downloadWerner = () => {
+    if (!manifest || !profileRef || !wernerResult || !runSettings || !wernerRun) return;
+    const lines = [
+      "# schema: inverse-earth.frenchman-flat-msw-contact-candidates/v1",
+      `# source_sha256: ${manifest.source_sha256}`,
+      `# source_profile_line_id: ${profileRef.line_id}`,
+      `# source_profile_gzip_sha256: ${profileRef.sha256}`,
+      `# source_profile_decoded_sha256: ${profileRef.uncompressed_sha256}`,
+      `# source_channel: Diurnal_nT (provider-defined observed minus base anomaly)`,
+      `# continuation_height_m: ${(runSettings.heightFt * 0.3048).toPrecision(12)}`,
+      `# algorithm: Hansen-Simmonds multiple-source Werner contacts; independent implementation, not PDEPTH parity`,
+      "# execution: client-side Pyodide 0.29.5 and NumPy in a Web Worker; profile samples are not uploaded",
+      `# source_count_per_window: ${wernerRun.sourceCount}`,
+      "# sample_count_per_window: 22",
+      `# sample_stride_and_window_advance: ${wernerRun.stride}`,
+      "# candidate_roots_are_unclustered: true",
+      "distance_m,depth_positive_down_m,residue_real,residue_imag",
+    ];
+    for (const candidate of wernerCandidates) lines.push([candidate.distance_m, candidate.depth_m, candidate.residue_real, candidate.residue_imag].join(","));
+    downloadText(`USGS-Frenchman-Flat-${lineId}-msw-candidates.csv`, lines.join("\n") + "\n", "text/csv;charset=utf-8");
+  };
+
   return <section className="project-note" data-testid="frenchman-profile-analytic-signal">
     <h2>{t("1D profile analytic-signal amplitude", "Amplitud de señal analítica del perfil 1D")}</h2>
     <p>{t("This client-side method resamples the measured path at its mean spacing, removes and later restores a fitted linear trend, applies a 5% cosine edge taper, and uses the Fourier potential-field transfer exp(−|k|h). It computes A(s)=√[(∂T/∂s)²+(∂T/∂z)²] from the source-defined Diurnal_nT channel. Duplicate-position observations are excluded and missing source samples split the profile; neither is bridged. The 31-point window marks local amplitude peaks; it reports no source depth, geological contact, PDEPTH parity, reduction-to-pole, pseudogravity, or provider-result match.", "Este método en el cliente remuestrea la trayectoria a su espaciamiento medio, quita y luego restaura una tendencia lineal ajustada, aplica una ventana cosenoidal de borde del 5 % y usa la transferencia potencial de Fourier exp(−|k|h). Calcula A(s)=√[(∂T/∂s)²+(∂T/∂z)²] desde el canal fuente Diurnal_nT. Excluye observaciones en posiciones duplicadas y separa el perfil en muestras fuente faltantes; no interpola entre ellas. La ventana de 31 puntos identifica máximos locales; no informa profundidad, contacto geológico, paridad PDEPTH, reducción al polo, seudogravedad ni concordancia con resultados del proveedor.")}</p>
@@ -122,10 +199,57 @@ const FrenchmanAnalyticSignal = memo(function FrenchmanAnalyticSignal({ es, rows
         <Plot x={analyticSignal.result.distanceM} series={[{ name: t("Analytic-signal amplitude", "Amplitud de señal analítica"), values: analyticSignal.result.amplitudeNtPerM.map(value => value ?? Number.NaN) }]} title={`${lineId} · ${t("1D analytic-signal diagnostic", "diagnóstico de señal analítica 1D")}`} xLabel={t("Uniform distance along measured path [m]", "Distancia uniforme en trayectoria medida [m]")} yLabel="nT/m"/>
         <div className="processing-summary"><span>{t("Mean analyzed resampling interval", "Intervalo medio de remuestreo analizado")} {number(analyticSignal.result.sampleSpacingM, es)} m</span><span>{t("Duplicate-position rows excluded", "Filas excluidas por posición duplicada")} {duplicateRows}</span><span>{t("Edge-excluded samples per valid segment", "Muestras excluidas en cada borde de segmento válido")} {analyticSignal.result.edgeExcludedSamples}</span><span>{t("Detected local maxima", "Máximos locales detectados")} ({runSettings?.peakWindow}-point) {analyticSignal.result.peaks.length}</span><span>{t("Original missing source values", "Valores fuente originalmente faltantes")} {rows.filter(row => row.Diurnal_nT === null).length}</span></div>
         {analyticSignal.result.peaks.length > 0 && <div className="table-wrap"><table><thead><tr><th>{t("Peak path distance [m]", "Distancia del máximo [m]")}</th><th>{t("Amplitude [nT/m]", "Amplitud [nT/m]")}</th><th>{t("Curvature [nT/m³]", "Curvatura [nT/m³]")}</th></tr></thead><tbody>{[...analyticSignal.result.peaks].sort((a,b) => b.amplitudeNtPerM - a.amplitudeNtPerM).slice(0, 12).map((peak,index) => <tr key={`${peak.sampleIndex}-${index}`}><td>{number(peak.distanceM,es,8)}</td><td>{number(peak.amplitudeNtPerM,es,8)}</td><td>{number(peak.curvatureNtPerM3,es,8)}</td></tr>)}</tbody></table></div>}
+        <section className="project-note" data-testid="frenchman-profile-msw">
+          <h3>{t("Multiple-source Werner contact candidates", "Candidatos de contacto Werner multifuente")}</h3>
+          <p>{t("This browser-local solver applies the Hansen–Simmonds complex least-squares/polynomial-root formulation to the analytic signal above. Each accepted window returns unclustered candidate contact roots. It does not estimate a sheet model, reproduce PDEPTH window sampling or clustering, or convert candidates into geology. Inspect conditioning and rejection counts before interpreting a pattern. The pinned Pyodide 0.29.5 and NumPy runtime is fetched from jsDelivr when needed; computation and profile data stay in this browser, and first-run startup depends on network speed.", "Este método local del navegador aplica la formulación de mínimos cuadrados complejos y raíces polinomiales de Hansen–Simmonds a la señal analítica anterior. Cada ventana aceptada devuelve raíces candidatas de contacto sin agrupar. No estima un modelo de lámina, reproduce el muestreo o agrupamiento de PDEPTH ni convierte candidatos en geología. Revise el condicionamiento y los rechazos antes de interpretar patrones. Cuando se necesita, Pyodide 0.29.5 y NumPy se obtienen desde jsDelivr; el cálculo y los datos del perfil permanecen en este navegador, y el inicio depende de la velocidad de red.")}</p>
+          <div className="processing-controls">
+            <label className="select-control"><span>{t("Contacts solved per window", "Contactos por ventana")}</span><select className="select" value={wernerSourceCount} onChange={event => setWernerSourceCount(Number(event.target.value))}><option value={1}>1</option><option value={2}>2</option><option value={3}>3</option></select></label>
+            <label className="select-control"><span>{t("Sample stride / window advance", "Salto de muestras / avance")}</span><select className="select" value={wernerStride} onChange={event => setWernerStride(Number(event.target.value))}><option value={1}>1 · {t("dense", "denso")}</option><option value={2}>2</option><option value={4}>4</option><option value={8}>8 · {t("169-row span", "alcance de 169 filas")}</option><option value={16}>16 · {t("337-row span", "alcance de 337 filas")}</option></select></label>
+            <button className="btn" type="button" disabled={!analyticSignal.result || !!wernerResult?.stage} onClick={() => { setWernerResult(null); setWernerRun({ sourceCount: wernerSourceCount, stride: wernerStride }); }}>{t("Solve local Werner windows", "Resolver ventanas Werner localmente")}</button>
+            {wernerResult?.stage && <button className="btn" type="button" onClick={() => { setWernerRun(null); setWernerResult({ results: [], error: t("Cancelled in this browser; no result was produced.", "Cancelado en este navegador; no se generó un resultado."), stage: "" }); }}>{t("Cancel calculation", "Cancelar cálculo")}</button>}
+            <button className="btn" type="button" disabled={!wernerCandidates.length || !!wernerResult?.stage} onClick={downloadWerner}>{t("Export all unclustered roots", "Exportar todas las raíces sin agrupar")}</button>
+          </div>
+          {wernerResult?.stage && <p role="status">{wernerResult.stage}</p>}
+          {wernerResult?.error && <p role="alert">{wernerResult.error}</p>}
+          {wernerResult && !wernerResult.stage && !wernerResult.error && <p role="status">{t("Window scan finished. Roots are candidates only; rejected windows remain counted.", "Barrido terminado. Las raíces son solo candidatas; se mantienen los rechazos contados.")}</p>}
+          {wernerResult && !wernerResult.stage && !wernerResult.error && <div className="processing-summary"><span>{t("Attempted windows", "Ventanas intentadas")} {wernerResult.results.reduce((sum, item) => sum + item.attemptedWindows, 0).toLocaleString()}</span><span>{t("Accepted windows", "Ventanas aceptadas")} {wernerResult.results.reduce((sum, item) => sum + item.acceptedWindows, 0).toLocaleString()}</span><span>{t("Rejected windows", "Ventanas rechazadas")} {wernerResult.results.reduce((sum, item) => sum + Object.values(item.rejectedReasons).reduce((a, b) => a + b, 0), 0).toLocaleString()}</span><span>{t("Positive-depth candidate roots", "Raíces candidatas de profundidad positiva")} {wernerCandidates.length.toLocaleString()}</span><span>{t("Maximum accepted relative equation residual", "Residuo relativo máximo de ventanas aceptadas")} {number(Math.max(...wernerResult.results.map(item => item.maximumRelativeL2Residual ?? 0)), es)}</span><span>{t("Maximum accepted design condition number", "Número de condición máximo de ventanas aceptadas")} {number(Math.max(...wernerResult.results.map(item => item.maximumDesignConditionNumber ?? 0)), es)}</span><span>{t("Rejection reasons", "Motivos de rechazo")} {Object.entries(wernerResult.results.flatMap(item => Object.entries(item.rejectedReasons)).reduce<Record<string, number>>((counts, [reason, count]) => ({ ...counts, [reason]: (counts[reason] ?? 0) + count }), {})).map(([reason, count]) => `${reason}: ${count.toLocaleString()}`).join(" · ") || t("none", "ninguno")}</span></div>}
+          {wernerCandidates.length > 0 && <>
+            <WernerSection candidates={wernerCandidates} es={es} lineId={lineId}/>
+          </>}
+        </section>
       </>}
     </> : <p>{t("The USGS report's profile interpretation used the 23 A–W traverse lines. Connectors are retained for data access but are not analyzed here as if they were interpreted traverses.", "La interpretación de perfiles del informe USGS utilizó las 23 líneas A–W. Los conectores se conservan para acceso a datos, pero no se analizan aquí como si fueran perfiles interpretados.")}</p>}
   </section>;
 });
+
+function WernerSection({ candidates, es, lineId }: { candidates: WernerCandidate[]; es: boolean; lineId: string }) {
+  const width = 960, height = 430, left = 76, right = 24, top = 26, bottom = 62;
+  const xMin = Math.min(...candidates.map(point => point.distance_m));
+  const xMax = Math.max(...candidates.map(point => point.distance_m));
+  const yMax = Math.max(1, ...candidates.map(point => point.depth_m)) * 1.05;
+  const plotWidth = width - left - right, plotHeight = height - top - bottom;
+  const shown = candidates.length > 6_000
+    ? candidates.filter((_, index) => index % Math.ceil(candidates.length / 6_000) === 0)
+    : candidates;
+  const ticks = Array.from({ length: 5 }, (_, i) => i / 4);
+  const fmt = (value: number) => new Intl.NumberFormat(es ? "es-CL" : "en-US", { maximumSignificantDigits: 4 }).format(value);
+  return <figure className="science-plot" data-testid="frenchman-msw-section">
+    <figcaption><span>{lineId} · {es ? "raíces candidatas de contacto" : "candidate contact roots"} · {es ? "sin agrupar" : "unclustered"}</span><output>m</output></figcaption>
+    <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label={es ? "Sección de raíces de contacto con profundidad positiva hacia abajo" : "Contact candidate section with positive depth downward"} preserveAspectRatio="xMidYMid meet" style={{ display: "block", width: "100%", height: "auto", color: "var(--color-fg, currentColor)" }}>
+      {ticks.map(tick => <g key={tick}>
+        <line x1={left} x2={width - right} y1={top + plotHeight * tick} y2={top + plotHeight * tick} stroke="currentColor" opacity={0.18}/>
+        <text x={left - 10} y={top + plotHeight * tick + 4} textAnchor="end" fill="currentColor" fontSize="12">{fmt(yMax * tick)}</text>
+        <line x1={left + plotWidth * tick} x2={left + plotWidth * tick} y1={top} y2={top + plotHeight} stroke="currentColor" opacity={0.12}/>
+        <text x={left + plotWidth * tick} y={height - 28} textAnchor="middle" fill="currentColor" fontSize="12">{fmt(xMin + (xMax - xMin) * tick)}</text>
+      </g>)}
+      <line x1={left} x2={width - right} y1={top} y2={top} stroke="currentColor" strokeWidth="2"/>
+      <text x={left + plotWidth / 2} y={height - 5} textAnchor="middle" fill="currentColor" fontSize="13">{es ? "Distancia acumulada en trayectoria [m]" : "Cumulative measured-path distance [m]"}</text>
+      <text transform={`translate(18 ${top + plotHeight / 2}) rotate(-90)`} textAnchor="middle" fill="currentColor" fontSize="13">{es ? "Profundidad positiva hacia abajo [m]" : "Depth positive downward [m]"}</text>
+      {shown.map((point, index) => <circle key={index} cx={left + ((point.distance_m - xMin) / Math.max(1e-12, xMax - xMin)) * plotWidth} cy={top + (point.depth_m / yMax) * plotHeight} r="2.2" fill="currentColor" opacity="0.48"><title>{`${fmt(point.distance_m)} m · ${fmt(point.depth_m)} m depth`}</title></circle>)}
+    </svg>
+    {shown.length < candidates.length && <p>{es ? `Se muestran ${shown.length.toLocaleString()} de ${candidates.length.toLocaleString()} candidatos; la exportación conserva todos.` : `Showing ${shown.length.toLocaleString()} of ${candidates.length.toLocaleString()} candidates; export retains all candidates.`}</p>}
+  </figure>;
+}
 
 function SurveyMap({ overview, selected, onSelect, es }: {
   overview: FrenchmanOverview; selected: string; onSelect: (line: string) => void; es: boolean;

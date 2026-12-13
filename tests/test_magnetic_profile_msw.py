@@ -6,6 +6,7 @@ import pytest
 from magnetic_profile_msw import (
     WernerError,
     fit_analytic_signal_window,
+    scan_analytic_signal_profile,
     synthesize_contact_analytic_signal,
 )
 
@@ -81,3 +82,41 @@ def test_above_surface_root_is_retained_but_fit_is_not_admitted() -> None:
     assert not result.accepted
     assert result.rejection_reason == "root_not_below_observation_surface"
     assert result.roots[0].depth_m < 0.0
+
+
+def test_profile_scan_records_overlapping_window_support_and_failed_solves() -> None:
+    x = np.linspace(0.0, 10_000.0, 201)
+    signal = synthesize_contact_analytic_signal(
+        x, ((2_500.0, 500.0, 5.0 + 2.0j), (7_500.0, 850.0, -3.0 + 4.0j))
+    )
+    result = scan_analytic_signal_profile(
+        x, signal, 2, window_samples=22, sample_stride=2, window_advance=2,
+        max_relative_residual=1e-8,
+    )
+
+    assert result.attempted_windows == 80
+    assert result.accepted_windows > 0
+    assert result.accepted_windows + sum(result.rejected_reasons.values()) == result.attempted_windows
+    assert result.sample_count_per_window == 22
+    assert result.sample_stride == result.window_advance == 2
+    assert result.candidates
+
+
+@pytest.mark.parametrize(
+    ("source_count", "window_samples", "sample_stride", "window_advance"),
+    [
+        (True, 22, 1, 1),
+        (2, 22.0, 1, 1),
+        (2, 22, 0, 1),
+        (2, 22, 1, True),
+    ],
+)
+def test_profile_scan_refuses_malformed_parameter_types(source_count, window_samples, sample_stride, window_advance) -> None:
+    x = np.linspace(0.0, 100.0, 101)
+    signal = synthesize_contact_analytic_signal(x, ((50.0, 10.0, 2.0 + 1.0j),))
+
+    with pytest.raises(WernerError):
+        scan_analytic_signal_profile(
+            x, signal, source_count, window_samples=window_samples,
+            sample_stride=sample_stride, window_advance=window_advance,
+        )

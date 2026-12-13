@@ -1,0 +1,67 @@
+{
+  "schema": "caos-geophysics.frenchman-msw-browser-validation/v1",
+  "date": "2026-12-13",
+  "profile": "USGS Frenchman Flat traverse A",
+  "source": {
+    "provider_sha256": "637379fb0dbcdc51a2e93de0d4d6b3684c148069d9d2f00834f9a092961f25e6",
+    "profile_gzip_sha256": "b0df6836f6a204416c2198829d538c947212a10089ce6248787b0cf2679ac440",
+    "profile_decoded_sha256": "0d0dbbd92fef940cf012da45e6fd0c42c0edb3a610cd03ba096635b7eb68b3da",
+    "line_id": "A",
+    "channel": "Diurnal_nT"
+  },
+  "method": {
+    "name": "Hansen-Simmonds multiple-source Werner 2D contact formulation",
+    "implementation": "data-pipeline/magnetic_profile_msw.py",
+    "browser_worker": "frontend/src/workers/frenchman-msw.worker.ts",
+    "pyodide": "0.29.5",
+    "numpy": "Pyodide package index",
+    "continuation_height_ft": 200,
+    "continuation_height_m": 60.96,
+    "source_count": 3,
+    "samples_per_window": 22,
+    "sample_stride_and_window_advance": 16,
+    "browser_limits": {
+      "supported_samples": 50000,
+      "windows": 10000
+    }
+  },
+  "measured_result": {
+    "attempted_windows": 1964,
+    "accepted_windows": 1284,
+    "rejected_windows": 680,
+    "rejection_reasons": {
+      "root_not_below_observation_surface": 680
+    },
+    "positive_down_unclustered_roots": 3852,
+    "maximum_accepted_relative_equation_residual": 0.01338195,
+    "maximum_accepted_design_condition_number": 34076920,
+    "warm_browser_elapsed_ms": 19862,
+    "cold_runtime_observation": "A focused cold run required about 4.7 minutes overall; first-run runtime download is network-dependent.",
+    "scientific_status": "Candidate roots only; not PDEPTH parity, sheet solutions, source depths, or geological interpretation."
+  },
+  "validation": {
+    "production_build": "passed; 148 declared data files, zero declared absences",
+    "python_focused_tests": "12 passed",
+    "ruff": "passed",
+    "playwright_focused": "1 passed on final UI; desktop and 390px mobile, export row count, cancellation, zero page errors",
+    "release_or_host_acceptance": "not evaluated by this case-level run"
+  },
+  "artifacts_outside_repository": {
+    "directory": "D:/_Temp/CAOS_Geophysics/frenchman-msw-browser-2026-12-13",
+    "csv": {
+      "file": "frenchman-profile-A-msw-contact-candidates.csv",
+      "rows": 3852,
+      "sha256": "b0b556129229a68ce52f6d10e9a249c4b394f5c429eb2aa6df7f727e06a125fe"
+    },
+    "run_receipt_sha256": "de7bff4a69ce469d9080583c9f73ff87e5ec859d7746011233c5f3292a23b9f1",
+    "desktop_screenshot_sha256": "10466161d15688db6481f5b222935a86c6b6e5d9b0cdd9c2687c54714c018835",
+    "mobile_screenshot_sha256": "22bfc971bb2f66b9ec65a2a8c2e3dac334b98d20e788851c4f673ae480040560"
+  },
+  "source_sha256": {
+    "data-pipeline/magnetic_profile_msw.py": "1ab22c7c69dc7ab4d6422de4ed8ac568e377558e12ff541196a967b8273d874b",
+    "tests/test_magnetic_profile_msw.py": "082c4135dc022387ebdc32b6938e0f5bcde5bdda1ac767d71c36a5df351203b1",
+    "frontend/src/workers/frenchman-msw.worker.ts": "cc58d307e7f94e3357696dcaaaaee28ba43450317ac57b0c24a097210054b73c",
+    "frontend/src/components/FrenchmanFlatWorkbench.tsx": "047885d01d35b9d5909c1f8f0c06934ebe091b505127469f33523b5b8344c15f",
+    "frontend/e2e/frenchman-method.spec.ts": "3a0b044cd403fc821057851cbf62906032a3271a89cc913598f3ce1e4f080bf8"
+  }
+}

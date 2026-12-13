@@ -49,6 +49,22 @@ class WernerFit:
         return asdict(self)
 
 
+@dataclass(frozen=True)
+class WernerProfileScan:
+    """Per-window candidate roots plus counts for a reproducible profile scan."""
+
+    sample_count_per_window: int
+    sample_stride: int
+    window_advance: int
+    attempted_windows: int
+    accepted_windows: int
+    rejected_reasons: dict[str, int]
+    median_relative_l2_residual: float | None
+    maximum_relative_l2_residual: float | None
+    maximum_design_condition_number: float | None
+    candidates: tuple[WernerRoot, ...]
+
+
 def _finite_vector(values: NDArray, name: str, *, complex_values: bool = False) -> NDArray:
     array = np.asarray(values, dtype=np.complex128 if complex_values else np.float64)
     if array.ndim != 1 or not np.all(np.isfinite(array)):
@@ -167,3 +183,74 @@ def synthesize_contact_analytic_signal(
             raise WernerError("synthetic contacts require finite values and positive depth")
         result += residue / (x - x0 - 1j * depth)
     return result
+
+
+def scan_analytic_signal_profile(
+    distance_m: NDArray,
+    analytic_signal: NDArray,
+    source_count: int,
+    *,
+    window_samples: int = 22,
+    sample_stride: int = 8,
+    window_advance: int = 8,
+    max_condition_number: float = 1.0e10,
+    max_relative_residual: float = 0.25,
+) -> WernerProfileScan:
+    """Solve overlapping, fixed-count windows of a profile analytic signal.
+
+    ``window_samples`` observations are selected at ``sample_stride`` input
+    rows. Starts advance by ``window_advance`` input rows. These are explicit
+    caller choices; the defaults echo the 22-observation, 175-row profile
+    window described for the USGS Frenchman Flat application, but do not claim
+    identical PDEPTH window indexing or clustering behavior.
+    """
+    x = _finite_vector(distance_m, "distance")
+    signal = _finite_vector(analytic_signal, "analytic signal", complex_values=True)
+    if x.size != signal.size:
+        raise WernerError("distance and analytic signal lengths differ")
+    if not isinstance(source_count, int) or isinstance(source_count, bool) or not 1 <= source_count <= 10:
+        raise WernerError("source_count must be an integer from 1 through 10")
+    if not isinstance(window_samples, int) or isinstance(window_samples, bool):
+        raise WernerError("window_samples must be an integer")
+    if not isinstance(sample_stride, int) or isinstance(sample_stride, bool) or sample_stride < 1:
+        raise WernerError("sample_stride must be a positive integer")
+    if not isinstance(window_advance, int) or isinstance(window_advance, bool) or window_advance < 1:
+        raise WernerError("window_advance must be a positive integer")
+    if window_samples < 1:
+        raise WernerError("window_samples must be positive")
+    if window_samples < 2 * source_count + 4:
+        raise WernerError("window_samples must be at least 2*source_count+4")
+    if np.any(np.diff(x) <= 0):
+        raise WernerError("profile distance must be strictly increasing")
+    last_offset = (window_samples - 1) * sample_stride
+    if x.size <= last_offset:
+        raise WernerError("profile is shorter than one selected window")
+
+    candidates: list[WernerRoot] = []
+    rejected: dict[str, int] = {}
+    residuals: list[float] = []
+    conditions: list[float] = []
+    attempts = accepted = 0
+    for start in range(0, x.size - last_offset, window_advance):
+        indices = start + np.arange(window_samples) * sample_stride
+        fit = fit_analytic_signal_window(
+            x[indices], signal[indices], source_count,
+            max_condition_number=max_condition_number,
+            max_relative_residual=max_relative_residual,
+        )
+        attempts += 1
+        if fit.accepted:
+            accepted += 1
+            residuals.append(fit.relative_l2_residual)
+            conditions.append(fit.design_condition_number)
+            candidates.extend(fit.roots)
+        else:
+            reason = fit.rejection_reason or "unspecified_rejection"
+            rejected[reason] = rejected.get(reason, 0) + 1
+    return WernerProfileScan(
+        window_samples, sample_stride, window_advance, attempts, accepted, rejected,
+        float(np.median(residuals)) if residuals else None,
+        max(residuals) if residuals else None,
+        max(conditions) if conditions else None,
+        tuple(candidates),
+    )

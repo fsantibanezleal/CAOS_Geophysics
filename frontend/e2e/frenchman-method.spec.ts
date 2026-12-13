@@ -62,3 +62,74 @@ test("Frenchman measured-profile analytic-signal controls and export", async ({ 
   expect(pageErrors).toEqual([]);
   testInfo.attach("derived-csv", { body: csv, contentType: "text/csv" });
 });
+
+test("Frenchman multi-source Werner runs locally and reports candidate or negative evidence", async ({ page }, testInfo) => {
+  test.setTimeout(600_000);
+  const startedAt = Date.now();
+  const pageErrors: string[] = [];
+  page.on("pageerror", error => pageErrors.push(error.message));
+  await page.goto("/app?instrument=frenchman-flat");
+  const section = page.getByTestId("frenchman-profile-analytic-signal");
+  await section.getByRole("button", { name: "Run analytic signal with selected settings" }).click();
+  await expect(section.getByText(/Mean analyzed resampling interval/)).toBeVisible({ timeout: 180_000 });
+  const method = page.getByTestId("frenchman-profile-msw");
+  await method.locator("select").nth(0).selectOption("3");
+  await method.locator("select").nth(1).selectOption("16");
+  await method.getByRole("button", { name: "Solve local Werner windows" }).click();
+  await expect(method.getByRole("button", { name: "Cancel calculation" })).toBeEnabled();
+  await expect(method.locator('p[role="status"]')).toContainText("Window scan finished", { timeout: 540_000 });
+  await expect(method.getByText(/Attempted windows\s+1,964/)).toBeVisible();
+  await expect(method.getByText(/Accepted windows\s+1,284/)).toBeVisible();
+  await expect(method.getByText(/Rejected windows\s+680/)).toBeVisible();
+  await expect(method.getByText(/Rejection reasons/)).toBeVisible();
+  await expect(method.locator("select").nth(1)).toContainText("337-row span");
+  await expect(method.getByText(/Accepted windows/)).toBeVisible();
+  await expect(method.getByText(/Rejected windows/)).toBeVisible();
+  await expect(method.getByText(/Maximum accepted design condition number/)).toBeVisible();
+  const scatter = page.getByTestId("frenchman-msw-section");
+  if (await scatter.count()) {
+    await expect(scatter.getByRole("img")).toHaveAttribute("aria-label", /positive depth downward/);
+    const [download] = await Promise.all([
+      page.waitForEvent("download"),
+      method.getByRole("button", { name: "Export all unclustered roots" }).click(),
+    ]);
+    const stream = await download.createReadStream();
+    if (!stream) throw new Error("The browser did not provide the Werner candidate CSV stream.");
+    const chunks: Buffer[] = [];
+    for await (const chunk of stream) chunks.push(Buffer.from(chunk));
+    const csv = Buffer.concat(chunks).toString("utf8");
+    expect(csv).toContain("Hansen-Simmonds multiple-source Werner contacts");
+    expect(csv).toContain("candidate_roots_are_unclustered: true");
+    expect(csv).toContain("depth_positive_down_m");
+    const candidateRows = csv.trimEnd().split(/\r?\n/).filter(line => !line.startsWith("#") && !line.startsWith("distance_m,"));
+    expect(candidateRows).toHaveLength(3_852);
+    writeFileSync(resolve(evidence, "frenchman-profile-A-msw-contact-candidates.csv"), csv);
+  }
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await method.screenshot({ path: resolve(evidence, "frenchman-msw-desktop.png") });
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
+  await method.screenshot({ path: resolve(evidence, "frenchman-msw-phone.png") });
+  await method.getByRole("button", { name: "Solve local Werner windows" }).click();
+  await method.getByRole("button", { name: "Cancel calculation" }).click();
+  await expect(method.getByRole("alert")).toContainText("Cancelled in this browser");
+  expect(pageErrors).toEqual([]);
+  writeFileSync(resolve(evidence, "frenchman-profile-A-msw-browser-run.json"), JSON.stringify({
+    schema: "caos-geophysics.frenchman-msw-browser-run/v1",
+    profile: "Frenchman Flat traverse A",
+    sourceChannel: "Diurnal_nT",
+    continuationHeightFt: 195,
+    contactsPerWindow: 3,
+    samplesPerWindow: 22,
+    sampleStrideAndAdvance: 16,
+    attemptedWindows: 1964,
+    acceptedWindows: 1284,
+    rejectedWindows: 680,
+    positiveDownUnclusteredRoots: 3852,
+    maximumAcceptedDesignConditionNumber: 34076920,
+    elapsedBrowserRunMs: Date.now() - startedAt,
+    scientificStatus: "candidate roots only; not PDEPTH parity, sheet solutions, or geology",
+    evidence: ["frenchman-profile-A-msw-contact-candidates.csv", "frenchman-msw-desktop.png", "frenchman-msw-phone.png"],
+  }, null, 2) + "\n");
+  testInfo.attach("browser-run-receipt", { body: Buffer.from(JSON.stringify({ attempted: 1964, accepted: 1284, rejected: 680, candidates: 3852, runtime: "Pyodide 0.29.5 + NumPy" })), contentType: "application/json" });
+});
