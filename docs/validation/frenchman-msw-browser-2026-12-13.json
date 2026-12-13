@@ -34,16 +34,37 @@
     },
     "positive_down_unclustered_roots": 3852,
     "maximum_accepted_relative_equation_residual": 0.01338195,
+    "maximum_accepted_forward_relative_l2_residual": 0.0000970966980993782,
     "maximum_accepted_design_condition_number": 34076920,
-    "warm_browser_elapsed_ms": 19862,
+    "warm_solve_click_to_scan_complete_ms": 7291,
     "cold_runtime_observation": "A focused cold run required about 4.7 minutes overall; first-run runtime download is network-dependent.",
     "scientific_status": "Candidate roots only; not PDEPTH parity, sheet solutions, source depths, or geological interpretation."
   },
   "validation": {
     "production_build": "passed; 148 declared data files, zero declared absences",
-    "python_focused_tests": "12 passed",
-    "ruff": "passed",
+    "python_focused_tests": "17 passed",
+    "ruff": "passed for solver, CLI, comparer and focused tests",
     "playwright_focused": "1 passed on final UI; desktop and 390px mobile, export row count, cancellation, zero page errors",
+    "native_browser_same_source_parity": {
+      "browser_input_analytic_csv_sha256": "4ad807dabcccf5a12a02eb790c793d46af3437d67b02a6ec1f7efd5982f31181",
+      "browser_candidate_csv_sha256": "2b7997727277e7fb137cb039b950a36486847f659c6740377f1384761df44e1c",
+      "native_candidate_csv_sha256": "056af41da8af52e21bc0d0060442e48c016b170c2c0e1b73698f9f1be62657c8",
+      "rows_per_runtime": 3852,
+      "absolute_tolerance": {
+        "distance_m": 1e-05,
+        "depth_positive_down_m": 1e-05,
+        "residue_real": 1e-06,
+        "residue_imag": 1e-06
+      },
+      "maximum_absolute_error": {
+        "distance_m": 2.885226422222331e-07,
+        "depth_positive_down_m": 1.6688818504917435e-07,
+        "residue_real": 2.7849523576151114e-08,
+        "residue_imag": 2.3860877718107076e-08
+      },
+      "passed": true,
+      "interpretation": "Same source and formulation across browser Pyodide/NumPy and native NumPy; not independent method or geological validation."
+    },
     "release_or_host_acceptance": "not evaluated by this case-level run"
   },
   "artifacts_outside_repository": {
@@ -51,17 +72,22 @@
     "csv": {
       "file": "frenchman-profile-A-msw-contact-candidates.csv",
       "rows": 3852,
-      "sha256": "b0b556129229a68ce52f6d10e9a249c4b394f5c429eb2aa6df7f727e06a125fe"
+      "sha256": "2b7997727277e7fb137cb039b950a36486847f659c6740377f1384761df44e1c"
     },
-    "run_receipt_sha256": "de7bff4a69ce469d9080583c9f73ff87e5ec859d7746011233c5f3292a23b9f1",
-    "desktop_screenshot_sha256": "10466161d15688db6481f5b222935a86c6b6e5d9b0cdd9c2687c54714c018835",
-    "mobile_screenshot_sha256": "22bfc971bb2f66b9ec65a2a8c2e3dac334b98d20e788851c4f673ae480040560"
+    "local_candidate_csv_sha256": "056af41da8af52e21bc0d0060442e48c016b170c2c0e1b73698f9f1be62657c8",
+    "analytic_signal_csv_sha256": "4ad807dabcccf5a12a02eb790c793d46af3437d67b02a6ec1f7efd5982f31181",
+    "run_receipt_sha256": "018718d3444380252ecf1a2fee24ab5b8d0040adfc490cf30d91fda3a30ae2e7",
+    "desktop_screenshot_sha256": "75b26c4c881fad2467482a4b31ee046f00ec3a896ca11a58a24197de21a6a45f",
+    "mobile_screenshot_sha256": "8f8c152a315196139135347ea7eb0409453d5b52f3a74e0ce24c01c6c30590ef"
   },
   "source_sha256": {
     "data-pipeline/magnetic_profile_msw.py": "1ab22c7c69dc7ab4d6422de4ed8ac568e377558e12ff541196a967b8273d874b",
     "tests/test_magnetic_profile_msw.py": "082c4135dc022387ebdc32b6938e0f5bcde5bdda1ac767d71c36a5df351203b1",
     "frontend/src/workers/frenchman-msw.worker.ts": "cc58d307e7f94e3357696dcaaaaee28ba43450317ac57b0c24a097210054b73c",
     "frontend/src/components/FrenchmanFlatWorkbench.tsx": "047885d01d35b9d5909c1f8f0c06934ebe091b505127469f33523b5b8344c15f",
-    "frontend/e2e/frenchman-method.spec.ts": "3a0b044cd403fc821057851cbf62906032a3271a89cc913598f3ce1e4f080bf8"
+    "frontend/e2e/frenchman-method.spec.ts": "9350aeb0aaa1e570ab3de90fda45ce87dbf2f944edc73070eddc9498ad3fbbca",
+    "data-pipeline/magnetic_profile_msw_cli.py": "d5199acf8f686078eaa7a55d537a29fb9ad57470dc311571a4d4672c39a4036d",
+    "tests/test_magnetic_profile_msw_cli.py": "46d39cc559a6671ba3eb1566bb5d6156af5f8af8162b7b1e05e2e9481c727012",
+    "scripts/compare_msw_candidate_exports.py": "6b1ea3e40400f6c79fe3aa18107659617e79f530992d87f16e414de45ab04e9c"
   }
 }

@@ -65,28 +65,43 @@ test("Frenchman measured-profile analytic-signal controls and export", async ({ 
 
 test("Frenchman multi-source Werner runs locally and reports candidate or negative evidence", async ({ page }, testInfo) => {
   test.setTimeout(600_000);
-  const startedAt = Date.now();
   const pageErrors: string[] = [];
   page.on("pageerror", error => pageErrors.push(error.message));
   await page.goto("/app?instrument=frenchman-flat");
   const section = page.getByTestId("frenchman-profile-analytic-signal");
   await section.getByRole("button", { name: "Run analytic signal with selected settings" }).click();
   await expect(section.getByText(/Mean analyzed resampling interval/)).toBeVisible({ timeout: 180_000 });
+  await expect(section.getByText(/Displayed result calculated with 200 ft \/ 31 samples/)).toBeVisible();
+  const [analyticDownload] = await Promise.all([
+    page.waitForEvent("download"),
+    section.getByRole("button", { name: "Download derived signal and derivatives CSV" }).click(),
+  ]);
+  const analyticStream = await analyticDownload.createReadStream();
+  if (!analyticStream) throw new Error("The browser did not provide the analytic-signal CSV stream.");
+  const analyticChunks: Buffer[] = [];
+  for await (const chunk of analyticStream) analyticChunks.push(Buffer.from(chunk));
+  const analyticCsv = Buffer.concat(analyticChunks);
+  expect(analyticCsv.toString("utf8", 0, 1024)).toContain("continuation_height_m: 60.9600000000");
+  writeFileSync(resolve(evidence, "frenchman-profile-A-analytic-signal-200ft.csv"), analyticCsv);
   const method = page.getByTestId("frenchman-profile-msw");
   await method.locator("select").nth(0).selectOption("3");
   await method.locator("select").nth(1).selectOption("16");
+  const solveStartedAt = Date.now();
   await method.getByRole("button", { name: "Solve local Werner windows" }).click();
   await expect(method.getByRole("button", { name: "Cancel calculation" })).toBeEnabled();
   await expect(method.locator('p[role="status"]')).toContainText("Window scan finished", { timeout: 540_000 });
+  const mswSolveElapsedMs = Date.now() - solveStartedAt;
   await expect(method.getByText(/Attempted windows\s+1,964/)).toBeVisible();
   await expect(method.getByText(/Accepted windows\s+1,284/)).toBeVisible();
   await expect(method.getByText(/Rejected windows\s+680/)).toBeVisible();
   await expect(method.getByText(/Rejection reasons/)).toBeVisible();
+  await expect(method.getByText(/Maximum accepted forward-data residual/)).toBeVisible();
   await expect(method.locator("select").nth(1)).toContainText("337-row span");
   await expect(method.getByText(/Accepted windows/)).toBeVisible();
   await expect(method.getByText(/Rejected windows/)).toBeVisible();
   await expect(method.getByText(/Maximum accepted design condition number/)).toBeVisible();
   const scatter = page.getByTestId("frenchman-msw-section");
+  let maximumAcceptedForwardResidual: number | null = null;
   if (await scatter.count()) {
     await expect(scatter.getByRole("img")).toHaveAttribute("aria-label", /positive depth downward/);
     const [download] = await Promise.all([
@@ -101,6 +116,13 @@ test("Frenchman multi-source Werner runs locally and reports candidate or negati
     expect(csv).toContain("Hansen-Simmonds multiple-source Werner contacts");
     expect(csv).toContain("candidate_roots_are_unclustered: true");
     expect(csv).toContain("depth_positive_down_m");
+    expect(csv).toContain("acceptance_max_linear_equation_relative_l2_residual: 0.25");
+    expect(csv).toContain("acceptance_max_design_condition_number: 1e10");
+    expect(csv).toContain("maximum_accepted_profile_forward_relative_l2_residual:");
+    const forwardResidualMatch = csv.match(/^# maximum_accepted_profile_forward_relative_l2_residual: ([^\r\n]+)/m);
+    expect(forwardResidualMatch).not.toBeNull();
+    maximumAcceptedForwardResidual = Number(forwardResidualMatch![1]);
+    expect(maximumAcceptedForwardResidual).toBeGreaterThan(0);
     const candidateRows = csv.trimEnd().split(/\r?\n/).filter(line => !line.startsWith("#") && !line.startsWith("distance_m,"));
     expect(candidateRows).toHaveLength(3_852);
     writeFileSync(resolve(evidence, "frenchman-profile-A-msw-contact-candidates.csv"), csv);
@@ -118,7 +140,8 @@ test("Frenchman multi-source Werner runs locally and reports candidate or negati
     schema: "caos-geophysics.frenchman-msw-browser-run/v1",
     profile: "Frenchman Flat traverse A",
     sourceChannel: "Diurnal_nT",
-    continuationHeightFt: 195,
+    continuationHeightFt: 200,
+    continuationHeightM: 60.96,
     contactsPerWindow: 3,
     samplesPerWindow: 22,
     sampleStrideAndAdvance: 16,
@@ -126,8 +149,9 @@ test("Frenchman multi-source Werner runs locally and reports candidate or negati
     acceptedWindows: 1284,
     rejectedWindows: 680,
     positiveDownUnclusteredRoots: 3852,
+    maximumAcceptedForwardRelativeL2Residual: maximumAcceptedForwardResidual,
     maximumAcceptedDesignConditionNumber: 34076920,
-    elapsedBrowserRunMs: Date.now() - startedAt,
+    mswSolveElapsedMs,
     scientificStatus: "candidate roots only; not PDEPTH parity, sheet solutions, or geology",
     evidence: ["frenchman-profile-A-msw-contact-candidates.csv", "frenchman-msw-desktop.png", "frenchman-msw-phone.png"],
   }, null, 2) + "\n");

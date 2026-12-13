@@ -40,6 +40,7 @@ class WernerFit:
     center_m: float
     scale_m: float
     relative_l2_residual: float
+    forward_relative_l2_residual: float | None
     design_condition_number: float
     roots: tuple[WernerRoot, ...]
     accepted: bool
@@ -61,6 +62,8 @@ class WernerProfileScan:
     rejected_reasons: dict[str, int]
     median_relative_l2_residual: float | None
     maximum_relative_l2_residual: float | None
+    median_forward_relative_l2_residual: float | None
+    maximum_forward_relative_l2_residual: float | None
     maximum_design_condition_number: float | None
     candidates: tuple[WernerRoot, ...]
 
@@ -138,6 +141,7 @@ def fit_analytic_signal_window(
         reason = "large_equation_residual"
 
     roots: list[WernerRoot] = []
+    forward_residual: float | None = None
     if reason is None:
         # np.roots expects descending powers; coeff[n:] are b_0...b_(n-1).
         roots_scaled = np.roots(np.concatenate(([1.0 + 0j], coeff[n:][::-1])))
@@ -160,8 +164,21 @@ def fit_analytic_signal_window(
         if reason is None and any(root.depth_m <= min_depth_m for root in roots):
             reason = "root_not_below_observation_surface"
 
+        if reason is None:
+            reconstructed = np.zeros(signal.size, dtype=np.complex128)
+            for root in roots:
+                residue = complex(root.residue_real, root.residue_imag)
+                reconstructed += residue / (x - root.distance_m - 1j * root.depth_m)
+            signal_norm = float(np.linalg.norm(signal))
+            forward_residual = (
+                float(np.linalg.norm(reconstructed - signal) / signal_norm)
+                if signal_norm else float(np.linalg.norm(reconstructed))
+            )
+            if not math.isfinite(forward_residual):
+                forward_residual = None
+
     roots.sort(key=lambda root: (root.distance_m, root.depth_m))
-    return WernerFit(n, center, scale, residual, condition, tuple(roots), reason is None, reason)
+    return WernerFit(n, center, scale, residual, forward_residual, condition, tuple(roots), reason is None, reason)
 
 
 def synthesize_contact_analytic_signal(
@@ -229,6 +246,7 @@ def scan_analytic_signal_profile(
     candidates: list[WernerRoot] = []
     rejected: dict[str, int] = {}
     residuals: list[float] = []
+    forward_residuals: list[float] = []
     conditions: list[float] = []
     attempts = accepted = 0
     for start in range(0, x.size - last_offset, window_advance):
@@ -242,6 +260,8 @@ def scan_analytic_signal_profile(
         if fit.accepted:
             accepted += 1
             residuals.append(fit.relative_l2_residual)
+            if fit.forward_relative_l2_residual is not None:
+                forward_residuals.append(fit.forward_relative_l2_residual)
             conditions.append(fit.design_condition_number)
             candidates.extend(fit.roots)
         else:
@@ -251,6 +271,8 @@ def scan_analytic_signal_profile(
         window_samples, sample_stride, window_advance, attempts, accepted, rejected,
         float(np.median(residuals)) if residuals else None,
         max(residuals) if residuals else None,
+        float(np.median(forward_residuals)) if forward_residuals else None,
+        max(forward_residuals) if forward_residuals else None,
         max(conditions) if conditions else None,
         tuple(candidates),
     )

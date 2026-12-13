@@ -64,6 +64,8 @@ for segment in request["segments"]:
         "rejectedReasons": scan.rejected_reasons,
         "medianRelativeL2Residual": scan.median_relative_l2_residual,
         "maximumRelativeL2Residual": scan.maximum_relative_l2_residual,
+        "medianForwardRelativeL2Residual": scan.median_forward_relative_l2_residual,
+        "maximumForwardRelativeL2Residual": scan.maximum_forward_relative_l2_residual,
         "maximumDesignConditionNumber": scan.maximum_design_condition_number,
         "candidates": [root.__dict__ for root in scan.candidates],
     })
@@ -75,11 +77,15 @@ scope.onmessage = async ({ data }: MessageEvent<Request>) => {
     const totalSamples = data.segments.reduce((sum, segment) => sum + segment.distanceM.length, 0);
     if (totalSamples > SAMPLE_LIMIT) throw new Error(`Browser MSW limit is ${SAMPLE_LIMIT.toLocaleString()} supported samples.`);
     if (![1, 2, 4, 8, 16].includes(data.sampleStride)) throw new Error("Window stride must be 1, 2, 4, 8, or 16.");
-    const selectedWindows = data.segments.reduce((sum, segment) => {
+    const minWindowSamples = 21 * data.sampleStride + 1;
+    const usableSegments = data.segments.filter(segment => segment.distanceM.length >= minWindowSamples);
+    const selectedWindows = usableSegments.reduce((sum, segment) => {
       const lastOffset = 21 * data.sampleStride;
       return sum + (segment.distanceM.length > lastOffset
         ? Math.ceil((segment.distanceM.length - lastOffset) / data.sampleStride) : 0);
     }, 0);
+    if (!usableSegments.length)
+      throw new Error(`No supported interval has the ${minWindowSamples}-row span required at stride ${data.sampleStride}.`);
     if (selectedWindows > WINDOW_LIMIT)
       throw new Error(`Selected stride creates ${selectedWindows.toLocaleString()} windows; increase the stride to stay within the ${WINDOW_LIMIT.toLocaleString()}-window browser bound.`);
     if (!Number.isInteger(data.sourceCount) || data.sourceCount < 1 || data.sourceCount > 3)
@@ -87,9 +93,9 @@ scope.onmessage = async ({ data }: MessageEvent<Request>) => {
     scope.postMessage({ stage: "loading-python-numpy" });
     const pyodide = await runtime();
     scope.postMessage({ stage: "solving-overlapping-windows" });
-    pyodide.FS.writeFile("/msw-request.json", new TextEncoder().encode(JSON.stringify(data)));
+    pyodide.FS.writeFile("/msw-request.json", new TextEncoder().encode(JSON.stringify({ ...data, segments: usableSegments })));
     const result = await pyodide.runPythonAsync<string>(run);
-    scope.postMessage({ result: JSON.parse(result) });
+    scope.postMessage({ result: JSON.parse(result), skippedShortSegments: data.segments.length - usableSegments.length });
   } catch (error) {
     scope.postMessage({ error: error instanceof Error ? error.message : String(error) });
   }

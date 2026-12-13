@@ -100,6 +100,32 @@ Set `GEOPHYSICS_LOCAL_DATA_ROOT` to a device-local absolute path outside the rep
 
 The second command refuses to overwrite an existing output directory. It validates the normalized table hash and exact row totals before writing the profile bundle. The copied browser assets are pinned by `frontend/src/data/frenchman-flat-profile-index.json`; the Vite data-copy hook verifies the manifest, overview, every compressed profile, byte totals, and source identity. Tests cover full row retention in the builder, exact profile parsing, asterisk missing values, coordinate distance, a quadratic derivative on irregular spacing, duplicate positions, and missing-stencil refusal.
 
+### Reproduce the browser MSW scan locally
+
+Download the workbench's **derived signal and derivatives CSV**, then run from the repository root:
+
+```powershell
+./.venv-pipeline/Scripts/python.exe data-pipeline/magnetic_profile_msw_cli.py `
+  .\frenchman-profile-A-analytic-signal.csv `
+  .\frenchman-profile-A-msw-candidates.csv `
+  --source-count 3 --stride 16
+```
+
+The CLI validates the app export schema and source hashes, preserves gaps and repeated stations, enforces input and window limits, uses the same 22-sample windows and stride advance as the browser, and writes all unclustered roots atomically. It refuses to replace an existing output unless `--force` is supplied. This CLI consumes the Frenchman app export; it does not claim to ingest arbitrary third-party profile formats or reproduce PDEPTH's sheet/clustering workflow.
+
+### Reproducir localmente el barrido MSW del navegador
+
+Descargue el **CSV derivado de señal y derivadas** del panel y ejecute desde la raíz del repositorio:
+
+```powershell
+./.venv-pipeline/Scripts/python.exe data-pipeline/magnetic_profile_msw_cli.py `
+  .\frenchman-profile-A-analytic-signal.csv `
+  .\frenchman-profile-A-msw-candidates.csv `
+  --source-count 3 --stride 16
+```
+
+La CLI valida el esquema y los hashes fuente, conserva vacíos y estaciones repetidas, aplica límites de entrada/ventanas, y usa las mismas ventanas de 22 muestras y avance que el navegador. Escribe todas las raíces sin agrupar de forma atómica. No reemplaza un archivo existente salvo que se indique `--force`. Esta CLI consume la exportación del caso Frenchman; no afirma leer formatos arbitrarios de perfiles ni reproducir el flujo de láminas/agrupamiento de PDEPTH.
+
 ## References
 
 1. Phillips, J. D., Burton, B. L., Curry-Elrod, E., and Drellack, S. (2014). *A ground-based magnetic survey of Frenchman Flat, Nevada National Security Site and Nevada Test and Training Range, Nevada: Data release and preliminary interpretation*. USGS Open-File Report 2014-1187. [https://doi.org/10.3133/ofr20141187](https://doi.org/10.3133/ofr20141187).

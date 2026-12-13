@@ -20,6 +20,8 @@ def test_exact_two_contact_signal_recovers_physical_roots_and_residues() -> None
 
     assert result.accepted, result.rejection_reason
     assert result.relative_l2_residual < 1e-12
+    assert result.forward_relative_l2_residual is not None
+    assert result.forward_relative_l2_residual < 1e-12
     assert result.design_condition_number < 1e4
     np.testing.assert_allclose([root.distance_m for root in result.roots], [item[0] for item in contacts], atol=1e-6)
     np.testing.assert_allclose([root.depth_m for root in result.roots], [item[1] for item in contacts], atol=1e-6)
@@ -58,6 +60,24 @@ def test_wrong_source_count_is_reported_by_residual_not_hidden() -> None:
     assert correct.accepted, correct.rejection_reason
     np.testing.assert_allclose([r.distance_m for r in correct.roots], [2_000.0, 5_000.0, 8_200.0], atol=1e-5)
     np.testing.assert_allclose([r.depth_m for r in correct.roots], [400.0, 900.0, 1_100.0], atol=1e-5)
+
+
+def test_deterministic_two_percent_noise_reports_reconstruction_misfit_and_root_shift() -> None:
+    x = np.linspace(-1_000.0, 1_000.0, 81)
+    contacts = ((-210.0, 95.0, 2.5 + 3.0j), (315.0, 180.0, -1.0 + 0.75j))
+    clean = synthesize_contact_analytic_signal(x, contacts)
+    rng = np.random.default_rng(20261213)
+    noise = (rng.normal(size=x.size) + 1j * rng.normal(size=x.size)) * (
+        0.02 * np.sqrt(np.mean(np.abs(clean) ** 2)) / np.sqrt(2.0)
+    )
+
+    result = fit_analytic_signal_window(x, clean + noise, 2)
+
+    assert result.accepted, result.rejection_reason
+    assert result.forward_relative_l2_residual is not None
+    assert 0.0 < result.forward_relative_l2_residual < 0.05
+    np.testing.assert_allclose([root.distance_m for root in result.roots], [-210.0, 315.0], atol=5.0)
+    np.testing.assert_allclose([root.depth_m for root in result.roots], [95.0, 180.0], atol=12.0)
 
 
 @pytest.mark.parametrize(
@@ -100,6 +120,7 @@ def test_profile_scan_records_overlapping_window_support_and_failed_solves() -> 
     assert result.sample_count_per_window == 22
     assert result.sample_stride == result.window_advance == 2
     assert result.candidates
+    assert result.maximum_forward_relative_l2_residual is not None
 
 
 @pytest.mark.parametrize(

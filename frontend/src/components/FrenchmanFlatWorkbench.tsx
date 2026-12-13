@@ -16,6 +16,7 @@ type WernerCandidate = { distance_m: number; depth_m: number; residue_real: numb
 type WernerWindowSummary = {
   attemptedWindows: number; acceptedWindows: number; rejectedReasons: Record<string, number>;
   medianRelativeL2Residual: number | null; maximumRelativeL2Residual: number | null;
+  medianForwardRelativeL2Residual: number | null; maximumForwardRelativeL2Residual: number | null;
   maximumDesignConditionNumber: number | null; candidates: WernerCandidate[];
 };
 type Channel = "Diurnal_nT" | "Mag_nT" | "BaseMag_nT" | "closure";
@@ -63,7 +64,7 @@ const FrenchmanAnalyticSignal = memo(function FrenchmanAnalyticSignal({ es, rows
   const [wernerSourceCount, setWernerSourceCount] = useState(3);
   const [wernerStride, setWernerStride] = useState(8);
   const [wernerRun, setWernerRun] = useState<{ sourceCount: number; stride: number } | null>(null);
-  const [wernerResult, setWernerResult] = useState<{ results: WernerWindowSummary[]; error: string; stage: string } | null>(null);
+  const [wernerResult, setWernerResult] = useState<{ results: WernerWindowSummary[]; error: string; stage: string; skippedShortSegments: number } | null>(null);
 
   useEffect(() => {
     if (!rows.length || !mainLine || !runSettings) return;
@@ -107,21 +108,21 @@ const FrenchmanAnalyticSignal = memo(function FrenchmanAnalyticSignal({ es, rows
     }
     flush();
     if (!segments.length) {
-      setWernerResult({ results: [], error: t("No supported contiguous interval is long enough for the selected solver window.", "Ningún intervalo continuo válido alcanza la ventana del método."), stage: "" });
+      setWernerResult({ results: [], error: t("No supported contiguous interval is long enough for the selected solver window.", "Ningún intervalo continuo válido alcanza la ventana del método."), stage: "", skippedShortSegments: 0 });
       return;
     }
-    setWernerResult({ results: [], error: "", stage: t("Starting local Python runtime…", "Iniciando Python local…") });
+    setWernerResult({ results: [], error: "", stage: t("Starting local Python runtime…", "Iniciando Python local…"), skippedShortSegments: 0 });
     const worker = new Worker(new URL("../workers/frenchman-msw.worker.ts", import.meta.url), { type: "module" });
-    worker.onmessage = (event: MessageEvent<{ stage?: string; result?: WernerWindowSummary[]; error?: string }>) => {
+    worker.onmessage = (event: MessageEvent<{ stage?: string; result?: WernerWindowSummary[]; skippedShortSegments?: number; error?: string }>) => {
       if (event.data.stage) setWernerResult(current => current ? { ...current, stage: event.data.stage === "loading-python-numpy"
         ? t("Loading the local Python and NumPy runtime from jsDelivr…", "Cargando el entorno local de Python y NumPy desde jsDelivr…")
         : t("Solving overlapping windows locally in this browser…", "Resolviendo ventanas superpuestas localmente en este navegador…") } : current);
-      if (event.data.result) setWernerResult({ results: event.data.result, error: "", stage: "" });
-      if (event.data.error) setWernerResult({ results: [], error: event.data.error, stage: "" });
+      if (event.data.result) setWernerResult({ results: event.data.result, error: "", stage: "", skippedShortSegments: event.data.skippedShortSegments ?? 0 });
+      if (event.data.error) setWernerResult({ results: [], error: event.data.error, stage: "", skippedShortSegments: 0 });
       if (event.data.result || event.data.error) worker.terminate();
     };
     worker.onerror = event => {
-      setWernerResult({ results: [], error: event.message || t("The local Werner worker failed.", "Falló el proceso local Werner."), stage: "" });
+      setWernerResult({ results: [], error: event.message || t("The local Werner worker failed.", "Falló el proceso local Werner."), stage: "", skippedShortSegments: 0 });
       worker.terminate();
     };
     worker.postMessage({ segments, sourceCount: wernerRun.sourceCount, sampleStride: wernerRun.stride });
@@ -159,7 +160,8 @@ const FrenchmanAnalyticSignal = memo(function FrenchmanAnalyticSignal({ es, rows
     downloadText(`USGS-Frenchman-Flat-${lineId}-1d-analytic-signal.csv`, lines.join("\n") + "\n", "text/csv;charset=utf-8");
   };
 
-  const wernerCandidates = wernerResult?.results.flatMap(result => result.candidates) ?? [];
+  const wernerCandidates = wernerResult?.results.flatMap(result => result.candidates)
+    .sort((left, right) => left.distance_m - right.distance_m || left.depth_m - right.depth_m) ?? [];
   const downloadWerner = () => {
     if (!manifest || !profileRef || !wernerResult || !runSettings || !wernerRun) return;
     const lines = [
@@ -172,6 +174,9 @@ const FrenchmanAnalyticSignal = memo(function FrenchmanAnalyticSignal({ es, rows
       `# continuation_height_m: ${(runSettings.heightFt * 0.3048).toPrecision(12)}`,
       `# algorithm: Hansen-Simmonds multiple-source Werner contacts; independent implementation, not PDEPTH parity`,
       "# execution: client-side Pyodide 0.29.5 and NumPy in a Web Worker; profile samples are not uploaded",
+      "# acceptance_max_linear_equation_relative_l2_residual: 0.25",
+      "# acceptance_max_design_condition_number: 1e10",
+      `# maximum_accepted_profile_forward_relative_l2_residual: ${Math.max(...wernerResult.results.map(item => item.maximumForwardRelativeL2Residual ?? 0))}`,
       `# source_count_per_window: ${wernerRun.sourceCount}`,
       "# sample_count_per_window: 22",
       `# sample_stride_and_window_advance: ${wernerRun.stride}`,
@@ -206,13 +211,13 @@ const FrenchmanAnalyticSignal = memo(function FrenchmanAnalyticSignal({ es, rows
             <label className="select-control"><span>{t("Contacts solved per window", "Contactos por ventana")}</span><select className="select" value={wernerSourceCount} onChange={event => setWernerSourceCount(Number(event.target.value))}><option value={1}>1</option><option value={2}>2</option><option value={3}>3</option></select></label>
             <label className="select-control"><span>{t("Sample stride / window advance", "Salto de muestras / avance")}</span><select className="select" value={wernerStride} onChange={event => setWernerStride(Number(event.target.value))}><option value={1}>1 · {t("dense", "denso")}</option><option value={2}>2</option><option value={4}>4</option><option value={8}>8 · {t("169-row span", "alcance de 169 filas")}</option><option value={16}>16 · {t("337-row span", "alcance de 337 filas")}</option></select></label>
             <button className="btn" type="button" disabled={!analyticSignal.result || !!wernerResult?.stage} onClick={() => { setWernerResult(null); setWernerRun({ sourceCount: wernerSourceCount, stride: wernerStride }); }}>{t("Solve local Werner windows", "Resolver ventanas Werner localmente")}</button>
-            {wernerResult?.stage && <button className="btn" type="button" onClick={() => { setWernerRun(null); setWernerResult({ results: [], error: t("Cancelled in this browser; no result was produced.", "Cancelado en este navegador; no se generó un resultado."), stage: "" }); }}>{t("Cancel calculation", "Cancelar cálculo")}</button>}
+            {wernerResult?.stage && <button className="btn" type="button" onClick={() => { setWernerRun(null); setWernerResult({ results: [], error: t("Cancelled in this browser; no result was produced.", "Cancelado en este navegador; no se generó un resultado."), stage: "", skippedShortSegments: 0 }); }}>{t("Cancel calculation", "Cancelar cálculo")}</button>}
             <button className="btn" type="button" disabled={!wernerCandidates.length || !!wernerResult?.stage} onClick={downloadWerner}>{t("Export all unclustered roots", "Exportar todas las raíces sin agrupar")}</button>
           </div>
           {wernerResult?.stage && <p role="status">{wernerResult.stage}</p>}
           {wernerResult?.error && <p role="alert">{wernerResult.error}</p>}
           {wernerResult && !wernerResult.stage && !wernerResult.error && <p role="status">{t("Window scan finished. Roots are candidates only; rejected windows remain counted.", "Barrido terminado. Las raíces son solo candidatas; se mantienen los rechazos contados.")}</p>}
-          {wernerResult && !wernerResult.stage && !wernerResult.error && <div className="processing-summary"><span>{t("Attempted windows", "Ventanas intentadas")} {wernerResult.results.reduce((sum, item) => sum + item.attemptedWindows, 0).toLocaleString()}</span><span>{t("Accepted windows", "Ventanas aceptadas")} {wernerResult.results.reduce((sum, item) => sum + item.acceptedWindows, 0).toLocaleString()}</span><span>{t("Rejected windows", "Ventanas rechazadas")} {wernerResult.results.reduce((sum, item) => sum + Object.values(item.rejectedReasons).reduce((a, b) => a + b, 0), 0).toLocaleString()}</span><span>{t("Positive-depth candidate roots", "Raíces candidatas de profundidad positiva")} {wernerCandidates.length.toLocaleString()}</span><span>{t("Maximum accepted relative equation residual", "Residuo relativo máximo de ventanas aceptadas")} {number(Math.max(...wernerResult.results.map(item => item.maximumRelativeL2Residual ?? 0)), es)}</span><span>{t("Maximum accepted design condition number", "Número de condición máximo de ventanas aceptadas")} {number(Math.max(...wernerResult.results.map(item => item.maximumDesignConditionNumber ?? 0)), es)}</span><span>{t("Rejection reasons", "Motivos de rechazo")} {Object.entries(wernerResult.results.flatMap(item => Object.entries(item.rejectedReasons)).reduce<Record<string, number>>((counts, [reason, count]) => ({ ...counts, [reason]: (counts[reason] ?? 0) + count }), {})).map(([reason, count]) => `${reason}: ${count.toLocaleString()}`).join(" · ") || t("none", "ninguno")}</span></div>}
+          {wernerResult && !wernerResult.stage && !wernerResult.error && <div className="processing-summary"><span>{t("Attempted windows", "Ventanas intentadas")} {wernerResult.results.reduce((sum, item) => sum + item.attemptedWindows, 0).toLocaleString()}</span><span>{t("Accepted windows", "Ventanas aceptadas")} {wernerResult.results.reduce((sum, item) => sum + item.acceptedWindows, 0).toLocaleString()}</span><span>{t("Rejected windows", "Ventanas rechazadas")} {wernerResult.results.reduce((sum, item) => sum + Object.values(item.rejectedReasons).reduce((a, b) => a + b, 0), 0).toLocaleString()}</span><span>{t("Short segments skipped", "Segmentos cortos omitidos")} {wernerResult.skippedShortSegments}</span><span>{t("Positive-depth candidate roots", "Raíces candidatas de profundidad positiva")} {wernerCandidates.length.toLocaleString()}</span><span>{t("Maximum accepted linear-equation residual", "Residuo máximo aceptado de ecuación lineal")} {number(Math.max(...wernerResult.results.map(item => item.maximumRelativeL2Residual ?? 0)), es)}</span><span>{t("Maximum accepted forward-data residual", "Residuo máximo aceptado de reconstrucción de datos")} {number(Math.max(...wernerResult.results.map(item => item.maximumForwardRelativeL2Residual ?? 0)), es)}</span><span>{t("Maximum accepted design condition number", "Número de condición máximo aceptado")} {number(Math.max(...wernerResult.results.map(item => item.maximumDesignConditionNumber ?? 0)), es)}</span><span>{t("Rejection reasons", "Motivos de rechazo")} {Object.entries(wernerResult.results.flatMap(item => Object.entries(item.rejectedReasons)).reduce<Record<string, number>>((counts, [reason, count]) => ({ ...counts, [reason]: (counts[reason] ?? 0) + count }), {})).map(([reason, count]) => `${reason}: ${count.toLocaleString()}`).join(" · ") || t("none", "ninguno")}</span></div>}
           {wernerCandidates.length > 0 && <>
             <WernerSection candidates={wernerCandidates} es={es} lineId={lineId}/>
           </>}
