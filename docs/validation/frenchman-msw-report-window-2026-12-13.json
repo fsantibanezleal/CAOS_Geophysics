@@ -1,7 +1,7 @@
 {
   "schema": "caos-geophysics.frenchman-msw-report-window-validation/v1",
   "run_date_utc": "2026-12-13",
-  "product_git_head": "6adf01bbc38648eed021e5be9448981fda09f5d8",
+  "product_git_head": "d7a348757eb324bfe52499e28e9f4dae44316c7e",
   "source": {
     "usgs_report": "https://doi.org/10.3133/ofr20141187",
     "line_id": "A",
@@ -38,7 +38,13 @@
     "maximum_forward_relative_l2_residual": 1.2761429658970662,
     "maximum_design_condition_number": 2757.7490355249265,
     "clusters_all_populations": 579,
-    "clusters_meeting_five_root_minimum": 42
+    "clusters_meeting_five_root_minimum": 42,
+    "positive_depth_candidate_roots": 3369,
+    "maximum_accepted_relative_equation_residual": 0.23249631302440765,
+    "maximum_accepted_forward_relative_l2_residual": 1.2761429658970662,
+    "maximum_accepted_design_condition_number": 2757.7490355249265,
+    "cluster_count_all_populations": 579,
+    "cluster_count_meeting_minimum": 42
   },
   "browser_native_cross_runtime_check": {
     "browser_runtime": "Pyodide 0.29.5 + NumPy in Chromium Web Worker",
@@ -62,7 +68,8 @@
     ],
     "solver_source_sha256": "ef847fd55c5f22147de9c96bb6f5f0221cf60424840c3397411709b3c02abf41",
     "browser_worker_source_sha256": "3d2144fa4fa5b514223ea9ccf895472f93495a7ee9f66b1e0a37eaf20cfeab14",
-    "interpretation": "Same canonical solver across Python runtimes; parity evidence, not an independent algorithm comparison."
+    "interpretation": "Same canonical solver across Python runtimes; parity evidence, not an independent algorithm comparison.",
+    "native_cli_source_sha256": "901c8c3e014d0dd90d5b71362673f1cac3d0a6d75da17a5b9ce5f753e086291f"
   },
   "scientific_boundary": [
     "The 175-observation, three-source, 15%-radius and five-solution settings follow parameters stated in OFR 2014-1187.",
