@@ -58,7 +58,7 @@ def test_cli_scans_the_provenance_bound_export_and_writes_reproducible_roots(tmp
     assert lines[-1].count(",") == 3
 
 
-def test_cli_refuses_existing_output_without_force(tmp_path: Path) -> None:
+def test_adversarial_cli_refuses_existing_output_without_force(tmp_path: Path) -> None:
     source, output = tmp_path / "signal.csv", tmp_path / "roots.csv"
     _write_profile(source)
     run(source, output, source_count=2, stride=2)
@@ -69,7 +69,7 @@ def test_cli_refuses_existing_output_without_force(tmp_path: Path) -> None:
     assert output.read_bytes() == original
 
 
-def test_cli_excludes_both_duplicate_rows_and_reports_short_segments(tmp_path: Path) -> None:
+def test_adversarial_cli_excludes_both_duplicate_rows_and_reports_short_segments(tmp_path: Path) -> None:
     source, output = tmp_path / "signal.csv", tmp_path / "roots.csv"
     _write_profile(source, sample_count=500, gap_index=50, duplicate_index=100)
 
@@ -80,7 +80,7 @@ def test_cli_excludes_both_duplicate_rows_and_reports_short_segments(tmp_path: P
     assert result["attempted_windows"] == 4
 
 
-def test_cli_rejects_wrong_source_schema_before_solving(tmp_path: Path) -> None:
+def test_adversarial_cli_rejects_wrong_source_schema_before_solving(tmp_path: Path) -> None:
     source = tmp_path / "unbound.csv"
     source.write_text("distance_m,field_nT\n0,1\n1,2\n", encoding="utf-8")
 

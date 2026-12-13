@@ -5,7 +5,7 @@ import { resolve } from "node:path";
 const evidence = resolve(process.env.CAOS_TEMP_ROOT ?? "node_modules/.frenchman-method-qa");
 mkdirSync(evidence, { recursive: true });
 
-test("Frenchman measured-profile analytic-signal controls and export", async ({ page }, testInfo) => {
+test("adversarial: Frenchman measured-profile analytic-signal controls and export", async ({ page }, testInfo) => {
   const startedAt = Date.now();
   const pageErrors: string[] = [];
   page.on("pageerror", error => pageErrors.push(error.message));
@@ -63,7 +63,7 @@ test("Frenchman measured-profile analytic-signal controls and export", async ({ 
   testInfo.attach("derived-csv", { body: csv, contentType: "text/csv" });
 });
 
-test("Frenchman multi-source Werner runs locally and reports candidate or negative evidence", async ({ page }, testInfo) => {
+test("adversarial: Frenchman multi-source Werner runs locally and reports candidate or negative evidence", async ({ page }, testInfo) => {
   test.setTimeout(600_000);
   const pageErrors: string[] = [];
   page.on("pageerror", error => pageErrors.push(error.message));

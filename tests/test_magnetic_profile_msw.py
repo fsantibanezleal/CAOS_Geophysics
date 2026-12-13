@@ -46,7 +46,7 @@ def test_coordinate_translation_and_scale_do_not_change_physical_estimate() -> N
     np.testing.assert_allclose([r.depth_m for r in base.roots], [r.depth_m / 250.0 for r in transformed.roots], atol=1e-7)
 
 
-def test_wrong_source_count_is_reported_by_residual_not_hidden() -> None:
+def test_adversarial_wrong_source_count_is_reported_by_residual_not_hidden() -> None:
     x = np.linspace(0.0, 10_000.0, 100)
     signal = synthesize_contact_analytic_signal(
         x, ((2_000.0, 400.0, 2.0 + 1.0j), (5_000.0, 900.0, -1.0 + 4.0j), (8_200.0, 1_100.0, 3.0 - 2.0j))
@@ -88,12 +88,12 @@ def test_deterministic_two_percent_noise_reports_reconstruction_misfit_and_root_
         ([0.0, 1.0, 2.0, 3.0, 4.0, float("nan")], [1j] * 6, 1),
     ],
 )
-def test_malformed_windows_are_refused(distance, signal, count) -> None:
+def test_adversarial_malformed_windows_are_refused(distance, signal, count) -> None:
     with pytest.raises(WernerError):
         fit_analytic_signal_window(distance, signal, count)
 
 
-def test_above_surface_root_is_retained_but_fit_is_not_admitted() -> None:
+def test_adversarial_above_surface_root_is_retained_but_fit_is_not_admitted() -> None:
     x = np.linspace(-500.0, 500.0, 61)
     signal = (2.0 + 1.0j) / (x + 40.0j)
 

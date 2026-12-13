@@ -16,7 +16,7 @@ from tools.m03.msw_direct_comparison import _errors
         ((-420.0, 130.0, 2.0 + 1.0j), (30.0, 260.0, -1.0 + 2.0j), (510.0, 390.0, 1.5 - 0.5j)),
     ],
 )
-def test_independent_physical_pole_fit_recovers_exact_synthetic_contacts(contacts) -> None:
+def test_adversarial_independent_physical_pole_fit_recovers_exact_synthetic_contacts(contacts) -> None:
     x = np.linspace(-1_000.0, 1_000.0, 41)
     signal = synthesize_contact_analytic_signal(x, contacts)
 
@@ -37,7 +37,7 @@ def test_independent_physical_pole_fit_recovers_exact_synthetic_contacts(contact
     assert len(result.starts) == 12
 
 
-def test_independent_fit_refuses_invalid_source_counts_and_coordinate_order() -> None:
+def test_adversarial_fit_refuses_invalid_source_counts_and_coordinate_order() -> None:
     x = np.linspace(0.0, 100.0, 22)
     signal = np.ones(x.size, dtype=np.complex128)
 
@@ -47,7 +47,7 @@ def test_independent_fit_refuses_invalid_source_counts_and_coordinate_order() ->
         fit_contacts_variable_projection(x[::-1], signal, 1)
 
 
-def test_synthetic_comparison_reports_residue_errors_after_permutation_matching() -> None:
+def test_adversarial_synthetic_comparison_reports_residue_errors_after_permutation_matching() -> None:
     contacts = ((10.0, 20.0, 1.5 - 0.25j), (30.0, 40.0, -2.0 + 3.0j))
     roots = [
         {"distance_m": 30.5, "depth_m": 39.5, "residue_real": -1.75, "residue_imag": 2.5},

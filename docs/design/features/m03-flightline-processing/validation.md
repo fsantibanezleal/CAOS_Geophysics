@@ -24,10 +24,17 @@
 | MP-020 | Perturb one non-sentinel magnetic channel and add a zero total-field sentinel; require the residual to expose the perturbation while excluding the sentinel from closure. | `tests/adversarial/test_frenchman_profiles.py::test_adversarial_closure_exposes_mutated_channel_and_excludes_zero_total_sentinel` |
 | MP-021 | Flip one compressed byte, one decoded CSV byte, and the declared size bound in turn; each altered payload must be rejected while both exact server representations pass. | `frontend/src/test/magnetic-frenchman-adversarial.test.ts::adversarial: verifies compressed and transparently decoded bytes against both pinned identities` |
 | MP-022 | Insert a duplicate station and a missing channel inside derivative stencils; require all unsupported estimates to remain null. | `frontend/src/test/magnetic-frenchman-adversarial.test.ts::adversarial: refuses derivative support across duplicate stations or missing samples` |
-| MP-023 | Apply the declared method to a single Fourier harmonic and verify its analytic signal amplitude and `exp(-|k|h)` attenuation against closed-form values within the recorded tolerance. | `frontend/src/test/magnetic-profile-methods.test.ts::adversarial: verifies harmonic analytic amplitude and upward-continuation attenuation` |
+| MP-023 | Inject a single Fourier harmonic with known wavenumber and amplitude; refute a derivative-sign or continuation-factor error by requiring the analytic-signal amplitude and `exp(-abs(k)h)` attenuation to match closed form within the recorded tolerance. | `frontend/src/test/magnetic-profile-methods.test.ts::adversarial: verifies harmonic analytic amplitude and upward-continuation attenuation` |
 | MP-024 | Split a profile at a missing source sample and verify no derived value or peak crosses the gap; verify finite-segment edges remain unsupported. | `frontend/src/test/magnetic-profile-methods.test.ts::adversarial: never bridges a missing sample and keeps segment edges unsupported` |
 | MP-025 | Duplicate adjacent projected stations in acquisition order and require both rows to remain unsupported while valid sides are independently analyzed; decreasing coordinates must fail closed. | `frontend/src/test/magnetic-profile-methods.test.ts::adversarial: excludes both repeated-station rows, splits support, and rejects invalid settings`; Frenchman A browser acceptance |
-| MP-026 | On the full 37,256-row Frenchman A traverse, require calculation in a cancellable browser worker and complete a pair of parameter changes within 2 s while computation proceeds; then verify the output CSV and responsive phone view. | `frontend/e2e/frenchman-method.spec.ts::Frenchman measured-profile analytic-signal controls and export` |
+| MP-026 | On the full 37,256-row Frenchman A traverse, require calculation in a cancellable browser worker and complete a pair of parameter changes within 2 s while computation proceeds; then verify the output CSV and responsive phone view. | `frontend/e2e/frenchman-method.spec.ts::adversarial: Frenchman measured-profile analytic-signal controls and export` |
+| MP-027 | Inject a wrong contact count, malformed/nonfinite window, and above-surface root; require explicit residual evidence or rejection, preserve rejection counts, and never convert candidates into geological picks. | `tests/test_magnetic_profile_msw.py::test_adversarial_wrong_source_count_is_reported_by_residual_not_hidden`; `tests/test_magnetic_profile_msw.py::test_adversarial_malformed_windows_are_refused`; `tests/test_magnetic_profile_msw.py::test_adversarial_above_surface_root_is_retained_but_fit_is_not_admitted` |
+| MP-028 | Supply an unrelated CSV schema, duplicate/gapped stations, and an existing destination; require schema refusal before solving, preserve unsupported row identity, and leave the prior output bytes unchanged. | `tests/test_magnetic_profile_msw_cli.py::test_adversarial_cli_rejects_wrong_source_schema_before_solving`; `tests/test_magnetic_profile_msw_cli.py::test_adversarial_cli_excludes_both_duplicate_rows_and_reports_short_segments`; `tests/test_magnetic_profile_msw_cli.py::test_adversarial_cli_refuses_existing_output_without_force` |
+| MP-029 | Permute candidate row order, perturb one residue above tolerance, alter one shared source setting, and drop a row; require sorted parity for within-tolerance rows and refusal or a failed verdict for each mismatch. | `tests/test_compare_msw_candidate_exports.py::test_adversarial_comparator_sorts_rows_and_enforces_per_field_tolerances`; `tests/test_compare_msw_candidate_exports.py::test_adversarial_comparator_rejects_setting_and_count_mismatch`; `tests/test_compare_msw_candidate_exports.py::test_adversarial_comparator_fails_when_one_coordinate_or_residue_exceeds_tolerance` |
+| MP-030 | Change the half-stride start offset and source count; require complete attempted/accepted/rejected accounting, then repeat seeded complex-noise levels and compare the full output byte-for-byte. | `tests/test_msw_sensitivity.py::test_adversarial_scan_matrix_reports_every_window_for_each_declared_offset`; `tests/test_msw_sensitivity.py::test_adversarial_seeded_noise_sensitivity_repeats_exactly`; `tests/test_msw_sensitivity.py::test_adversarial_receipt_writer_refuses_overwrite_and_cleans_temporary_file` |
+| MP-031 | Fit exact one-, two-, and three-contact synthetic signals, independently perturb root order/residue components in the comparison, and provide invalid source-count/order inputs; require known roots/residues, explicit error accounting, and fail-closed input validation. | `tests/test_magnetic_profile_msw_direct.py::test_adversarial_independent_physical_pole_fit_recovers_exact_synthetic_contacts`; `tests/test_magnetic_profile_msw_direct.py::test_adversarial_fit_refuses_invalid_source_counts_and_coordinate_order`; `tests/test_magnetic_profile_msw_direct.py::test_adversarial_synthetic_comparison_reports_residue_errors_after_permutation_matching` |
+| MP-032 | Select stride 1 on measured traverse A and require an over-limit alert plus a disabled Run control before worker startup; then select a supported stride and complete the browser solver path. | `frontend/e2e/frenchman-method.spec.ts::adversarial: Frenchman multi-source Werner runs locally and reports candidate or negative evidence` |
+| MP-033 | Attempt to write inside the repository and to an existing external receipt; require the wrapper to stop before launching the benchmark and leave all pre-existing bytes unchanged. Local-only: Windows PowerShell is required by the operating-system process sampler. | `tests/adversarial/test_m03_browser_resource_admission.py::test_adversarial_wrapper_refuses_repository_output_and_overwrite` |
 
 These are bounded implementation counterexamples and contract checks. They do
 not qualify provider processing, field prediction, sensor elevation, method
@@ -157,10 +164,12 @@ after transfer. Cancellation and timeout terminate the worker; a browser test
 aborts at the processing stage and verifies the next request loads a fresh
 runtime and produces the correct source-bound output.
 
-Reproduce the controlled 25,000-row benchmark from `frontend/` with:
+Reproduce the controlled 25,000-row benchmark from the repository root with:
 
 ```powershell
-npm run benchmark:m03 -- --output 'E:\_Temp\CAOS_Geophysics\m03-profile.json' --repeats 3
+$profile = Join-Path $env:GEOPHYSICS_LOCAL_DATA_ROOT 'validation\m03-browser-profile-current.json'
+pwsh -NoProfile -File tools\m03\benchmark_browser_process_tree.ps1 `
+  -Output $profile -Repeats 3 -SampleIntervalMs 500
 ```
 
 The benchmark refuses paths inside the repository and refuses overwrite. Its
@@ -197,6 +206,38 @@ sampling still excludes worker RSS, browser-process memory is not measured,
 and emulated phone viewports do not establish physical mobile-device
 performance. The outstanding cross-device resource gate, provider-source
 validation and VPS admission remain open.
+
+## Current-source process-tree profile: 2026-12-13
+
+`tools/m03/benchmark_browser_process_tree.ps1` now wraps the exact 25,000-row
+browser benchmark and samples the benchmark Node process plus its live Windows
+descendants every 500 ms. It rejects repository-local output and refuses to
+overwrite an existing receipt. The wrapper's path refusal was executed and
+verified; the run used the same authored deterministic 1,040,828-byte CSV
+(SHA-256 `6351c120544b6b60cc62a33ae449572e3f8bb45a2f3a5c8d3fc52fc23b9b9364`),
+Chromium 153.0.8010.12, 32 reported logical threads, 32 GiB reported device
+memory, and 1280 × 900 viewport. Current worker and Python source hashes are
+`2726ea060c32586ab02b7c8e88565f629ac0beffac12ca6b3959f9e4d679fa44` and
+`80d8874be3ce8bbb9e67ba01bcb49764bea154fc63f78c1cafee6253315bb2e3`.
+
+The cold run took 6.97 s (3.44 s runtime initialization and 3.42 s processing);
+warm wall times were 1.734, 1.738 and 1.768 s. All runs reported 187,695,104
+bytes of Pyodide WASM linear-heap capacity. The main-thread JavaScript heap
+sample was 20.5 MB. The 55 process-tree samples observed a peak aggregate
+working set of 1,592,205,312 bytes (about 1.48 GiB). The receipt is stored
+outside Git at
+`validation/m03-browser-profile-2026-12-13-process-tree-v3.json` under the
+configured external data root, SHA-256
+`4faca03da86ed9a566a80e7ea0b275fa353e90952f8c222450030acc806da9b1`.
+
+This Windows working-set sum includes shared pages, can miss peaks between
+samples, and is neither private commit nor incremental application memory.
+It is one headless desktop and one authored survey, not physical-phone,
+low-memory-device, field-survey or ML-VPS qualification. M03's cross-device
+and actual-host resource gates remain open. Same-day cold wall-time
+measurements ranged from 6.97 s to 148.86 s; the slower run spent 141.87 s
+initializing the network-fetched Python runtime and packages, so the cold
+network/package path needs device and connection characterization.
 
 ## 2026-12-06: measured Amargosa browser/native parity and responsive map
 
