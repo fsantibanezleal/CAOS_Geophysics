@@ -20,6 +20,8 @@ describe("rights-aware source library", () => {
     expect(html).toContain(lang === "es" ? `Mostrando ${sources.length} / ${sources.length} registros de fuentes` : `Showing ${sources.length} / ${sources.length} source records`);
     expect(html).toContain("data-source-id=\"usgs-amargosa-aeromagnetic\"");
     expect(html).toContain("data-source-id=\"clear-lake-cl061\"");
+    expect(html).toContain("data-source-id=\"scedc-fdsn-waveforms\"");
+    expect(html).toContain("data-source-id=\"openfwi-benchmark-suite\"");
     expect(html).toContain("https://pubs.usgs.gov/of/2000/of00-188/data/amargosa.xyz.gz");
     expect(html).toContain("2698b48a79822f28122f7f8bcd49d0d28c3c103340ddc0012fee0228866ec22c");
     expect(html).toContain("--source-id usgs-amargosa-full-1999-local --file &lt;downloaded-file&gt;");
@@ -27,6 +29,11 @@ describe("rights-aware source library", () => {
     expect(html).toContain(lang === "es" ? "Fuentes de datos de investigación" : "Research data sources");
     expect(html).toContain(lang === "es" ? "Solo derivado revisado" : "Reviewed derivative only");
     expect(html).toContain("not another raw EDI copy");
+    expect(html).toContain("1.4 TB");
+    expect(html).toContain(lang === "es" ? "12 conjuntos" : "12 datasets");
+    expect(html).toContain(lang === "es" ? "Depende de la consulta; sin tamaño fijo" : "Query-dependent; no fixed file size");
+    expect(html).toContain("CC BY-NC-SA 4.0");
+    expect(html).toContain(lang === "es" ? "Bytes y hash sin fijar localmente" : "No locally pinned bytes or digest");
     expect(html).toContain(lang === "es" ? "12.196 B · 12,2 kB" : "12,196 B · 12.2 kB");
     expect(html).not.toContain("<script");
   });

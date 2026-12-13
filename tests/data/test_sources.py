@@ -34,7 +34,8 @@ def test_ledger_contract_and_rights():
                             "stead-metadata", "bartlett-fgdc", "clear-lake-author-potentials-v2",
                             "usgs-amargosa-aeromagnetic", "usgs-amargosa-full-1999-local",
                             "sparc-northern-palmer-magnetic", "usgs-taos-airborne-lines",
-                            "usgs-frenchman-flat-ground-magnetic"}
+                            "usgs-frenchman-flat-ground-magnetic", "scedc-fdsn-waveforms",
+                            "openfwi-benchmark-suite"}
     assert {record["rights_decision"] for record in records.values()} <= {
         "mirror", "provider-link-only", "derivative-only", "forbidden"}
     assert all(record["raw_path"].startswith("data/downloads/") for record in records.values()
@@ -333,6 +334,42 @@ def test_documented_source_inventory():
         assert source_id in guide
     for term in ("provider-link-only", "sha256", "data/downloads/", "data/raw/"):
         assert term in guide and term in contract
+
+
+def test_dynamic_provider_services_and_dataset_suites_do_not_claim_raw_pins():
+    records = load_ledger()
+    scedc = records["scedc-fdsn-waveforms"]
+    assert scedc["acquisition"] == "provider-link"
+    assert scedc["verification_status"] == "provider-service-variable"
+    assert scedc["format"] == "scedc-fdsn-service"
+    assert scedc["expected_bytes"] is None and scedc["sha256"] is None and scedc["raw_path"] is None
+    assert "three concurrent" in scedc["data_size_note"]
+
+    openfwi = records["openfwi-benchmark-suite"]
+    assert openfwi["acquisition"] == "provider-link"
+    assert openfwi["verification_status"] == "provider-dataset-suite"
+    assert openfwi["format"] == "openfwi-dataset-suite"
+    assert len(openfwi["datasets"]) == 12
+    assert openfwi["expected_bytes"] is None and openfwi["sha256"] is None and openfwi["raw_path"] is None
+    assert "CC BY-NC-SA 4.0" in openfwi["rights_statement"]
+
+
+@pytest.mark.parametrize("source_id,field,value", [
+    ("scedc-fdsn-waveforms", "verification_status", "provider-dataset-suite"),
+    ("scedc-fdsn-waveforms", "expected_bytes", 1),
+    ("scedc-fdsn-waveforms", "sha256", "0" * 64),
+    ("openfwi-benchmark-suite", "format", "scedc-fdsn-service"),
+    ("openfwi-benchmark-suite", "raw_path", "data/downloads/openfwi.zip"),
+    ("openfwi-benchmark-suite", "rights_decision", "mirror"),
+])
+def test_unpinned_provider_entries_reject_fabricated_byte_identity(tmp_path, source_id, field, value):
+    payload = json.loads((ROOT / "data/source-ledger.json").read_text(encoding="utf-8"))
+    item = next(source for source in payload["sources"] if source["source_id"] == source_id)
+    item[field] = value
+    target = tmp_path / "ledger.json"
+    target.write_text(json.dumps(payload), encoding="utf-8")
+    with pytest.raises(SourceError):
+        load_ledger(target)
 
 
 @pytest.mark.parametrize("field,value", [

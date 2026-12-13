@@ -22,7 +22,8 @@ FORMATS = {"simpeg-obs-tar-gz", "edi-transfer-function", "pygimli-ert-ohm", "res
            "usgs-amargosa-xyz-gz", "usgs-amargosa-150byte-gz", "bas-sparc-xyz",
            "usgs-taos-airborne-lines",
            "usgs-frenchman-flat-lines",
-           "pygimli-traveltime-sgt", "stead-metadata-csv", "generated-case"}
+           "pygimli-traveltime-sgt", "stead-metadata-csv", "generated-case",
+           "scedc-fdsn-service", "openfwi-dataset-suite"}
 RIGHTS = {"mirror", "provider-link-only", "derivative-only", "forbidden"}
 FETCH_HOSTS = {"storage.googleapis.com", "raw.githubusercontent.com", "data.earthscope.org", "data.usgs.gov",
                "pubs.usgs.gov", "ramadda.data.bas.ac.uk", "zenodo.org"}
@@ -203,18 +204,27 @@ def load_ledger(path: Path = LEDGER) -> dict[str, dict]:
                     ("object_url", "expected_bytes", "sha256", "raw_path"))):
                 raise SourceError(f"{source_id}: generated source must have no external raw asset")
         elif mode == "provider-link":
-            if (record["rights_decision"] != "provider-link-only" or
-                    record.get("verification_status") not in ("user-reported-unverified", "locally-verified-metadata") or
-                    record["raw_path"] is not None or not record["object_url"]):
-                raise SourceError(f"{source_id}: provider-link entry needs an explicit verification status and no raw storage key")
-            if (type(record["expected_bytes"]) is not int or record["expected_bytes"] <= 0 or
-                    not isinstance(record["sha256"], str) or
-                    not re.fullmatch(r"[0-9a-f]{64}", record["sha256"])):
-                raise SourceError(f"{source_id}: provider-reported bytes and SHA-256 must be well formed")
-            if record["verification_status"] == "locally-verified-metadata":
-                _verified_metadata_evidence(record)
-            elif "verification_evidence" in record:
-                raise SourceError(f"{source_id}: unverified metadata cannot claim a verified profile")
+            status = record.get("verification_status")
+            if (record["rights_decision"] != "provider-link-only" or record["raw_path"] is not None
+                    or not isinstance(record["object_url"], str)):
+                raise SourceError(f"{source_id}: provider-link entry needs a reviewed link and no raw storage key")
+            if status in ("user-reported-unverified", "locally-verified-metadata"):
+                if (type(record["expected_bytes"]) is not int or record["expected_bytes"] <= 0 or
+                        not isinstance(record["sha256"], str) or
+                        not re.fullmatch(r"[0-9a-f]{64}", record["sha256"])):
+                    raise SourceError(f"{source_id}: provider-reported bytes and SHA-256 must be well formed")
+                if status == "locally-verified-metadata":
+                    _verified_metadata_evidence(record)
+                elif "verification_evidence" in record:
+                    raise SourceError(f"{source_id}: unverified metadata cannot claim a verified profile")
+            elif status in ("provider-service-variable", "provider-dataset-suite"):
+                expected_format = {"provider-service-variable": "scedc-fdsn-service",
+                                   "provider-dataset-suite": "openfwi-dataset-suite"}[status]
+                if (record["format"] != expected_format or record["expected_bytes"] is not None
+                        or record["sha256"] is not None or "verification_evidence" in record):
+                    raise SourceError(f"{source_id}: variable service or dataset suite cannot claim fixed bytes or digest")
+            else:
+                raise SourceError(f"{source_id}: provider-link entry needs a recognized verification status")
         elif mode in {"fetch", "manual"}:
             if record["format"] == "generated-case" or record["rights_decision"] == "forbidden":
                 raise SourceError(f"{source_id}: acquisition conflicts with format or rights")

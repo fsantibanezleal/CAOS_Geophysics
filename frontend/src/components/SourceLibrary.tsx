@@ -8,11 +8,17 @@ type Source = {
   provider: string;
   provider_url: string;
   object_url?: string | null;
+  object_label?: string;
+  object_label_es?: string;
   acquisition: string;
   format: string;
   expected_bytes?: number | null;
   sha256?: string | null;
   raw_path?: string | null;
+  data_size_note?: string;
+  size_summary?: string;
+  size_summary_es?: string;
+  datasets?: Array<{ name: string; size: string; training: number; validation: number; input_shape: string; output_shape: string }>;
   rights_decision: "mirror" | "provider-link-only" | "derivative-only" | "forbidden";
   rights_statement: string;
   citation: string;
@@ -46,7 +52,8 @@ export function SourceLibrary() {
     return sources.filter((item) => {
       const matchesRight = right === "all" || item.rights_decision === right;
       const haystack = [item.name, item.provider, item.source_id, item.format, item.use,
-        item.rights_statement, item.citation].join(" ").toLocaleLowerCase(spanish ? "es-CL" : "en-US");
+        item.rights_statement, item.citation, item.data_size_note, JSON.stringify(item.datasets ?? [])]
+        .join(" ").toLocaleLowerCase(spanish ? "es-CL" : "en-US");
       return matchesRight && (!needle || haystack.includes(needle));
     });
   }, [query, right, spanish]);
@@ -89,12 +96,16 @@ export function SourceLibrary() {
             <span>{item.provider} · <code>{item.source_id}</code></span>
             <p>{item.use}</p>
             <p>{item.citation}</p>
+            {item.datasets?.length ? <details><summary>{text("Published subsets, sizes and array shapes", "Subconjuntos, tamaños y formas publicadas", spanish)}</summary><ul>{item.datasets.map(dataset =>
+              <li key={dataset.name}><strong>{dataset.name}</strong> · {dataset.size} · {text("train", "entrenamiento", spanish)} {dataset.training.toLocaleString(spanish ? "es-CL" : "en-US")} / {text("validation", "validación", spanish)} {dataset.validation.toLocaleString(spanish ? "es-CL" : "en-US")}<br />{text("data", "datos", spanish)} <code>{dataset.input_shape}</code> → {text("velocity model", "modelo de velocidad", spanish)} <code>{dataset.output_shape}</code></li>
+            )}</ul></details> : null}
             <p><a href={item.provider_url} target="_blank" rel="noreferrer">{text("Provider record", "Registro del proveedor", spanish)}</a>
-              {item.object_url && <> · <a href={item.object_url} target="_blank" rel="noreferrer">{text("Source file", "Archivo fuente", spanish)}</a></>}</p>
+              {item.object_url && <> · <a href={item.object_url} target="_blank" rel="noreferrer">{spanish ? item.object_label_es ?? "Archivo fuente" : item.object_label ?? "Source file"}</a></>}</p>
           </th>
-          <td>{item.format}<br />{item.expected_bytes ? byteLabel(item.expected_bytes, spanish) : text("Generated locally", "Generado localmente", spanish)}</td>
+          <td>{item.format}<br />{item.expected_bytes ? byteLabel(item.expected_bytes, spanish) : item.acquisition === "generated" ? text("Generated locally", "Generado localmente", spanish) : spanish ? item.size_summary_es ?? item.size_summary ?? text("No fixed object size", "Sin tamaño fijo de objeto", spanish) : item.size_summary ?? text("No fixed object size", "Sin tamaño fijo de objeto", spanish)}
+            {item.data_size_note && <details><summary>{text("Size and retrieval notes", "Notas de tamaño y recuperación", spanish)}</summary><p>{item.data_size_note}</p></details>}</td>
           <td><strong>{rightsLabels[item.rights_decision][spanish ? 1 : 0]}</strong><br />{item.rights_statement}</td>
-          <td>{item.sha256 ? <><span>{text("Pinned source SHA-256", "SHA-256 fijado de la fuente", spanish)}</span><br /><code>{item.sha256}</code></> : text("No external source bytes", "Sin bytes de fuente externa", spanish)}<br />
+          <td>{item.sha256 ? <><span>{text("Pinned source SHA-256", "SHA-256 fijado de la fuente", spanish)}</span><br /><code>{item.sha256}</code></> : item.acquisition === "generated" ? text("No external source bytes", "Sin bytes de fuente externa", spanish) : text("No locally pinned bytes or digest", "Bytes y hash sin fijar localmente", spanish)}<br />
             {item.acquisition === "fetch"
               ? <span>{text("Local acquisition: ", "Adquisición local: ", spanish)}<code>data-pipeline/acquire.py --source-id {item.source_id}</code></span>
               : item.acquisition === "manual"

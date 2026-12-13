@@ -19,11 +19,13 @@ font, theme or shell overrides were added.
 
 ## Ledger inventory check
 
-The ledger contains 15 records: 7 marked `mirror`, 7 `provider-link-only`, and
-1 `derivative-only`. All 15 have a provider URL, citation, use statement,
+The ledger contains 17 records: 7 marked `mirror`, 9 `provider-link-only`, and
+1 `derivative-only`. All 17 have a provider URL, citation, use statement,
 rights decision and rights statement. Fourteen external records have both a
-provider object URL and a declared byte count/SHA-256; the remaining record is
-generated synthetic content and correctly has no external object hash. These
+fixed provider object URL and a declared byte count/SHA-256. SCEDC is a
+query-dependent service; OpenFWI is a twelve-dataset provider catalogue with
+rounded published sizes but no provider-issued per-file digest in the reviewed
+metadata. The generated synthetic record has no external object hash. These
 are the ledger's reviewed declarations, not a fresh rights opinion or live
 availability check.
 
@@ -42,9 +44,11 @@ availability check.
 
 ## Remaining source-catalogue work
 
-The planned SCEDC and OpenFWI candidates are not in the current ledger and are
-not represented as downloadable datasets. Their exact datasets, licenses,
-retrieval endpoints and practical size limits still require source-level
-review before adding entries. The library surfaces only the 15 extant reviewed
-records. This document does not close the full source/download vertical or the
-product release gate.
+SCEDC and OpenFWI now appear as provider-link-only entries with their exact
+retrieval surfaces, citation/licence decisions and explicit query-dependent or
+rounded size boundaries. Automatic acquisition and local raw publication stay
+disabled for these entries. A later selected SCEDC request or OpenFWI subset
+must receive a request manifest, source response hashes, actual byte counts,
+source-specific parsing and rights review before it can be described as data
+used by a method or lesson. This does not close the full source-processing
+vertical or the product release gate.

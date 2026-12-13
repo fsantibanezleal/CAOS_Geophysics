@@ -1,5 +1,60 @@
 # Acquire and inspect external sources locally
 
+## Dynamic source candidates: SCEDC and OpenFWI
+
+### SCEDC waveform and station services
+
+`scedc-fdsn-waveforms` is a **query service**, not a byte-pinned dataset. The
+[SCEDC FDSN service index](https://service.scedc.caltech.edu/) exposes
+dataselect (MiniSEED), station metadata (StationXML), events (QuakeML) and
+availability records. The [SCEDC cloud archive guide](https://scedc.caltech.edu/data/cloud.html)
+documents anonymous access to its AWS Open Dataset. The service's response
+size varies with network, station, channel and time-window parameters; there is
+no single size, digest or immutable object to publish in the ledger. The
+catalogue therefore links to the official service and does not enable generic
+fetch. SCEDC asks users of FDSN services to limit downloads to three concurrent
+sessions. Preserve the exact request, returned bytes and their hash in any
+future local acquisition receipt. Cite **SCEDC (2013), Southern California
+Earthquake Data Center, Caltech, doi:10.7909/C3WD3xH1** and cite the network DOI
+for each non-CI channel set; the CI network record is doi:10.7914/SN/CI. The
+reviewed source pages prescribe citation but do not establish a blanket raw
+redistribution licence, so the ledger decision remains `provider-link-only`.
+
+The entry describes a retrieval route only. It does not claim SCEDC data has
+been downloaded, parsed, response-corrected or included in the deployed app.
+Waveform processing still requires a bounded MiniSEED/StationXML pairing with
+epoch-aware response metadata and a source-specific rights review.
+
+### OpenFWI benchmark data
+
+`openfwi-benchmark-suite` is a provider-linked family of twelve **synthetic**
+FWI datasets, not field observations. The [official data catalogue](https://openfwi-lanl.github.io/docs/data.html)
+publishes rounded sizes and sample dimensions. The grouped inventory is:
+
+| Family / data | Published size each | Training / validation each | Input -> velocity shape |
+|---|---:|---:|---|
+| FlatVel-A/B, CurveVel-A/B (4) | 43 GB | 24,000 / 6,000 | (5,1000,70) -> (1,70,70) |
+| FlatFault-A/B, CurveFault-A/B (4) | 77 GB | 48,000 / 6,000 | (5,1000,70) -> (1,70,70) |
+| Style-A/B (2) | 95 GB | 60,000 / 7,000 | (5,1000,70) -> (1,70,70) |
+| Kimberlina-CO2 | 96 GB | 15,000 / 4,430 | (9,1251,101) -> (1,401,141) |
+| 3D Kimberlina-V1 | 1.4 TB | 1,664 / 163 | (25,5001,40,40) -> (1,350,400,400) |
+
+The official paper summarizes the full suite as approximately **2.1 TB**; the
+rounded individual figures must not be summed and presented as an exact byte
+count. The dataset licence is **CC BY-NC-SA 4.0**. The separate reference-code
+repository uses BSD-3-Clause; this is not the data licence. The licence and
+scale rule out an app-hosted copy or automatic bulk download. Use the official
+catalogue for direct retrieval, select a justified subset locally, retain its
+per-file hashes and split provenance, and check the licence before redistributing
+any derived material. Cite Deng et al. (2022), *OpenFWI: Large-scale
+Multi-structural Benchmark Datasets for Full Waveform Inversion*, NeurIPS 35
+Datasets and Benchmarks, doi:10.52202/068431-0435.
+
+The ledger stores all twelve published sizes, train/validation counts and
+tensor shapes. It deliberately stores no fixed total size, source digest, raw
+storage key or acquisition receipt for this multi-terabyte suite. No OpenFWI
+data have been copied into the product by this catalogue update.
+
 ## USGS Frenchman Flat ground-magnetic profiles
 
 The [USGS Open-File Report 2014-1187](https://doi.org/10.3133/ofr20141187) publishes measured ground profiles in **FF_Mag_858_lines.xyz**. The [official download index](https://pubs.usgs.gov/of/2014/1187/downloads/) lists the 154.2 MiB line-ordered source. Its field dictionary identifies NAD27 / UTM zone 11N coordinates, NGVD29 and NAVD88 elevation channels, per-row magnetometer height, total field, base field, and an observed-minus-base channel. Appendix B gives the local field parameters: 49,638 nT intensity, 12.7 degrees east declination, and 61.9 degrees down inclination. Cite the report; the source is a USGS-produced data file and is stored with public-domain attribution.
