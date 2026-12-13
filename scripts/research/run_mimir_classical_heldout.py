@@ -32,6 +32,7 @@ SHARED = runpy.run_path(str(Path(__file__).with_name("run_mimir_heldout.py")))
 source_group_partitions = SHARED["source_group_partitions"]
 eikonal_fmm_predictions = SHARED["eikonal_fmm_predictions"]
 sha256_file = SHARED["sha256_file"]
+split_algorithm_sha256 = SHARED["split_algorithm_sha256"]
 PeakRssSampler = SHARED["PeakRssSampler"]
 
 
@@ -286,7 +287,7 @@ def run(args: argparse.Namespace) -> Path:
             )
         },
         "runner_sha256": sha256_file(Path(__file__).resolve()),
-        "split_algorithm_sha256": sha256_file(Path(__file__).with_name("run_mimir_heldout.py")),
+        "split_algorithm_sha256": split_algorithm_sha256(),
         "results_sha256": sha256_file(run_root / "results.csv"),
         "environment": {
             "python": sys.version,

@@ -140,6 +140,14 @@ def sha256_file(path: Path) -> str:
     return digest.hexdigest()
 
 
+def split_algorithm_sha256() -> str:
+    """Hash only the canonical source-group partition function, not runner metadata."""
+    import inspect
+
+    source = inspect.getsource(source_group_partitions).encode("utf-8")
+    return hashlib.sha256(source).hexdigest()
+
+
 def eikonal_fmm_predictions(
     velocity: np.ndarray,
     sources: np.ndarray,
@@ -424,7 +432,7 @@ def run(args: argparse.Namespace) -> Path:
         "mimir_commit": PINNED_COMMIT,
         "product_commit": product_commit,
         "runner_sha256": sha256_file(Path(__file__).resolve()),
-        "split_algorithm_sha256": sha256_file(Path(__file__).resolve()),
+        "split_algorithm_sha256": split_algorithm_sha256(),
         "device": str(device),
         "torch_cuda": torch.version.cuda,
         "gpu_name": torch.cuda.get_device_name(device) if device.type == "cuda" else None,

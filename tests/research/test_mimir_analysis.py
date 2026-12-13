@@ -126,7 +126,8 @@ def test_provenance_seal_verifies_every_external_run_artifact(tmp_path: Path) ->
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
 
     assert manifest["product_commit"] == "600a54ecce855335088c39d5a730c8f39e4bfa12"
-    assert manifest["split_algorithm_sha256"] == manifest["runner_sha256"]
-    assert manifest["provenance_seal"]["purpose"].startswith("attach launch-time")
-    with pytest.raises(ValueError, match="already has a provenance seal"):
-        seal(root, Path(__file__).resolve().parents[2], "600a54ecce855335088c39d5a730c8f39e4bfa12")
+    assert manifest["split_algorithm_sha256"] != manifest["runner_sha256"]
+    assert manifest["provenance_seal"]["split_algorithm_sha256"] == manifest["split_algorithm_sha256"]
+    assert "canonical split-function" in manifest["provenance_seal"]["purpose"]
+    assert seal(root, Path(__file__).resolve().parents[2],
+                "600a54ecce855335088c39d5a730c8f39e4bfa12") == manifest_path

@@ -254,15 +254,25 @@ def test_m12_checkpoint_and_nullspace_lessons_stage_only_their_inputs(tmp_path: 
     checkpoint_dir = source / "models" / "experimental" / "m12-velocity-cpu-20260928"
     checkpoint_receipt = checkpoint_dir / "receipt.json"
     checkpoint_weights = checkpoint_dir / "m12-velocity.npz"
+    mimir_receipt = source / "docs" / "validation" / "mimir-source-reproduction-2026-12-13.json"
+    mimir_paired = source / "docs" / "validation" / "mimir-heldout-paired-2026-12-13.json"
+    mimir_paired_md = source / "docs" / "validation" / "mimir-heldout-paired-2026-12-13.md"
+    mimir_audit = source / "docs" / "research" / "m12-mimir-tgv2-source-audit-2026-11-06.md"
     nullspace_receipt = source / "data" / "derived" / "v2" / "models" / "m12-nullspace-v1_1" / "receipt.json"
     unrelated = source / "data" / "derived" / "v2" / "FWI_LAYERED" / "reference.json"
     pipeline_module.parent.mkdir(parents=True)
     checkpoint_dir.mkdir(parents=True)
+    mimir_receipt.parent.mkdir(parents=True)
+    mimir_audit.parent.mkdir(parents=True)
     nullspace_receipt.parent.mkdir(parents=True)
     unrelated.parent.mkdir(parents=True)
     pipeline_module.write_text("PIPELINE = True\n", encoding="utf-8")
     checkpoint_receipt.write_text("{\"receipt\": true}\n", encoding="utf-8")
     checkpoint_weights.write_bytes(b"frozen weights")
+    mimir_receipt.write_text("{\"runs\": 15}\n", encoding="utf-8")
+    mimir_paired.write_text("{\"paired\": true}\n", encoding="utf-8")
+    mimir_paired_md.write_text("Paired MIMIR metrics.\n", encoding="utf-8")
+    mimir_audit.write_text("Pinned MIMIR audit.\n", encoding="utf-8")
     nullspace_receipt.write_text("{}\n", encoding="utf-8")
     unrelated.write_bytes(b"unrelated case")
 
@@ -276,6 +286,10 @@ def test_m12_checkpoint_and_nullspace_lessons_stage_only_their_inputs(tmp_path: 
     assert (checkpoint_repo / pipeline_module.relative_to(source)).is_file()
     assert (checkpoint_repo / checkpoint_receipt.relative_to(source)).read_bytes() == checkpoint_receipt.read_bytes()
     assert (checkpoint_repo / checkpoint_weights.relative_to(source)).read_bytes() == checkpoint_weights.read_bytes()
+    assert (checkpoint_repo / mimir_receipt.relative_to(source)).read_bytes() == mimir_receipt.read_bytes()
+    assert (checkpoint_repo / mimir_paired.relative_to(source)).read_bytes() == mimir_paired.read_bytes()
+    assert (checkpoint_repo / mimir_paired_md.relative_to(source)).read_bytes() == mimir_paired_md.read_bytes()
+    assert (checkpoint_repo / mimir_audit.relative_to(source)).read_bytes() == mimir_audit.read_bytes()
     assert not (checkpoint_repo / "data").exists()
 
     nullspace = source / "notebooks" / "es" / "08-learning" / "06-nullspace-refinement-evidence.ipynb"
