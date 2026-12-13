@@ -211,6 +211,7 @@ def _outside_product(path: Path, product_root: Path, label: str) -> Path:
 
 def run(args: argparse.Namespace) -> Path:
     product_root = Path(__file__).resolve().parents[2]
+    product_commit = _git_commit(product_root)
     source_root = _outside_product(Path(args.mimir_root), product_root, "MIMIR source")
     output_root = _outside_product(Path(args.output_root), product_root, "output root")
     if _git_commit(source_root) != PINNED_COMMIT:
@@ -421,6 +422,8 @@ def run(args: argparse.Namespace) -> Path:
             "diagnostic_oracle_truth_eikonal_test": "Post-selection diagnostic using the known synthetic truth grid; combines noise and independent-solver/discretization differences, is not a candidate score or pure noise floor.",
         },
         "mimir_commit": PINNED_COMMIT,
+        "product_commit": product_commit,
+        "runner_sha256": sha256_file(Path(__file__).resolve()),
         "device": str(device),
         "torch_cuda": torch.version.cuda,
         "gpu_name": torch.cuda.get_device_name(device) if device.type == "cuda" else None,

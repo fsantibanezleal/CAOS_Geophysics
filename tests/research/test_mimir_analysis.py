@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import hashlib
 from pathlib import Path
 
 import pytest
@@ -45,6 +46,8 @@ def write_matrix(root: Path, *, neural: bool, omit: tuple[str, int] | None = Non
                 row.update({"test_tt_rmse_s": 0.22 + 0.01 * seed_index})
                 name = "metrics.json"
             (folder / name).write_text(json.dumps(row), encoding="utf-8")
+    results_path = root / "results.csv"
+    results_path.write_text("benchmark,seed\\n", encoding="utf-8")
     manifest = {
         "mimir_commit": COMMIT,
         "benchmarks": list(BENCHMARKS),
@@ -53,7 +56,7 @@ def write_matrix(root: Path, *, neural: bool, omit: tuple[str, int] | None = Non
         "split_seed_offset": 99173,
         "validation_fraction": 0.25,
         "test_fraction": 0.25,
-        "results_sha256": "synthetic-test-receipt" if neural else None,
+        "results_sha256": hashlib.sha256(results_path.read_bytes()).hexdigest(),
         "runner_sha256": "synthetic-test-runner" if not neural else None,
     }
     (root / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")

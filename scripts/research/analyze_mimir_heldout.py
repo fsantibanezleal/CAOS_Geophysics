@@ -35,10 +35,22 @@ def _read_json(path: Path) -> dict[str, Any]:
     return value
 
 
+def _sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for block in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
 def _load_matrix(root: Path, filename: str) -> tuple[dict[tuple[str, int], dict[str, Any]], dict[str, Any]]:
     manifest = _read_json(root / "manifest.json")
     if manifest.get("mimir_commit") != "c7fb9c6a5839662ad2dd4a60869dec2dd74927a0":
         raise ValueError(f"unexpected MIMIR revision in {root}")
+    results_path = root / "results.csv"
+    expected_results_sha = manifest.get("results_sha256")
+    if expected_results_sha is not None and _sha256(results_path) != expected_results_sha:
+        raise ValueError(f"results.csv hash mismatch in {root}")
     expected = {(case, seed) for case in BENCHMARKS for seed in SEEDS}
     rows: dict[tuple[str, int], dict[str, Any]] = {}
     for path in root.glob(f"*/seed_*/{filename}"):
@@ -107,12 +119,14 @@ def analyze(neural_root: Path, classical_root: Path, output: Path) -> dict[str, 
         "status": "complete_descriptive_paired_analysis_not_product_acceptance",
         "source": {
             "mimir_commit": neural_manifest["mimir_commit"],
-            "neural_manifest_sha256": hashlib.sha256(
-                (neural_root / "manifest.json").read_bytes()).hexdigest(),
-            "classical_manifest_sha256": hashlib.sha256(
-                (classical_root / "manifest.json").read_bytes()).hexdigest(),
-            "neural_results_sha256": neural_manifest.get("results_sha256"),
+            "neural_product_commit": neural_manifest.get("product_commit"),
+            "classical_product_commit": classical_manifest.get("product_commit"),
+            "neural_runner_sha256": neural_manifest.get("runner_sha256"),
             "classical_runner_sha256": classical_manifest.get("runner_sha256"),
+            "neural_manifest_sha256": _sha256(neural_root / "manifest.json"),
+            "classical_manifest_sha256": _sha256(classical_root / "manifest.json"),
+            "neural_results_sha256": neural_manifest.get("results_sha256"),
+            "classical_results_sha256": classical_manifest.get("results_sha256"),
         },
         "protocol": {
             "benchmarks": list(BENCHMARKS), "seeds": list(SEEDS),
