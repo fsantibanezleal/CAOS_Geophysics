@@ -19,6 +19,8 @@ type WernerWindowSummary = {
   medianForwardRelativeL2Residual: number | null; maximumForwardRelativeL2Residual: number | null;
   maximumDesignConditionNumber: number | null; candidates: WernerCandidate[];
 };
+type WernerSegment = { distanceM: number[]; horizontal: number[]; vertical: number[] };
+const WERNER_WINDOW_LIMIT = 10_000;
 type Channel = "Diurnal_nT" | "Mag_nT" | "BaseMag_nT" | "closure";
 const CHANNELS: Record<Channel, [string, string, string]> = {
   Diurnal_nT: ["Diurnal_nT · source channel", "Diurnal_nT · canal fuente", "nT"],
@@ -52,6 +54,38 @@ function number(value: number | null, es: boolean, digits = 7): string {
   return value === null ? (es ? "sin dato" : "missing") : new Intl.NumberFormat(es ? "es-CL" : "en-US", { maximumSignificantDigits: digits }).format(value);
 }
 
+function buildWernerSegments(result: AnalyticSignalProfile | null | undefined): WernerSegment[] {
+  if (!result) return [];
+  const segments: WernerSegment[] = [];
+  let segment: WernerSegment = { distanceM: [], horizontal: [], vertical: [] };
+  const flush = () => {
+    if (segment.distanceM.length >= 30) segments.push(segment);
+    segment = { distanceM: [], horizontal: [], vertical: [] };
+  };
+  for (let i = 0; i < result.distanceM.length; i++) {
+    const horizontal = result.horizontalDerivativeNtPerM[i];
+    const vertical = result.verticalDerivativeNtPerM[i];
+    if (horizontal === null || vertical === null || !Number.isFinite(horizontal) || !Number.isFinite(vertical) ||
+        (segment.distanceM.length && result.distanceM[i] <= segment.distanceM[segment.distanceM.length - 1])) {
+      flush();
+      continue;
+    }
+    segment.distanceM.push(result.distanceM[i]);
+    segment.horizontal.push(horizontal);
+    segment.vertical.push(vertical);
+  }
+  flush();
+  return segments;
+}
+
+function countWernerWindows(segments: WernerSegment[], stride: number): { windows: number; usableSegments: number } {
+  const lastOffset = 21 * stride;
+  const usable = segments.filter(segment => segment.distanceM.length > lastOffset);
+  const windows = usable.reduce((sum, segment) =>
+    sum + Math.ceil((segment.distanceM.length - lastOffset) / stride), 0);
+  return { windows, usableSegments: usable.length };
+}
+
 const FrenchmanAnalyticSignal = memo(function FrenchmanAnalyticSignal({ es, rows, distance, manifest, profileRef, lineId, mainLine }: {
   es: boolean; rows: FrenchmanObservation[]; distance: number[]; manifest: FrenchmanProfileManifest | null;
   profileRef: FrenchmanProfileManifest["profiles"][number] | undefined; lineId: string; mainLine: boolean;
@@ -65,6 +99,8 @@ const FrenchmanAnalyticSignal = memo(function FrenchmanAnalyticSignal({ es, rows
   const [wernerStride, setWernerStride] = useState(8);
   const [wernerRun, setWernerRun] = useState<{ sourceCount: number; stride: number } | null>(null);
   const [wernerResult, setWernerResult] = useState<{ results: WernerWindowSummary[]; error: string; stage: string; skippedShortSegments: number } | null>(null);
+  const wernerSegments = useMemo(() => buildWernerSegments(analyticSignal?.result), [analyticSignal?.result]);
+  const wernerPreview = countWernerWindows(wernerSegments, wernerStride);
 
   useEffect(() => {
     if (!rows.length || !mainLine || !runSettings) return;
@@ -87,28 +123,17 @@ const FrenchmanAnalyticSignal = memo(function FrenchmanAnalyticSignal({ es, rows
 
   useEffect(() => {
     if (!analyticSignal?.result || !wernerRun) return;
-    const result = analyticSignal.result;
-    const segments: { distanceM: number[]; horizontal: number[]; vertical: number[] }[] = [];
-    let segment: { distanceM: number[]; horizontal: number[]; vertical: number[] } = { distanceM: [], horizontal: [], vertical: [] };
-    const flush = () => {
-      if (segment.distanceM.length >= 30) segments.push(segment);
-      segment = { distanceM: [], horizontal: [], vertical: [] };
-    };
-    for (let i = 0; i < result.distanceM.length; i++) {
-      const horizontal = result.horizontalDerivativeNtPerM[i];
-      const vertical = result.verticalDerivativeNtPerM[i];
-      if (horizontal === null || vertical === null || !Number.isFinite(horizontal) || !Number.isFinite(vertical) ||
-          (segment.distanceM.length && result.distanceM[i] <= segment.distanceM[segment.distanceM.length - 1])) {
-        flush();
-        continue;
-      }
-      segment.distanceM.push(result.distanceM[i]);
-      segment.horizontal.push(horizontal);
-      segment.vertical.push(vertical);
-    }
-    flush();
+    const segments = wernerSegments;
     if (!segments.length) {
       setWernerResult({ results: [], error: t("No supported contiguous interval is long enough for the selected solver window.", "Ningún intervalo continuo válido alcanza la ventana del método."), stage: "", skippedShortSegments: 0 });
+      return;
+    }
+    const windowCount = countWernerWindows(segments, wernerRun.stride).windows;
+    if (windowCount > WERNER_WINDOW_LIMIT) {
+      setWernerResult({ results: [], error: t(
+        `This stride creates ${windowCount.toLocaleString()} windows; the browser limit is ${WERNER_WINDOW_LIMIT.toLocaleString()}. Increase the stride before running.`,
+        `Este salto crea ${windowCount.toLocaleString()} ventanas; el límite del navegador es ${WERNER_WINDOW_LIMIT.toLocaleString()}. Aumente el salto antes de ejecutar.`,
+      ), stage: "", skippedShortSegments: 0 });
       return;
     }
     setWernerResult({ results: [], error: "", stage: t("Starting local Python runtime…", "Iniciando Python local…"), skippedShortSegments: 0 });
@@ -127,7 +152,7 @@ const FrenchmanAnalyticSignal = memo(function FrenchmanAnalyticSignal({ es, rows
     };
     worker.postMessage({ segments, sourceCount: wernerRun.sourceCount, sampleStride: wernerRun.stride });
     return () => worker.terminate();
-  }, [analyticSignal?.result, wernerRun]);
+  }, [analyticSignal?.result, wernerRun, wernerSegments]);
 
   const duplicateRows = distance.filter((value, index) =>
     (index > 0 && value === distance[index - 1]) || (index + 1 < distance.length && value === distance[index + 1])).length;
@@ -210,7 +235,12 @@ const FrenchmanAnalyticSignal = memo(function FrenchmanAnalyticSignal({ es, rows
           <div className="processing-controls">
             <label className="select-control"><span>{t("Contacts solved per window", "Contactos por ventana")}</span><select className="select" value={wernerSourceCount} onChange={event => setWernerSourceCount(Number(event.target.value))}><option value={1}>1</option><option value={2}>2</option><option value={3}>3</option></select></label>
             <label className="select-control"><span>{t("Sample stride / window advance", "Salto de muestras / avance")}</span><select className="select" value={wernerStride} onChange={event => setWernerStride(Number(event.target.value))}><option value={1}>1 · {t("dense", "denso")}</option><option value={2}>2</option><option value={4}>4</option><option value={8}>8 · {t("169-row span", "alcance de 169 filas")}</option><option value={16}>16 · {t("337-row span", "alcance de 337 filas")}</option></select></label>
-            <button className="btn" type="button" disabled={!analyticSignal.result || !!wernerResult?.stage} onClick={() => { setWernerResult(null); setWernerRun({ sourceCount: wernerSourceCount, stride: wernerStride }); }}>{t("Solve local Werner windows", "Resolver ventanas Werner localmente")}</button>
+            {analyticSignal.result && <p className="processing-summary">{t("Planned windows", "Ventanas previstas")} {wernerPreview.windows.toLocaleString()} / {WERNER_WINDOW_LIMIT.toLocaleString()} · {t("supported intervals", "intervalos válidos")} {wernerPreview.usableSegments}</p>}
+            {analyticSignal.result && wernerPreview.windows > WERNER_WINDOW_LIMIT && <p role="alert">{t(
+              `This stride exceeds the browser limit by ${ (wernerPreview.windows - WERNER_WINDOW_LIMIT).toLocaleString()} windows. Select a wider stride.`,
+              `Este salto supera el límite del navegador por ${(wernerPreview.windows - WERNER_WINDOW_LIMIT).toLocaleString()} ventanas. Seleccione un salto mayor.`,
+            )}</p>}
+            <button className="btn" type="button" disabled={!analyticSignal.result || !!wernerResult?.stage || !wernerPreview.usableSegments || wernerPreview.windows > WERNER_WINDOW_LIMIT} onClick={() => { setWernerResult(null); setWernerRun({ sourceCount: wernerSourceCount, stride: wernerStride }); }}>{t("Solve local Werner windows", "Resolver ventanas Werner localmente")}</button>
             {wernerResult?.stage && <button className="btn" type="button" onClick={() => { setWernerRun(null); setWernerResult({ results: [], error: t("Cancelled in this browser; no result was produced.", "Cancelado en este navegador; no se generó un resultado."), stage: "", skippedShortSegments: 0 }); }}>{t("Cancel calculation", "Cancelar cálculo")}</button>}
             <button className="btn" type="button" disabled={!wernerCandidates.length || !!wernerResult?.stage} onClick={downloadWerner}>{t("Export all unclustered roots", "Exportar todas las raíces sin agrupar")}</button>
           </div>

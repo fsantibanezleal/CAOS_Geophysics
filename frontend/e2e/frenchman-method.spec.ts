@@ -85,6 +85,11 @@ test("Frenchman multi-source Werner runs locally and reports candidate or negati
   writeFileSync(resolve(evidence, "frenchman-profile-A-analytic-signal-200ft.csv"), analyticCsv);
   const method = page.getByTestId("frenchman-profile-msw");
   await method.locator("select").nth(0).selectOption("3");
+  await method.locator("select").nth(1).selectOption("1");
+  await expect(method.getByRole("alert")).toContainText("exceeds the browser limit");
+  await expect(method.getByRole("button", { name: "Solve local Werner windows" })).toBeDisabled();
+  await method.locator("select").nth(1).selectOption("4");
+  await expect(method.getByRole("button", { name: "Solve local Werner windows" })).toBeEnabled();
   await method.locator("select").nth(1).selectOption("16");
   const solveStartedAt = Date.now();
   await method.getByRole("button", { name: "Solve local Werner windows" }).click();
