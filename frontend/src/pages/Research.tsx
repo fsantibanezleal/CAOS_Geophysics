@@ -40,6 +40,7 @@ import {
   type DetectionValidation,
 } from "../science";
 import { ApplicabilityWarning, DetectionEvidence, EvaluationStatus } from "../components/ScientificEvidence";
+import { SourceLibrary } from "../components/SourceLibrary";
 const source = "https://github.com/fsantibanezleal/CAOS_Geophysics/blob/main/";
 function useText() {
   const es = useShellLang() === "es";
@@ -354,6 +355,11 @@ export function Introduction() {
             id: "technical",
             label: t("Technical view", "Vista técnica"),
             content: <TechnicalIntroduction />,
+          },
+          {
+            id: "sources",
+            label: t("Data sources", "Fuentes de datos"),
+            content: <SourceLibrary />,
           },
         ]}
       />
