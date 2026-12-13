@@ -78,6 +78,23 @@ rather than substituting its published claim. MLSM should be a separate
 discontinuity-focused experiment with its own interface metrics, not pooled
 into a generic velocity-RMSE leaderboard.
 
+### Fixed classical control being prepared
+
+The pinned repository's `ClassicalEikonalTomography` supplies the classical
+control: FMM travel-time fields, receiver-to-source back-traced curved rays,
+an arc-length-sampled sparse path-length Jacobian, and an LSMR update for
+slowness. The regularized update solves the stacked least-squares system
+`[G; λd I; λs L] Δs ≈ [dT; 0; 0]`, then applies a bounded step in slowness.
+The new runner uses the source script's documented fixed defaults (`λd=10⁻³`,
+`λs=20`, 20 outer steps, step size 0.5, 1,024 path samples). It does not run
+the source script's truth-grid parameter search. Validation source gathers
+select the outer iteration; untouched test gathers score the selected model.
+The same source grouping and synthetic observations are used by the neural
+runner. A one-iteration CPU smoke has verified the three-way control flow and
+artifact emission only. The full 3×5 run is deferred until the active CUDA
+training matrix finishes so the CPU solver does not compete with its host-side
+work. No baseline performance result is available yet.
+
 ## Source identity and publication status
 
 - Kurosawa, *Total Generalized Variation regularization closes the gap between
