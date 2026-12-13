@@ -1,0 +1,314 @@
+"""Run the pinned MIMIR-TGV² model with source-grouped, observation-only selection.
+
+All inputs and generated outputs are kept outside the product checkout. The
+upstream source is imported as-is; this runner changes only the evaluation
+protocol by withholding complete source gathers and selecting checkpoints on
+their held-out travel-time residuals. Model-space scores are computed after
+selection and are never exposed to the trainer.
+"""
+
+from __future__ import annotations
+
+import argparse
+import csv
+import hashlib
+import json
+import math
+import sys
+import time
+from dataclasses import asdict
+from datetime import datetime, timezone
+from importlib.metadata import PackageNotFoundError, version
+from pathlib import Path
+from typing import Sequence
+
+import numpy as np
+import torch
+
+PINNED_COMMIT = "c7fb9c6a5839662ad2dd4a60869dec2dd74927a0"
+BENCHMARKS = ("gaussian_anomaly", "layered", "curvefault_lookalike")
+
+
+def source_group_split(
+    sources: np.ndarray,
+    validation_fraction: float = 0.25,
+    seed: int = 0,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Split complete source gathers, stratified across left/top source walls."""
+    points = np.asarray(sources, dtype=np.float64)
+    if points.ndim != 2 or points.shape[1] != 2 or len(points) < 4:
+        raise ValueError("sources must be an (n, 2) array with at least four rows")
+    if not 0.0 < validation_fraction < 1.0:
+        raise ValueError("validation_fraction must be strictly between 0 and 1")
+
+    unique_sources, inverse = np.unique(points, axis=0, return_inverse=True)
+    if len(unique_sources) < 4:
+        raise ValueError("at least four distinct source groups are required")
+    # Classify unique source positions from the repeated wall coordinate. The
+    # shared corner belongs to both lines, so a tie is assigned to the left
+    # stratum while its *entire* gather remains one indivisible group.
+    _, x_inverse, x_counts = np.unique(
+        unique_sources[:, 0], return_inverse=True, return_counts=True,
+    )
+    _, z_inverse, z_counts = np.unique(
+        unique_sources[:, 1], return_inverse=True, return_counts=True,
+    )
+    left_wall = x_counts[x_inverse] >= z_counts[z_inverse]
+    if not np.any(left_wall) or np.all(left_wall):
+        raise ValueError("each source-wall stratum needs at least two groups")
+
+    rng = np.random.default_rng(seed)
+    validation_groups: list[int] = []
+    for group in (np.flatnonzero(left_wall), np.flatnonzero(~left_wall)):
+        if len(group) < 2:
+            raise ValueError("each source-wall stratum needs at least two groups")
+        n_val = min(len(group) - 1, max(1, math.ceil(len(group) * validation_fraction)))
+        validation_groups.extend(rng.permutation(group)[:n_val].tolist())
+
+    val_groups = np.zeros(len(unique_sources), dtype=bool)
+    val_groups[validation_groups] = True
+    val_mask = val_groups[inverse]
+    train_mask = ~val_mask
+    if not train_mask.any() or not val_mask.any():
+        raise AssertionError("source-group split produced an empty partition")
+    train_groups = set(map(tuple, unique_sources[np.unique(inverse[train_mask])]))
+    heldout_groups = set(map(tuple, unique_sources[np.unique(inverse[val_mask])]))
+    if train_groups & heldout_groups:
+        raise AssertionError("source group leaked between train and validation")
+    return train_mask, val_mask
+
+
+def sha256_file(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for block in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def _git_commit(root: Path) -> str:
+    import subprocess
+
+    result = subprocess.run(
+        ["git", "-C", str(root), "rev-parse", "HEAD"],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    return result.stdout.strip()
+
+
+def _outside_product(path: Path, product_root: Path, label: str) -> Path:
+    resolved = path.resolve()
+    if resolved == product_root or product_root in resolved.parents:
+        raise ValueError(f"{label} must be outside the product checkout: {resolved}")
+    return resolved
+
+
+def run(args: argparse.Namespace) -> Path:
+    product_root = Path(__file__).resolve().parents[2]
+    source_root = _outside_product(Path(args.mimir_root), product_root, "MIMIR source")
+    output_root = _outside_product(Path(args.output_root), product_root, "output root")
+    if _git_commit(source_root) != PINNED_COMMIT:
+        raise ValueError(f"MIMIR source must be pinned at {PINNED_COMMIT}")
+    if not (source_root / "src" / "mimir").is_dir():
+        raise FileNotFoundError(f"MIMIR package source not found under {source_root / 'src'}")
+    sys.path.insert(0, str(source_root / "src"))
+
+    from mimir.data.acquisition import cross_well_layout, sample_observed_travel_times
+    from mimir.data.benchmarks import BenchmarkSpec
+    from mimir.fields import NeuralVelocityField
+    from mimir.fields.neural_velocity_field import NVFConfig
+    from mimir.losses import AuxFieldConfig, AuxiliaryVectorField
+    from mimir.physics.ray_tracing import batched_straight_ray_travel_time
+    from mimir.training import TGVTrainer, TGVTrainingConfig
+    from mimir.utils import resolve_device, set_global_seed
+
+    device = resolve_device(args.device)
+    run_id = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    run_root = output_root / f"mimir-heldout-{run_id}"
+    run_root.mkdir(parents=True, exist_ok=False)
+    rows: list[dict[str, object]] = []
+
+    for benchmark in args.benchmarks:
+        archive_path = source_root / "data" / "synthetic" / f"{benchmark}.npz"
+        if not archive_path.is_file():
+            raise FileNotFoundError(f"run the pinned upstream generator first: {archive_path}")
+        archive = np.load(archive_path, allow_pickle=False)
+        truth = archive["velocity"].astype(np.float32)
+        spec = BenchmarkSpec(
+            name=str(archive["name"]), nx=int(archive["nx"]), nz=int(archive["nz"]),
+            domain_x=tuple(archive["domain_x"].tolist()),
+            domain_z=tuple(archive["domain_z"].tolist()),
+            velocity_min=float(archive["velocity_min"]),
+            velocity_max=float(archive["velocity_max"]),
+        )
+        geometry = cross_well_layout(spec, n_sources_per_side=12, n_receivers_per_side=12)
+
+        for seed in args.seeds:
+            set_global_seed(seed)
+            src_np, rec_np, observed_np = sample_observed_travel_times(
+                truth, spec, geometry, noise_pct=5.0,
+                rng=np.random.default_rng(seed + 1),
+            )
+            train_mask, validation_mask = source_group_split(
+                src_np,
+                validation_fraction=args.validation_fraction,
+                seed=seed + args.split_seed_offset,
+            )
+            src = torch.from_numpy(src_np).to(device)
+            rec = torch.from_numpy(rec_np).to(device)
+            observed = torch.from_numpy(observed_np).to(device)
+            train_index = torch.from_numpy(train_mask).to(device=device, dtype=torch.bool)
+            validation_index = torch.from_numpy(validation_mask).to(device=device, dtype=torch.bool)
+
+            field = NeuralVelocityField(NVFConfig(
+                domain_x=spec.domain_x, domain_z=spec.domain_z, base_velocity=3.0,
+                velocity_range=(2.0, 5.5), fourier_dim=64, fourier_scale=4.0,
+                hidden=128, depth=4, activation="tanh",
+            )).to(device)
+            auxiliary = AuxiliaryVectorField(AuxFieldConfig(
+                domain_x=spec.domain_x, domain_z=spec.domain_z,
+                fourier_dim=32, fourier_scale=2.0, hidden=64,
+                depth=3, activation="tanh",
+            )).to(device)
+
+            class HeldOutTGVTrainer(TGVTrainer):
+                @torch.no_grad()
+                def _validate(self) -> dict:
+                    self.field.eval()
+                    prediction = batched_straight_ray_travel_time(
+                        self.field, src[validation_index], rec[validation_index],
+                        n_samples=self.cfg.ray_samples,
+                    )
+                    residual = prediction - observed[validation_index]
+                    rmse = torch.sqrt(torch.mean(residual.square()))
+                    self.latest_validation_mae = float(residual.abs().mean().cpu())
+                    # Parent fit() uses the existing rmse checkpoint key only.
+                    # SSIM and correlation against the target are intentionally omitted.
+                    return {"rmse": float(rmse.cpu()), "ssim": float("nan"),
+                            "pearson": float("nan")}
+
+            run_dir = run_root / benchmark / f"seed_{seed}"
+            config = TGVTrainingConfig(
+                iterations=args.iterations, learning_rate=5e-3,
+                lr_schedule="cosine", warmup_iters=200, grad_clip=1.0,
+                data_loss="huber", huber_delta=0.05, smoothness_weight=1.0,
+                smoothness_grid=64, ray_samples=64, val_every=100, log_every=200,
+                save_best=True, save_last=False, out_dir=str(run_dir),
+                tgv_alpha_0=1.0, tgv_alpha_1=2.0,
+            )
+            trainer = HeldOutTGVTrainer(
+                field=field, aux_field=auxiliary,
+                sources=src[train_mask], receivers=rec[train_mask],
+                observed_tt=observed[train_mask], truth_grid=None, cfg=config,
+            )
+            if device.type == "cuda":
+                torch.cuda.reset_peak_memory_stats(device)
+                torch.cuda.synchronize(device)
+            started = time.perf_counter()
+            state = trainer.fit()
+            if device.type == "cuda":
+                torch.cuda.synchronize(device)
+            elapsed = time.perf_counter() - started
+
+            checkpoint = torch.load(run_dir / "best.pt", map_location=device, weights_only=False)
+            field.load_state_dict(checkpoint["model_state_dict"])
+            field.eval()
+            with torch.no_grad():
+                train_residual = batched_straight_ray_travel_time(
+                    field, src[train_index], rec[train_index], n_samples=64,
+                ) - observed[train_index]
+                heldout_residual = batched_straight_ray_travel_time(
+                    field, src[validation_index], rec[validation_index], n_samples=64,
+                ) - observed[validation_index]
+                velocity = field.velocity_grid(spec.nx, spec.nz).cpu().numpy()
+            peak_allocated = (torch.cuda.max_memory_allocated(device)
+                              if device.type == "cuda" else None)
+            peak_reserved = (torch.cuda.max_memory_reserved(device)
+                             if device.type == "cuda" else None)
+            row = {
+                "benchmark": benchmark,
+                "seed": seed,
+                "train_rays": int(train_mask.sum()),
+                "validation_rays": int(validation_mask.sum()),
+                "train_sources": int(np.unique(src_np[train_mask], axis=0).shape[0]),
+                "validation_sources": int(np.unique(src_np[validation_mask], axis=0).shape[0]),
+                "selected_iteration": int(checkpoint["iter"]),
+                "selected_heldout_tt_rmse_s": float(state.best_val_rmse),
+                "selected_heldout_tt_mae_s": float(heldout_residual.abs().mean().cpu()),
+                "final_train_tt_rmse_s": float(torch.sqrt(torch.mean(train_residual.square())).cpu()),
+                "final_heldout_tt_rmse_s": float(torch.sqrt(torch.mean(heldout_residual.square())).cpu()),
+                "final_heldout_tt_mae_s": float(heldout_residual.abs().mean().cpu()),
+                "post_selection_velocity_rmse_km_s": float(np.sqrt(np.mean((velocity - truth) ** 2))),
+                "elapsed_s": elapsed,
+                "gpu_peak_allocated_bytes": peak_allocated,
+                "gpu_peak_reserved_bytes": peak_reserved,
+                "checkpoint_sha256": sha256_file(run_dir / "best.pt"),
+            }
+            rows.append(row)
+            (run_dir / "heldout_metrics.json").write_text(
+                json.dumps(row, indent=2) + "\n", encoding="utf-8",
+            )
+            print(json.dumps(row, sort_keys=True), flush=True)
+
+    with (run_root / "results.csv").open("w", newline="", encoding="utf-8") as stream:
+        writer = csv.DictWriter(stream, fieldnames=list(rows[0]))
+        writer.writeheader()
+        writer.writerows(rows)
+
+    package_versions = {}
+    for name in ("torch", "numpy", "scipy", "scikit-image", "scikit-fmm", "tqdm"):
+        try:
+            package_versions[name] = version(name)
+        except PackageNotFoundError:
+            package_versions[name] = None
+    manifest = {
+        "protocol": "source-grouped observation-only MIMIR-TGV2 checkpoint selection",
+        "mimir_commit": PINNED_COMMIT,
+        "device": str(device),
+        "torch_cuda": torch.version.cuda,
+        "python": sys.version,
+        "packages": package_versions,
+        "benchmarks": list(args.benchmarks),
+        "seeds": list(args.seeds),
+        "iterations": args.iterations,
+        "validation_fraction": args.validation_fraction,
+        "split_seed_offset": args.split_seed_offset,
+        "source_data_sha256": {
+            name: sha256_file(source_root / "data" / "synthetic" / f"{name}.npz")
+            for name in args.benchmarks
+        },
+        "results_sha256": sha256_file(run_root / "results.csv"),
+        "created_utc": datetime.now(timezone.utc).isoformat(),
+        "rows": rows,
+    }
+    (run_root / "manifest.json").write_text(
+        json.dumps(manifest, indent=2) + "\n", encoding="utf-8",
+    )
+    return run_root
+
+
+def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--mimir-root", type=Path, required=True)
+    parser.add_argument("--output-root", type=Path, required=True)
+    parser.add_argument("--device", default="auto")
+    parser.add_argument("--benchmarks", nargs="+", choices=BENCHMARKS, default=list(BENCHMARKS))
+    parser.add_argument("--seeds", nargs="+", type=int,
+                        default=[20260507 + 17 * i for i in range(5)])
+    parser.add_argument("--iterations", type=int, default=8000)
+    parser.add_argument("--validation-fraction", type=float, default=0.25)
+    parser.add_argument("--split-seed-offset", type=int, default=99173)
+    args = parser.parse_args(argv)
+    if args.iterations < 1:
+        parser.error("--iterations must be positive")
+    if not args.seeds or len(set(args.seeds)) != len(args.seeds):
+        parser.error("--seeds must be non-empty and unique")
+    if not 0 < args.validation_fraction < 1:
+        parser.error("--validation-fraction must be between zero and one")
+    return args
+
+
+if __name__ == "__main__":
+    print(run(parse_args()))
