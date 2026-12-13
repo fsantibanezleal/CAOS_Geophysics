@@ -15,7 +15,7 @@ sys.path.insert(0, str(ROOT / "data-pipeline"))
 import magnetic_processing
 from magnetic_amargosa import select_tracks
 from magnetic_amargosa_full import AmargosaArchiveError, FIELDS, _parse_row, audit_and_select
-from magnetic_continuation import ContinuationError, upward_continue
+from magnetic_continuation import ContinuationError, process_grid_result, upward_continue
 from magnetic_processing import MagneticProcessingError, process, read_csv
 
 
@@ -158,6 +158,27 @@ def test_adversarial_continuation_refuses_unsupported_cells():
     with pytest.raises(ContinuationError, match="complete true support mask"):
         upward_continue(values, spacing_easting_m=25.0, spacing_northing_m=25.0,
                         height_m=100.0, support_mask=support)
+
+
+def test_adversarial_continuation_accepts_v2_and_binds_survey_samples():
+    x = np.arange(9, dtype=float) * 25.0
+    y = np.arange(8, dtype=float) * 40.0
+    xx, yy = np.meshgrid(x, y, indexing="xy")
+    artifact = {
+        "schema": "magnetic-flightline-process-result-2",
+        "source": {"source_id": "v2-adversarial", "sha256": "e" * 64},
+        "configuration": {"value_unit": "nT"},
+        "survey_samples": [{"row": 0, "line_id": "F01", "easting_m": 250.0,
+                            "northing_m": 320.0, "value": 51000.0, "sensor_height_m": 115.0}],
+        "grid": {"x_easting_m": x.tolist(), "y_northing_m": y.tolist(),
+                 "values": (100 + 0.01 * xx - 0.02 * yy).tolist(),
+                 "support_mask": np.ones((len(y), len(x)), dtype=bool).tolist()},
+    }
+    result = process_grid_result(artifact, height_m=250.0)
+    mutated = {**artifact, "survey_samples": [{**artifact["survey_samples"][0], "row": 1}]}
+    changed = process_grid_result(mutated, height_m=250.0)
+    assert result["parent_result_sha256"] != changed["parent_result_sha256"]
+    assert result["value_unit"] == "nT"
 
 
 def test_adversarial_browser_lane_stays_local_and_bounded():

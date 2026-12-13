@@ -17,6 +17,10 @@ import numpy as np
 
 MAX_GRID_CELLS = 250_000
 MAX_INPUT_BYTES = 64 * 1024 * 1024
+SUPPORTED_M03_RESULT_SCHEMAS = {
+    "magnetic-flightline-process-result-1",
+    "magnetic-flightline-process-result-2",
+}
 
 
 class ContinuationError(ValueError):
@@ -139,8 +143,9 @@ def process_grid_result(result: object, *, height_m: float, roi: tuple[int, int,
     rectangle prevents the FFT from manufacturing values across the convex
     hull's unsupported corners.
     """
-    if not isinstance(result, dict) or result.get("schema") != "magnetic-flightline-process-result-1":
-        raise ContinuationError("input must be a magnetic-flightline-process-result-1 artifact")
+    if not isinstance(result, dict) or result.get("schema") not in SUPPORTED_M03_RESULT_SCHEMAS:
+        expected = " or ".join(sorted(SUPPORTED_M03_RESULT_SCHEMAS))
+        raise ContinuationError(f"input must use a supported M03 result schema ({expected})")
     parent_bytes = _canonical_parent_bytes(result)
     parent_sha256 = sha256(parent_bytes).hexdigest()
     grid_record = result.get("grid")

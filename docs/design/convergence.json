@@ -442,7 +442,7 @@
         },
         {
           "path": "docs/design/features/m03-flightline-processing/validation.md",
-          "sha256": "efd984a62db92a039e0fa61cee4f6f1607cff1048e2a430f021533d720a8cdac"
+          "sha256": "d2986aa4bda19b9fa503c032366f2260173e4649757d6f7d92cc1ac22c951d4c"
         },
         {
           "path": "docs/design/features/m06-field-mt/convergence.md",
@@ -538,7 +538,7 @@
         },
         {
           "path": "tests/numerics/test_magnetic_continuation.py",
-          "sha256": "891a44ae2bc6b34f849568858c33004bdf53cfb90e50725de1351e79ef9256e1"
+          "sha256": "7286593ef6cdd65ece7c8798b37136828beab6481bcc8cff6bc062791cfbecfc"
         },
         {
           "path": "docs/validation/m12-nullspace-v1_1-compatible-replay-2026-10-31.json",
@@ -698,7 +698,7 @@
         },
         {
           "path": "docs/design/features/m03-flightline-processing/design.md",
-          "sha256": "da102c6256c9770fa0455aed92871aac0311d95698704a752c5881ad06e62724"
+          "sha256": "dd85a95084aad926153e3c974a9592e09e82ceb5c3129ac14225c05bc1f780a0"
         },
         {
           "path": "docs/guides/05_sources.md",
@@ -1107,7 +1107,7 @@
         },
         {
           "path": "docs/design/features/m03-flightline-processing/validation.md",
-          "sha256": "efd984a62db92a039e0fa61cee4f6f1607cff1048e2a430f021533d720a8cdac"
+          "sha256": "d2986aa4bda19b9fa503c032366f2260173e4649757d6f7d92cc1ac22c951d4c"
         },
         {
           "path": "docs/design/features/m09-koenigsee-traveltime/requirements.md",
@@ -1203,7 +1203,7 @@
         },
         {
           "path": "notebooks/en/03-magnetics/02-m03-survey-geometry-and-holdout.ipynb",
-          "sha256": "1a4664fc871e90be43b67c5814df866f464b94030936c82c9d8b38f2de92b359"
+          "sha256": "5c90294533d7a4f4f29fdf96cb1084b221769ca4450ce53b9719070b5fe13a86"
         },
         {
           "path": "notebooks/en/06-seismology/05-m10-fwi-case-matrix.ipynb",
@@ -1227,7 +1227,7 @@
         },
         {
           "path": "notebooks/es/03-magnetics/02-m03-survey-geometry-and-holdout.ipynb",
-          "sha256": "a7d29b03dfc3355d65d71ecf2eba257b5963aa7d84c4df8384c7a48bb679124a"
+          "sha256": "6e3ae75c0f35903bc6141dbfecfa479e9af75b210f08e69d12a34acf0dbe3e83"
         },
         {
           "path": "notebooks/es/06-seismology/05-m10-fwi-case-matrix.ipynb",
@@ -1275,7 +1275,7 @@
         },
         {
           "path": "tests/numerics/test_magnetic_continuation.py",
-          "sha256": "891a44ae2bc6b34f849568858c33004bdf53cfb90e50725de1351e79ef9256e1"
+          "sha256": "7286593ef6cdd65ece7c8798b37136828beab6481bcc8cff6bc062791cfbecfc"
         },
         {
           "path": "tests/test_mt_replay_reconciliation.py",
@@ -1345,7 +1345,7 @@
       "evidence": [
         {
           "path": "docs/design/features/m03-flightline-processing/validation.md",
-          "sha256": "efd984a62db92a039e0fa61cee4f6f1607cff1048e2a430f021533d720a8cdac"
+          "sha256": "d2986aa4bda19b9fa503c032366f2260173e4649757d6f7d92cc1ac22c951d4c"
         },
         {
           "path": "docs/validation/m03-browser-resource-profile-2026-10-27.json",

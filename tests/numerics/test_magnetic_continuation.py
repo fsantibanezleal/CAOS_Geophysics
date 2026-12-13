@@ -116,6 +116,34 @@ def test_m03_result_roi_preserves_coordinates_and_rejects_unsupported_cells():
         process_grid_result(artifact, height_m=100)
 
 
+def test_current_m03_v2_result_keeps_measured_samples_in_parent_identity():
+    ny, nx = 8, 9
+    x, y = np.arange(nx, dtype=float) * 25, np.arange(ny, dtype=float) * 40
+    xx, yy = np.meshgrid(x, y, indexing="xy")
+    artifact = {
+        "schema": "magnetic-flightline-process-result-2",
+        "source": {"source_id": "v2-control", "sha256": "d" * 64},
+        "configuration": {"value_unit": "nT"},
+        "survey_samples": [{"row": 0, "line_id": "F01", "easting_m": 100.0,
+                            "northing_m": 200.0, "value": 51000.25, "sensor_height_m": 120.0}],
+        "grid": {"x_easting_m": x.tolist(), "y_northing_m": y.tolist(),
+                 "values": (100 + 0.01 * xx - 0.02 * yy).tolist(),
+                 "support_mask": np.ones((ny, nx), dtype=bool).tolist()},
+    }
+
+    continued = process_grid_result(artifact, height_m=100.0)
+    expected = sha256(json.dumps(
+        artifact, sort_keys=True, separators=(",", ":"), ensure_ascii=False, allow_nan=False,
+    ).encode("utf-8")).hexdigest()
+    assert continued["parent_result_sha256"] == expected
+    assert continued["value_unit"] == "nT"
+
+    changed = json.loads(json.dumps(artifact))
+    changed["survey_samples"][0]["easting_m"] = 101.0
+    changed_parent = process_grid_result(changed, height_m=100.0)
+    assert changed_parent["parent_result_sha256"] != continued["parent_result_sha256"]
+
+
 @pytest.mark.parametrize("invalid_member", [{1: "non-JSON key"}, {"bad": float("nan")}])
 def test_m03_result_parent_hash_requires_strict_json(invalid_member):
     artifact = {
