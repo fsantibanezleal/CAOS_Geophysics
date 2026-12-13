@@ -22,6 +22,7 @@ from pathlib import Path
 from typing import Sequence
 
 import numpy as np
+import skfmm
 import torch
 
 PINNED_COMMIT = "c7fb9c6a5839662ad2dd4a60869dec2dd74927a0"
@@ -83,6 +84,56 @@ def sha256_file(path: Path) -> str:
         for block in iter(lambda: stream.read(1024 * 1024), b""):
             digest.update(block)
     return digest.hexdigest()
+
+
+def eikonal_fmm_predictions(
+    velocity: np.ndarray,
+    sources: np.ndarray,
+    receivers: np.ndarray,
+    spec: object,
+) -> np.ndarray:
+    """Independently score receiver times with scikit-fmm on the selected grid."""
+    grid = np.asarray(velocity, dtype=np.float64)
+    src = np.asarray(sources, dtype=np.float64)
+    rec = np.asarray(receivers, dtype=np.float64)
+    nx, nz = int(spec.nx), int(spec.nz)
+    if grid.shape != (nz, nx) or src.shape != rec.shape or src.ndim != 2 or src.shape[1] != 2:
+        raise ValueError("grid and source/receiver array dimensions do not match the model spec")
+    if not np.all(np.isfinite(grid)) or np.any(grid <= 0):
+        raise ValueError("velocity grid must be finite and strictly positive")
+
+    dx = (spec.domain_x[1] - spec.domain_x[0]) / (nx - 1)
+    dz = (spec.domain_z[1] - spec.domain_z[0]) / (nz - 1)
+    if not np.isclose(dx, dz, rtol=1e-9, atol=1e-12):
+        raise ValueError(f"scikit-fmm scoring requires square cells; got dx={dx}, dz={dz}")
+
+    fx = (rec[:, 0] - spec.domain_x[0]) / dx
+    fz = (rec[:, 1] - spec.domain_z[0]) / dz
+    fx = np.clip(fx, 0.0, nx - 1.0)
+    fz = np.clip(fz, 0.0, nz - 1.0)
+    j0 = np.floor(fx).astype(int)
+    i0 = np.floor(fz).astype(int)
+    j1 = np.clip(j0 + 1, 0, nx - 1)
+    i1 = np.clip(i0 + 1, 0, nz - 1)
+    tx, tz = fx - j0, fz - i0
+
+    prediction = np.empty(len(src), dtype=np.float64)
+    unique_sources, inverse = np.unique(src, axis=0, return_inverse=True)
+    for source_id, source in enumerate(unique_sources):
+        rows = np.flatnonzero(inverse == source_id)
+        phi = np.ones((nz, nx), dtype=np.float64)
+        col = int(round((source[0] - spec.domain_x[0]) / dx))
+        row = int(round((source[1] - spec.domain_z[0]) / dz))
+        phi[int(np.clip(row, 0, nz - 1)), int(np.clip(col, 0, nx - 1))] = -1.0
+        travel_time = np.asarray(skfmm.travel_time(phi, grid, dx=dx), dtype=np.float64)
+        values = (
+            (1 - tz[rows]) * ((1 - tx[rows]) * travel_time[i0[rows], j0[rows]]
+                              + tx[rows] * travel_time[i0[rows], j1[rows]])
+            + tz[rows] * ((1 - tx[rows]) * travel_time[i1[rows], j0[rows]]
+                          + tx[rows] * travel_time[i1[rows], j1[rows]])
+        )
+        prediction[rows] = values
+    return prediction
 
 
 def _git_commit(root: Path) -> str:
@@ -222,6 +273,8 @@ def run(args: argparse.Namespace) -> Path:
                     field, src[validation_index], rec[validation_index], n_samples=64,
                 ) - observed[validation_index]
                 velocity = field.velocity_grid(spec.nx, spec.nz).cpu().numpy()
+            eikonal_prediction = eikonal_fmm_predictions(velocity, src_np, rec_np, spec)
+            eikonal_heldout_residual = eikonal_prediction[validation_mask] - observed_np[validation_mask]
             peak_allocated = (torch.cuda.max_memory_allocated(device)
                               if device.type == "cuda" else None)
             peak_reserved = (torch.cuda.max_memory_reserved(device)
@@ -239,6 +292,12 @@ def run(args: argparse.Namespace) -> Path:
                 "final_train_tt_rmse_s": float(torch.sqrt(torch.mean(train_residual.square())).cpu()),
                 "final_heldout_tt_rmse_s": float(torch.sqrt(torch.mean(heldout_residual.square())).cpu()),
                 "final_heldout_tt_mae_s": float(heldout_residual.abs().mean().cpu()),
+                "post_selection_eikonal_heldout_tt_rmse_s": float(
+                    np.sqrt(np.mean(eikonal_heldout_residual ** 2)),
+                ),
+                "post_selection_eikonal_heldout_tt_mae_s": float(
+                    np.mean(np.abs(eikonal_heldout_residual)),
+                ),
                 "post_selection_velocity_rmse_km_s": float(np.sqrt(np.mean((velocity - truth) ** 2))),
                 "elapsed_s": elapsed,
                 "gpu_peak_allocated_bytes": peak_allocated,

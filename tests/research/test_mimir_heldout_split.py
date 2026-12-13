@@ -9,6 +9,7 @@ import pytest
 
 RUNNER = Path(__file__).resolve().parents[2] / "scripts" / "research" / "run_mimir_heldout.py"
 source_group_split = runpy.run_path(str(RUNNER))["source_group_split"]
+eikonal_fmm_predictions = runpy.run_path(str(RUNNER))["eikonal_fmm_predictions"]
 
 
 def crosswell_acquisition() -> tuple[np.ndarray, np.ndarray]:
@@ -57,3 +58,32 @@ def test_split_rejects_geometry_without_two_source_walls() -> None:
     sources = np.repeat(np.column_stack((np.full(8, -4.5), np.linspace(-4.5, 4.5, 8))), 3, axis=0)
     with pytest.raises(ValueError, match="source-wall stratum"):
         source_group_split(sources)
+
+
+def test_eikonal_oracle_rejects_non_square_cells() -> None:
+    from types import SimpleNamespace
+
+    spec = SimpleNamespace(
+        nx=5, nz=3, domain_x=(0.0, 4.0), domain_z=(0.0, 4.0),
+    )
+    with pytest.raises(ValueError, match="square cells"):
+        eikonal_fmm_predictions(
+            np.full((3, 5), 2.0), np.array([[0.0, 0.0]]),
+            np.array([[4.0, 4.0]]), spec,
+        )
+
+
+def test_eikonal_oracle_matches_constant_velocity_travel_time_scale() -> None:
+    from types import SimpleNamespace
+
+    spec = SimpleNamespace(
+        nx=21, nz=21, domain_x=(0.0, 10.0), domain_z=(0.0, 10.0),
+    )
+    prediction = eikonal_fmm_predictions(
+        np.full((21, 21), 2.0), np.array([[0.0, 0.0]]),
+        np.array([[10.0, 10.0]]), spec,
+    )
+    analytic = np.sqrt(2.0) * 10.0 / 2.0
+    assert prediction.shape == (1,)
+    assert np.isfinite(prediction).all()
+    assert abs(prediction[0] - analytic) < 0.7
