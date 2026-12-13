@@ -104,7 +104,8 @@ def test_adversarial_host_benchmark_is_explicit_linux_admission_not_a_local_subs
     assert 'NOMINAL_RUNS = 20' in m03_host_test
     assert 'controls["memory.max"]' in m03_host_test and 'controls["memory.swap.max"] == "0"' in m03_host_test
     assert 'controls["cpu.max"] == "200000 100000"' in m03_host_test
-    assert 'self_netns != init_netns' in m03_host_test
+    assert 'self_netns != host_netns' in m03_host_test
+    assert 'GEOPHYSICS_HOST_NETNS_INODE' in (ROOT / "scripts/server_m03_admission.sh").read_text(encoding="utf-8")
     assert 'state_directory / name' in m03_host_test
     assert '--property="StateDirectory=$STATE"' in (ROOT / "scripts/server_m03_admission.sh").read_text(encoding="utf-8")
     assert "nominal" in source and "upper" in source and "malformed" in source

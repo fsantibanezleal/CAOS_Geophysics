@@ -61,10 +61,10 @@ def _effective_systemd_controls() -> dict:
     assert controls["cpu.max"] == "200000 100000"
     assert controls["pids.max"] == "96"
     self_netns = Path("/proc/self/ns/net").stat().st_ino
-    init_netns = Path("/proc/1/ns/net").stat().st_ino
-    assert self_netns != init_netns, "Admission worker must use a private network namespace"
+    host_netns = int(os.environ["GEOPHYSICS_HOST_NETNS_INODE"])
+    assert self_netns != host_netns, "Admission worker must use a private network namespace"
     controls["private_network_namespace_inode"] = self_netns
-    controls["host_init_network_namespace_inode"] = init_netns
+    controls["host_network_namespace_inode"] = host_netns
     return controls
 
 

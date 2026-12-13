@@ -12,6 +12,7 @@ fi
 RUN_ID="$1"
 REPO="/opt/fasl-admission/geophysics/$RUN_ID"
 STATE="geophysics-admission-$RUN_ID"
+HOST_NETNS_INODE="$(stat -Lc %i /proc/1/ns/net)"
 [[ -d "$REPO/app" && ! -L "$REPO" && -f "$REPO/.venv/bin/python" ]]
 [[ -f "$REPO/admission-source-revision.txt" ]]
 systemd-run --unit="$STATE" --wait --pipe \
@@ -29,6 +30,7 @@ systemd-run --unit="$STATE" --wait --pipe \
   --setenv=OMP_NUM_THREADS=1 --setenv=OPENBLAS_NUM_THREADS=1 \
   --setenv=MKL_NUM_THREADS=1 --setenv=NUMEXPR_NUM_THREADS=1 \
   --setenv=GEOPHYSICS_RUN_M03_HOST_ADMISSION=1 \
+  --setenv="GEOPHYSICS_HOST_NETNS_INODE=$HOST_NETNS_INODE" \
   "$REPO/.venv/bin/python" -m pytest -s -q -x -o addopts= -p no:cacheprovider \
   --basetemp="/var/lib/$STATE/measurements" \
   tests/api/test_m03_host_admission.py tests/api/test_magnetic_compute.py \
