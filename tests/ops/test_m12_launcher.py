@@ -20,7 +20,7 @@ spec.loader.exec_module(launcher)
 @pytest.mark.parametrize("target", ["relative-output", str(ROOT / "data" / "new-output"),
                                    str(ROOT / "models" / "new-output"), str(Path(ROOT.anchor))])
 @pytest.mark.parametrize("protocol", ["historical-v1", "physics-v2"])
-def test_actual_cli_refuses_before_science(target, protocol):
+def test_adversarial_cli_refuses_before_science(target, protocol):
     scientific = ROOT / "data-pipeline" / "velocity_validation.py"
     before = hashlib.sha256(scientific.read_bytes()).hexdigest()
     child = subprocess.run([sys.executable, "-B", str(SCRIPT), "--output", target,
@@ -32,7 +32,7 @@ def test_actual_cli_refuses_before_science(target, protocol):
         assert not Path(target).exists()
 
 
-def test_missing_output_cannot_default_to_repository():
+def test_adversarial_missing_output_cannot_default_to_repository():
     child = subprocess.run([sys.executable, "-B", str(SCRIPT)], capture_output=True, text=True, timeout=20)
     assert child.returncode == 2 and "--output" in child.stderr
 
@@ -85,7 +85,7 @@ def test_exact_physics_protocol_forwarding(tmp_path, monkeypatch, mode):
 
 
 @pytest.mark.parametrize("mode", ["train", "verify"])
-def test_physics_epoch_change_is_refused_before_science(tmp_path, monkeypatch, mode):
+def test_adversarial_physics_epoch_change_is_refused_before_science(tmp_path, monkeypatch, mode):
     def forbidden(*_, **__):
         pytest.fail("Changed frozen protocol must not launch science")
     monkeypatch.setattr(launcher.subprocess, "run", forbidden)
@@ -95,7 +95,7 @@ def test_physics_epoch_change_is_refused_before_science(tmp_path, monkeypatch, m
     assert launcher.main(args) == 2
 
 
-def test_physics_documentation_uses_external_launch_and_keeps_negative_verdict():
+def test_adversarial_physics_documentation_keeps_negative_verdict():
     guide = (ROOT / "models/experimental/m12-physics-cuda-20261004/README.md").read_text(encoding="utf-8")
     assert "--protocol physics-v2" in guide and "M12_OUTPUT" in guide
     assert "--output data/" not in guide and "--output models/" not in guide
