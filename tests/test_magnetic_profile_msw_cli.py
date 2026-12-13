@@ -104,4 +104,18 @@ def test_cli_supports_report_window_and_writes_source_bound_cluster_companion(tm
     cluster_text = clusters.read_text(encoding="utf-8")
     assert "source_sha256: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" in cluster_text
     assert "0.15 * min(depth_i, depth_j)" in cluster_text
+    assert "minimum_population: 5" in cluster_text
     assert "retained_by_minimum" in cluster_text
+
+
+def test_cli_refuses_partial_pair_when_cluster_output_exists(tmp_path: Path) -> None:
+    source, roots, clusters = tmp_path / "signal.csv", tmp_path / "roots.csv", tmp_path / "clusters.csv"
+    _write_profile(source)
+    clusters.write_text("preserve this existing artifact\n", encoding="utf-8")
+
+    with pytest.raises(ProfileExportError, match="partial output set"):
+        run(source, roots, source_count=2, stride=1, window_samples=175,
+            clusters_output_path=clusters)
+
+    assert not roots.exists()
+    assert clusters.read_text(encoding="utf-8") == "preserve this existing artifact\n"

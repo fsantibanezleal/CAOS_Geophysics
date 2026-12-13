@@ -180,6 +180,11 @@ def run(input_path: Path, output_path: Path, *, source_count: int, stride: int,
         raise ProfileExportError("window_samples must be 22 or 175")
     if clusters_output_path is not None and clusters_output_path.resolve() == output_path.resolve():
         raise ProfileExportError("Candidate and cluster outputs must use different paths")
+    targets = (output_path, clusters_output_path) if clusters_output_path is not None else (output_path,)
+    if any(not target.parent.is_dir() for target in targets):
+        raise ProfileExportError("Every output parent directory must already exist")
+    if not force and any(target.exists() for target in targets):
+        raise ProfileExportError("Output exists; refusing to write a partial output set")
     metadata, input_sha256, segments = _read_export(input_path)
     predicted_windows = sum(
         max(0, math.ceil((len(distance) - (window_samples - 1) * stride) / stride))
@@ -276,6 +281,7 @@ def run(input_path: Path, output_path: Path, *, source_count: int, stride: int,
         cluster_buffer.write(f"# source_profile_gzip_sha256: {metadata['source_profile_gzip_sha256']}\n")
         cluster_buffer.write(f"# source_profile_decoded_sha256: {metadata['source_profile_decoded_sha256']}\n")
         cluster_buffer.write("# repeated-window roots are grouped by connected components in x-depth Euclidean distance <= 0.15 * min(depth_i, depth_j)\n")
+        cluster_buffer.write("# minimum_population: 5; all groups are retained with an explicit support flag\n")
         cluster_buffer.write("# clusters are support summaries only, not PDEPTH parity or geological picks\n")
         cluster_writer = csv.writer(cluster_buffer, lineterminator="\n")
         cluster_writer.writerow(("distance_centroid_m", "depth_centroid_positive_down_m", "candidate_count",
