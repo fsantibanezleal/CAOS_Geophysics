@@ -1,7 +1,9 @@
 # Frenchman Flat source and preprocessing replay
 
-**Run date:** 2026-12-13  
-**Product source revision:** `1b20ee760e2624660935906eade7dd64d7a860cb`  
+**Run date:** 2026-12-13
+
+**Product source revision:** `1b20ee760e2624660935906eade7dd64d7a860cb`
+
 **Data location:** external `GEOPHYSICS_LOCAL_DATA_ROOT`; raw bytes are not in Git.
 
 ## Pinned input
