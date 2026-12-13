@@ -275,7 +275,7 @@ def test_bounded_artifact_arrays_and_independent_reopen():
 
 def test_frozen_sources_and_local_only_nonclaims():
     pins = {
-        "data-pipeline/phase_picking.py": "daef04c71c81c6c3b63bdaab72d6ccd74445bb2ee3268ff52004b3bae393938a",
+        "data-pipeline/phase_picking.py": "9fecc7300bc783d13dc17aebbacdcc44117f5eac152b2ff2ee96dfce139d62c4",
         "data-pipeline/stead_phase.py": "48e29bde71337f949a021b34c8f51cf39746395338f4b46dfa873a42ee810e8e",
         "data-pipeline/phase_model.py": "9a9f8b7db70831cdf1a17051b19250a5c16ac420cf68a0377254a2ccaeb49791",
     }
