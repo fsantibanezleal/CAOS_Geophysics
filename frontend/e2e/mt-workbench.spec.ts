@@ -8,7 +8,8 @@ const evidencePath=process.env.GEOPHYSICS_MT_QA_EVIDENCE;
 if(!evidencePath||!isAbsolute(evidencePath))throw new Error("Supply an absolute external GEOPHYSICS_MT_QA_EVIDENCE path");
 const evidence=resolve(evidencePath),email="mt-owner@example.org",password="separate actual MT QA password";
 const relativeEvidence=relative(resolve(".."),evidence);
-if(!relativeEvidence||relativeEvidence===".."||relativeEvidence.startsWith(`..${sep}`))throw new Error("MT QA evidence must be outside the repository checkout");
+const evidenceInsideRepository=relativeEvidence===""||(relativeEvidence!==".."&&!relativeEvidence.startsWith(`..${sep}`)&&!isAbsolute(relativeEvidence));
+if(evidenceInsideRepository)throw new Error("MT QA evidence must be outside the repository checkout");
 mkdirSync(evidence,{recursive:true});
 let context:BrowserContext,page:Page,project:string,nativeDataset:string,nativeQc:string,nativeJob:string,layerDataset:string,layerJob:string;
 const errors:string[]=[];
@@ -73,7 +74,7 @@ test("EN/ES light/dark desktop/phone complete scientific panel screenshot matrix
   }expect(errors).toEqual([]);
 });
 test("real cl061 stays QC-only; malformed and cancelled jobs have no result",async()=>{
-  test.skip(!enabled);await page.setViewportSize({width:1600,height:900});await page.evaluate(()=>{localStorage.setItem("caos.lang","en");localStorage.setItem("caos.theme","light");});await page.reload();
+  test.skip(!enabled||!process.env.GEOPHYSICS_MT_QA_CLEAR_LAKE,"private original cl061 control is not available in this checkout");await page.setViewportSize({width:1600,height:900});await page.evaluate(()=>{localStorage.setItem("caos.lang","en");localStorage.setItem("caos.theme","light");});await page.reload();
   const clear=process.env.GEOPHYSICS_MT_QA_CLEAR_LAKE;if(!clear)throw new Error("Explicit private original cl061 path required");const raw=readFileSync(clear);expect(createHash("sha256").update(raw).digest("hex")).toBe("90c5c96cd69d6d29c866a768097cb3b38bc20e8b9c143e24bf10b2d253261e83");
   const asset=await upload(clear,"cl061",42,0,true);const clDataset=await envelope(asset);await combo("MT method").selectOption("mt.edi-full-tensor-qc/v1");const clJob=await run(),cl=await output(clJob,"cl061-m05");expect(cl.inverse).toBeNull();expect(cl.screen.one_d_inversion_eligible).toBe(false);await expect(page.getByTestId("mt-qc-verdict")).toContainText("QC only");await combo("Scientific view").selectOption("tensor");await expect(page.getByRole("table").first()).toContainText("fails");await expect(combo("Scientific view").locator('option[value="model"]')).toHaveCount(0);await exportJob("cl061-m05");await combo("Control section").selectOption("run");await combo("MT method").selectOption("mt.edi-fixed-thickness-trf/v1");await expect(page.getByRole("button",{name:"Submit MT job",exact:true})).toBeDisabled();await page.screenshot({path:resolve(evidence,"cl061-qc-only.png")});
   const sdToggle=page.getByRole("checkbox",{name:"Show marginal SD bars (display only; no QC change)",exact:true});await sdToggle.uncheck();expect(await sdToggle.isChecked()).toBe(false);await expect(page.getByRole("table").first()).toContainText("fails");await page.screenshot({path:resolve(evidence,"cl061-raw-tensor-no-bars.png")});

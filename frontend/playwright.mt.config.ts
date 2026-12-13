@@ -5,7 +5,8 @@ const backend=process.env.GEOPHYSICS_MT_QA_BACKEND_ROOT, python=process.env.GEOP
 if(!backend||!python)throw new Error("Explicit read-only MT backend and interpreter paths required");
 const outputDir=resolve(process.env.GEOPHYSICS_MT_QA_OUTPUT??join(tmpdir(),"caos-geophysics-mt-qa-test-results"));
 const outputRelative=relative(resolve(".."),outputDir);
-if(!isAbsolute(outputDir)||!outputRelative||outputRelative===".."||outputRelative.startsWith(`..${sep}`))throw new Error("MT Playwright output must be outside the repository checkout");
+const outputInsideRepository=outputRelative===""||(outputRelative!==".."&&!outputRelative.startsWith(`..${sep}`)&&!isAbsolute(outputRelative));
+if(!isAbsolute(outputDir)||outputInsideRepository)throw new Error("MT Playwright output must be outside the repository checkout");
 export default defineConfig({
   testDir:"./e2e",testMatch:"mt-workbench.spec.ts",workers:1,timeout:240000,expect:{timeout:60000},outputDir,
   use:{baseURL:"http://127.0.0.1:8877",viewport:{width:1600,height:900},trace:"retain-on-failure"},
