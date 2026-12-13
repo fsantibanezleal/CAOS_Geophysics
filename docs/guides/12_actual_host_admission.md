@@ -6,13 +6,36 @@ This is an operational guide for the approved single-VPS design, not a second de
 
 ## Isolated setup and invocation
 
-A root operator installs the reviewed committed sources into a new immutable directory `/opt/fasl-admission/geophysics/<run-id>`, records the Git revision in `admission-source-revision.txt`, creates an isolated `.venv` there and installs `requirements-api.txt` plus `requirements-dev.txt`. Run `pip check`; capture installed versions and absence of Torch. Never share a production environment or download source data during measurement. The benchmark uses explicitly authored analytic EDI controls; actual field cl061 remains an independently pinned QC-only gate.
+A root operator installs the reviewed committed sources into a new immutable directory `/opt/fasl-admission/geophysics/<run-id>`, records the Git revision in `admission-source-revision.txt`, creates an isolated `.venv` there and installs `requirements-api.txt` plus `requirements-dev.txt`. Run `pip check`; capture installed versions and absence of Torch. Never share a production environment or download source data during measurement. The M03 gate uses the explicitly authored 40-row planar magnetic control; actual field cases are separate evidence gates.
 
 Invoke the server-only script from that immutable checkout:
 
 ```bash
 bash scripts/server_mt_admission.sh mt-20261003-<revision>
 ```
+
+The M03 child-process admission uses the same immutable-source and isolated-
+runtime preparation. Give its run ID a unique value of 8–64 lowercase letters,
+digits or hyphens, record the exact Git revision, and invoke:
+
+```bash
+bash scripts/server_m03_admission.sh m03-<date-and-revision>
+```
+
+The runner is root-operated only to install/launch the transient sandbox; pytest
+and all numerical jobs execute as systemd `DynamicUser`. The isolated test flag
+is set only inside that transient service. It makes twenty fresh authenticated
+submissions using authored planar-control bytes, verifies each canonical source
+hash, terminal job and export, and records nearest-rank p95 wall/RSS/scratch,
+parent-plus-child sampled RSS, host memory/disk headroom and authenticated
+in-process read latency. The raw success or failure receipt is written inside
+the transient systemd `StateDirectory`; archive that receipt outside the repo
+with unit properties and dependency/source receipts before review. This gate is
+not the production service, the browser workflow or field-data qualification.
+It intentionally does not make Charleston or any other synthetic control count
+as real-survey validation. `MemoryMax=2G` and the method's admitted preflight
+limits stay unchanged; any failure is retained for diagnosis rather than
+raising limits or enabling M03 online.
 
 The transient service uses `DynamicUser` and a `StateDirectory` with mode 0700. Source and venv are read-only under `ProtectSystem=strict`; only systemd private state and private temporary storage are writable. `PrivateNetwork` prevents external connections and no HTTP listener opens. Inspect actual unit properties and cgroup peak memory; intended directives alone are not evidence that the host applied them. The service has a 2 GiB memory ceiling, zero swap, two CPU cores maximum, 96 tasks and a 30-minute runtime ceiling. All library thread counts are one. Never broaden bounds to hide a failed admission.
 

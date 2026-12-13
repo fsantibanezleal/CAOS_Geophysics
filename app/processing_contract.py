@@ -216,7 +216,10 @@ def validate_dataset_identity(payload: dict, dataset: ObservationDataset) -> Non
 def validate_result_identity(payload: dict, job: ProcessingJob) -> None:
     if job.method_id == "magnetic.flightline-qc-grid/v1":
         request = job.request_json
-        if (payload.get("schema") != "magnetic-flightline-process-result-1"
+        if (payload.get("schema") not in {
+                    "magnetic-flightline-process-result-1",
+                    "magnetic-flightline-process-result-2",
+                }
                 or payload.get("job_id") != job.id or payload.get("dataset_id") != job.dataset_id
                 or payload.get("dataset_sha256") != job.dataset_sha256
                 or payload.get("request_sha256") != job.request_sha256

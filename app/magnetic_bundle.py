@@ -16,7 +16,10 @@ MAX_BUNDLE_BYTES = 130 * 1024 * 1024
 def _verify_result(dataset: dict, result: dict) -> None:
     grid = result.get("grid")
     if (dataset.get("modality") != "magnetic_flightline"
-            or result.get("schema") != "magnetic-flightline-process-result-1"
+            or result.get("schema") not in {
+                "magnetic-flightline-process-result-1",
+                "magnetic-flightline-process-result-2",
+            }
             or result.get("source", {}).get("sha256") != dataset.get("parent_raw_sha256")
             or result.get("source", {}).get("source_id") != dataset.get("source", {}).get("source_id")
             or result.get("claims") != {

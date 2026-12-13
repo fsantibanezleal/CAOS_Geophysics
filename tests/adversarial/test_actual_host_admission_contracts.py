@@ -72,6 +72,7 @@ def test_adversarial_host_runner_requires_immutable_run_and_restricted_systemd_e
     for relative, expected_python in (
         ("scripts/server_mt_admission.sh", '"$REPO/.venv/bin/python"'),
         ("scripts/server_gravity_l2_admission.sh", '"$API_PYTHON"'),
+        ("scripts/server_m03_admission.sh", '"$REPO/.venv/bin/python"'),
     ):
         script = (ROOT / relative).read_text(encoding="utf-8")
         for required in (
@@ -95,9 +96,12 @@ def test_adversarial_host_runner_requires_immutable_run_and_restricted_systemd_e
 def test_adversarial_host_benchmark_is_explicit_linux_admission_not_a_local_substitute():
     source = (ROOT / "tests/api/test_online_mt_benchmark.py").read_text(encoding="utf-8")
     host_test = (ROOT / "tests/api/test_host_admission.py").read_text(encoding="utf-8")
+    m03_host_test = (ROOT / "tests/api/test_m03_host_admission.py").read_text(encoding="utf-8")
     assert 'GEOPHYSICS_RUN_LOCAL_MT_BENCHMARK' in source
     assert 'pytest.mark.skipif(os.environ.get("GEOPHYSICS_RUN_LOCAL_MT_BENCHMARK") != "1"' in source
     assert 'sys.platform == "linux" and os.geteuid() != 0' in host_test
+    assert 'GEOPHYSICS_RUN_M03_HOST_ADMISSION' in m03_host_test
+    assert 'NOMINAL_RUNS = 20' in m03_host_test
     assert "nominal" in source and "upper" in source and "malformed" in source
 
 

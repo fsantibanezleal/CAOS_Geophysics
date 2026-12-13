@@ -139,6 +139,7 @@ def test_admitted_local_m03_worker_creates_provenance_bound_result_and_export(ma
     assert terminal.json()["wall_ms"] > 0 and terminal.json()["peak_rss_bytes"] > 0
     result = harness.client.get(f"/api/projects/{project['id']}/jobs/{queued.json()['job_id']}/result")
     assert result.status_code == 200, result.text
+    assert result.json()["schema"] == "magnetic-flightline-process-result-2"
     assert result.json()["claims"]["source_hash_recomputed_from_original_bytes"] is True
     assert result.json()["heldout_interpolation"]["supported_heldout_row_count"] > 0
     exported = harness.client.get(f"/api/projects/{project['id']}/jobs/{queued.json()['job_id']}/export")
