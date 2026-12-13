@@ -259,10 +259,6 @@ def staged_notebook_source(
         for relative_input in (
             Path("models/experimental/m12-velocity-cpu-20260928/receipt.json"),
             Path("models/experimental/m12-velocity-cpu-20260928/m12-velocity.npz"),
-            Path("docs/validation/mimir-source-reproduction-2026-12-13.json"),
-            Path("docs/validation/mimir-heldout-paired-2026-12-13.json"),
-            Path("docs/validation/mimir-heldout-paired-2026-12-13.md"),
-            Path("docs/research/m12-mimir-tgv2-source-audit-2026-11-06.md"),
         ):
             origin = source_root / relative_input
             target = work / relative_input
