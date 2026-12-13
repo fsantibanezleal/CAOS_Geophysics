@@ -267,6 +267,8 @@ def run(args: argparse.Namespace) -> Path:
         "benchmarks": list(args.benchmarks),
         "seeds": list(args.seeds),
         "iterations": args.iterations,
+        "validation_fraction": 0.25,
+        "test_fraction": 0.25,
         "damping": args.damping,
         "smoothing": args.smoothing,
         "split_seed_offset": args.split_seed_offset,
