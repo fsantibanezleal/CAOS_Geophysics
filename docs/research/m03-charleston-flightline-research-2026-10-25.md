@@ -76,3 +76,7 @@ processing receipt was created. The earlier exact-file requests from
 2026-11-06 remain HTTP 403/404 as recorded above. The public release's CC0
 metadata does not make an unreceived payload an available dataset; Charleston
 still cannot be used as field validation here.
+
+## Access refresh: 2026-12-13
+
+The official Data.gov catalog page remains available and describes the CSV as already-processed horizontal magnetic gradiometry, with the contractor report and full deliverables package linked through the parent USGS release. A fresh shell-side retrieval attempt established HTTP 200 response headers for the parent ScienceBase JSON endpoint, but the response body did not complete before timeout. A byte-range retry returned HTTP 502 with a 16-byte error body; the child JSON endpoint also returned 502, and the parent attachment endpoint timed out. The DOI redirect returned HTTP 200 headers to the parent landing page, but no asset bytes were captured. These header-only responses and error bodies are not catalog or asset receipts. No CSV, dictionary, contractor report, or provider grid was downloaded, parsed, hashed, or accepted in this refresh. The previously recorded acquisition and acceptance gaps remain open.
