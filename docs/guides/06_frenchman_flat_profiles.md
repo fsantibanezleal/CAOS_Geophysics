@@ -58,6 +58,21 @@ These profile methods are not represented by the app's finite-difference curve. 
 
 The archive also reports normally and reversely magnetized units. An induced-only susceptibility inversion would require magnetization aligned to the inducing field and is not an adequate default for this source. No per-reading uncertainty model is supplied. The survey is therefore not admitted as a validation target for induced-only M04 inversion.
 
+## Browser 1D analytic-signal diagnostic
+
+The profile workbench now computes a source-bound one-dimensional analytic-signal amplitude from the provider-defined `Diurnal_nT` anomaly for the 23 A–W report traverses. Connectors remain browsable but are not silently treated as interpreted traverses. The user chooses a continuation height and peak window and explicitly starts the calculation in a cancellable browser worker. Each output records the settings captured at run time; changing the controls does not silently change an existing result. The operation is local to the browser and leaves all source arrays unchanged.
+
+Let (T(s)) be the measured anomaly along cumulative projected path distance (s), in metres. For each contiguous run of finite provider samples, the method linearly resamples at the run's mean spacing (Delta s=(s_{N-1}-s_0)/(N-1)). It fits and removes a least-squares linear trend, applies a 5-percent cosine taper, and zero-pads to the next power of two at least twice the run length. For Fourier wavenumber (k) and user-selected upward continuation (h), the potential-field transfer is (e^{-|k|h}). The Fourier derivatives are (ik,hat T(k)e^{-|k|h}) horizontally and (-|k|,hat T(k)e^{-|k|h}) vertically. The fitted horizontal slope is restored after inverse transformation. The displayed analytic-signal amplitude is
+
+\[
+A(s)=\sqrt{\left(\frac{\partial T}{\partial s}\right)^2+
+             \left(\frac{\partial T}{\partial z}\right)^2},
+\]
+
+in nT/m. This uses the potential-field relation between horizontal and vertical derivatives for a 2D profile model. The report's default continuation is 200 ft (60.96 m); the browser exposes 0–200 ft and an odd local peak window of 3–51 resampled points, default 31. Each detected peak reports its path distance, amplitude and local three-point curvature (nT/m³). It does not convert peak width to a depth or classify a peak as a confirmed geological contact.
+
+The finite measured path does not provide periodic boundary conditions. The cosine taper reduces the FFT seam, and the larger of the first/last 5-percent taper, three-continuation-height, and half-peak-window margins is blanked from analysis. A provider missing sample splits the input into independent segments; no interpolation is made across it. Acquisition-order cumulative distance is nondecreasing because distinct observations can share projected coordinates. Every row in an adjacent duplicate-position group is unsupported; analysis resumes only in a subsequent strictly increasing segment. Decreasing coordinates are refused. Segment spacing is computed independently and the summary reports the interval averaged over analyzed segment intervals. The resulting amplitude is a method diagnostic, not an exact PDEPTH reproduction: the published report does not provide the executable PDEPTH version, complete numerical settings for every output, or machine-readable interpreted picks for independent parity. This implementation also does not perform PDEPTH's reduced-to-pole or pseudogravity filtering, MSW deconvolution, contact/sheet depth estimation, or 2.5D forward modeling. High source noise, remanence, profile sparsity and nonuniqueness remain material limits.
+
 ## Reproduction
 
 Set `GEOPHYSICS_LOCAL_DATA_ROOT` to a device-local absolute path outside the repository, or pass `--data-root` explicitly. The pinned source must first be acquired through the source ledger. Then run:
@@ -74,3 +89,4 @@ The second command refuses to overwrite an existing output directory. It validat
 1. Phillips, J. D., Burton, B. L., Curry-Elrod, E., and Drellack, S. (2014). *A ground-based magnetic survey of Frenchman Flat, Nevada National Security Site and Nevada Test and Training Range, Nevada: Data release and preliminary interpretation*. USGS Open-File Report 2014-1187. [https://doi.org/10.3133/ofr20141187](https://doi.org/10.3133/ofr20141187).
 2. Nabighian, M. N. (1972). The analytic signal of two-dimensional magnetic bodies with polygonal cross-section: its properties and use for automated anomaly interpretation. *Geophysics*, 37(3), 507-517. [https://doi.org/10.1190/1.1440276](https://doi.org/10.1190/1.1440276).
 3. Hansen, R. O., and Simmonds, M. (1993). Multiple-source Werner deconvolution. *Geophysics*, 58(12), 1792-1800. [https://doi.org/10.1190/1.1443397](https://doi.org/10.1190/1.1443397).
+4. Phillips, J. D. (2018). *PDEPTH—A computer program for the geophysical interpretation of magnetic and gravity profiles through Fourier filtering, source-depth analysis, and forward modeling*. USGS Techniques and Methods 7-C17. [https://doi.org/10.3133/tm7C17](https://doi.org/10.3133/tm7C17).

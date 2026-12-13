@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { memo, useEffect, useMemo, useState } from "react";
 import { appBase } from "../science";
 import artifactIndex from "../data/frenchman-flat-profile-index.json";
 import { Plot } from "./ScientificPlots";
@@ -7,6 +7,7 @@ import {
   parseFrenchmanProfileCsv, verifyFrenchmanProfilePayload, type FrenchmanObservation, type FrenchmanOverview,
   type FrenchmanProfileManifest,
 } from "../api/magnetic-frenchman-flat";
+import type { AnalyticSignalProfile } from "../api/magnetic-profile-methods";
 
 const MANIFEST_PATH = "field/frenchman-flat/manifest.json";
 const OVERVIEW_PATH = "field/frenchman-flat/overview.json";
@@ -43,6 +44,88 @@ function downloadText(name: string, text: string, mediaType: string) {
 function number(value: number | null, es: boolean, digits = 7): string {
   return value === null ? (es ? "sin dato" : "missing") : new Intl.NumberFormat(es ? "es-CL" : "en-US", { maximumSignificantDigits: digits }).format(value);
 }
+
+const FrenchmanAnalyticSignal = memo(function FrenchmanAnalyticSignal({ es, rows, distance, manifest, profileRef, lineId, mainLine }: {
+  es: boolean; rows: FrenchmanObservation[]; distance: number[]; manifest: FrenchmanProfileManifest | null;
+  profileRef: FrenchmanProfileManifest["profiles"][number] | undefined; lineId: string; mainLine: boolean;
+}) {
+  const t = (en: string, sp: string) => es ? sp : en;
+  const [continuationHeightFt, setContinuationHeightFt] = useState(200);
+  const [peakWindow, setPeakWindow] = useState(31);
+  const [analyticSignal, setAnalyticSignal] = useState<{ result: AnalyticSignalProfile | null; error: string; working: boolean } | null>(null);
+  const [runSettings, setRunSettings] = useState<{ heightFt: number; peakWindow: number } | null>(null);
+
+  useEffect(() => {
+    if (!rows.length || !mainLine || !runSettings) return;
+    setAnalyticSignal({ result: null, error: "", working: true });
+    const worker = new Worker(new URL("../workers/frenchman-profile-methods.worker.ts", import.meta.url), { type: "module" });
+    worker.onmessage = (event: MessageEvent<{ result?: AnalyticSignalProfile; error?: string }>) => {
+      setAnalyticSignal(event.data.error
+        ? { result: null, error: event.data.error, working: false }
+        : { result: event.data.result ?? null, error: "", working: false });
+      worker.terminate();
+    };
+    worker.onerror = event => {
+      setAnalyticSignal({ result: null, error: event.message || "The profile worker failed.", working: false });
+      worker.terminate();
+    };
+    worker.postMessage({ distanceM: distance, valuesNt: rows.map(row => row.Diurnal_nT),
+      continuationHeightM: runSettings.heightFt * 0.3048, peakWindowSamples: runSettings.peakWindow });
+    return () => worker.terminate();
+  }, [rows, distance, mainLine, runSettings]);
+
+  const duplicateRows = distance.filter((value, index) =>
+    (index > 0 && value === distance[index - 1]) || (index + 1 < distance.length && value === distance[index + 1])).length;
+  const download = () => {
+    if (!manifest || !profileRef || !analyticSignal?.result) return;
+    const result = analyticSignal.result;
+    const lines = [
+      `# schema: inverse-earth.frenchman-flat-1d-analytic-signal/v1`,
+      `# source_id: ${manifest.source_id}`,
+      `# source_sha256: ${manifest.source_sha256}`,
+      `# source_profile_line_id: ${profileRef.line_id}`,
+      `# source_profile_gzip_sha256: ${profileRef.sha256}`,
+      `# source_profile_decoded_sha256: ${profileRef.uncompressed_sha256}`,
+      `# duplicate_station_rows_excluded: ${duplicateRows}`,
+      `# source_channel: Diurnal_nT (provider-defined observed minus base anomaly)`,
+      `# continuation_height_m: ${(runSettings!.heightFt * 0.3048).toPrecision(12)}`,
+      `# continuation_transfer: exp(-abs(k)*height)`,
+      `# resampling: linear at mean cumulative-path spacing; source rows are not modified`,
+      `# detrend: least-squares linear trend removed before transform and its horizontal slope restored`,
+      `# edge_taper: 5% cosine; unsupported edge samples are blank; never bridge missing or duplicate source rows`,
+      `# peak_window_samples: ${runSettings!.peakWindow}`,
+      `# edge_excluded_samples_per_valid_segment: ${result.edgeExcludedSamples}`,
+      `# interpretation: profile diagnostic only; not PDEPTH parity, a depth estimate, or geological truth`,
+      "distance_m,analytic_signal_amplitude_nT_per_m,horizontal_derivative_nT_per_m,vertical_derivative_nT_per_m",
+    ];
+    for (let i = 0; i < result.distanceM.length; i++) {
+      lines.push([result.distanceM[i], result.amplitudeNtPerM[i] ?? "", result.horizontalDerivativeNtPerM[i] ?? "",
+        result.verticalDerivativeNtPerM[i] ?? ""].join(","));
+    }
+    downloadText(`USGS-Frenchman-Flat-${lineId}-1d-analytic-signal.csv`, lines.join("\n") + "\n", "text/csv;charset=utf-8");
+  };
+
+  return <section className="project-note" data-testid="frenchman-profile-analytic-signal">
+    <h2>{t("1D profile analytic-signal amplitude", "Amplitud de señal analítica del perfil 1D")}</h2>
+    <p>{t("This client-side method resamples the measured path at its mean spacing, removes and later restores a fitted linear trend, applies a 5% cosine edge taper, and uses the Fourier potential-field transfer exp(−|k|h). It computes A(s)=√[(∂T/∂s)²+(∂T/∂z)²] from the source-defined Diurnal_nT channel. Duplicate-position observations are excluded and missing source samples split the profile; neither is bridged. The 31-point window marks local amplitude peaks; it reports no source depth, geological contact, PDEPTH parity, reduction-to-pole, pseudogravity, or provider-result match.", "Este método en el cliente remuestrea la trayectoria a su espaciamiento medio, quita y luego restaura una tendencia lineal ajustada, aplica una ventana cosenoidal de borde del 5 % y usa la transferencia potencial de Fourier exp(−|k|h). Calcula A(s)=√[(∂T/∂s)²+(∂T/∂z)²] desde el canal fuente Diurnal_nT. Excluye observaciones en posiciones duplicadas y separa el perfil en muestras fuente faltantes; no interpola entre ellas. La ventana de 31 puntos identifica máximos locales; no informa profundidad, contacto geológico, paridad PDEPTH, reducción al polo, seudogravedad ni concordancia con resultados del proveedor.")}</p>
+    {mainLine ? <>
+      <div className="processing-controls">
+        <label className="select-control"><span>{t("Fourier upward-continuation height", "Altura de continuación ascendente Fourier")} · {continuationHeightFt} ft / {(continuationHeightFt * 0.3048).toFixed(1)} m</span><input type="range" min="0" max="200" step="5" value={continuationHeightFt} onChange={event => setContinuationHeightFt(Number(event.target.value))}/></label>
+        <label className="select-control"><span>{t("Local peak window", "Ventana de máximos locales")} · {peakWindow} {t("uniform samples", "muestras uniformes")}</span><input type="range" min="3" max="51" step="2" value={peakWindow} onChange={event => setPeakWindow(Number(event.target.value))}/></label>
+        <button className="btn" type="button" disabled={analyticSignal?.working || !rows.length} onClick={() => setRunSettings({ heightFt: continuationHeightFt, peakWindow })}>{t("Run analytic signal with selected settings", "Calcular señal analítica con estos parámetros")}</button>
+        <button className="btn" type="button" disabled={!analyticSignal?.result || analyticSignal.working || !runSettings} onClick={download}>{t("Download derived signal and derivatives CSV", "Descargar CSV de señal y derivadas")}</button>
+      </div>
+      {analyticSignal?.working && <p role="status">{t("Computing the complete traverse in a background browser worker…", "Calculando el perfil completo en un proceso en segundo plano del navegador…")}</p>}
+      {analyticSignal?.error && <p role="alert">{analyticSignal.error}</p>}
+      {analyticSignal?.result && runSettings && <p className="processing-summary">{t("Displayed result calculated with", "Resultado mostrado calculado con")} {runSettings.heightFt} ft / {runSettings.peakWindow} {t("samples", "muestras")}{continuationHeightFt !== runSettings.heightFt || peakWindow !== runSettings.peakWindow ? ` · ${t("Selected controls differ; run again to apply them.", "Los controles seleccionados difieren; vuelva a calcular para aplicarlos.")}` : ""}</p>}
+      {analyticSignal?.result && <>
+        <Plot x={analyticSignal.result.distanceM} series={[{ name: t("Analytic-signal amplitude", "Amplitud de señal analítica"), values: analyticSignal.result.amplitudeNtPerM.map(value => value ?? Number.NaN) }]} title={`${lineId} · ${t("1D analytic-signal diagnostic", "diagnóstico de señal analítica 1D")}`} xLabel={t("Uniform distance along measured path [m]", "Distancia uniforme en trayectoria medida [m]")} yLabel="nT/m"/>
+        <div className="processing-summary"><span>{t("Mean analyzed resampling interval", "Intervalo medio de remuestreo analizado")} {number(analyticSignal.result.sampleSpacingM, es)} m</span><span>{t("Duplicate-position rows excluded", "Filas excluidas por posición duplicada")} {duplicateRows}</span><span>{t("Edge-excluded samples per valid segment", "Muestras excluidas en cada borde de segmento válido")} {analyticSignal.result.edgeExcludedSamples}</span><span>{t("Detected local maxima", "Máximos locales detectados")} ({runSettings?.peakWindow}-point) {analyticSignal.result.peaks.length}</span><span>{t("Original missing source values", "Valores fuente originalmente faltantes")} {rows.filter(row => row.Diurnal_nT === null).length}</span></div>
+        {analyticSignal.result.peaks.length > 0 && <div className="table-wrap"><table><thead><tr><th>{t("Peak path distance [m]", "Distancia del máximo [m]")}</th><th>{t("Amplitude [nT/m]", "Amplitud [nT/m]")}</th><th>{t("Curvature [nT/m³]", "Curvatura [nT/m³]")}</th></tr></thead><tbody>{[...analyticSignal.result.peaks].sort((a,b) => b.amplitudeNtPerM - a.amplitudeNtPerM).slice(0, 12).map((peak,index) => <tr key={`${peak.sampleIndex}-${index}`}><td>{number(peak.distanceM,es,8)}</td><td>{number(peak.amplitudeNtPerM,es,8)}</td><td>{number(peak.curvatureNtPerM3,es,8)}</td></tr>)}</tbody></table></div>}
+      </>}
+    </> : <p>{t("The USGS report's profile interpretation used the 23 A–W traverse lines. Connectors are retained for data access but are not analyzed here as if they were interpreted traverses.", "La interpretación de perfiles del informe USGS utilizó las 23 líneas A–W. Los conectores se conservan para acceso a datos, pero no se analizan aquí como si fueran perfiles interpretados.")}</p>}
+  </section>;
+});
 
 function SurveyMap({ overview, selected, onSelect, es }: {
   overview: FrenchmanOverview; selected: string; onSelect: (line: string) => void; es: boolean;
@@ -189,6 +272,7 @@ export function FrenchmanFlatWorkbench({ es, onCurated }: { es: boolean; onCurat
           {rows.length > 0 && <Plot x={distance} series={[{ name: t("Three-point derivative", "Derivada de tres puntos"), values: gradient.map(item => item ?? Number.NaN) }]} title={t("First derivative along measured path", "Primera derivada sobre trayectoria medida")} xLabel={t("Cumulative distance [m]", "Distancia acumulada [m]")} yLabel={t("nT/m", "nT/m")} zeroCentered/>}
           <div className="processing-summary"><span>{t("Supported derivative samples", "Muestras de derivada con soporte")} {derivativeValues.length.toLocaleString(es ? "es-CL" : "en-US")}/{rows.length.toLocaleString(es ? "es-CL" : "en-US")}</span><span>{t("Field samples with numeric values", "Muestras con valor numérico")} {finiteField.length.toLocaleString(es ? "es-CL" : "en-US")}/{rows.length.toLocaleString(es ? "es-CL" : "en-US")}</span><span>{t("Sensor height range", "Rango de altura de sensor")} {number(selectedProfile?.sensor_height_min_m ?? null, es)}–{number(selectedProfile?.sensor_height_max_m ?? null, es)} m</span></div>
         </section>
+        <FrenchmanAnalyticSignal es={es} rows={rows} distance={distance} manifest={manifest} profileRef={profileRef} lineId={lineId} mainLine={mainLine}/>
         {current && <>
           <label className="select-control"><span>{t("Exact source observation", "Observación fuente exacta")} {sampleIndex + 1}/{rows.length.toLocaleString(es ? "es-CL" : "en-US")}</span><input type="range" min="0" max={Math.max(0, rows.length - 1)} step="1" value={sampleIndex} onChange={event => setSampleIndex(Number(event.target.value))}/></label>
           <output className="processing-station-readout" data-testid="frenchman-selected-readout">{lineId} · {t("source line", "línea fuente")} {current.source_line_number} · {t("row date", "fecha de fila")} {current.DATE} · {t("date section", "sección de fecha")} {current.source_date_section} · {t("UTC", "UTC")} {current.Time_UTC} · E {number(current.x_UTMmNAD27, es)} m · N {number(current.y_UTMmNAD27, es)} m · {t("sensor height", "altura del sensor")} {number(current.SensorHt_m, es)} m · {t("selected channel", "canal seleccionado")} {number(value[sampleIndex] ?? null, es)} {CHANNELS[channel][2]}</output>
