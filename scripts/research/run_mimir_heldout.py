@@ -341,8 +341,12 @@ def run(args: argparse.Namespace) -> Path:
             eikonal_prediction = eikonal_fmm_predictions(
                 velocity, src_np[test_mask], rec_np[test_mask], spec,
             )
+            truth_eikonal_prediction = eikonal_fmm_predictions(
+                truth, src_np[test_mask], rec_np[test_mask], spec,
+            )
             eikonal_elapsed = time.perf_counter() - eikonal_started
             eikonal_test_residual = eikonal_prediction - observed_np[test_mask]
+            truth_eikonal_test_residual = truth_eikonal_prediction - observed_np[test_mask]
             peak_allocated = (torch.cuda.max_memory_allocated(device)
                               if device.type == "cuda" else None)
             peak_reserved = (torch.cuda.max_memory_reserved(device)
@@ -371,6 +375,12 @@ def run(args: argparse.Namespace) -> Path:
                     np.mean(np.abs(eikonal_test_residual)),
                 ),
                 "post_selection_eikonal_evaluation_s": eikonal_elapsed,
+                "diagnostic_oracle_truth_eikonal_test_tt_rmse_s": float(
+                    np.sqrt(np.mean(truth_eikonal_test_residual ** 2)),
+                ),
+                "diagnostic_oracle_truth_eikonal_test_tt_mae_s": float(
+                    np.mean(np.abs(truth_eikonal_test_residual)),
+                ),
                 "post_selection_velocity_rmse_km_s": float(np.sqrt(np.mean((velocity - truth) ** 2))),
                 "elapsed_s": elapsed,
                 "host_rss_before_bytes": host_rss_before,
@@ -406,6 +416,10 @@ def run(args: argparse.Namespace) -> Path:
     }
     manifest = {
         "protocol": "source-grouped train/validation/test with observation-only MIMIR-TGV2 selection",
+        "score_semantics": {
+            "post_selection_eikonal_test": "Independent scikit-fmm test predictions from the selected inferred velocity model.",
+            "diagnostic_oracle_truth_eikonal_test": "Post-selection diagnostic using the known synthetic truth grid; combines noise and independent-solver/discretization differences, is not a candidate score or pure noise floor.",
+        },
         "mimir_commit": PINNED_COMMIT,
         "device": str(device),
         "torch_cuda": torch.version.cuda,
