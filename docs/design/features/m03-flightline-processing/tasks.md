@@ -9,8 +9,8 @@
 7. [ ] Acquire and parse the Charleston CSV, dictionary, contractor report and provider grid; bind every asset by URL, size and SHA-256.
 8. [ ] Implement source-lineage-aware leveling/correction operations only where the source report and raw inputs establish eligibility.
 9. [x] Add the optional source-bound upward continuation with regular-grid, support and independent analytic controls; padding/seam assumptions remain documented.
-10. [x] Integrate source-bound intake, isolated child execution, typed result storage, bounded export and case-specific workbench; keep online admission closed until actual host evidence is accepted.
-11. [ ] Measure and review numerical/resource admission, cancellation and browser result parity on the actual ML VPS.
+10. [x] Integrate source-bound intake, isolated child execution, typed result storage, bounded export and case-specific workbench; keep online admission closed until full scientific/product acceptance.
+11. [x] Measure and review M03 authenticated child/resource admission on the authored planar control on the actual ML VPS; see the [actual-host receipt](../../../validation/actual-host-admission-m03-2026-12-13.md). This does not qualify field accuracy or general survey scale.
 12. [ ] Acquire provider field deliverables and independently validate source-specific processing and held-out results before changing the method acceptance verdict.
 13. [x] Add a browser-local Pyodide Web Worker path that calls the canonical Python M03 processor, has explicit resource limits/cancellation, renders support-aware outputs and exports the computed receipt.
 14. [x] Verify exact-result parity on a controlled fixture and verify pre-runtime rejection at the browser row limit; document the runtime version delta and limits of that evidence.
@@ -25,3 +25,4 @@
 23. [x] Preserve all deterministic multi-start convergence evidence and compare location/depth/residue truth errors for the independent synthetic physical-pole solver; bind runtime/platform/source hashes and keep SciPy in an optional offline validation requirement set.
 24. [x] Precompute the selected browser stride's exact window count, expose its 10,000-window bound, and refuse over-limit configurations before loading or starting the Python worker. Verified by the Frenchman multi-source Werner Playwright journey: stride 1 showed an over-limit alert and disabled Run; stride 4 was accepted; stride 16 completed the actual scan/export path.
 25. [x] Add a Windows process-tree wrapper around the reproducible 25,000-row M03 browser benchmark; verify its repository-output refusal and capture aggregate process working-set measurements in the external receipt. This improves one-host memory evidence only; physical-device diversity remains open.
+26. [ ] Complete broader M03 host/browser acceptance: qualify actual field cases and field-scale resource limits; exercise M03 cancellation/crash behavior on the isolated VPS; and measure browser/native/server parity and resource use across supported device classes.
