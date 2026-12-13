@@ -28,8 +28,9 @@ fresh authenticated job submissions against the same authored 40-row planar
 control, samples parent-plus-child RSS and host memory/disk every 50 ms, times
 authenticated reads during child execution, verifies source-bound result and
 export, and compares nearest-rank p95 with the configured method limits.
-It writes a success or failure receipt under systemd's private
-`StateDirectory`; the synthetic data, database and mail capture stay in that
+It writes a success or failure receipt directly under systemd's private,
+preserved `StateDirectory` (outside pytest's automatically cleaned temporary
+test directory); the synthetic data, database and mail capture stay in that
 state directory and are never committed. No feature flag or production
 database is changed. The receipt measures only this small authored control; it
 cannot establish Charleston throughput, field accuracy, public HTTPS latency,

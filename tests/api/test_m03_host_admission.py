@@ -35,6 +35,12 @@ def _receipt(path: Path, value: dict) -> None:
         stream.write(canonical_bytes(value))
 
 
+def _state_receipt(name: str, value: dict) -> None:
+    state_directory = Path(os.environ["STATE_DIRECTORY"])
+    assert state_directory.is_dir(), "Transient private systemd StateDirectory must persist during the run"
+    _receipt(state_directory / name, value)
+
+
 def _check_restricted_linux_identity() -> None:
     assert sys.platform == "linux" and os.geteuid() != 0, "Restricted Linux identity required"
     assert os.environ.get("STATE_DIRECTORY"), "Transient private systemd StateDirectory required"
@@ -115,7 +121,7 @@ def test_m03_twenty_authenticated_jobs_fit_the_actual_host(make_harness, tmp_pat
     except BaseException as error:
         halted.set()
         sampler.join(timeout=2)
-        _receipt(tmp_path / "m03-host-admission-incomplete.json", {
+        _state_receipt("m03-host-admission-incomplete.json", {
             "schema": "geophysics.m03-host-admission-incomplete/v1",
             "failure_type": type(error).__name__, "failure": str(error), "rows": rows,
             "source_sha256": source_hash, "source_bytes": len(raw), "admission_passed": False,
@@ -177,4 +183,4 @@ def test_m03_twenty_authenticated_jobs_fit_the_actual_host(make_harness, tmp_pat
         "scientific_boundary": "Authored planar control only; no Charleston, provider field or geological accuracy claim.",
         "admission_passed": True,
     }
-    _receipt(tmp_path / "m03-host-admission.json", receipt)
+    _state_receipt("m03-host-admission.json", receipt)

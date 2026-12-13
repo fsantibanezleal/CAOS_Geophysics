@@ -102,6 +102,8 @@ def test_adversarial_host_benchmark_is_explicit_linux_admission_not_a_local_subs
     assert 'sys.platform == "linux" and os.geteuid() != 0' in host_test
     assert 'GEOPHYSICS_RUN_M03_HOST_ADMISSION' in m03_host_test
     assert 'NOMINAL_RUNS = 20' in m03_host_test
+    assert 'state_directory / name' in m03_host_test
+    assert 'StateDirectoryPreserve=yes' in (ROOT / "scripts/server_m03_admission.sh").read_text(encoding="utf-8")
     assert "nominal" in source and "upper" in source and "malformed" in source
 
 
