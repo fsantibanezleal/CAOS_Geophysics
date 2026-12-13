@@ -55,6 +55,5 @@ def test_split_rejects_invalid_validation_fraction(fraction: float) -> None:
 
 def test_split_rejects_geometry_without_two_source_walls() -> None:
     sources = np.repeat(np.column_stack((np.full(8, -4.5), np.linspace(-4.5, 4.5, 8))), 3, axis=0)
-    receivers = np.column_stack((np.full(len(sources), 4.5), np.repeat(np.linspace(-4.5, 4.5, 8), 3)))
     with pytest.raises(ValueError, match="source-wall stratum"):
         source_group_split(sources)
