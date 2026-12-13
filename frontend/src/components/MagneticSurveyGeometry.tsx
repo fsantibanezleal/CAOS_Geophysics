@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { MagneticLocalResult } from "../api/magnetic-local";
+import type { M03SurveySample } from "../api/magnetic-flightline";
 import { color } from "../science";
 
-export type MagneticSurveySample = MagneticLocalResult["survey_samples"][number];
+export type MagneticSurveySample = M03SurveySample;
 export type MagneticSurveyLine = { key: string; role: "flight" | "tie"; samples: MagneticSurveySample[] };
 
 export function buildMagneticSurveyLines(samples: MagneticSurveySample[]): MagneticSurveyLine[] {

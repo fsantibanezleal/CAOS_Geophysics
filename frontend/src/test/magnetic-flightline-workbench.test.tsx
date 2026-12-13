@@ -10,6 +10,15 @@ const project="11111111-1111-4111-8111-111111111111",asset="22222222-2222-4222-8
 const sha="a".repeat(64);
 afterEach(()=>{vi.unstubAllGlobals();vi.restoreAllMocks();});
 
+function serverResult(schema:"magnetic-flightline-process-result-1"|"magnetic-flightline-process-result-2") {
+  const samples=Array.from({length:12},(_,row)=>({row,line_id:"F1",role:"flight",sample_order:row,easting_m:row*10,northing_m:row%2,value:50000+row,sensor_height_m:100}));
+  return {schema,job_id:"44444444-4444-4444-8444-444444444444",dataset_id:dataset,dataset_sha256:"b".repeat(64),request_sha256:"c".repeat(64),
+    source:{sha256:sha},configuration:{frame:{crs:"EPSG:32719"},value_unit:"nT"},geometry_qc:{lines:[{line_id:"F1",role:"flight",coordinate_extent_m:{easting:[0,110],northing:[0,1]},sensor_height_m:{qc_outlier_rows:[],minimum:100,median:100,maximum:100,mad:0}}]},
+    split:{fit_line_ids:["F1"],holdout_line_ids:[]},heldout_interpolation:{heldout_row_count:0,supported_heldout_row_count:0,coverage_fraction:0,mae:null,rmse:null,interpretation:"No held-out line in this small contract fixture."},
+    grid:{x_easting_m:[0,110],y_northing_m:[0,1],shape_yx:[2,2],values:[[50000,50001],[50002,50003]],support_mask:[[true,true],[true,true]],unsupported_value_encoding:"zero"},
+    ...(schema==="magnetic-flightline-process-result-2"?{survey_samples:samples}:{}),limitations:[]};
+}
+
 describe("M03 flight-line user-data workbench",()=>{
   it.each([false,true])("plots crossover residuals against sensor-height differences in locale (Spanish=%s)",es=>{
     const html=renderToStaticMarkup(createElement(CrossoverHeightEvidence,{es,valueUnit:"uT",crossings:[
@@ -58,6 +67,26 @@ describe("M03 flight-line user-data workbench",()=>{
     const transport=vi.fn(async(input:URL|RequestInfo)=>new Response(JSON.stringify(String(input).endsWith("/csrf")?{csrf_token:"x"}:{dataset_id:dataset,project_id:project,raw_asset_id:"44444444-4444-4444-8444-444444444444",version:1,schema:"geophysics.observation-dataset/v1",modality:"magnetic_flightline",row_count:12,parser_version:"magnetic-flightline-original/v1",qc_verdict:"source_bound_not_numerically_processed",raw_sha256:sha,sha256:sha,created_at:"2026-10-27T12:00:00Z"}),{status:200,headers:{"Content-Type":"application/json"}}));
     const api=new MagneticFlightlineApi(new ApiClient("https://geophysics.example",transport));
     await expect(api.createDataset(project,asset,{mapping:{}})).rejects.toThrow("does not match requested project and source");
+  });
+
+  it.each(["magnetic-flightline-process-result-1","magnetic-flightline-process-result-2"] as const)("parses the authenticated server result schema %s",async schema=>{
+    const receipt={dataset_id:dataset,project_id:project,raw_asset_id:asset,version:1,schema:"geophysics.observation-dataset/v1",modality:"magnetic_flightline",row_count:12,parser_version:"magnetic-flightline-original/v1",raw_sha256:sha,sha256:"b".repeat(64),created_at:"2026-10-27T12:00:00Z",qc_verdict:"source_bound_not_numerically_processed"};
+    const job={job_id:"44444444-4444-4444-8444-444444444444",project_id:project,dataset_id:dataset,dataset_sha256:receipt.sha256,method_id:"magnetic.flightline-qc-grid/v1",state:"succeeded" as const,cancel_requested:false,request_sha256:"c".repeat(64),result_sha256:null,error:null,request:{parameters:{grid_spacing_m:10,holdout_fraction:.2,seed:"api-test"}}};
+    const transport=vi.fn(async()=>new Response(JSON.stringify(serverResult(schema)),{status:200,headers:{"Content-Type":"application/json"}}));
+    const api=new MagneticFlightlineApi(new ApiClient("https://geophysics.example",transport));
+    const parsed=await api.result(project,job,receipt);
+    expect(parsed.schema).toBe(schema);
+    if(schema==="magnetic-flightline-process-result-2")expect(parsed.survey_samples).toHaveLength(12);
+    else expect(parsed.survey_samples).toBeUndefined();
+  });
+
+  it("rejects duplicate or out-of-range measured row identities in schema v2",async()=>{
+    const receipt={dataset_id:dataset,project_id:project,raw_asset_id:asset,version:1,schema:"geophysics.observation-dataset/v1",modality:"magnetic_flightline",row_count:12,parser_version:"magnetic-flightline-original/v1",raw_sha256:sha,sha256:"b".repeat(64),created_at:"2026-10-27T12:00:00Z",qc_verdict:"source_bound_not_numerically_processed"};
+    const invalid=serverResult("magnetic-flightline-process-result-2");if(!invalid.survey_samples)throw new Error("v2 fixture lacks survey rows");invalid.survey_samples[1].row=invalid.survey_samples[0].row;
+    const job={job_id:"44444444-4444-4444-8444-444444444444",project_id:project,dataset_id:dataset,dataset_sha256:receipt.sha256,method_id:"magnetic.flightline-qc-grid/v1",state:"succeeded" as const,cancel_requested:false,request_sha256:"c".repeat(64),result_sha256:null,error:null,request:{parameters:{grid_spacing_m:10,holdout_fraction:.2,seed:"api-test"}}};
+    const transport=vi.fn(async()=>new Response(JSON.stringify(invalid),{status:200,headers:{"Content-Type":"application/json"}}));
+    const api=new MagneticFlightlineApi(new ApiClient("https://geophysics.example",transport));
+    await expect(api.result(project,job,receipt)).rejects.toThrow("Invalid M03 measured sample identity");
   });
 
   it.each([
