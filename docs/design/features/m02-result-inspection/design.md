@@ -1,7 +1,9 @@
 # M02 result inspection and user-data mounting design
 
-Status: owner-approved design; no new route, worker method or UI is activated by
-this document.
+Status: owner-approved design. The local checkout now contains an owner-scoped
+read route, bounded replay child, and workbench fit/frame controls. This is not
+host activation or complete acceptance; multi-owner, adversarial, rendered
+browser, runtime-resource and host gates remain open.
 
 Prospective owned implementation is authorized by the full M02 continuation;
 source/host/online mounting remains separately reviewed. Corrected cpu2 uses

@@ -106,10 +106,10 @@ export class ApiClient {
     return parse(await response.json());
   }
 
-  async requestJsonBytes(path: string, maxBytes: number, signal?: AbortSignal): Promise<Uint8Array> {
+  async requestJsonBytes(path: string, maxBytes: number, signal?: AbortSignal, query?: URLSearchParams): Promise<Uint8Array> {
     signal?.throwIfAborted();
     if (!Number.isSafeInteger(maxBytes) || maxBytes < 1) throw new Error("Invalid JSON byte bound");
-    const response = await this.send(path, {signal});
+    const response = await this.send(path, {signal, query});
     if (!/\bapplication\/(?:[\w.-]+\+)?json\b/i.test(response.headers.get("content-type") ?? ""))
       throw new Error("API returned non-JSON result bytes");
     const reader = response.body?.getReader();

@@ -1,9 +1,11 @@
 # M02 result inspection tasks
 
-Status: approved scope; local native projection and its strict TypeScript wire
-parser are implemented and focused gates pass. API, worker, UI, refit/evaluation,
-browser, host, and activation gates remain open. Do not represent these leaf
-gates as full inspection or product acceptance.
+Status: approved scope; the local native projection, strict TypeScript wire
+parser, owner-scoped API read route, bounded replay child, and fit/frame controls
+are implemented in this branch. Focused local tests and the frontend production
+build pass. Multi-owner/adversarial API coverage, independent visual acceptance,
+noise-refit/evaluation views, measured host resource evidence, and release
+activation remain open. These are not full inspection or product acceptance.
 
 1. Review wire, normalized dataset and existing worker/result dispatch with the
    controller; agree method IDs and explicit source/host admission. MV-06/07/12.
@@ -19,11 +21,18 @@ gates as full inspection or product acceptance.
    Vitest and `tsc --noEmit` pass. Python/TypeScript shared actual-packet parity,
    altered source/geometry replay controls, and browser UI tests remain pending.
    MV-05.
-4. Integrate source admission, existing queue child dispatch, stored identities
-   and owner view/export; test two real owners, expired sessions, cancellation,
-   byte tampering, resource rejection and host-closed submission. MV-06/07/12.
-   Measure separate replay/projection limits and source/runtime-bound cache
-   invalidation before mounting any GET; no replay in the API event loop. MV-13.
+4. API implementation: `GET /jobs/{job_id}/inspection` reuses the owned project,
+   job and dataset checks, verifies the immutable stored result receipt, and
+   invokes the configured M02 interpreter as a separate child. The child
+   reconstructs the source-bound calibration request, restores native tuple
+   types from the typed JSON result, verifies the complete archive, then emits
+   one selected actual fit/frame. The API serializes replay requests with a
+   process-local single slot, caps input/output bytes, bounds child address
+   space on POSIX, and kills it at the configured wall limit. No cache is used;
+   every request replays current stored bytes and the pinned runtime. It never
+   replays on the request event loop. An uploaded one-cell Choclo control passed
+   through the authenticated API and child locally. No actual-host latency/RSS
+   receipt or multi-process concurrency proof has been collected. MV-06/13.
 5. Compose isolated shared-base workbench/course and actual linked graphs,
    physical density, failure and fixed-stage readouts; supply reviewed mounting
    patch without modifying other modes. MV-08/09/11/12. Partial UI progress:
@@ -37,7 +46,15 @@ gates as full inspection or product acceptance.
    to keyboard arrows and retains its camera when view controls change. Browser
    screenshots with an actual uploaded M02 result and the complete theme,
    viewport, linked-chart, and keyboard acceptance matrix remain open, so
-   MV-08/09/12 remain open. The result now also replays the actual recorded
+   MV-08/09/12 remain open. The latest UI adds selectors for fit 0–24 and frame
+   index, a deliberate server replay action, the selected returned 3D volume,
+   exact fit/frame hashes and all eight candidate/24 fold verdicts. It does not
+   claim that selecting a frame reruns the solver. Its focused Playwright
+   journey passed on an actual uploaded prism result in desktop English/light
+   mode: replay returned the selected 3D frame and all 24 fold rows. The run
+   saved `m02-native-fit-inspection.png` under the Playwright evidence directory;
+   this local screenshot is not host acceptance. The responsive browser matrix
+   for this section remains open. The result now also replays the actual recorded
    accepted density states, with φ and normalized KKT diagnostics; its terminal
    frame must equal the returned inverse exactly. Focused browser evidence uses a
    synthetic two-state fixture and is recorded in `ui-volume-qa-2026-11-01.md`;

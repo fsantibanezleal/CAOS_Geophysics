@@ -3,9 +3,12 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import os
+import tempfile
 import uuid
 from datetime import datetime
+from pathlib import Path
 
 from fastapi import APIRouter, Depends
 from fastapi.responses import JSONResponse, StreamingResponse, Response
@@ -252,6 +255,7 @@ async def _eligible_mt_qc(session: AsyncSession, settings: Settings, dataset: Ob
 
 def install_processing_routes(app, settings: Settings, current_user, get_session) -> None:
     router = APIRouter(prefix="/api/projects/{project_id}", tags=["processing"])
+    gravity_inspection_lock = asyncio.Lock()
 
     @router.post("/datasets", status_code=201)
     async def create_dataset(
@@ -774,6 +778,94 @@ def install_processing_routes(app, settings: Settings, current_user, get_session
         # Canonical lexical bytes preserve the stored digest and Python float
         # tokens for independently checked profile producer content.
         return Response(canonical_bytes(payload), media_type="application/json", headers={"Cache-Control": "no-store"})
+
+    @router.get("/jobs/{job_id}/inspection")
+    async def inspect_gravity_result(
+        project_id: str, job_id: str, fit_index: int, frame_index: int,
+        user: User = Depends(current_user), session: AsyncSession = Depends(get_session),
+    ):
+        """Replay and project one actual M02 calibration fit/frame in a child."""
+        job = await _owned_job(session, project_id, job_id, user)
+        if job.method_id != GRAVITY_L2_ID:
+            raise ApiError(422, "inspection_method_unsupported", "Native fit/frame inspection is available for M02 results")
+        if job.state != "succeeded":
+            raise ApiError(409, "result_not_ready", "Only a successful stored M02 result can be inspected")
+        if type(fit_index) is not int or not 0 <= fit_index <= 24 or type(frame_index) is not int or frame_index < -1:
+            raise ApiError(422, "inspection_index_invalid", "Fit/frame indices are outside the native inspection contract")
+        python = getattr(settings, "gravity_l2_python", None)
+        if python is None or not python.is_absolute() or not python.is_file():
+            raise ApiError(503, "gravity_runtime_unavailable", "Pinned M02 replay runtime is unavailable")
+        if not job.preflight or not job.preflight.get("memory_limit_bytes") or not job.preflight.get("scratch_limit_bytes"):
+            raise ApiError(409, "job_receipt_invalid", "Stored M02 resource receipt is incomplete")
+        scratch_limit = min(int(job.preflight["scratch_limit_bytes"]), int(settings.worker_scratch_bytes))
+        if job.result_bytes is not None and job.result_bytes > scratch_limit:
+            raise ApiError(413, "inspection_input_too_large", "Stored result exceeds the replay scratch limit")
+        dataset = await _owned_dataset(session, project_id, job.dataset_id, user)
+        dataset_payload = _dataset_payload(settings, dataset)
+        result_payload = _result_payload(settings, job)
+        input_bytes = await asyncio.to_thread(canonical_bytes, {"result": result_payload, "dataset": dataset_payload})
+        if len(input_bytes) > scratch_limit:
+            raise ApiError(413, "inspection_input_too_large", "Stored result and dataset exceed the replay scratch limit")
+        staging_root = settings.data_dir / ".gravity-inspection-staging"
+        if staging_root.is_symlink():
+            raise ApiError(409, "inspection_staging_unresolved", "Private inspection staging requires operator review")
+        staging_root.mkdir(mode=0o700, parents=True, exist_ok=True)
+        if not staging_root.is_dir():
+            raise ApiError(409, "inspection_staging_unresolved", "Private inspection staging is unavailable")
+        repo_root = str(Path(__file__).resolve().parents[1])
+        environment = {
+            "PATH": os.environ.get("PATH", ""), "PYTHONPATH": repo_root,
+            "PYTHONDONTWRITEBYTECODE": "1", "PYTHONIOENCODING": "utf-8",
+            "OMP_NUM_THREADS": "1", "OPENBLAS_NUM_THREADS": "1", "MKL_NUM_THREADS": "1",
+            "NUMEXPR_NUM_THREADS": "1", "BLIS_NUM_THREADS": "1", "VECLIB_MAXIMUM_THREADS": "1",
+        }
+        if os.name == "nt":
+            for name in ("SYSTEMROOT", "SYSTEMDRIVE", "WINDIR", "PROGRAMDATA", "ALLUSERSPROFILE"):
+                if name in os.environ:
+                    environment[name] = os.environ[name]
+        timeout = min(int(settings.worker_wall_seconds), GRAVITY_L2_WALL)
+        memory_limit = min(int(job.preflight["memory_limit_bytes"]), GRAVITY_L2_MEMORY)
+        if gravity_inspection_lock.locked():
+            raise ApiError(429, "inspection_busy", "Another private M02 replay is using the inspection resource slot")
+        await gravity_inspection_lock.acquire()
+        try:
+            with tempfile.TemporaryDirectory(prefix="m02-view-", dir=staging_root) as temp_name:
+                stage = Path(temp_name)
+                child_environment = dict(environment)
+                child_environment.update({"TMP": str(stage), "TEMP": str(stage), "TMPDIR": str(stage),
+                                         "HOME": str(stage), "USERPROFILE": str(stage)})
+                input_path, output_path = stage / "inspection.json", stage / "view.json"
+                await asyncio.to_thread(input_path.write_bytes, input_bytes)
+                command = [str(python), "-m", "app.gravity_l2_inspection", "--input", str(input_path),
+                           "--output", str(output_path), "--fit", str(fit_index), "--frame", str(frame_index),
+                           "--memory-limit", str(memory_limit), "--scratch-limit", str(scratch_limit)]
+                process = await asyncio.create_subprocess_exec(
+                    *command, cwd=repo_root, env=child_environment,
+                    stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.PIPE,
+                )
+                try:
+                    _stdout, stderr = await asyncio.wait_for(process.communicate(), timeout=timeout)
+                except asyncio.TimeoutError as exc:
+                    process.kill()
+                    await process.wait()
+                    raise ApiError(504, "inspection_timeout", "Native M02 replay exceeded its wall-time limit") from exc
+                if process.returncode != 0:
+                    detail = (stderr or b"").decode("utf-8", "replace")[:300]
+                    raise ApiError(409, "inspection_replay_failed", detail or "Native M02 replay rejected the stored result")
+                packet_bytes = await asyncio.to_thread(output_path.read_bytes)
+                if len(packet_bytes) > 4 * 1024**2:
+                    raise ApiError(409, "inspection_packet_invalid", "Native M02 view exceeded its packet limit")
+                packet = json.loads(packet_bytes)
+                if (packet.get("schema") != "geophysics.gravity-survey-view/v1"
+                        or packet.get("calibration_sha256") != result_payload["gravity_l2"]["calibration_native_sha256"]):
+                    raise ApiError(409, "inspection_packet_invalid", "Native M02 view does not bind to the stored calibration")
+                return Response(packet_bytes, media_type="application/json", headers={"Cache-Control": "no-store"})
+        except ApiError:
+            raise
+        except (OSError, ValueError, json.JSONDecodeError) as exc:
+            raise ApiError(503, "inspection_unavailable", "Private native M02 inspection could not be completed") from exc
+        finally:
+            gravity_inspection_lock.release()
 
     @router.get("/jobs/{job_id}/export")
     async def export_result(

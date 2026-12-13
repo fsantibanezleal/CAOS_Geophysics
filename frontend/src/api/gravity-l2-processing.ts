@@ -3,6 +3,7 @@ import { ApiClient } from "./client";
 import { ProcessingApi } from "./processing";
 import { GRAVITY_L2_METHOD, bindGravityL2Result, parseGravityL2Job, parseGravityL2Result, validateGravityL2Parameters, type GravityL2Job, type GravityL2Parameters } from "./gravity-l2-contracts";
 import { parseGravityDataset, processingId, processingObject, processingText, same, sha, type DatasetReceipt, type GravityDataset } from "./processing-contracts";
+import { parseGravitySurveyView, type GravitySurveyView } from "./gravity-survey-contracts";
 
 const canonical=(v:unknown):string=>Array.isArray(v)?`[${v.map(canonical).join(",")}]`:v&&typeof v==="object"?`{${Object.entries(v as Record<string,unknown>).sort(([a],[b])=>a<b?-1:a>b?1:0).map(([k,x])=>`${JSON.stringify(k)}:${canonical(x)}`).join(",")}}`:JSON.stringify(v);
 export class GravityL2ProcessingApi extends ProcessingApi {
@@ -18,6 +19,15 @@ export class GravityL2ProcessingApi extends ProcessingApi {
  async gravityL2Result(project:string,job:GravityL2Job,dataset:GravityDataset,receipt:DatasetReceipt,signal?:AbortSignal){
   same(job.project_id,project,"job project");same(dataset.project_id,project,"dataset project");same(job.dataset_sha256,receipt.sha256,"dataset SHA");if(job.state!=="succeeded")throw new Error("A non-success M02 job has no result");
   const raw=await this.client.requestJsonBytes(`${this.path(project,job.job_id)}/result`,128*1048576,signal);if(await sha(raw)!==job.result_sha256)throw new Error("M02 result bytes differ from the recorded job SHA-256");let payload:unknown;try{payload=JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(raw));}catch{throw new Error("M02 result is not valid UTF-8 JSON");}const result=await parseGravityL2Result(payload);bindGravityL2Result(result,job,dataset,receipt);return result;
+ }
+ async gravityL2Inspect(project:string,job:GravityL2Job,calibrationSha:string,fitIndex:number,frameIndex:number,signal?:AbortSignal):Promise<GravitySurveyView>{
+  same(job.project_id,project,"inspection project");if(job.state!=="succeeded")throw new Error("Only a successful M02 job can be inspected");
+  if(!Number.isInteger(fitIndex)||fitIndex<0||fitIndex>24||!Number.isInteger(frameIndex)||frameIndex< -1)throw new Error("M02 fit/frame selection is outside the native contract");
+  const query=new URLSearchParams({fit_index:String(fitIndex),frame_index:String(frameIndex)}),path=`${this.path(project,job.job_id)}/inspection`;
+  const raw=await this.client.requestJsonBytes(path,4*1048576,signal,query);let payload:unknown;
+  try{payload=JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(raw));}catch{throw new Error("M02 inspection response is not valid UTF-8 JSON");}
+  const packet=parseGravitySurveyView(payload);same(packet.calibration_sha256,calibrationSha,"calibration replay identity");
+  same(packet.fit.index,fitIndex,"selected fit");same(packet.fit.frame_index,packet.fit.accepted_state_count?frameIndex:null,"selected recorded frame");return packet;
  }
  async gravityL2Export(project:string,job:GravityL2Job,dataset:GravityDataset,receipt:DatasetReceipt,signal?:AbortSignal){
   same(job.project_id,project,"job project");same(job.dataset_sha256,receipt.sha256,"dataset SHA");if(job.state!=="succeeded")throw new Error("A non-success M02 job has no export");

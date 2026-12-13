@@ -78,7 +78,8 @@ def main() -> None:
         app = create_app(Settings(data_dir=private, db_path=db, auth_mode="email",
             auth_secret="qa-only-processing-not-deployment-secret-123456789",
             public_origin=origin, cookie_secure=False,
-            gravity_l2_online_enabled=qa_m02), capture)
+            gravity_l2_online_enabled=qa_m02,
+            gravity_l2_python=gravity_python if qa_m02 else None), capture)
         original_lifespan = app.router.lifespan_context
 
         @asynccontextmanager

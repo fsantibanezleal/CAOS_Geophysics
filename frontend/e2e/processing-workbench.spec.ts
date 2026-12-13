@@ -218,6 +218,14 @@ test("authored prism upload runs the isolated M02 solver and renders its returne
   const initialImage = await volume.screenshot();
   writeFileSync(resolve(evidence, "m02-initial-density-frame.png"), initialImage);
   expect(initialImage.equals(terminalImage)).toBe(false);
+  await combo("Recorded fit").selectOption("24");
+  await page.getByLabel("Accepted frame index", {exact:true}).fill("0");
+  await page.getByRole("button", {name:"Replay selected fit/frame", exact:true}).click();
+  const nativeInspection = page.getByTestId("gravity-inspection-packet");
+  await expect(nativeInspection).toBeVisible({timeout:120_000});
+  await expect(nativeInspection.locator("tbody tr")).toHaveCount(24);
+  await expect(nativeInspection.locator("[data-testid=gravity-density-volume] canvas")).toBeVisible();
+  await page.screenshot({path:resolve(evidence,"m02-native-fit-inspection.png"),fullPage:true});
 });
 
 test("linked station controls and viewport fit", async () => {

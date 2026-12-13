@@ -240,7 +240,7 @@ def test_uploaded_user_survey_runs_isolated_inverse_and_parameter_changes_predic
             Path(__file__).resolve().parents[2] / ".venv-gravity" / "Scripts" / "python.exe"
         if os.name == "nt" else sys.executable,
     )).absolute()
-    harness = make_harness(gravity_l2_online_enabled=True)
+    harness = make_harness(gravity_l2_online_enabled=True, gravity_l2_python=gravity_python)
     worker_settings = WorkerSettings(data_dir=harness.settings.data_dir,
         db_path=harness.settings.db_path, gravity_l2_online_enabled=True,
         gravity_l2_python=gravity_python)
@@ -273,6 +273,19 @@ def test_uploaded_user_survey_runs_isolated_inverse_and_parameter_changes_predic
 
     first = execute(0.0)
     second = execute(0.05)
+    inspection_response = harness.client.get(
+        f"/api/projects/{project['id']}/jobs/{second['job_id']}/inspection",
+        params={"fit_index": 24, "frame_index": 0})
+    assert inspection_response.status_code == 200, inspection_response.text
+    inspection = inspection_response.json()
+    assert inspection["schema"] == "geophysics.gravity-survey-view/v1"
+    assert inspection["fit"]["status"] == "converged"
+    assert inspection["fit"]["frame_index"] == 0
+    assert inspection["cells"]["density_kg_m3"] is not None
+    assert inspection["stations"]["residual_convention"] == "observed_minus_predicted"
+    development_rows = second["gravity_l2"]["calibration"]["plan"]["development_rows"]["data"]
+    assert inspection["stations"]["row_indices"] == development_rows
+    assert "outer_observations" not in inspection and "outer_rows" not in inspection
     for result in (first, second):
         assert result["method_id"] == METHOD_ID
         assert result["raw_sha256"] == asset["sha256"]
