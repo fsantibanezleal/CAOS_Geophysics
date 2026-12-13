@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+from contextlib import redirect_stderr, redirect_stdout
 import hashlib
 import json
 import math
@@ -257,7 +258,10 @@ def run(args: argparse.Namespace) -> Path:
                 torch.cuda.reset_peak_memory_stats(device)
                 torch.cuda.synchronize(device)
             started = time.perf_counter()
-            state = trainer.fit()
+            training_log_path = run_dir / "training.log"
+            with training_log_path.open("w", encoding="utf-8") as training_log:
+                with redirect_stdout(training_log), redirect_stderr(training_log):
+                    state = trainer.fit()
             if device.type == "cuda":
                 torch.cuda.synchronize(device)
             elapsed = time.perf_counter() - started
@@ -304,6 +308,7 @@ def run(args: argparse.Namespace) -> Path:
                 "gpu_peak_reserved_bytes": peak_reserved,
                 "gpu_name": torch.cuda.get_device_name(device) if device.type == "cuda" else None,
                 "checkpoint_sha256": sha256_file(run_dir / "best.pt"),
+                "training_log_sha256": sha256_file(training_log_path),
             }
             rows.append(row)
             (run_dir / "heldout_metrics.json").write_text(
