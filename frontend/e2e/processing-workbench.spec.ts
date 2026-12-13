@@ -287,13 +287,13 @@ test("linked station controls and viewport fit", async () => {
 });
 
 test("direct project hydration and session boundary", async () => {
-  await page.goto(origin+`/?project=${projectId}`); await expect(page.getByTestId("processing-instrument")).toBeVisible();
+  await page.goto(origin+`/app?project=${projectId}`); await expect(page.getByRole("region",{name:"Selected project processing"})).toBeVisible();
   await page.getByRole("navigation",{name:"Inverse Earth Studio"}).getByRole("link",{name:"Introduction",exact:true}).click();
-  await expect(page).toHaveURL(/\/introduction/); await page.goBack(); await expect(page.getByTestId("processing-instrument")).toBeVisible();
+  await expect(page).toHaveURL(/\/introduction/); await page.goBack(); await expect(page).toHaveURL(/\/app\?/); await expect(page.getByRole("region",{name:"Selected project processing"})).toBeVisible();
   await unsafe(context.request,"/api/auth/cookie/logout"); await section("data"); await page.getByRole("button",{name:"Refresh project data"}).click();
   await expect(page.getByTestId("processing-instrument")).toHaveCount(0); await expect(page.getByText("Sign in through Projects to load this private project.")).toBeVisible();
   await login(); await page.getByRole("button",{name:"Retry project load"}).click(); await expect(page.getByTestId("processing-instrument")).toBeVisible();
   const guest = await context.browser()!.newContext(); const other = await guest.newPage(); await other.goto(origin+`/?project=${projectId}`); await expect(other.getByTestId("processing-instrument")).toHaveCount(0); await guest.close();
   await page.getByRole("button",{name:"Projects & raw data",exact:true}).click(); await combo("Project workspace section").selectOption("account"); await page.getByRole("button",{name:"Sign out",exact:true}).click();
-  await expect(page.getByTestId("processing-instrument")).toHaveCount(0); expect(new URL(page.url()).searchParams.has("project")).toBe(false);
+  await expect(page.getByRole("region",{name:"Selected project processing"})).toHaveCount(0); expect(new URL(page.url()).searchParams.has("project")).toBe(false);
 });
