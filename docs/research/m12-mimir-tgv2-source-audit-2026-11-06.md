@@ -9,6 +9,59 @@ same-forward re-evaluation before their headline metrics can be used as an
 independent acceptance threshold. This audit records what the pinned public
 sources support; it does not reproduce the paper.
 
+## Research update — 2026-12-13
+
+The primary literature moved beyond the November review. A final,
+peer-reviewed structured-interface comparator is now available: Li, Hung and
+Leung, “A multilayer level-set method for eikonal-based traveltime tomography,”
+*Journal of Computational Physics* 560 (2026), article 114941,
+[doi:10.1016/j.jcp.2026.114941](https://doi.org/10.1016/j.jcp.2026.114941).
+The method couples a multilayer level-set representation with viscosity-solution
+eikonal solves and adjoint-state derivatives, with reinitialization,
+arc-length/interface penalties and Sobolev smoothing. The paper's experiments
+use a 129×129 grid, 14 shots on two vertical boundaries, and measurements on
+the full boundary. This is a relevant independent method for discontinuous
+interface recovery, but its parameterization, acquisition, and stated objective
+are not a matched MIMIR benchmark. The reviewed author materials did not expose
+an associated implementation that could be pinned for reproduction; no
+numerical result is inferred from the paper abstract or figures here.
+
+A second comparator is LATTE (Gao and Chen, 2025), *Geophysical Journal
+International* 241(2), 1275–1326,
+[doi:10.1093/gji/ggaf079](https://doi.org/10.1093/gji/ggaf079), with a public
+[LANL repository](https://github.com/lanl/latte_traveltime). The repository
+describes factorized-eikonal fast-sweeping forward and adjoint solvers,
+source-location and joint tomography workflows, multiple optimizers and
+regularizers, MPI/OpenMP parallelism, and optional CUDA for 3D. It is a strong
+reproducible classical code candidate, not an automatic baseline win: its
+documented build targets Linux and Intel oneAPI, and a fair comparison still
+needs the same observed data, acquisition, parameter bounds, noise, and
+independent test groups. Its BSD-3-Clause license and code snapshot must be
+recorded before using or redistributing code.
+
+### Evidence status and executable follow-up
+
+As of this update, the pinned authors' 3 benchmark × 5 seed × 8,000-iteration
+CUDA protocol is being reproduced in an external research checkout. That run
+retains the authors' truth-grid checkpoint selection and original straight-ray
+versus FMM operator asymmetry, so it is source reproduction evidence only; it
+cannot validate a leakage-safe product score. A separate product-side harness
+now places complete source gathers into train, validation, and untouched test
+partitions. It withholds the truth grid from the trainer, selects checkpoints
+by validation travel-time RMSE, and reports straight-ray and independent
+scikit-fmm residuals only on the test gathers. A two-iteration CPU integration
+run has checked wiring and provenance output only. Full scientific results and
+failures are pending the complete GPU runs and must be appended with their
+hash-bound receipts; no MIMIR performance conclusion is made here.
+
+The next matched experiment must compare at least the published MIMIR protocol,
+the leakage-safe observation-selected version, and an independently verified
+classical grid method. The FMM truth-grid test score is a noise/operator floor,
+not a candidate model result. If LATTE cannot be built and validated against the
+same data and geometry, report that gap rather than substituting its published
+claim. MLSM should be a separate discontinuity-focused experiment with its own
+interface metrics, not pooled into a generic velocity-RMSE leaderboard.
+
 ## Source identity and publication status
 
 - Kurosawa, *Total Generalized Variation regularization closes the gap between
@@ -120,6 +173,9 @@ claim, or deployment decision follows from this source audit.
 ## Primary sources
 
 - [Kurosawa (2026), arXiv:2605.09960 v1](https://arxiv.org/abs/2605.09960).
+- [Li, Hung and Leung (2026), MLSM, JCP 560 article 114941](https://doi.org/10.1016/j.jcp.2026.114941).
+- [Gao and Chen (2025), LATTE, GJI 241(2)](https://doi.org/10.1093/gji/ggaf079).
+- [LATTE public source repository](https://github.com/lanl/latte_traveltime).
 - [Pinned MIMIR repository commit](https://github.com/ISAO9/mimir/tree/c7fb9c6a5839662ad2dd4a60869dec2dd74927a0).
 - [Pinned TGV training script](https://github.com/ISAO9/mimir/blob/c7fb9c6a5839662ad2dd4a60869dec2dd74927a0/scripts/40_train_tgv.py).
 - [Pinned trainer and truth-grid checkpoint selection](https://github.com/ISAO9/mimir/blob/c7fb9c6a5839662ad2dd4a60869dec2dd74927a0/src/mimir/training/trainer.py).
