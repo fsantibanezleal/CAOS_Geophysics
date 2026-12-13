@@ -15,6 +15,7 @@ from contextlib import redirect_stderr, redirect_stdout
 import hashlib
 import json
 import math
+import platform
 import sys
 import time
 from datetime import datetime, timezone
@@ -277,7 +278,9 @@ def run(args: argparse.Namespace) -> Path:
                     field, src[validation_index], rec[validation_index], n_samples=64,
                 ) - observed[validation_index]
                 velocity = field.velocity_grid(spec.nx, spec.nz).cpu().numpy()
+            eikonal_started = time.perf_counter()
             eikonal_prediction = eikonal_fmm_predictions(velocity, src_np, rec_np, spec)
+            eikonal_elapsed = time.perf_counter() - eikonal_started
             eikonal_heldout_residual = eikonal_prediction[validation_mask] - observed_np[validation_mask]
             peak_allocated = (torch.cuda.max_memory_allocated(device)
                               if device.type == "cuda" else None)
@@ -302,6 +305,7 @@ def run(args: argparse.Namespace) -> Path:
                 "post_selection_eikonal_heldout_tt_mae_s": float(
                     np.mean(np.abs(eikonal_heldout_residual)),
                 ),
+                "post_selection_eikonal_evaluation_s": eikonal_elapsed,
                 "post_selection_velocity_rmse_km_s": float(np.sqrt(np.mean((velocity - truth) ** 2))),
                 "elapsed_s": elapsed,
                 "gpu_peak_allocated_bytes": peak_allocated,
@@ -338,6 +342,7 @@ def run(args: argparse.Namespace) -> Path:
         "torch_cuda": torch.version.cuda,
         "gpu_name": torch.cuda.get_device_name(device) if device.type == "cuda" else None,
         "python": sys.version,
+        "platform": platform.platform(),
         "packages": package_versions,
         "environment_packages": dict(sorted(full_environment.items(), key=lambda item: item[0].casefold())),
         "benchmarks": list(args.benchmarks),
