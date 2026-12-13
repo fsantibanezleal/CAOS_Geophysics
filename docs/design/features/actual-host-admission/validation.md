@@ -27,9 +27,10 @@ zero swap, two CPU cores and a 30-minute ceiling. The focused test runs twenty
 fresh authenticated job submissions against the same authored 40-row planar
 control, samples parent-plus-child RSS and host memory/disk every 50 ms, times
 authenticated reads during child execution, verifies source-bound result and
-export, and compares nearest-rank p95 with the configured method limits.
-It writes a success or failure receipt directly under systemd's private,
-preserved `StateDirectory` (outside pytest's automatically cleaned temporary
+export, reads back the effective cgroup limits and peak plus its private
+network-namespace identity, and compares nearest-rank p95 with the configured
+method limits. It writes a success or failure receipt directly under systemd's
+private persistent `StateDirectory` (outside pytest's automatically cleaned temporary
 test directory); the synthetic data, database and mail capture stay in that
 state directory and are never committed. No feature flag or production
 database is changed. The receipt measures only this small authored control; it

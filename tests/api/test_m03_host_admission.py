@@ -47,9 +47,31 @@ def _check_restricted_linux_identity() -> None:
     assert "include-system-site-packages = false" in (Path(sys.prefix) / "pyvenv.cfg").read_text()
 
 
+def _effective_systemd_controls() -> dict:
+    cgroup = next(line.split("::", 1)[1].strip("/") for line in Path("/proc/self/cgroup").read_text().splitlines()
+                  if line.startswith("0::"))
+    root = Path("/sys/fs/cgroup").resolve(strict=True)
+    directory = (root / cgroup).resolve(strict=True)
+    assert directory == root or root in directory.parents, "Process cgroup must remain under the host cgroup mount"
+    controls = {name: (directory / name).read_text().strip() for name in (
+        "memory.max", "memory.high", "memory.swap.max", "memory.peak", "cpu.max", "pids.max")}
+    assert controls["memory.max"] == str(2 * 1024 ** 3)
+    assert controls["memory.high"] == str(1536 * MIB)
+    assert controls["memory.swap.max"] == "0"
+    assert controls["cpu.max"] == "200000 100000"
+    assert controls["pids.max"] == "96"
+    self_netns = Path("/proc/self/ns/net").stat().st_ino
+    init_netns = Path("/proc/1/ns/net").stat().st_ino
+    assert self_netns != init_netns, "Admission worker must use a private network namespace"
+    controls["private_network_namespace_inode"] = self_netns
+    controls["host_init_network_namespace_inode"] = init_netns
+    return controls
+
+
 @pytest.mark.skipif(not HOST, reason="explicit isolated ML VPS M03 gate only")
 def test_m03_twenty_authenticated_jobs_fit_the_actual_host(make_harness, tmp_path: Path) -> None:
     _check_restricted_linux_identity()
+    systemd_controls = _effective_systemd_controls()
     harness = make_harness(magnetic_online_enabled=True)
     harness.account(email="m03-admission@example.org")
     project = harness.project("M03 isolated host admission")
@@ -157,6 +179,7 @@ def test_m03_twenty_authenticated_jobs_fit_the_actual_host(make_harness, tmp_pat
         "schema": "geophysics.m03-host-admission/v1", "status": "measured-authored-control-only",
         "system": platform.platform(), "python": platform.python_version(), "effective_uid": os.geteuid(),
         "state_directory": os.environ["STATE_DIRECTORY"], "public_listener": False,
+        "effective_systemd_controls": systemd_controls,
         "online_feature_flag_only_in_isolated_test_settings": True,
         "source_sha256": source_hash, "source_bytes": len(raw), "dataset_id": dataset["dataset_id"],
         "code_sha256": {name: hashlib.sha256((ROOT / name).read_bytes()).hexdigest() for name in (
