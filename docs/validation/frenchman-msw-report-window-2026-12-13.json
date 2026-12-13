@@ -1,0 +1,73 @@
+{
+  "schema": "caos-geophysics.frenchman-msw-report-window-validation/v1",
+  "run_date_utc": "2026-12-13",
+  "product_git_head": "6adf01bbc38648eed021e5be9448981fda09f5d8",
+  "source": {
+    "usgs_report": "https://doi.org/10.3133/ofr20141187",
+    "line_id": "A",
+    "provider_archive_sha256": "637379fb0dbcdc51a2e93de0d4d6b3684c148069d9d2f00834f9a092961f25e6",
+    "profile_gzip_sha256": "b0df6836f6a204416c2198829d538c947212a10089ce6248787b0cf2679ac440",
+    "profile_decoded_sha256": "0d0dbbd92fef940cf012da45e6fd0c42c0edb3a610cd03ba096635b7eb68b3da",
+    "analytic_signal_export_sha256": "4ad807dabcccf5a12a02eb790c793d46af3437d67b02a6ec1f7efd5982f31181",
+    "analytic_signal_export_bytes": 2646655,
+    "channel": "Diurnal_nT (provider-defined observed minus base anomaly)",
+    "upward_continuation_height_m": 60.96
+  },
+  "method_settings": {
+    "selected_observations_per_window": 175,
+    "contacts_per_window": 3,
+    "sample_stride_and_window_advance": 16,
+    "cluster_radius_fraction": 0.15,
+    "minimum_cluster_population": 5,
+    "cluster_rule": "connected components; Euclidean x-depth separation <= 0.15 * min(pair depths)",
+    "window_cap": 10000,
+    "root_cap": 30000,
+    "pair_check_cap": 2000000
+  },
+  "native_execution": {
+    "python": "3.12.10",
+    "attempted_windows": 1811,
+    "accepted_windows": 1123,
+    "rejected_windows": 688,
+    "rejection_reasons": {
+      "root_not_below_observation_surface": 658,
+      "large_equation_residual": 30
+    },
+    "positive_depth_roots": 3369,
+    "maximum_equation_relative_l2_residual": 0.23249631302440765,
+    "maximum_forward_relative_l2_residual": 1.2761429658970662,
+    "maximum_design_condition_number": 2757.7490355249265,
+    "clusters_all_populations": 579,
+    "clusters_meeting_five_root_minimum": 42
+  },
+  "browser_native_cross_runtime_check": {
+    "browser_runtime": "Pyodide 0.29.5 + NumPy in Chromium Web Worker",
+    "native_runtime": "CPython 3.12.10 + NumPy",
+    "browser_cluster_csv_sha256": "58669a97276cb8386c6351716cf84b23ed700fa109263b67f6729ff52ddb181e",
+    "browser_cluster_csv_bytes": 31011,
+    "native_cluster_csv_sha256": "e856e2ad38aadd1d184087fd7ecee2890c43231b0d5222b309d3b91643bdd235",
+    "native_cluster_csv_bytes": 31415,
+    "cluster_rows_browser_native": 579,
+    "retained_clusters_browser_native": 42,
+    "root_members_browser_native": 3369,
+    "maximum_absolute_difference_m_or_count": 3.092281986027956e-11,
+    "comparison_tolerance": 1e-08,
+    "fields_compared": [
+      "distance_centroid_m",
+      "depth_centroid_positive_down_m",
+      "candidate_count",
+      "distance_range_m",
+      "depth_range_m",
+      "retained_by_minimum"
+    ],
+    "solver_source_sha256": "ef847fd55c5f22147de9c96bb6f5f0221cf60424840c3397411709b3c02abf41",
+    "browser_worker_source_sha256": "3d2144fa4fa5b514223ea9ccf895472f93495a7ee9f66b1e0a37eaf20cfeab14",
+    "interpretation": "Same canonical solver across Python runtimes; parity evidence, not an independent algorithm comparison."
+  },
+  "scientific_boundary": [
+    "The 175-observation, three-source, 15%-radius and five-solution settings follow parameters stated in OFR 2014-1187.",
+    "The deterministic connected-component rule is explicitly chosen because the report does not disclose PDEPTH clustering internals.",
+    "These are contact-root support summaries; PDEPTH parity, sheet dip, provider-picked result parity, field depth accuracy and geology are not established.",
+    "The report describes high noise and nonunique/shallow interpretations; the result must not be used as geological ground truth."
+  ]
+}

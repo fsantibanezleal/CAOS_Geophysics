@@ -25,7 +25,7 @@ A(x)=\sum_{j=1}^{n}\frac{\alpha_j}{x-x_j-i z_j}.
 
 Clearing the denominator yields a linear least-squares system in polynomial coefficients. Its denominator polynomial roots encode contact position and depth. The USGS manual says the PDEPTH MSW UI uses 22 data values for every running window, with longer selected window settings skipping observations to focus on deeper sources. It exposes clustering radius as percent of depth, minimum cluster population, number of edges, solution type, and individual-solution display. The documented example uses a 15% radius and a minimum of three solutions. Consequently, “22 points” in this implementation is a count of selected observations; it does not reproduce PDEPTH's window-length/skip convention, clustering or presentation workflow.
 
-The Frenchman report's specific MSW result uses a minimum cluster population of five, as described in the feature guide. The general PDEPTH manual documents this as a configurable parameter and its example uses three. These describe a survey-specific analysis versus a general UI example; they are not contradictory and neither is a universal default. The implementation does not cluster roots at all, so no minimum cluster population is applied. This distinction does not alter prior computed candidates; it narrows the comparability claim.
+The Frenchman report's specific MSW result uses a minimum cluster population of five, as described in the feature guide. The general PDEPTH manual documents this as a configurable parameter and its example uses three. These describe a survey-specific analysis versus a general UI example; neither is a universal default. The app now preserves raw roots and adds a separate, explicitly reconstructed connected-component summary with the report's five-root flag; it does not assert PDEPTH cluster parity.
 
 ## Evidence and limits
 
@@ -45,7 +45,7 @@ These sources justify implementing the disclosed contact model and studying cond
 | Pole recovery | Polynomial roots from the fitted denominator coefficients | Direct nonlinear fit of physical poles/residues; companion eigenproblem from another library | Matches the published formulation. Root sensitivity to coefficient perturbations is a known risk; independent physical-parameter fitting remains an open gate. |
 | Backend | NumPy CPU in Python; same canonical source in client-side Pyodide/NumPy for the small windows | GPU, Rust/C++ native extension, browser WebGPU/WASM kernels | Each solve is a small dense complex system plus a degree-at-most-10 polynomial. No measured evidence supports GPU transfer/setup or a custom compiled kernel as beneficial. A real end-to-end benchmark is required before changing backend. |
 | Browser execution | Cancellable Web Worker, bounded input/window counts; source data remain local | Server-side service; main-thread solve; upload of the profile | Protects interaction and keeps private profile input local. Cold runtime CDN cost and physical-device memory remain unqualified. |
-| Candidate interpretation | Preserve all positive-depth unclustered roots and rejection counts | Apply PDEPTH 15%-of-depth cluster and minimum-count rules without exact reproduction evidence | No unjustified filtering into apparent geology. Exact PDEPTH parity is explicitly out of scope without reference implementation and fixtures. |
+| Candidate interpretation | Preserve all positive-depth raw roots and rejection counts; add a separate disclosed connected-component support summary | Apply undocumented PDEPTH internals or silently discard low-population roots | Avoid unjustified geological picks. The 15%-radius/five-root summary is report-parameter reconstruction only; exact PDEPTH parity remains unproven. |
 
 ## Independent numerical comparison
 
@@ -68,7 +68,16 @@ OFR 2014-1187 reports 175-point moving windows, three sheet solutions per window
 
 The report does not publish PDEPTH's clustering implementation. The app therefore uses a reproducible graph convention: roots (i,j) are linked when their Euclidean separation in ((x,z)) is at most (0.15\min(z_i,z_j)), and connected components define groups. Each group reports arithmetic-mean (x,z), member count, full horizontal and vertical spans, and whether the count reaches five. This radius convention makes the depth scaling symmetric for a pair. Connected components may chain through intermediate roots, so the span can exceed a single pair radius; the app explains this and preserves every group, including singletons and groups below five. It does not infer dips or convert centroids to contacts.
 
-The implementation sorts by positive depth and compares only pairs whose depth difference could satisfy the declared radius, then uses union-find for component assembly. A hard 2,000,000-pair comparison limit and a 30,000-root limit reject pathological scans. These are resource limits, not geophysical thresholds. The focused adversarial tests cover a supported component, singleton preservation, spans/centroid values, nonpositive depth, invalid radius and pair-cap failure. A Frenchman 175-observation browser replay is required before this slice is considered exercised on the source profile. Exact PDEPTH clustering, provider-pick parity and geological accuracy remain unvalidated.
+The implementation sorts by positive depth and compares only pairs whose depth difference could satisfy the declared radius, then uses union-find for component assembly. A hard 2,000,000-pair comparison limit and a 30,000-root limit reject pathological scans. These are resource limits, not geophysical thresholds. Focused adversarial tests cover a supported component, singleton preservation, spans/centroid values, nonpositive depth, invalid radius and pair-cap failure. The actual traverse-A 175-observation browser run and native replay are bound in [the validation receipt](../../../validation/frenchman-msw-report-window-2026-12-13.json): all 579 clusters and 3,369 member roots agree; maximum centroid/span difference is below (3.1\times10^{-11}) m. This is cross-runtime parity for the same canonical implementation, not independent-method agreement. Exact PDEPTH clustering, provider-pick parity and geological accuracy remain unvalidated.
+
+The local CLI accepts the same settings and can emit the cluster summary as a second source-bound CSV:
+
+```powershell
+./.venv-pipeline/Scripts/python.exe data-pipeline/magnetic_profile_msw_cli.py `
+  frenchman-traverse-A-analytic-signal.csv frenchman-A-roots.csv `
+  --source-count 3 --stride 16 --window-samples 175 `
+  --clusters-output frenchman-A-clusters.csv
+```
 
 ## Required falsification/acceptance experiments
 
