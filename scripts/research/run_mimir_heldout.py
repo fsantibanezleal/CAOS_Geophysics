@@ -31,17 +31,20 @@ PINNED_COMMIT = "c7fb9c6a5839662ad2dd4a60869dec2dd74927a0"
 BENCHMARKS = ("gaussian_anomaly", "layered", "curvefault_lookalike")
 
 
-def source_group_split(
+def source_group_partitions(
     sources: np.ndarray,
     validation_fraction: float = 0.25,
+    test_fraction: float = 0.25,
     seed: int = 0,
-) -> tuple[np.ndarray, np.ndarray]:
-    """Split complete source gathers, stratified across left/top source walls."""
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Split complete source gathers into train, validation and untouched test."""
     points = np.asarray(sources, dtype=np.float64)
     if points.ndim != 2 or points.shape[1] != 2 or len(points) < 4:
         raise ValueError("sources must be an (n, 2) array with at least four rows")
-    if not 0.0 < validation_fraction < 1.0:
-        raise ValueError("validation_fraction must be strictly between 0 and 1")
+    if not 0.0 < validation_fraction < 1.0 or not 0.0 < test_fraction < 1.0:
+        raise ValueError("validation and test fractions must each be strictly between 0 and 1")
+    if validation_fraction + test_fraction >= 1.0:
+        raise ValueError("validation and test fractions must sum to less than 1")
 
     unique_sources, inverse = np.unique(points, axis=0, return_inverse=True)
     if len(unique_sources) < 4:
@@ -61,23 +64,38 @@ def source_group_split(
 
     rng = np.random.default_rng(seed)
     validation_groups: list[int] = []
+    test_groups: list[int] = []
     for group in (np.flatnonzero(left_wall), np.flatnonzero(~left_wall)):
-        if len(group) < 2:
-            raise ValueError("each source-wall stratum needs at least two groups")
-        n_val = min(len(group) - 1, max(1, math.ceil(len(group) * validation_fraction)))
-        validation_groups.extend(rng.permutation(group)[:n_val].tolist())
+        if len(group) < 4:
+            raise ValueError("each source-wall stratum needs at least four groups")
+        n_val = max(1, math.ceil(len(group) * validation_fraction))
+        n_test = max(1, math.ceil(len(group) * test_fraction))
+        while n_val + n_test > len(group) - 2:
+            if n_val >= n_test and n_val > 1:
+                n_val -= 1
+            elif n_test > 1:
+                n_test -= 1
+            else:
+                raise ValueError("split fractions leave fewer than two training groups per wall")
+        permuted = rng.permutation(group)
+        validation_groups.extend(permuted[:n_val].tolist())
+        test_groups.extend(permuted[n_val:n_val + n_test].tolist())
 
     val_groups = np.zeros(len(unique_sources), dtype=bool)
     val_groups[validation_groups] = True
+    test_group_mask = np.zeros(len(unique_sources), dtype=bool)
+    test_group_mask[test_groups] = True
     val_mask = val_groups[inverse]
-    train_mask = ~val_mask
-    if not train_mask.any() or not val_mask.any():
-        raise AssertionError("source-group split produced an empty partition")
+    test_mask = test_group_mask[inverse]
+    train_mask = ~(val_mask | test_mask)
+    if not train_mask.any() or not val_mask.any() or not test_mask.any():
+        raise AssertionError("source-group partition produced an empty subset")
     train_groups = set(map(tuple, unique_sources[np.unique(inverse[train_mask])]))
-    heldout_groups = set(map(tuple, unique_sources[np.unique(inverse[val_mask])]))
-    if train_groups & heldout_groups:
-        raise AssertionError("source group leaked between train and validation")
-    return train_mask, val_mask
+    validation_sources = set(map(tuple, unique_sources[np.unique(inverse[val_mask])]))
+    test_sources = set(map(tuple, unique_sources[np.unique(inverse[test_mask])]))
+    if train_groups & validation_sources or train_groups & test_sources or validation_sources & test_sources:
+        raise AssertionError("source group leaked across train, validation and test")
+    return train_mask, val_mask, test_mask
 
 
 def sha256_file(path: Path) -> str:
@@ -203,9 +221,10 @@ def run(args: argparse.Namespace) -> Path:
                 truth, spec, geometry, noise_pct=5.0,
                 rng=np.random.default_rng(seed + 1),
             )
-            train_mask, validation_mask = source_group_split(
+            train_mask, validation_mask, test_mask = source_group_partitions(
                 src_np,
                 validation_fraction=args.validation_fraction,
+                test_fraction=args.test_fraction,
                 seed=seed + args.split_seed_offset,
             )
             src = torch.from_numpy(src_np).to(device)
@@ -213,6 +232,7 @@ def run(args: argparse.Namespace) -> Path:
             observed = torch.from_numpy(observed_np).to(device)
             train_index = torch.from_numpy(train_mask).to(device=device, dtype=torch.bool)
             validation_index = torch.from_numpy(validation_mask).to(device=device, dtype=torch.bool)
+            test_index = torch.from_numpy(test_mask).to(device=device, dtype=torch.bool)
 
             field = NeuralVelocityField(NVFConfig(
                 domain_x=spec.domain_x, domain_z=spec.domain_z, base_velocity=3.0,
@@ -277,11 +297,16 @@ def run(args: argparse.Namespace) -> Path:
                 heldout_residual = batched_straight_ray_travel_time(
                     field, src[validation_index], rec[validation_index], n_samples=64,
                 ) - observed[validation_index]
+                test_residual = batched_straight_ray_travel_time(
+                    field, src[test_index], rec[test_index], n_samples=64,
+                ) - observed[test_index]
                 velocity = field.velocity_grid(spec.nx, spec.nz).cpu().numpy()
             eikonal_started = time.perf_counter()
-            eikonal_prediction = eikonal_fmm_predictions(velocity, src_np, rec_np, spec)
+            eikonal_prediction = eikonal_fmm_predictions(
+                velocity, src_np[test_mask], rec_np[test_mask], spec,
+            )
             eikonal_elapsed = time.perf_counter() - eikonal_started
-            eikonal_heldout_residual = eikonal_prediction[validation_mask] - observed_np[validation_mask]
+            eikonal_test_residual = eikonal_prediction - observed_np[test_mask]
             peak_allocated = (torch.cuda.max_memory_allocated(device)
                               if device.type == "cuda" else None)
             peak_reserved = (torch.cuda.max_memory_reserved(device)
@@ -291,19 +316,22 @@ def run(args: argparse.Namespace) -> Path:
                 "seed": seed,
                 "train_rays": int(train_mask.sum()),
                 "validation_rays": int(validation_mask.sum()),
+                "test_rays": int(test_mask.sum()),
                 "train_sources": int(np.unique(src_np[train_mask], axis=0).shape[0]),
                 "validation_sources": int(np.unique(src_np[validation_mask], axis=0).shape[0]),
+                "test_sources": int(np.unique(src_np[test_mask], axis=0).shape[0]),
                 "selected_iteration": int(checkpoint["iter"]),
-                "selected_heldout_tt_rmse_s": float(state.best_val_rmse),
-                "selected_heldout_tt_mae_s": float(heldout_residual.abs().mean().cpu()),
+                "selected_validation_tt_rmse_s": float(state.best_val_rmse),
+                "selected_validation_tt_mae_s": float(heldout_residual.abs().mean().cpu()),
                 "final_train_tt_rmse_s": float(torch.sqrt(torch.mean(train_residual.square())).cpu()),
-                "final_heldout_tt_rmse_s": float(torch.sqrt(torch.mean(heldout_residual.square())).cpu()),
-                "final_heldout_tt_mae_s": float(heldout_residual.abs().mean().cpu()),
-                "post_selection_eikonal_heldout_tt_rmse_s": float(
-                    np.sqrt(np.mean(eikonal_heldout_residual ** 2)),
+                "final_validation_tt_rmse_s": float(torch.sqrt(torch.mean(heldout_residual.square())).cpu()),
+                "final_test_tt_rmse_s": float(torch.sqrt(torch.mean(test_residual.square())).cpu()),
+                "final_test_tt_mae_s": float(test_residual.abs().mean().cpu()),
+                "post_selection_eikonal_test_tt_rmse_s": float(
+                    np.sqrt(np.mean(eikonal_test_residual ** 2)),
                 ),
-                "post_selection_eikonal_heldout_tt_mae_s": float(
-                    np.mean(np.abs(eikonal_heldout_residual)),
+                "post_selection_eikonal_test_tt_mae_s": float(
+                    np.mean(np.abs(eikonal_test_residual)),
                 ),
                 "post_selection_eikonal_evaluation_s": eikonal_elapsed,
                 "post_selection_velocity_rmse_km_s": float(np.sqrt(np.mean((velocity - truth) ** 2))),
@@ -336,7 +364,7 @@ def run(args: argparse.Namespace) -> Path:
         for dist in distributions()
     }
     manifest = {
-        "protocol": "source-grouped observation-only MIMIR-TGV2 checkpoint selection",
+        "protocol": "source-grouped train/validation/test with observation-only MIMIR-TGV2 selection",
         "mimir_commit": PINNED_COMMIT,
         "device": str(device),
         "torch_cuda": torch.version.cuda,
@@ -349,6 +377,7 @@ def run(args: argparse.Namespace) -> Path:
         "seeds": list(args.seeds),
         "iterations": args.iterations,
         "validation_fraction": args.validation_fraction,
+        "test_fraction": args.test_fraction,
         "split_seed_offset": args.split_seed_offset,
         "source_data_sha256": {
             name: sha256_file(source_root / "data" / "synthetic" / f"{name}.npz")
@@ -384,14 +413,16 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
                         default=[20260507 + 17 * i for i in range(5)])
     parser.add_argument("--iterations", type=int, default=8000)
     parser.add_argument("--validation-fraction", type=float, default=0.25)
+    parser.add_argument("--test-fraction", type=float, default=0.25)
     parser.add_argument("--split-seed-offset", type=int, default=99173)
     args = parser.parse_args(argv)
     if args.iterations < 1:
         parser.error("--iterations must be positive")
     if not args.seeds or len(set(args.seeds)) != len(args.seeds):
         parser.error("--seeds must be non-empty and unique")
-    if not 0 < args.validation_fraction < 1:
-        parser.error("--validation-fraction must be between zero and one")
+    if (not 0 < args.validation_fraction < 1 or not 0 < args.test_fraction < 1
+            or args.validation_fraction + args.test_fraction >= 1):
+        parser.error("validation and test fractions must be positive and sum to less than one")
     return args
 
 
