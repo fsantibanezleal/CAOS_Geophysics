@@ -68,6 +68,99 @@ class WernerProfileScan:
     candidates: tuple[WernerRoot, ...]
 
 
+@dataclass(frozen=True)
+class WernerCluster:
+    """Deterministic repeated-window support summary; not a geological pick."""
+
+    candidate_count: int
+    distance_m: float
+    depth_m: float
+    distance_spread_m: float
+    depth_spread_m: float
+    retained_by_minimum: bool
+
+
+def cluster_werner_roots(
+    roots: tuple[WernerRoot, ...] | list[WernerRoot],
+    *,
+    radius_fraction: float = 0.15,
+    minimum_population: int = 5,
+    max_pair_checks: int = 2_000_000,
+) -> tuple[WernerCluster, ...]:
+    """Group repeated-window roots using a declared depth-scaled graph rule.
+
+    Two roots are adjacent when their Euclidean separation in (distance, depth)
+    is no greater than ``radius_fraction * min(depths)``. Connected components
+    are returned in stable distance/depth order. This is an explicit
+    reconstruction choice for the USGS report's 15%-of-depth, five-solution
+    summary, not a claim to reproduce PDEPTH's undocumented clustering code.
+    The pair-check cap makes worst-case clustering fail closed on adversarial
+    coincident-depth inputs.
+    """
+    if not math.isfinite(radius_fraction) or not 0.0 < radius_fraction <= 1.0:
+        raise WernerError("radius_fraction must be finite and in (0, 1]")
+    if not isinstance(minimum_population, int) or isinstance(minimum_population, bool) or minimum_population < 1:
+        raise WernerError("minimum_population must be a positive integer")
+    if not isinstance(max_pair_checks, int) or isinstance(max_pair_checks, bool) or max_pair_checks < 1:
+        raise WernerError("max_pair_checks must be a positive integer")
+    if len(roots) > 30_000:
+        raise WernerError("candidate count exceeds the 30,000-root clustering limit")
+    for root in roots:
+        if not all(math.isfinite(value) for value in (root.distance_m, root.depth_m)) or root.depth_m <= 0:
+            raise WernerError("clustering requires finite distances and positive depths")
+    ordered = sorted(enumerate(roots), key=lambda item: (item[1].depth_m, item[1].distance_m, item[0]))
+    parent = list(range(len(roots)))
+    rank = [0] * len(roots)
+
+    def find(index: int) -> int:
+        while parent[index] != index:
+            parent[index] = parent[parent[index]]
+            index = parent[index]
+        return index
+
+    def union(left: int, right: int) -> None:
+        a, b = find(left), find(right)
+        if a == b:
+            return
+        if rank[a] < rank[b]:
+            a, b = b, a
+        parent[b] = a
+        if rank[a] == rank[b]:
+            rank[a] += 1
+
+    checks = 0
+    for position, (left_index, left) in enumerate(ordered):
+        maximum_depth = left.depth_m * (1.0 + radius_fraction)
+        for right_position in range(position + 1, len(ordered)):
+            right_index, right = ordered[right_position]
+            if right.depth_m > maximum_depth:
+                break
+            checks += 1
+            if checks > max_pair_checks:
+                raise WernerError("cluster pair-check limit exceeded; increase separation or reduce the scan stride")
+            radius = radius_fraction * left.depth_m
+            if math.hypot(right.distance_m - left.distance_m, right.depth_m - left.depth_m) <= radius:
+                union(left_index, right_index)
+
+    groups: dict[int, list[WernerRoot]] = {}
+    for index, root in enumerate(roots):
+        groups.setdefault(find(index), []).append(root)
+    clusters: list[WernerCluster] = []
+    for members in groups.values():
+        xs = [root.distance_m for root in members]
+        zs = [root.depth_m for root in members]
+        clusters.append(WernerCluster(
+            candidate_count=len(members),
+            distance_m=float(sum(xs) / len(xs)),
+            depth_m=float(sum(zs) / len(zs)),
+            distance_spread_m=float(max(xs) - min(xs)),
+            depth_spread_m=float(max(zs) - min(zs)),
+            retained_by_minimum=len(members) >= minimum_population,
+        ))
+    clusters.sort(key=lambda cluster: (cluster.distance_m, cluster.depth_m))
+    return tuple(clusters)
+
+
 def _finite_vector(values: NDArray, name: str, *, complex_values: bool = False) -> NDArray:
     array = np.asarray(values, dtype=np.complex128 if complex_values else np.float64)
     if array.ndim != 1 or not np.all(np.isfinite(array)):

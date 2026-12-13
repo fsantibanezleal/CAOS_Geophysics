@@ -86,3 +86,22 @@ def test_adversarial_cli_rejects_wrong_source_schema_before_solving(tmp_path: Pa
 
     with pytest.raises(ProfileExportError, match="supported app analytic-signal export"):
         run(source, tmp_path / "roots.csv", source_count=1, stride=16)
+
+
+def test_cli_supports_report_window_and_writes_source_bound_cluster_companion(tmp_path: Path) -> None:
+    source, roots, clusters = tmp_path / "signal.csv", tmp_path / "roots.csv", tmp_path / "clusters.csv"
+    _write_profile(source)
+
+    result = run(source, roots, source_count=2, stride=1, window_samples=175,
+                 clusters_output_path=clusters)
+
+    assert result["sample_count_per_window"] == 175
+    assert result["attempted_windows"] == 27
+    assert result["cluster_radius_fraction"] == 0.15
+    assert result["cluster_minimum_population"] == 5
+    assert result["cluster_count_all_populations"] > 0
+    assert result["positive_depth_candidate_roots"] > 0
+    cluster_text = clusters.read_text(encoding="utf-8")
+    assert "source_sha256: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" in cluster_text
+    assert "0.15 * min(depth_i, depth_j)" in cluster_text
+    assert "retained_by_minimum" in cluster_text

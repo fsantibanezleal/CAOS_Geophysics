@@ -5,6 +5,8 @@ import pytest
 
 from magnetic_profile_msw import (
     WernerError,
+    WernerRoot,
+    cluster_werner_roots,
     fit_analytic_signal_window,
     scan_analytic_signal_profile,
     synthesize_contact_analytic_signal,
@@ -141,3 +143,33 @@ def test_profile_scan_refuses_malformed_parameter_types(source_count, window_sam
             x, signal, source_count, window_samples=window_samples,
             sample_stride=sample_stride, window_advance=window_advance,
         )
+
+
+def test_depth_scaled_cluster_rule_retains_support_and_rejects_singletons() -> None:
+    roots = [
+        WernerRoot(100.0 + dx, 200.0 + dz, 0.0, 0.0)
+        for dx, dz in ((0.0, 0.0), (5.0, 1.0), (-4.0, -2.0), (2.0, 3.0), (-1.0, 4.0))
+    ]
+    roots.append(WernerRoot(500.0, 200.0, 0.0, 0.0))
+
+    clusters = cluster_werner_roots(roots, radius_fraction=0.15, minimum_population=5)
+
+    assert len(clusters) == 2
+    assert clusters[0].candidate_count == 5
+    assert clusters[0].retained_by_minimum
+    assert clusters[0].distance_m == pytest.approx(100.4)
+    assert clusters[0].depth_m == pytest.approx(201.2)
+    assert clusters[0].distance_spread_m == 9.0
+    assert clusters[0].depth_spread_m == 6.0
+    assert clusters[1].candidate_count == 1
+    assert not clusters[1].retained_by_minimum
+
+
+def test_depth_scaled_cluster_rule_has_explicit_adversarial_limits() -> None:
+    roots = [WernerRoot(float(index), 100.0, 0.0, 0.0) for index in range(4)]
+    with pytest.raises(WernerError, match="pair-check limit"):
+        cluster_werner_roots(roots, radius_fraction=1.0, max_pair_checks=2)
+    with pytest.raises(WernerError, match="positive depths"):
+        cluster_werner_roots([WernerRoot(0.0, 0.0, 0.0, 0.0)])
+    with pytest.raises(WernerError, match="radius_fraction"):
+        cluster_werner_roots(roots, radius_fraction=0.0)

@@ -62,6 +62,14 @@ The offline implementation uses SciPy's bounded trust-region least-squares metho
 
 The tradeoff is material: direct pole fitting avoids the polynomial coefficient-to-root perturbation step but introduces a nonconvex bounded optimization, initialization dependence, local minima and greater runtime. The polynomial-root method is compact and faithful to the published algebra but polynomial roots can be sensitive to coefficient perturbations. Neither method is inherently the truth. The direct method is intentionally a synthetic cross-check only until sensitivity, resource and independent field data are suitable.
 
+## Frenchman report-parameter reconstruction
+
+OFR 2014-1187 reports 175-point moving windows, three sheet solutions per window, clustering radius 15% of depth, and a minimum of five solutions. The browser now exposes 175 selected observations and the 1–3 source count; stride explicitly controls both selected-row spacing and window advance. The earlier 22-observation setting remains available as a compact scan and is not labeled the report setup. Both paths are capped before worker startup at 10,000 windows.
+
+The report does not publish PDEPTH's clustering implementation. The app therefore uses a reproducible graph convention: roots (i,j) are linked when their Euclidean separation in ((x,z)) is at most (0.15\min(z_i,z_j)), and connected components define groups. Each group reports arithmetic-mean (x,z), member count, full horizontal and vertical spans, and whether the count reaches five. This radius convention makes the depth scaling symmetric for a pair. Connected components may chain through intermediate roots, so the span can exceed a single pair radius; the app explains this and preserves every group, including singletons and groups below five. It does not infer dips or convert centroids to contacts.
+
+The implementation sorts by positive depth and compares only pairs whose depth difference could satisfy the declared radius, then uses union-find for component assembly. A hard 2,000,000-pair comparison limit and a 30,000-root limit reject pathological scans. These are resource limits, not geophysical thresholds. The focused adversarial tests cover a supported component, singleton preservation, spans/centroid values, nonpositive depth, invalid radius and pair-cap failure. A Frenchman 175-observation browser replay is required before this slice is considered exercised on the source profile. Exact PDEPTH clustering, provider-pick parity and geological accuracy remain unvalidated.
+
 ## Required falsification/acceptance experiments
 
 1. Exact synthetic contacts across one to three sources, coordinate transformations and noise; assess location/depth/residue error independently of the solver's equation residual.

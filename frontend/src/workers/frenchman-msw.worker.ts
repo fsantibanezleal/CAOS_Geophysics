@@ -16,7 +16,7 @@ interface PyodideRuntime {
 }
 
 type Segment = { distanceM: number[]; horizontal: number[]; vertical: number[] };
-type Request = { segments: Segment[]; sourceCount: number; sampleStride: number };
+type Request = { segments: Segment[]; sourceCount: number; sampleStride: number; windowSamples: number };
 type Scope = {
   onmessage: ((event: MessageEvent<Request>) => void) | null;
   postMessage(value: unknown): void;
@@ -54,10 +54,11 @@ for segment in request["segments"]:
     signal = [complex(-v, h) for h, v in zip(segment["horizontal"], segment["vertical"])]
     scan = msw.scan_analytic_signal_profile(
         segment["distanceM"], signal, request["sourceCount"],
-        window_samples=22, sample_stride=request["sampleStride"],
+        window_samples=request["windowSamples"], sample_stride=request["sampleStride"],
         window_advance=request["sampleStride"], max_relative_residual=0.25,
         max_condition_number=1e10,
     )
+    clusters = msw.cluster_werner_roots(scan.candidates, radius_fraction=0.15, minimum_population=5)
     results.append({
         "attemptedWindows": scan.attempted_windows,
         "acceptedWindows": scan.accepted_windows,
@@ -68,6 +69,7 @@ for segment in request["segments"]:
         "maximumForwardRelativeL2Residual": scan.maximum_forward_relative_l2_residual,
         "maximumDesignConditionNumber": scan.maximum_design_condition_number,
         "candidates": [root.__dict__ for root in scan.candidates],
+        "clusters": [cluster.__dict__ for cluster in clusters],
     })
 json.dumps(results, allow_nan=False, separators=(",", ":"))
 `;
@@ -77,10 +79,11 @@ scope.onmessage = async ({ data }: MessageEvent<Request>) => {
     const totalSamples = data.segments.reduce((sum, segment) => sum + segment.distanceM.length, 0);
     if (totalSamples > SAMPLE_LIMIT) throw new Error(`Browser MSW limit is ${SAMPLE_LIMIT.toLocaleString()} supported samples.`);
     if (![1, 2, 4, 8, 16].includes(data.sampleStride)) throw new Error("Window stride must be 1, 2, 4, 8, or 16.");
-    const minWindowSamples = 21 * data.sampleStride + 1;
+    if (![22, 175].includes(data.windowSamples)) throw new Error("Window observations must be 22 or 175.");
+    const lastOffset = (data.windowSamples - 1) * data.sampleStride;
+    const minWindowSamples = lastOffset + 1;
     const usableSegments = data.segments.filter(segment => segment.distanceM.length >= minWindowSamples);
     const selectedWindows = usableSegments.reduce((sum, segment) => {
-      const lastOffset = 21 * data.sampleStride;
       return sum + (segment.distanceM.length > lastOffset
         ? Math.ceil((segment.distanceM.length - lastOffset) / data.sampleStride) : 0);
     }, 0);
@@ -92,7 +95,7 @@ scope.onmessage = async ({ data }: MessageEvent<Request>) => {
       throw new Error("Browser MSW supports 1–3 candidate contacts per window.");
     scope.postMessage({ stage: "loading-python-numpy" });
     const pyodide = await runtime();
-    scope.postMessage({ stage: "solving-overlapping-windows" });
+    scope.postMessage({ stage: "solving-overlapping-windows-and-clustering-candidates" });
     pyodide.FS.writeFile("/msw-request.json", new TextEncoder().encode(JSON.stringify({ ...data, segments: usableSegments })));
     const result = await pyodide.runPythonAsync<string>(run);
     scope.postMessage({ result: JSON.parse(result), skippedShortSegments: data.segments.length - usableSegments.length });

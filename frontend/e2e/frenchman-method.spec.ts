@@ -1,5 +1,7 @@
 import { test, expect } from "@playwright/test";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { execFileSync } from "node:child_process";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 const evidence = resolve(process.env.CAOS_TEMP_ROOT ?? "node_modules/.frenchman-method-qa");
@@ -85,12 +87,65 @@ test("adversarial: Frenchman multi-source Werner runs locally and reports candid
   writeFileSync(resolve(evidence, "frenchman-profile-A-analytic-signal-200ft.csv"), analyticCsv);
   const method = page.getByTestId("frenchman-profile-msw");
   await method.locator("select").nth(0).selectOption("3");
-  await method.locator("select").nth(1).selectOption("1");
+  await method.locator("select").nth(1).selectOption("175");
+  await method.locator("select").nth(2).selectOption("16");
+  const reportSolveStartedAt = Date.now();
+  await method.getByRole("button", { name: "Solve local Werner windows" }).click();
+  await expect(method.locator('p[role="status"]')).toContainText("Window scan finished", { timeout: 540_000 });
+  const reportSolveElapsedMs = Date.now() - reportSolveStartedAt;
+  await expect(method.getByTestId("frenchman-msw-clusters")).toBeVisible();
+  await expect(method.getByText(/Clusters meeting five-root minimum/)).toBeVisible();
+  const reportSummaryText = await method.getByTestId("frenchman-msw-summary").innerText();
+  const [clusterDownload] = await Promise.all([
+    page.waitForEvent("download"),
+    method.getByRole("button", { name: "Export cluster summaries" }).click(),
+  ]);
+  const clusterStream = await clusterDownload.createReadStream();
+  if (!clusterStream) throw new Error("The browser did not provide the MSW cluster CSV stream.");
+  const clusterChunks: Buffer[] = [];
+  for await (const chunk of clusterStream) clusterChunks.push(Buffer.from(chunk));
+  const clusterCsv = Buffer.concat(clusterChunks).toString("utf8");
+  expect(clusterCsv).toContain("inverse-earth.frenchman-flat-msw-clusters/v1");
+  expect(clusterCsv).toContain("0.15 * min(depth_i, depth_j)");
+  expect(clusterCsv).toContain("retained_by_minimum");
+  const clusterRows = clusterCsv.trimEnd().split(/\r?\n/).filter(line => !line.startsWith("#") && !line.startsWith("distance_centroid_m,"));
+  expect(clusterRows.length).toBeGreaterThan(0);
+  expect(clusterRows.some(line => line.endsWith(",true"))).toBe(true);
+  const metadata = Object.fromEntries([...clusterCsv.matchAll(/^# ([a-z_]+): (.+)$/gm)].map(match => [match[1], match[2]]));
+  const digest = (bytes: Buffer | string) => createHash("sha256").update(bytes).digest("hex");
+  const clusterSupportCount = clusterRows.filter(line => line.endsWith(",true")).length;
+  const clusterRootCount = clusterRows.reduce((sum, line) => sum + Number(line.split(",")[2]), 0);
+  writeFileSync(resolve(evidence, "frenchman-profile-A-msw-clusters-175.csv"), clusterCsv);
+  writeFileSync(resolve(evidence, "frenchman-profile-A-msw-clusters-175.json"), JSON.stringify({
+    schema: "caos-geophysics.frenchman-flat-msw-cluster-replay/v2",
+    productGitHead: execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim(),
+    codeSha256: {
+      solver: digest(readFileSync(resolve(process.cwd(), "../data-pipeline/magnetic_profile_msw.py"))),
+      worker: digest(readFileSync(resolve(process.cwd(), "src/workers/frenchman-msw.worker.ts"))),
+    },
+    source: { line: metadata.source_profile_line_id, rawSha256: metadata.source_sha256,
+      profileGzipSha256: metadata.source_profile_gzip_sha256, profileDecodedSha256: metadata.source_profile_decoded_sha256 },
+    runtime: "Pyodide 0.29.5 + NumPy in Chromium Web Worker",
+    reportParameters: { selectedObservationsPerWindow: 175, contactsPerWindow: 3, sampleStrideAndWindowAdvance: 16, radiusFraction: 0.15, minimumPopulation: 5 },
+    attemptedAcceptedRejectedAndRootSummary: reportSummaryText,
+    clusterCount: clusterRows.length,
+    supportedClusterCount: clusterSupportCount,
+    unsupportedClusterCount: clusterRows.length - clusterSupportCount,
+    rootCountFromClusterMembership: clusterRootCount,
+    clusterCsvSha256: digest(clusterCsv),
+    clusterCsvBytes: Buffer.byteLength(clusterCsv),
+    solveElapsedMs: reportSolveElapsedMs,
+    rawCandidateExportPreservedSeparately: true,
+    interpretation: "browser execution of disclosed connected-component reconstruction; not PDEPTH parity or geological truth",
+  }, null, 2) + "\n");
+
+  await method.locator("select").nth(1).selectOption("22");
+  await method.locator("select").nth(2).selectOption("1");
   await expect(method.getByRole("alert")).toContainText("exceeds the browser limit");
   await expect(method.getByRole("button", { name: "Solve local Werner windows" })).toBeDisabled();
-  await method.locator("select").nth(1).selectOption("4");
+  await method.locator("select").nth(2).selectOption("4");
   await expect(method.getByRole("button", { name: "Solve local Werner windows" })).toBeEnabled();
-  await method.locator("select").nth(1).selectOption("16");
+  await method.locator("select").nth(2).selectOption("16");
   const solveStartedAt = Date.now();
   await method.getByRole("button", { name: "Solve local Werner windows" }).click();
   await expect(method.getByRole("button", { name: "Cancel calculation" })).toBeEnabled();
@@ -101,7 +156,7 @@ test("adversarial: Frenchman multi-source Werner runs locally and reports candid
   await expect(method.getByText(/Rejected windows\s+680/)).toBeVisible();
   await expect(method.getByText(/Rejection reasons/)).toBeVisible();
   await expect(method.getByText(/Maximum accepted forward-data residual/)).toBeVisible();
-  await expect(method.locator("select").nth(1)).toContainText("337-row span");
+  await expect(method.locator("select").nth(2)).toContainText("337-row span");
   await expect(method.getByText(/Accepted windows/)).toBeVisible();
   await expect(method.getByText(/Rejected windows/)).toBeVisible();
   await expect(method.getByText(/Maximum accepted design condition number/)).toBeVisible();

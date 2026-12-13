@@ -17,14 +17,14 @@ from pathlib import Path
 import re
 import tempfile
 
-from magnetic_profile_msw import WernerError, WernerProfileScan, scan_analytic_signal_profile
+from magnetic_profile_msw import WernerError, WernerProfileScan, cluster_werner_roots, scan_analytic_signal_profile
 
 
 MAX_INPUT_BYTES = 64 * 1024 * 1024
 MAX_INPUT_ROWS = 131_072
 MAX_SUPPORTED_SAMPLES = 50_000
 MAX_WINDOWS = 10_000
-WINDOW_SAMPLES = 22
+ALLOWED_WINDOW_SAMPLES = (22, 175)
 ALLOWED_STRIDES = (1, 2, 4, 8, 16)
 EXPECTED_COLUMNS = (
     "distance_m",
@@ -144,7 +144,7 @@ def _read_export(path: Path) -> tuple[dict[str, str], str, list[tuple[list[float
         raise ProfileExportError("CSV contains no profile rows")
     if supported_count > MAX_SUPPORTED_SAMPLES:
         raise ProfileExportError(f"Supported rows exceed the {MAX_SUPPORTED_SAMPLES}-sample limit")
-    if supported_count < WINDOW_SAMPLES:
+    if supported_count < min(ALLOWED_WINDOW_SAMPLES):
         raise ProfileExportError("Fewer than 22 supported rows remain for a solver window")
     return metadata, file_sha256, segments
 
@@ -170,14 +170,19 @@ def _atomic_write(path: Path, text: str, *, force: bool) -> None:
             os.unlink(temporary)
 
 
-def run(input_path: Path, output_path: Path, *, source_count: int, stride: int, force: bool = False) -> dict:
+def run(input_path: Path, output_path: Path, *, source_count: int, stride: int,
+        window_samples: int = 22, clusters_output_path: Path | None = None, force: bool = False) -> dict:
     if source_count not in (1, 2, 3):
         raise ProfileExportError("source_count must be 1, 2, or 3")
     if stride not in ALLOWED_STRIDES:
         raise ProfileExportError(f"stride must be one of {', '.join(map(str, ALLOWED_STRIDES))}")
+    if window_samples not in ALLOWED_WINDOW_SAMPLES:
+        raise ProfileExportError("window_samples must be 22 or 175")
+    if clusters_output_path is not None and clusters_output_path.resolve() == output_path.resolve():
+        raise ProfileExportError("Candidate and cluster outputs must use different paths")
     metadata, input_sha256, segments = _read_export(input_path)
     predicted_windows = sum(
-        max(0, math.ceil((len(distance) - (WINDOW_SAMPLES - 1) * stride) / stride))
+        max(0, math.ceil((len(distance) - (window_samples - 1) * stride) / stride))
         for distance, _ in segments
     )
     if predicted_windows > MAX_WINDOWS:
@@ -185,7 +190,7 @@ def run(input_path: Path, output_path: Path, *, source_count: int, stride: int, 
             f"Selected settings create {predicted_windows} windows; increase stride to stay within {MAX_WINDOWS}"
         )
 
-    minimum_segment_length = (WINDOW_SAMPLES - 1) * stride + 1
+    minimum_segment_length = (window_samples - 1) * stride + 1
     scans: list[WernerProfileScan] = []
     skipped_short_segments = 0
     for distance, analytic_signal in segments:
@@ -194,7 +199,7 @@ def run(input_path: Path, output_path: Path, *, source_count: int, stride: int, 
             continue
         scans.append(scan_analytic_signal_profile(
             distance, analytic_signal, source_count,
-            window_samples=WINDOW_SAMPLES,
+            window_samples=window_samples,
             sample_stride=stride,
             window_advance=stride,
             max_condition_number=1e10,
@@ -216,6 +221,7 @@ def run(input_path: Path, output_path: Path, *, source_count: int, stride: int, 
                          if scan.maximum_forward_relative_l2_residual is not None]
     conditions = [scan.maximum_design_condition_number for scan in scans if scan.maximum_design_condition_number is not None]
     roots.sort(key=lambda root: (root.distance_m, root.depth_m))
+    clusters = cluster_werner_roots(roots, radius_fraction=0.15, minimum_population=5)
     summary = {
         "schema": "inverse-earth.frenchman-flat-msw-contact-candidates/v1",
         "input_file_sha256": input_sha256,
@@ -226,7 +232,7 @@ def run(input_path: Path, output_path: Path, *, source_count: int, stride: int, 
         "source_channel": metadata["source_channel"],
         "continuation_height_m": float(metadata["continuation_height_m"]),
         "source_count_per_window": source_count,
-        "sample_count_per_window": WINDOW_SAMPLES,
+        "sample_count_per_window": window_samples,
         "sample_stride_and_window_advance": stride,
         "supported_input_samples": sum(len(distance) for distance, _ in segments),
         "short_segments_skipped": skipped_short_segments,
@@ -237,6 +243,12 @@ def run(input_path: Path, output_path: Path, *, source_count: int, stride: int, 
         "rejected_windows": sum(rejection_reasons.values()),
         "rejection_reasons": rejection_reasons,
         "positive_depth_candidate_roots": len(roots),
+        "cluster_rule": "connected components; Euclidean x-depth separation <= 0.15 * min(pair depths)",
+        "cluster_radius_fraction": 0.15,
+        "cluster_minimum_population": 5,
+        "cluster_count_all_populations": len(clusters),
+        "cluster_count_meeting_minimum": sum(cluster.retained_by_minimum for cluster in clusters),
+        "clusters_are_interpretive_support_summaries_only": True,
         "maximum_accepted_relative_equation_residual": max(residuals, default=None),
         "maximum_accepted_forward_relative_l2_residual": max(forward_residuals, default=None),
         "maximum_accepted_design_condition_number": max(conditions, default=None),
@@ -256,6 +268,24 @@ def run(input_path: Path, output_path: Path, *, source_count: int, stride: int, 
             root.distance_m, root.depth_m, root.residue_real, root.residue_imag,
         )))
     _atomic_write(output_path, buffer.getvalue(), force=force)
+    if clusters_output_path is not None:
+        cluster_buffer = io.StringIO(newline="")
+        cluster_buffer.write("# schema: inverse-earth.frenchman-flat-msw-clusters/v1\n")
+        cluster_buffer.write(f"# source_sha256: {metadata['source_sha256']}\n")
+        cluster_buffer.write(f"# source_profile_line_id: {metadata.get('source_profile_line_id', '')}\n")
+        cluster_buffer.write(f"# source_profile_gzip_sha256: {metadata['source_profile_gzip_sha256']}\n")
+        cluster_buffer.write(f"# source_profile_decoded_sha256: {metadata['source_profile_decoded_sha256']}\n")
+        cluster_buffer.write("# repeated-window roots are grouped by connected components in x-depth Euclidean distance <= 0.15 * min(depth_i, depth_j)\n")
+        cluster_buffer.write("# clusters are support summaries only, not PDEPTH parity or geological picks\n")
+        cluster_writer = csv.writer(cluster_buffer, lineterminator="\n")
+        cluster_writer.writerow(("distance_centroid_m", "depth_centroid_positive_down_m", "candidate_count",
+                                 "distance_range_m", "depth_range_m", "retained_by_minimum"))
+        for cluster in clusters:
+            cluster_writer.writerow(tuple(format(value, ".17g") for value in (
+                cluster.distance_m, cluster.depth_m, cluster.candidate_count,
+                cluster.distance_spread_m, cluster.depth_spread_m,
+            )) + (str(cluster.retained_by_minimum).lower(),))
+        _atomic_write(clusters_output_path, cluster_buffer.getvalue(), force=force)
     return summary
 
 
@@ -265,12 +295,17 @@ def main() -> int:
     parser.add_argument("output_csv", type=Path, help="candidate CSV path; existing files require --force")
     parser.add_argument("--source-count", type=int, choices=(1, 2, 3), default=3)
     parser.add_argument("--stride", type=int, choices=ALLOWED_STRIDES, default=16,
-                        help="sample stride within each 22-point window and start advance")
+                        help="sample stride within each window and start advance")
+    parser.add_argument("--window-samples", type=int, choices=ALLOWED_WINDOW_SAMPLES, default=22,
+                        help="selected observations per moving window; 175 is the Frenchman report parameter")
+    parser.add_argument("--clusters-output", type=Path,
+                        help="optional companion CSV with all depth-scaled cluster support summaries")
     parser.add_argument("--force", action="store_true", help="atomically replace an existing output file")
     arguments = parser.parse_args()
     try:
         result = run(arguments.input_csv, arguments.output_csv, source_count=arguments.source_count,
-                     stride=arguments.stride, force=arguments.force)
+                     stride=arguments.stride, window_samples=arguments.window_samples,
+                     clusters_output_path=arguments.clusters_output, force=arguments.force)
     except (OSError, WernerError, ProfileExportError) as exc:
         parser.error(str(exc))
     print(json.dumps(result, indent=2, ensure_ascii=False))
