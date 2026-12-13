@@ -16,8 +16,7 @@ STATE="geophysics-admission-$RUN_ID"
 [[ -f "$REPO/admission-source-revision.txt" ]]
 systemd-run --unit="$STATE" --wait --pipe \
   --property=DynamicUser=yes --property="StateDirectory=$STATE" \
-  --property=StateDirectoryMode=0700 --property=StateDirectoryPreserve=yes \
-  --property="WorkingDirectory=$REPO" \
+  --property=StateDirectoryMode=0700 --property="WorkingDirectory=$REPO" \
   --property=ProtectSystem=strict --property=ProtectHome=yes \
   --property=PrivateTmp=yes --property=PrivateDevices=yes --property=PrivateNetwork=yes \
   --property=NoNewPrivileges=yes --property=RestrictSUIDSGID=yes \
