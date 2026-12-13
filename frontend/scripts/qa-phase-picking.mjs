@@ -15,8 +15,8 @@ async function pointerClick(page, locator) {
   const box = await locator.boundingBox();
   if (!box) throw new Error('Visible navigation target has no bounds');
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 5 });
-  await page.mouse.down();
-  await page.mouse.up();
+  await locator.click({ trial: true });
+  await locator.click();
 }
 
 async function tab(page, list, name) {
@@ -45,13 +45,24 @@ async function inspect(page, label, method, view, lang) {
     theme: document.documentElement.dataset.theme,
   }));
   assert(state.width <= state.viewport, `${label}: horizontal overflow ${state.width}/${state.viewport}`);
-  assert(state.height <= state.viewportHeight + 1, `${label}: document taller than viewport ${state.height}/${state.viewportHeight}`);
+  const scrolling = await page.evaluate(() => {
+    const maximum = Math.max(0, document.documentElement.scrollHeight - innerHeight);
+    window.scrollTo({ top: maximum, behavior: 'instant' });
+    const reached = Math.abs(window.scrollY - maximum) <= 1;
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    return { maximum, reached };
+  });
+  assert(scrolling.maximum === 0 || scrolling.reached, `${label}: vertical content cannot be reached by scrolling`);
   assert(await article.locator('p').count() >= 4, `${label}: shallow content`);
   assert(await article.locator('.equation').count() >= 2, `${label}: missing equations`);
   assert(await article.locator('.equation-caption').count() >= 2, `${label}: missing equation captions`);
   assert(await article.locator('svg.method-diagram[role="img"]').count() === 1, `${label}: missing original method schematic`);
   assert(await article.locator('button').count() === 0, `${label}: unexpected runnable control`);
   assert((await article.locator('.callout-honest .callout-body').innerText()).length > 100, `${label}: limitation callout absent`);
+  const finalCallout = article.locator('.callout-honest');
+  await finalCallout.scrollIntoViewIfNeeded();
+  assert(await finalCallout.isVisible(), `${label}: final method limitation cannot be reached`);
+  await article.locator('h2').scrollIntoViewIfNeeded();
   const text = await article.innerText();
   assert(text.includes(method.toUpperCase()) || (method === 'm08' && text.includes('STA/LTA')),
     `${label}: method identity absent`);

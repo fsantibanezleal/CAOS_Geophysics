@@ -5,7 +5,7 @@
 | MTB-001 | Construct one-ULP prediction differences with the exact residual from the stored prediction; require physical prediction and contract subtraction to pass without wider tolerances. | `tests/adversarial/test_mt_bundle_parity_sdd.py::test_adversarial_mt_bundle_parity_contract` |
 | MTB-002 | Rehash prediction-only and residual-only scientific changes plus nonfinite/shape variants; require semantic verification to reject them after hashes are recomputed. | `tests/adversarial/test_mt_bundle_parity_sdd.py::test_adversarial_mt_bundle_parity_contract` |
 | MTB-003 | Tamper ownership, uncertainty, declared units, canonical bytes or principal identity; require existing bundle constraints to remain effective. | `tests/adversarial/test_mt_bundle_parity_sdd.py::test_adversarial_mt_bundle_parity_contract` |
-| MTB-004 | Inspect the retained independent Linux five-ZIP verification receipt and source/hash identities; keep that private-host evidence distinct from local fixture tests and preserve its still-open deployment gate. | [independent actual-Linux control receipt](#independent-actual-linux-controls) |
+| MTB-004 | Remove the historical/private qualifier, claim local fixture runs prove the Linux host, or mark VPS admission as passed; require the evidence boundary check to fail. | `tests/adversarial/test_mt_host_receipt_boundary.py::test_adversarial_mt_host_receipt_boundary` |
 
 ## Historical independent verification receipt
 
@@ -15,9 +15,9 @@ Windows Python 3.12.10, read-only existing pinned MT environment. No environment
 
 Full command: `.venv-online-mt-oct3/Scripts/python.exe -m pytest tests/api -o addopts= -q --tb=short`, using the explicit interpreter in the existing ingestion worktree and cwd this isolated parity tree. Result: **84 passed, 2 opt-in skips, 194.27 s**; upstream TestClient deprecation warning remains. The opt-in local benchmark and original privately downloaded field control are not silently counted as passes. Ruff and scoped whitespace checks pass.
 
-## Independent actual-Linux controls
+## Historical independent actual-Linux controls
 
-Independent actual-Linux controls are retained privately in `D:/_worktrees/geophysics-host-admission/data/raw/host-admission/mt-controls-65132e9`. All five original ZIPs now pass `app.bundle.verify_bundle` on Windows. Exact source/size/ZIP hashes are persisted by the separately reviewed host-admission evidence. The test imported stored bytes only; it neither regenerated Linux source bytes nor relabelled runtime identities.
+The prior independently reviewed record says the five original Linux ZIPs passed `app.bundle.verify_bundle` on Windows and records source/size/ZIP hashes in private host-admission evidence. Those ZIPs are absent from this checkout, so the historical receipt cannot be independently replayed here. Local fixture or bundle-parity tests do not substitute for those host controls. Keep VPS admission and deployment blocked on the current integrated host gate.
 
 The prediction check still uses the existing `1e-7` relative and `1e-19` absolute allowance. The residual check still uses that allowance but verifies the actual contract `observed - exported_prediction`. The independently checked prediction prevents substituting a different physical response while the exact subtraction prevents platform cancellation from masquerading as corruption. The fix is a verifier correction, not an observational-noise tolerance or improved inversion efficacy claim.
 
