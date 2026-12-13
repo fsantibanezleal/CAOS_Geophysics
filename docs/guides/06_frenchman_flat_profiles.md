@@ -126,6 +126,30 @@ Descargue el **CSV derivado de señal y derivadas** del panel y ejecute desde la
 
 La CLI valida el esquema y los hashes fuente, conserva vacíos y estaciones repetidas, aplica límites de entrada/ventanas, y usa las mismas ventanas de 22 muestras y avance que el navegador. Escribe todas las raíces sin agrupar de forma atómica. No reemplaza un archivo existente salvo que se indique `--force`. Esta CLI consume la exportación del caso Frenchman; no afirma leer formatos arbitrarios de perfiles ni reproducir el flujo de láminas/agrupamiento de PDEPTH.
 
+### Independent synthetic numerical cross-check / Comparación numérica sintética independiente
+
+The optional validation lane compares the polynomial-root solver with a bounded nonlinear fit of physical pole coordinates using variable projection for the linear complex residues. Install its isolated CPU dependency and run the deterministic 18-case receipt generator from the repository root:
+
+```powershell
+./.venv-pipeline/Scripts/python.exe -m pip install -r data-pipeline/requirements-m03-validation.txt
+$env:CAOS_TEMP_ROOT = "D:\_Temp\CAOS_Geophysics"
+./.venv-pipeline/Scripts/python.exe tools/m03/msw_direct_comparison.py `
+  "$env:CAOS_TEMP_ROOT\msw-direct-comparison.json"
+```
+
+The study covers one, two and three ideal contacts, one clean case and five independently seeded 2% complex-RMS noise realizations per source count. It retains all 12 nonlinear starts per run and compares both methods with the synthetic source coordinates. Since the exact forward model generates these signals and both methods fit that same model, this is an inverse-crime-limited numerical comparison; it is not an accuracy or superiority result for field data. The method rationale, equations and run evidence are in `msw-method-research.md` and the M03 validation receipt.
+
+La vía opcional de validación compara el solucionador de raíces polinómicas con un ajuste no lineal acotado de las coordenadas físicas de los polos. La proyección variable elimina los residuos complejos lineales en cada iteración. Instale la dependencia CPU aislada y ejecute el generador determinista de 18 casos desde la raíz del repositorio:
+
+```powershell
+./.venv-pipeline/Scripts/python.exe -m pip install -r data-pipeline/requirements-m03-validation.txt
+$env:CAOS_TEMP_ROOT = "D:\_Temp\CAOS_Geophysics"
+./.venv-pipeline/Scripts/python.exe tools/m03/msw_direct_comparison.py `
+  "$env:CAOS_TEMP_ROOT\msw-direct-comparison.json"
+```
+
+El estudio cubre uno, dos y tres contactos ideales: un caso limpio y cinco realizaciones independientes de ruido complejo RMS del 2% para cada cantidad de fuentes. Conserva los 12 arranques no lineales de cada ejecución y compara ambos métodos con las coordenadas sintéticas. Como las señales se generan y ajustan con el mismo modelo directo ideal, la comparación tiene la limitación de un crimen inverso; no demuestra exactitud ni superioridad con datos de campo. La justificación, las ecuaciones y la evidencia están en `msw-method-research.md` y en el recibo de validación M03.
+
 ## References
 
 1. Phillips, J. D., Burton, B. L., Curry-Elrod, E., and Drellack, S. (2014). *A ground-based magnetic survey of Frenchman Flat, Nevada National Security Site and Nevada Test and Training Range, Nevada: Data release and preliminary interpretation*. USGS Open-File Report 2014-1187. [https://doi.org/10.3133/ofr20141187](https://doi.org/10.3133/ofr20141187).
