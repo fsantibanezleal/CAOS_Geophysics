@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { analyticSignalProfile, fitAnalyticSignalSourceShape } from "../api/magnetic-profile-methods";
 
 describe("Frenchman 1D Fourier analytic-signal profile diagnostic", () => {
-  it("recovers ideal 2D contact and thin-sheet absolute separations from their distinct analytic-signal shapes", () => {
+  it("adversarial: recovers ideal 2D contact and thin-sheet absolute separations from their distinct analytic-signal shapes", () => {
     const spacing = 2, center = 0.2, depth = 28, distance = Array.from({ length: 31 }, (_, i) => (i - 15) * spacing);
     const contact = distance.map(x => 9 + 120 / Math.sqrt(depth ** 2 + (x - center) ** 2));
     const sheet = distance.map(x => 4 + 4000 / (depth ** 2 + (x - center) ** 2));
@@ -27,7 +27,7 @@ describe("Frenchman 1D Fourier analytic-signal profile diagnostic", () => {
     expect(scaledFit.absoluteVerticalSeparationM! / 1_000).toBeCloseTo(depth, 0);
   });
 
-  it("does not return a separation for flat, edge-truncated, or explicitly missing local windows", () => {
+  it("adversarial: does not return a separation for flat, edge-truncated, or explicitly missing local windows", () => {
     const distance = Array.from({ length: 41 }, (_, i) => i * 5);
     const flat = distance.map(() => 3);
     const missing: Array<number | null> = distance.map(x => 200 / Math.sqrt(400 + (x - 100) ** 2));
