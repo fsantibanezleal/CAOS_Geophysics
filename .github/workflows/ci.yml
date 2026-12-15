@@ -73,6 +73,25 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: frontend-inputs
+        name: Detect frontend build inputs
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+          HEAD: ${{ github.sha }}
+        run: |
+          build=true
+          if [ "$EVENT_NAME" != "workflow_dispatch" ] && [ -n "$BEFORE" ] && [[ ! "$BEFORE" =~ ^0+$ ]] && git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+            if git diff --quiet "$BEFORE" "$HEAD" -- \
+              frontend data data-pipeline product.json VERSION package.json package-lock.json \
+              scripts/verify-joint-pins.mjs scripts/check_phase_assets.py scripts/check_artifacts.py; then
+              build=false
+            fi
+          fi
+          echo "changed=$build" >> "$GITHUB_OUTPUT"
       - name: Base-integrity guards (the regressions this archetype forbids)
         run: |
           fail=0
@@ -101,6 +120,7 @@ jobs:
       - name: No em-dash or emoji in product content (ADR-0067)
         run: python scripts/check_content_standards.py
       - name: Frontend build contract
+        if: steps.frontend-inputs.outputs.changed == 'true'
         run: cd frontend && npm ci && npm run build
       - name: CI budget, trunk-only triggers, no training (ADR-0074)
         run: python scripts/check_ci_budget.py
