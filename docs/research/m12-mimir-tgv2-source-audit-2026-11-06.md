@@ -9,7 +9,7 @@ same-forward re-evaluation before their headline metrics can be used as an
 independent acceptance threshold. This audit records what the pinned public
 sources support; it does not reproduce the paper.
 
-## Research update — 2026-12-13
+## Research update: 2026-12-13
 
 The primary literature moved beyond the November review. A final,
 peer-reviewed structured-interface comparator is now available: Li, Hung and

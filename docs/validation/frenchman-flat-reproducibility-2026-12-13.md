@@ -39,7 +39,7 @@ With the product's `.venv-pipeline` and `GEOPHYSICS_LOCAL_DATA_ROOT` set to the 
 
 The regenerated profile payloads match their committed bundle. The only working-tree changes from the profile rebuild were line-ending-normalized manifest and overview files; these were returned to their committed bytes because their parsed content and hashes were unchanged.
 
-Focused current-source validation passed: `tests/data/test_magnetic_frenchman_flat.py`, `tests/data/test_magnetic_frenchman_profiles.py`, and `tests/adversarial/test_frenchman_profiles.py` — **13 passed, 0 failed, 0 skipped**.
+Focused current-source validation passed: `tests/data/test_magnetic_frenchman_flat.py`, `tests/data/test_magnetic_frenchman_profiles.py`, and `tests/adversarial/test_frenchman_profiles.py`; **13 passed, 0 failed, 0 skipped**.
 
 ## Scientific limits
 

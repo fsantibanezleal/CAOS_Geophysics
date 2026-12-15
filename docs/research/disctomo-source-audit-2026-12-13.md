@@ -1,4 +1,4 @@
-# DISCtomo source and reproducibility audit — 2026-12-13
+# DISCtomo source and reproducibility audit: 2026-12-13
 
 ## Decision
 

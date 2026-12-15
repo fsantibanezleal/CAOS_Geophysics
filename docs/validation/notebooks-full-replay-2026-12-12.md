@@ -1,4 +1,4 @@
-# Full bilingual notebook replay — 2026-12-12
+# Full bilingual notebook replay: 2026-12-12
 
 ## Scope
 
