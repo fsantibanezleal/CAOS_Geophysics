@@ -16,12 +16,12 @@ export type ProfilePeak = {
 };
 
 export type AnalyticSourceShapeFit = {
-  depthBelowContinuedPlaneM: number | null;
+  absoluteVerticalSeparationM: number | null;
   fittedCenterM: number;
   normalizedRmse: number;
   rSquared: number;
   boundaryLimited: boolean;
-  depthBoundaryLimited: boolean;
+  separationBoundaryLimited: boolean;
   centerBoundaryLimited: boolean;
 };
 
@@ -109,8 +109,8 @@ export function fitAnalyticSignalSourceShape(
   if (peakIndex - half < 0 || peakIndex + half >= amplitude.length ||
       distance.slice(peakIndex - half, peakIndex + half + 1).some(value => !Number.isFinite(value)) ||
       amplitude.slice(peakIndex - half, peakIndex + half + 1).some(value => value === null || !Number.isFinite(value))) {
-    return { depthBelowContinuedPlaneM: null, fittedCenterM: distance[peakIndex], normalizedRmse: 1, rSquared: 0,
-      boundaryLimited: true, depthBoundaryLimited: true, centerBoundaryLimited: false };
+    return { absoluteVerticalSeparationM: null, fittedCenterM: distance[peakIndex], normalizedRmse: 1, rSquared: 0,
+      boundaryLimited: true, separationBoundaryLimited: true, centerBoundaryLimited: false };
   }
   const xs = Array.from({ length: windowSamples }, (_, index) => (index - half) * spacing);
   const ys = amplitude.slice(peakIndex - half, peakIndex + half + 1) as number[];
@@ -118,8 +118,8 @@ export function fitAnalyticSignalSourceShape(
   const totalSquares = ys.reduce((sum, value) => sum + (value - meanY) ** 2, 0);
   const sumY2 = ys.reduce((sum, value) => sum + value * value, 0);
   if (totalSquares <= Number.EPSILON * sumY2 * ys.length) {
-    return { depthBelowContinuedPlaneM: null, fittedCenterM: distance[peakIndex], normalizedRmse: 1, rSquared: 0,
-      boundaryLimited: false, depthBoundaryLimited: false, centerBoundaryLimited: false };
+    return { absoluteVerticalSeparationM: null, fittedCenterM: distance[peakIndex], normalizedRmse: 1, rSquared: 0,
+      boundaryLimited: false, separationBoundaryLimited: false, centerBoundaryLimited: false };
   }
   const minimumDepth = Math.max(spacing * 0.2, 1e-6);
   const maximumDepth = Math.max(minimumDepth * 1.01, half * spacing * 3);
@@ -172,16 +172,16 @@ export function fitAnalyticSignalSourceShape(
     centerStep /= 4;
   }
   const depthBoundaryTolerance = (maximumLogDepth - minimumLogDepth) / (depthSteps - 1) / 100;
-  const depthBoundaryLimited = Math.abs(Math.log(best.depth) - minimumLogDepth) <= depthBoundaryTolerance ||
+  const separationBoundaryLimited = Math.abs(Math.log(best.depth) - minimumLogDepth) <= depthBoundaryTolerance ||
     Math.abs(Math.log(best.depth) - maximumLogDepth) <= depthBoundaryTolerance;
   const centerBoundaryLimited = Math.abs(Math.abs(best.center) - spacing / 2) <= spacing / centerSteps / 100;
   return {
-    depthBelowContinuedPlaneM: depthBoundaryLimited || !Number.isFinite(best.error) ? null : best.depth,
+    absoluteVerticalSeparationM: separationBoundaryLimited || !Number.isFinite(best.error) ? null : best.depth,
     fittedCenterM: distance[peakIndex] + best.center,
     normalizedRmse: Number.isFinite(best.error) && sumY2 > 0 ? Math.sqrt(best.error / sumY2) : 1,
     rSquared: Number.isFinite(best.error) && totalSquares > 0 ? 1 - best.error / totalSquares : 0,
-    boundaryLimited: depthBoundaryLimited || centerBoundaryLimited,
-    depthBoundaryLimited,
+    boundaryLimited: separationBoundaryLimited || centerBoundaryLimited,
+    separationBoundaryLimited,
     centerBoundaryLimited,
   };
 }

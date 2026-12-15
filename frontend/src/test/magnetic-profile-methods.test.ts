@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { analyticSignalProfile, fitAnalyticSignalSourceShape } from "../api/magnetic-profile-methods";
 
 describe("Frenchman 1D Fourier analytic-signal profile diagnostic", () => {
-  it("recovers ideal 2D contact and thin-sheet depths from their distinct analytic-signal shapes", () => {
+  it("recovers ideal 2D contact and thin-sheet absolute separations from their distinct analytic-signal shapes", () => {
     const spacing = 2, center = 0.2, depth = 28, distance = Array.from({ length: 31 }, (_, i) => (i - 15) * spacing);
     const contact = distance.map(x => 9 + 120 / Math.sqrt(depth ** 2 + (x - center) ** 2));
     const sheet = distance.map(x => 4 + 4000 / (depth ** 2 + (x - center) ** 2));
@@ -10,8 +10,8 @@ describe("Frenchman 1D Fourier analytic-signal profile diagnostic", () => {
     const sheetFit = fitAnalyticSignalSourceShape(distance, sheet, 15, 31, spacing, "sheet");
     const wrongContactShape = fitAnalyticSignalSourceShape(distance, contact, 15, 31, spacing, "sheet");
     const wrongSheetShape = fitAnalyticSignalSourceShape(distance, sheet, 15, 31, spacing, "contact");
-    expect(contactFit.depthBelowContinuedPlaneM).toBeCloseTo(depth, 0);
-    expect(sheetFit.depthBelowContinuedPlaneM).toBeCloseTo(depth, 0);
+    expect(contactFit.absoluteVerticalSeparationM).toBeCloseTo(depth, 0);
+    expect(sheetFit.absoluteVerticalSeparationM).toBeCloseTo(depth, 0);
     expect(contactFit.normalizedRmse).toBeLessThan(0.005);
     expect(sheetFit.normalizedRmse).toBeLessThan(0.005);
     expect(contactFit.fittedCenterM).toBeCloseTo(center, 1);
@@ -24,10 +24,10 @@ describe("Frenchman 1D Fourier analytic-signal profile diagnostic", () => {
     const scaledDistance = distance.map(value => value * 1_000);
     const lowMagnitude = scaledDistance.map(x => 9e-12 + 120e-12 / Math.sqrt(scaledDepth ** 2 + (x - center * 1_000) ** 2));
     const scaledFit = fitAnalyticSignalSourceShape(scaledDistance, lowMagnitude, 15, 31, scaledSpacing, "contact");
-    expect(scaledFit.depthBelowContinuedPlaneM! / 1_000).toBeCloseTo(depth, 0);
+    expect(scaledFit.absoluteVerticalSeparationM! / 1_000).toBeCloseTo(depth, 0);
   });
 
-  it("does not return a depth for flat, edge-truncated, or explicitly missing local windows", () => {
+  it("does not return a separation for flat, edge-truncated, or explicitly missing local windows", () => {
     const distance = Array.from({ length: 41 }, (_, i) => i * 5);
     const flat = distance.map(() => 3);
     const missing: Array<number | null> = distance.map(x => 200 / Math.sqrt(400 + (x - 100) ** 2));
@@ -35,10 +35,10 @@ describe("Frenchman 1D Fourier analytic-signal profile diagnostic", () => {
     const flatFit = fitAnalyticSignalSourceShape(distance, flat, 20, 31, 5, "contact");
     const edgeFit = fitAnalyticSignalSourceShape(distance, flat, 3, 31, 5, "sheet");
     const gapFit = fitAnalyticSignalSourceShape(distance, missing, 20, 31, 5, "contact");
-    expect(flatFit.depthBelowContinuedPlaneM).toBeNull();
+    expect(flatFit.absoluteVerticalSeparationM).toBeNull();
     expect(flatFit.rSquared).toBe(0);
-    expect(edgeFit.depthBelowContinuedPlaneM).toBeNull();
-    expect(gapFit.depthBelowContinuedPlaneM).toBeNull();
+    expect(edgeFit.absoluteVerticalSeparationM).toBeNull();
+    expect(gapFit.absoluteVerticalSeparationM).toBeNull();
     expect(gapFit.boundaryLimited).toBe(true);
     expect(() => fitAnalyticSignalSourceShape(distance, flat, 20, 8, 5, "contact")).toThrow("odd window");
   });
