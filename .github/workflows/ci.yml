@@ -113,6 +113,13 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Set up the supported frontend runtime and npm cache
+        if: steps.frontend-inputs.outputs.changed == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22.12.0"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
       - name: No template residue (instantiated products must replace the example pipeline)
         run: python scripts/check_template_residue.py
       - name: Single ML VPS source and build policy (no network or scientific execution)
