@@ -215,7 +215,7 @@ def test_admission_memory_preflight_does_not_import_solver_engines(monkeypatch):
     assert 0 < estimate["maximum"] <= estimate["ceiling"]
 
 
-def test_uploaded_user_survey_runs_isolated_inverse_and_parameter_changes_predictions(make_harness, monkeypatch):
+def test_adversarial_other_owner_cannot_inspect_uploaded_user_result(make_harness, monkeypatch):
     """Exercise authenticated upload -> eligibility -> isolated M02 child -> owned result."""
     # Match the worker's declared single-thread numerical policy for admission.
     for variable in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS"):
@@ -346,6 +346,22 @@ def test_uploaded_user_survey_runs_isolated_inverse_and_parameter_changes_predic
     assert manifest["units"] == {"model": "kg/m3", "observation": "mGal", "coordinates": "m"}
     assert exported_dataset["parent_raw_sha256"] == asset["sha256"]
     assert exported_result == second
+
+    # The route must reject a different authenticated owner before starting a
+    # native replay child or revealing whether the private job exists.
+    assert harness.request("POST", "/api/auth/cookie/logout").status_code == 204
+    harness.account("other-owner@example.org", "another correct horse battery staple")
+
+    async def forbidden_replay(*_args, **_kwargs):
+        raise AssertionError("an unauthorized inspection must not start a child")
+
+    monkeypatch.setattr("app.processing.asyncio.create_subprocess_exec", forbidden_replay)
+    denied = harness.client.get(
+        f"/api/projects/{project['id']}/jobs/{second['job_id']}/inspection",
+        params={"fit_index": 0, "frame_index": -1},
+    )
+    assert denied.status_code == 404
+    assert denied.json()["code"] == "not_found"
 
 
 def test_changed_original_bytes_fail_before_native_calibration(tmp_path, monkeypatch):

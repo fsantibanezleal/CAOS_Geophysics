@@ -3,9 +3,11 @@
 Status: approved scope; the local native projection, strict TypeScript wire
 parser, owner-scoped API read route, bounded replay child, and fit/frame controls
 are implemented in this branch. Focused local tests and the frontend production
-build pass. Multi-owner/adversarial API coverage, independent visual acceptance,
-noise-refit/evaluation views, measured host resource evidence, and release
-activation remain open. These are not full inspection or product acceptance.
+build pass. One actual-uploaded-result cross-owner API denial is now tested
+before replay spawn. Broader API adversarial coverage, independent visual
+acceptance, noise-refit/evaluation views, measured host resource evidence, and
+release activation remain open. These are not full inspection or product
+acceptance.
 
 1. Review wire, normalized dataset and existing worker/result dispatch with the
    controller; agree method IDs and explicit source/host admission. MV-06/07/12.
@@ -90,3 +92,14 @@ activation remain open. These are not full inspection or product acceptance.
    isolation and measured drawing share. MV-08/09/11/12.
 8. Convergence audit lists each requirement, named gate and factual result.
    No activation by this unit; deployment belongs to the serialized controller.
+
+## Cross-owner inspection boundary: 2026-12-15
+
+The uploaded-survey integration now switches from the owner who ran the M02
+inverse to a second authenticated account and requests the first owner's
+private inspection URL. It requires the generic 404 `not_found` response and
+replaces the replay-child spawn function with a failure sentinel. The test
+passes, so another owner cannot distinguish a stored result from a missing
+result or cause native replay through this route. This proves one API ownership
+boundary on an authored local survey; it is not multi-project, actual-host,
+resource, visual, field-data or release acceptance.
