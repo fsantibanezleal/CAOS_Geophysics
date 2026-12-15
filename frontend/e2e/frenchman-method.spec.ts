@@ -50,9 +50,11 @@ test("adversarial: Frenchman measured-profile analytic-signal controls and expor
   for await (const chunk of stream) chunks.push(Buffer.from(chunk));
   const csv = Buffer.concat(chunks);
   expect(csv.toString("utf8", 0, 512)).toContain("source_profile_gzip_sha256:");
-  expect(csv.toString("utf8", 0, 512)).toContain("analytic-signal/v1");
+  expect(csv.toString("utf8", 0, 512)).toContain("analytic-signal/v2");
   expect(csv.toString("utf8")).toContain("continuation_height_m: 59.436");
   expect(csv.toString("utf8")).toContain("peak_window_samples: 33");
+  expect(csv.toString("utf8")).toContain("contact_depth_below_continued_plane_m");
+  expect(csv.toString("utf8")).toContain("sheet_depth_below_continued_plane_m");
   writeFileSync(resolve(evidence, "frenchman-profile-A-analytic-signal.csv"), csv);
 
   await page.setViewportSize({ width: 1440, height: 1000 });

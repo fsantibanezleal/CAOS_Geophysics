@@ -11,6 +11,18 @@ export type ProfilePeak = {
   distanceM: number;
   amplitudeNtPerM: number;
   curvatureNtPerM3: number;
+  contactFit: AnalyticSourceShapeFit;
+  sheetFit: AnalyticSourceShapeFit;
+};
+
+export type AnalyticSourceShapeFit = {
+  depthBelowContinuedPlaneM: number | null;
+  fittedCenterM: number;
+  normalizedRmse: number;
+  rSquared: number;
+  boundaryLimited: boolean;
+  depthBoundaryLimited: boolean;
+  centerBoundaryLimited: boolean;
 };
 
 export type AnalyticSignalProfile = {
@@ -82,6 +94,96 @@ function linearTrend(distance: number[], values: number[]): { intercept: number;
   const n = distance.length, denominator = n * sumXX - sumX * sumX;
   const slope = denominator === 0 ? 0 : (n * sumXY - sumX * sumY) / denominator;
   return { intercept: (sumY - slope * sumX) / n, slope };
+}
+
+export function fitAnalyticSignalSourceShape(
+  distance: number[], amplitude: Array<number | null>, peakIndex: number,
+  windowSamples: number, spacing: number, geometry: "contact" | "sheet",
+): AnalyticSourceShapeFit {
+  if (!Number.isInteger(windowSamples) || windowSamples < 3 || windowSamples > 51 || windowSamples % 2 !== 1 ||
+      !Number.isInteger(peakIndex) || peakIndex < 0 || peakIndex >= amplitude.length ||
+      !Number.isFinite(spacing) || spacing <= 0) {
+    throw new Error("Source-shape fit requires a valid peak, positive spacing, and an odd window from 3 to 51 samples.");
+  }
+  const half = (windowSamples - 1) >> 1;
+  if (peakIndex - half < 0 || peakIndex + half >= amplitude.length ||
+      distance.slice(peakIndex - half, peakIndex + half + 1).some(value => !Number.isFinite(value)) ||
+      amplitude.slice(peakIndex - half, peakIndex + half + 1).some(value => value === null || !Number.isFinite(value))) {
+    return { depthBelowContinuedPlaneM: null, fittedCenterM: distance[peakIndex], normalizedRmse: 1, rSquared: 0,
+      boundaryLimited: true, depthBoundaryLimited: true, centerBoundaryLimited: false };
+  }
+  const xs = Array.from({ length: windowSamples }, (_, index) => (index - half) * spacing);
+  const ys = amplitude.slice(peakIndex - half, peakIndex + half + 1) as number[];
+  const meanY = ys.reduce((sum, value) => sum + value, 0) / ys.length;
+  const totalSquares = ys.reduce((sum, value) => sum + (value - meanY) ** 2, 0);
+  const sumY2 = ys.reduce((sum, value) => sum + value * value, 0);
+  if (totalSquares <= Number.EPSILON * sumY2 * ys.length) {
+    return { depthBelowContinuedPlaneM: null, fittedCenterM: distance[peakIndex], normalizedRmse: 1, rSquared: 0,
+      boundaryLimited: false, depthBoundaryLimited: false, centerBoundaryLimited: false };
+  }
+  const minimumDepth = Math.max(spacing * 0.2, 1e-6);
+  const maximumDepth = Math.max(minimumDepth * 1.01, half * spacing * 3);
+  const depthSteps = 128, centerSteps = 13;
+  const minimumLogDepth = Math.log(minimumDepth), maximumLogDepth = Math.log(maximumDepth);
+  const evaluate = (depth: number, center: number) => {
+    let sumQ = 0, sumQ2 = 0, sumY = 0, sumQY = 0;
+    for (let index = 0; index < xs.length; index++) {
+      const radius2 = depth * depth + (xs[index] - center) ** 2;
+      const q = geometry === "contact" ? 1 / Math.sqrt(radius2) : 1 / radius2;
+      sumQ += q; sumQ2 += q * q; sumY += ys[index]; sumQY += q * ys[index];
+    }
+    const denominator = sumQ2 - sumQ * sumQ / xs.length;
+    if (denominator <= Number.EPSILON * sumQ2) return Number.POSITIVE_INFINITY;
+    const scale = (sumQY - sumQ * sumY / xs.length) / denominator;
+    if (!(scale > 0) || !Number.isFinite(scale)) return Number.POSITIVE_INFINITY;
+    const offset = (sumY - scale * sumQ) / xs.length;
+    let error = 0;
+    for (let index = 0; index < xs.length; index++) {
+      const radius2 = depth * depth + (xs[index] - center) ** 2;
+      const q = geometry === "contact" ? 1 / Math.sqrt(radius2) : 1 / radius2;
+      error += (ys[index] - offset - scale * q) ** 2;
+    }
+    return error;
+  };
+  let best = { error: Number.POSITIVE_INFINITY, depth: minimumDepth, center: 0 };
+  for (let depthIndex = 0; depthIndex < depthSteps; depthIndex++) {
+    const logDepth = minimumLogDepth + (maximumLogDepth - minimumLogDepth) * depthIndex / (depthSteps - 1);
+    const depth = Math.exp(logDepth);
+    for (let centerIndex = 0; centerIndex < centerSteps; centerIndex++) {
+      const center = (centerIndex / (centerSteps - 1) - 0.5) * spacing;
+      const error = evaluate(depth, center);
+      if (error < best.error) best = { error, depth, center };
+    }
+  }
+  let logDepthStep = (maximumLogDepth - minimumLogDepth) / (depthSteps - 1);
+  let centerStep = spacing / (centerSteps - 1);
+  for (let refinement = 0; refinement < 3 && Number.isFinite(best.error); refinement++) {
+    const bestLogDepth = Math.log(best.depth), previous = best;
+    for (let depthIndex = -4; depthIndex <= 4; depthIndex++) {
+      const logDepth = Math.max(minimumLogDepth, Math.min(maximumLogDepth, bestLogDepth + depthIndex * logDepthStep / 4));
+      const depth = Math.exp(logDepth);
+      for (let centerIndex = -4; centerIndex <= 4; centerIndex++) {
+        const center = Math.max(-spacing / 2, Math.min(spacing / 2, previous.center + centerIndex * centerStep / 4));
+        const error = evaluate(depth, center);
+        if (error < best.error) best = { error, depth, center };
+      }
+    }
+    logDepthStep /= 4;
+    centerStep /= 4;
+  }
+  const depthBoundaryTolerance = (maximumLogDepth - minimumLogDepth) / (depthSteps - 1) / 100;
+  const depthBoundaryLimited = Math.abs(Math.log(best.depth) - minimumLogDepth) <= depthBoundaryTolerance ||
+    Math.abs(Math.log(best.depth) - maximumLogDepth) <= depthBoundaryTolerance;
+  const centerBoundaryLimited = Math.abs(Math.abs(best.center) - spacing / 2) <= spacing / centerSteps / 100;
+  return {
+    depthBelowContinuedPlaneM: depthBoundaryLimited || !Number.isFinite(best.error) ? null : best.depth,
+    fittedCenterM: distance[peakIndex] + best.center,
+    normalizedRmse: Number.isFinite(best.error) && sumY2 > 0 ? Math.sqrt(best.error / sumY2) : 1,
+    rSquared: Number.isFinite(best.error) && totalSquares > 0 ? 1 - best.error / totalSquares : 0,
+    boundaryLimited: depthBoundaryLimited || centerBoundaryLimited,
+    depthBoundaryLimited,
+    centerBoundaryLimited,
+  };
 }
 
 /**
@@ -187,7 +289,10 @@ function analyzeCompleteProfile(
     const offset = denominator === 0 ? 0 : Math.max(-0.5, Math.min(0.5, 0.5 * (left - right) / denominator));
     peaks.push({ sampleIndex: i, distanceM: uniformDistance[i] + offset * spacing,
       amplitudeNtPerM: center - 0.25 * (left - right) * offset,
-      curvatureNtPerM3: curvature });
+      curvatureNtPerM3: curvature,
+      contactFit: fitAnalyticSignalSourceShape(uniformDistance, amplitude, i, peakWindowSamples, spacing, "contact"),
+      sheetFit: fitAnalyticSignalSourceShape(uniformDistance, amplitude, i, peakWindowSamples, spacing, "sheet"),
+    });
   }
   return { sampleSpacingM: spacing, distanceM: uniformDistance,
     amplitudeNtPerM: amplitude, horizontalDerivativeNtPerM: horizontal,
