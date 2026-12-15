@@ -1,31 +1,23 @@
-# Physical gravity project integration: current deployment stage
+# Historical M01 current-stage integration summary
 
-2026-10-08. Implementation scope is the already approved full product, not a
-reduced single-account application. The current product SDD operating amendment
-supersedes older feature prerequisites for external checkpoint providers,
-off-host backups, SMTP, production account administration and a fixed whole-host
-30% free-space threshold. Historical proposals and failed receipts stay intact.
+Status: superseded
 
-- MC-01: authenticated accounts can persist immutable original physical station
-  JSON and independently owned plural projects; no field metadata is inferred.
-- MC-02: correction and transform jobs use the unchanged reviewed scientific
-  contracts, saved input identities, actual bounded child computation and
-  immutable parent/version/production relations. Flags are not corrections.
-- MC-03: publication, cancellation, reservations, retained cleanup debt and
-  owner-scoped deletion remain coherent through tested failure cuts. Unknown
-  state stays preserved and blocked; no data-losing rollback or file sweep.
-- MC-04: the selected-project instrument exposes actual original/current/additive
-  quantities, uncertainties, transform prediction and signed residuals, ancestry,
-  job parameters and complete exports, with bounded local verification.
-- MC-05: internal database authentication, ownership and resource admission are
-  required; no external email, independent checkpoint service or off-host backup
-  is required to implement or qualify the owner-tested release. Optional restore
-  tooling stays explicitly separate and cannot fabricate external freshness.
-- MC-06: single-VPS activation requires actual integrated job, resource,
-  cancellation, storage and browser evidence, with capacity for project bytes,
-  configured scratch and current plus two qualified rollback releases.
+This October 8, 2026 integration summary is retained as a traceability record. It
+is not a second live specification. Its six `MC-*` statements restated the
+owner-approved product SDD and the detailed physical persistence and result
+inspection contracts. Those live contracts and their acceptance status remain
+in force; superseding this duplicate does not pass or waive any gate.
 
-Gates are the corresponding original R-MPV01..R-MPV17 feature specifications,
-with external backup/freshness and the superseded 30% threshold excluded from
-current release admission, not silently relabelled passed. The implementation
-matrix must identify original, amended, executed and outstanding gates separately.
+| Historical statement | Current binding requirements |
+|---|---|
+| MC-01: owned projects preserve immutable original physical station JSON and do not infer field metadata. | `docs/design/SDD.md` R-002, R-003; `docs/design/features/physical-json-boundary/requirements.md`; `docs/design/features/profile-incomplete-custody/requirements.md` |
+| MC-02: corrections and transforms execute bounded scientific children and preserve immutable lineage. | `docs/design/SDD.md` R-004, R-006, R-007; `docs/design/features/physical-terminal-transaction/requirements.md`; `docs/design/features/physical-owned-spd/requirements.md` |
+| MC-03: publication, cancellation, reservations, retained cleanup debt and deletion remain coherent through failure cuts. | `docs/design/SDD.md` R-002, R-007, R-011, R-017; `docs/design/features/physical-terminal-transaction/requirements.md`; `docs/design/features/profile-incomplete-custody/requirements.md` |
+| MC-04: owner-selected result inspection shows measured values, uncertainty, transforms, residuals, ancestry and export provenance. | `docs/design/SDD.md` R-006, R-011, R-013, R-014; `docs/design/features/m02-result-inspection/requirements.md` |
+| MC-05: internal accounts and resource admission protect writes and VPS jobs; email and off-host backup are not prerequisites. | `docs/design/SDD.md` scope and R-002, R-006, R-007; `docs/design/features/physical-json-boundary/requirements.md`; approved workflow in issue #150 |
+| MC-06: VPS activation requires integrated scientific, resource, storage, cancellation and browser evidence with two rollback releases. | `docs/design/SDD.md` R-007, R-017; `docs/design/features/single-vps-service/requirements.md`; `docs/design/features/single-vps-verification/requirements.md` |
+
+The release ledger at `docs/design/convergence.json`, its current-source
+receipts, the single-origin deployment verifier and the private actual-host
+acceptance records remain the authorities for pass/fail/unresolved status. This
+crosswalk changes no verdict and does not authorize activation.
