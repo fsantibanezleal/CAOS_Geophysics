@@ -78,10 +78,12 @@ def check(root: Path, *, built: bool = False, build_dir: Path | None = None) -> 
         if SECONDARY_ORIGIN.search(read(relative)):
             errors.append(f"active deployment documentation advertises a secondary origin: {relative}")
     uploader = read("deploy/deploy.ps1")
-    release_gate = uploader.find("--require-release")
-    key_read = uploader.find("[IO.File]::ReadAllBytes($Key)")
-    if release_gate < 0 or key_read < 0 or release_gate >= key_read:
-        errors.append("legacy uploader must require product acceptance before credentials or transfer")
+    if "static-only vps uploader is retired" not in uploader.lower():
+        errors.append("static-only VPS uploader is not explicitly retired")
+    if (re.search(r"(?im)^\s*(?:ssh|scp|tar)\s+", uploader)
+            or "fasl_ssh_key" in uploader.lower()
+            or "[io.file]::readallbytes($key)" in uploader.lower()):
+        errors.append("retired static-only VPS uploader contains a credential or transfer path")
 
     if built:
         dist = build_dir if build_dir is not None else root / 'frontend/dist'

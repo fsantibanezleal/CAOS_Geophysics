@@ -8,6 +8,8 @@ The active deployment bundle is flat under `deploy/`: `geophysics.ml.fasl-work.c
 
 The current public release is still the legacy 0.04.001 static frontend. Removing the old secondary publication does not deploy or accept the replacement. Historical validation receipts remain historical, even where they document the former duplicate publication.
 
+`deploy/deploy.ps1` is retired because it uploaded only static files and could not release the API or worker. It now stops before reading credentials or contacting the VPS. Use the qualified service release procedure in [guide 18](../docs/guides/18_service_release.md) after every required source and actual-host gate passes.
+
 ## Approved replacement
 
 The reviewed product SDD requires one HTTPS origin for the shared-shell frontend, same-origin API, authenticated account/project writes, immutable private raw/derived data, and a separate unprivileged bounded CPU worker. Complete local CPU/GPU pipelines, FWI optimization and model training stay offline; the browser and CPU worker execute only their individually validated online operations. Private storage, service secrets and backups are not placed in the Nginx document root.
