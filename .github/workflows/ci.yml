@@ -4,9 +4,14 @@ on:
   push:
     branches: [main, develop]
   workflow_dispatch:
+permissions:
+  contents: read
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
+defaults:
+  run:
+    shell: bash
 
 jobs:
   test:
@@ -15,7 +20,24 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 0
+          fetch-depth: 1
+      - id: contract-base
+        name: Fetch only the contract comparison base
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if [ "$EVENT_NAME" = "push" ] && [[ "$BEFORE" =~ ^[0-9a-f]{40}$ ]] && [[ ! "$BEFORE" =~ ^0+$ ]]; then
+            base="$BEFORE"
+            if ! git cat-file -e "$base^{commit}" 2>/dev/null; then
+              git fetch --no-tags --depth=1 origin "$base"
+            fi
+          else
+            git fetch --no-tags --depth=1 origin develop
+            base=origin/develop
+          fi
+          git cat-file -e "$base^{commit}"
+          echo "ref=$base" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -46,13 +68,9 @@ jobs:
           python scripts/check_api_contracts.py
       - name: Contract schema versions and lock
         env:
-          BEFORE: ${{ github.event.before }}
-          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          BASE: ${{ steps.contract-base.outputs.ref }}
         run: |
-          base="$PR_BASE"
-          if [ -z "$base" ]; then base="$BEFORE"; fi
-          if [ -z "${base//0/}" ]; then base=origin/develop; fi
-          python scripts/check_contract_versions.py --base "$base"
+          python scripts/check_contract_versions.py --base "$BASE"
       - name: Committed catalogue readiness record
         run: python scripts/check_readiness.py
       - name: Notebook structure and bilingual static guard; no notebook execution
@@ -74,7 +92,20 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 0
+          fetch-depth: 1
+      - name: Fetch the push comparison commit when it is not in the shallow checkout
+        if: github.event_name == 'push' && github.event.before != '' && !startsWith(github.event.before, '0000000000')
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if [[ ! "$BEFORE" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::push comparison revision is malformed"
+            exit 1
+          fi
+          if ! git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+            git fetch --no-tags --depth=1 origin "$BEFORE"
+          fi
+          git cat-file -e "$BEFORE^{commit}"
       - id: frontend-inputs
         name: Detect frontend build inputs
         shell: bash

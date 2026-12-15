@@ -17,8 +17,8 @@ checkout hashes as a Linux one). The offline check (no ``--base``) fails when
   step from the contract's previous row (``1.0.0`` to ``1.1.0`` is minor, to ``2.0.0`` major, to ``1.0.1`` patch).
 
 The lock is only as honest as the commit that edits it: a schema change with the lock digest edited by hand passes the
-offline check. ``--base REF`` closes that (CI passes the push's ``before`` SHA, or ``origin/develop``, with
-``fetch-depth: 0``). Against the schemas and the catalog at REF it fails when
+offline check. ``--base REF`` closes that (CI passes the push's ``before`` SHA, or ``origin/develop`` for a manual run).
+CI fetches only that exact comparison commit at depth one; full history is not needed. Against the schemas and the catalog at REF it fails when
 
 - a contract's schema differs from REF's (LF-normalised) and its version is not above REF's (a change without a bump,
   whatever the lock says), or its version is below REF's;
@@ -33,8 +33,7 @@ offline check. ``--base REF`` closes that (CI passes the push's ``before`` SHA, 
   row of kind ``major``, with a version above REF's, that records the removal.
 
 A contract with no row at REF is a first release (any version, an ``initial`` History row); a REF with no catalog makes
-every contract a first release. A REF that cannot be resolved (a shallow clone) is a finding that names
-``fetch-depth: 0``; it never passes silently.
+every contract a first release. A REF that cannot be resolved is a finding; it never passes silently.
 
 ``--update`` rewrites the lock from the catalog and the schemas after a deliberate bump and prints what changed; it
 refuses (exit 1) when a version went down or a schema changed under the same version. A catalog row without a
@@ -316,8 +315,8 @@ def base_findings(root: Path, ref: str, rows: list[dict[str, str]], text: str) -
     except OSError as e:
         return [f"--base {ref}: git cannot run ({e})"]
     if resolved.returncode != 0:
-        return [f"--base {ref}: cannot be resolved here (not a git checkout, a shallow clone, or the ref was not fetched); "
-                "the CI checkout needs `fetch-depth: 0` and the ref must exist (git fetch origin develop)"]
+        return [f"--base {ref}: cannot be resolved here (not a git checkout or the comparison ref was not fetched); "
+                "fetch the exact comparison commit with `git fetch --no-tags --depth=1 origin <sha>`, or fetch `develop` for a manual run"]
     raw = base_file(root, ref, "docs/contracts/catalog.md")
     if raw is None:
         return []  # no catalog at the base: every contract is a first release
@@ -400,7 +399,7 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--repo-root", type=Path, default=Path(__file__).resolve().parents[1])
     ap.add_argument("--base", metavar="REF", help="compare the schemas and versions with the same files at this git ref "
-                    "(CI: the push's before SHA or origin/develop, with fetch-depth: 0)")
+                    "(CI fetches the push's before SHA or origin/develop at depth one)")
     ap.add_argument("--update", action="store_true", help="rewrite the lock after a deliberate bump")
     args = ap.parse_args(argv)
     root = args.repo_root.resolve()
