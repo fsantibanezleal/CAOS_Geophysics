@@ -53,7 +53,7 @@ def instrument(monkeypatch, path, fail=False):
 
 
 @pytest.mark.parametrize('size', [0, 1, 65535, 65536, 65537, 3*1048576])
-def test_exact_streamed_record_uses_one_bounded_buffer(tmp_path, monkeypatch, size):
+def test_adversarial_exact_streamed_record_uses_one_bounded_buffer(tmp_path, monkeypatch, size):
     path = tmp_path/'original.bin'
     raw = (bytes(range(256))*((size+255)//256))[:size]
     path.write_bytes(raw)
@@ -64,7 +64,7 @@ def test_exact_streamed_record_uses_one_bounded_buffer(tmp_path, monkeypatch, si
     assert len(set(opened[0].buffers)) == 1 and opened[0].buffers[0][1] == 65536
 
 
-def test_hash_allocation_failure_closes_stream_without_retry(tmp_path, monkeypatch):
+def test_adversarial_hash_allocation_failure_closes_stream_without_retry(tmp_path, monkeypatch):
     path = tmp_path/'original.bin'
     path.write_bytes(b'original unchanged bytes')
     opened = instrument(monkeypatch, path, fail=True)
@@ -87,7 +87,7 @@ def test_buffer_allocation_failure_never_opens_source(tmp_path, monkeypatch):
     assert opened == []
 
 
-def test_top_level_allocation_refuses_without_traceback(monkeypatch, capsys):
+def test_adversarial_top_level_allocation_refuses_without_traceback(monkeypatch, capsys):
     calls = []
 
     def unavailable(*args):
