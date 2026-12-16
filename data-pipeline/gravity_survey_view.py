@@ -374,3 +374,50 @@ def project_archive_bytes(raw, fit_index, frame_index):
         raise ValueError("view: exact bounded archive bytes required")
     archive = transport.native_from_archive(raw)
     return project_verified_calibration(archive, fit_index, frame_index)
+
+
+def project_noise_refits(refit_result, request, calibration):
+    """Project all verified fixed-recipe refits without inventing missing models.
+
+    This is a conditional repeatability summary on development cells only.
+    Failed fits remain in the ledger and are excluded from numerical quantiles.
+    """
+    import gravity_noise_refits as refits
+
+    refits.validate_noise_refits(refit_result, request, calibration)
+    records = refits._decode_records(refit_result["records"])
+    engine = refits._corrected_engine(calibration)
+    rows = []
+    models = []
+    for index, packed in enumerate(records["fits"]):
+        fit = corrected_pool.decode(packed) if engine else (
+            refits._unpack_fit(packed) if refit_result["method"] == "irls" else packed)
+        if engine:
+            status, reason, _, model = engine._summary(fit)
+        else:
+            status, reason, model = fit["status"], fit["reason"], fit["model_kg_m3"]
+        success = bool(refit_result["successful"][index])
+        if success != (status == "converged") or (success and model is None):
+            raise ValueError("view: refit status and model disagree")
+        rows.append({"index": index, "status": status, "reason": reason,
+                     "model_sha256": None if model is None else _digest(model)})
+        if success:
+            models.append(np.asarray(model, dtype=np.float64))
+    bounds = calibration["plan"]["geometry"]["active_cell_bounds_m"]
+    if len(bounds) > MAX_CELLS or len(rows) != refits.COUNT:
+        raise ValueError("view: refit geometry or count exceeds bound")
+    quantiles = None
+    if models:
+        values = np.quantile(np.stack(models), [0.05, 0.5, 0.95], axis=0)
+        quantiles = {key: value.tolist() for key, value in zip(("p05", "p50", "p95"), values)}
+    packet = {"schema": "geophysics.gravity-noise-view/v1",
+              "calibration_sha256": calibration["result_sha256"],
+              "refits_sha256": refit_result["result_sha256"],
+              "seed": refit_result["seed"], "beta_candidate": refit_result["beta_candidate"],
+              "conditioning": refit_result["conditioning"], "fits": rows,
+              "active_cell_bounds_m": bounds.tolist(), "density_unit": "kg/m3",
+              "successful_count": len(models), "quantiles_successful_only": quantiles,
+              "posterior": False, "coverage_calibrated": False, "field_eligible": False}
+    if len(json.dumps(packet, allow_nan=False, separators=(",", ":")).encode()) > MAX_PACKET_BYTES:
+        raise ValueError("view: refit packet exceeds 4 MiB")
+    return packet
