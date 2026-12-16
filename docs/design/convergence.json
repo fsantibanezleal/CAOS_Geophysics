@@ -116,24 +116,8 @@
           "sha256": "cef96d9f46b948a69dcd3c16c42a7175996ddb09b97d9c2d76f37803f70e493b"
         },
         {
-          "path": "frontend/e2e/eligibility.spec.ts",
-          "sha256": "be546c9ba1468363ecce86b522f6548722bd4924333dee24a9585c301bdb168d"
-        },
-        {
-          "path": "frontend/e2e/mt-workbench.spec.ts",
-          "sha256": "b9b3588750f2330e19d9055acc06e13b536d2bfe3c825ef0c5c87200e027c979"
-        },
-        {
-          "path": "frontend/playwright.mt.config.ts",
-          "sha256": "3951e3da88a4c7e17d84ad7fd7099e0b292d566d8975574309ceb4a8953ef3ce"
-        },
-        {
           "path": "tests/api/test_method_eligibility.py",
           "sha256": "b84af52103274752af597839010accda9c5f23100e155c68ab370bedec230352"
-        },
-        {
-          "path": "app/processing.py",
-          "sha256": "fe860f7d100ea151b4646e1b7fd7dc90f018274dade66c83d22dd0925a240a69"
         },
         {
           "path": "tests/api/test_magnetic_survey.py",
@@ -156,13 +140,31 @@
           "sha256": "5e962e9ae4be04b1ba6415fd38ca33ce9d05bac7d44929dc4c8a6f0f9685336d"
         }
       ],
-      "receipts": []
+      "receipts": [],
+      "historical_evidence": [
+        {
+          "path": "frontend/e2e/eligibility.spec.ts",
+          "sha256": "be546c9ba1468363ecce86b522f6548722bd4924333dee24a9585c301bdb168d"
+        },
+        {
+          "path": "frontend/e2e/mt-workbench.spec.ts",
+          "sha256": "b9b3588750f2330e19d9055acc06e13b536d2bfe3c825ef0c5c87200e027c979"
+        },
+        {
+          "path": "frontend/playwright.mt.config.ts",
+          "sha256": "3951e3da88a4c7e17d84ad7fd7099e0b292d566d8975574309ceb4a8953ef3ce"
+        },
+        {
+          "path": "app/processing.py",
+          "sha256": "fe860f7d100ea151b4646e1b7fd7dc90f018274dade66c83d22dd0925a240a69"
+        }
+      ]
     },
     {
       "id": "R-006",
-      "verdict": "pass",
+      "verdict": "unresolved",
       "declared_gate": "tests/api/test_gravity_l2_upload.py::test_admission_memory_preflight_does_not_import_solver_engines, tests/api/test_gravity_l2_upload.py::test_uploaded_user_survey_runs_isolated_inverse_and_parameter_changes_predictions, and tests/api/test_online_mt.py::test_inverse_parameter_effect_and_independent_oracle.",
-      "note": "At source revision f1cb37ccdc493706715e29c8fbfa4a82c91e7ddf, all three declared current-source API gates passed in one fresh run (3 passed, zero failures/skips; 100.760 s). The JUnit output is bound as a measured receipt. The gates cover authored gravity execution and an independent Choclo response plus parameter-dependent MT predictions; synthetic/local evidence only. Actual-host admission remains R-017, method/data coverage remains R-008, and no field-geology acceptance follows.",
+      "note": "At source revision f1cb37ccdc493706715e29c8fbfa4a82c91e7ddf, all three declared current-source API gates passed in one fresh run (3 passed, zero failures/skips; 100.760 s). The JUnit output is bound as a measured receipt. The gates cover authored gravity execution and an independent Choclo response plus parameter-dependent MT predictions; synthetic/local evidence only. Actual-host admission remains R-017, method/data coverage remains R-008, and no field-geology acceptance follows. The current gravity API test source changed after the measured revision. The old receipts remain historical and current-source acceptance requires a fresh run.",
       "evidence": [
         {
           "path": "docs/design/features/project-processing-jobs/tasks.md",
@@ -171,10 +173,6 @@
         {
           "path": "docs/validation/mt-workbench-independent-review-2026-10-03.md",
           "sha256": "500fbdd738f95f4bf22eb66f9e4414643bc9a0d00c69405d46834765cc229bb3"
-        },
-        {
-          "path": "tests/api/test_gravity_l2_upload.py",
-          "sha256": "80a60aa98a759433b257f690920a91970cdcc46acca2e0c49ed31d83a7d6305b"
         },
         {
           "path": "app/worker.py",
@@ -189,32 +187,12 @@
           "sha256": "acb0acd37c7567e5e7108444097d47f11045499da94afe4931ca8d0c377f6954"
         },
         {
-          "path": "frontend/src/api/gravity-l2-processing.ts",
-          "sha256": "bcdf45e676bd780eea7f5ff0bc7cf0bf8d106761d9d7f4671df0f5e02e5e7ab0"
-        },
-        {
           "path": "frontend/src/api/processing-contracts.ts",
           "sha256": "96805275492309782977a9e357257066c379d7ef71f8775786d2c5305966ebfd"
         },
         {
-          "path": "frontend/src/components/ProjectProcessingWorkbench.tsx",
-          "sha256": "bec4edb9bd3a51278443c76e5d5e8a853f67d04016c6de3b21bc416f1d8a63de"
-        },
-        {
-          "path": "frontend/src/components/GravityL2ResultInstrument.tsx",
-          "sha256": "7167d58d47bab5a9f1190138b03ad4798e72b691e58448ee0494bd1dd5f69912"
-        },
-        {
-          "path": "frontend/src/test/gravity-l2-contracts.test.ts",
-          "sha256": "539ca5ed3fed5a31cd031b5b95e28e5fac6fbefd70c6a37f83b6eeaddeaadebd"
-        },
-        {
           "path": "docs/validation/m02-frontend-workbench-2026-10-28.md",
           "sha256": "f06e815c1c2a9574d307061a0a8a0e709deb66eb1e7b860aedd3ce74b0da6209"
-        },
-        {
-          "path": "app/processing.py",
-          "sha256": "fe860f7d100ea151b4646e1b7fd7dc90f018274dade66c83d22dd0925a240a69"
         },
         {
           "path": "app/gravity_l2_compute.py",
@@ -255,10 +233,6 @@
         {
           "path": "frontend/src/components/GravityDensityView.test.ts",
           "sha256": "f93898135c9c96b51cf897890cc1886e440cf8cbbad6fbd7b5086500f32ebce6"
-        },
-        {
-          "path": "docs/design/features/m02-result-inspection/tasks.md",
-          "sha256": "9d0961314c137149a3f9b3bd1f2a94f2aa78b3ff6dc36663a1a1419261587535"
         },
         {
           "path": "frontend/src/api/gravity-l2-mesh.ts",
@@ -309,7 +283,38 @@
           "sha256": "7af7bb97a8be3201b1f9a5f884b2bb8ef6f4878b731e370d2b23c1c111d97289"
         }
       ],
-      "receipts": [
+      "receipts": [],
+      "historical_evidence": [
+        {
+          "path": "tests/api/test_gravity_l2_upload.py",
+          "sha256": "80a60aa98a759433b257f690920a91970cdcc46acca2e0c49ed31d83a7d6305b"
+        },
+        {
+          "path": "frontend/src/api/gravity-l2-processing.ts",
+          "sha256": "bcdf45e676bd780eea7f5ff0bc7cf0bf8d106761d9d7f4671df0f5e02e5e7ab0"
+        },
+        {
+          "path": "frontend/src/components/ProjectProcessingWorkbench.tsx",
+          "sha256": "bec4edb9bd3a51278443c76e5d5e8a853f67d04016c6de3b21bc416f1d8a63de"
+        },
+        {
+          "path": "frontend/src/components/GravityL2ResultInstrument.tsx",
+          "sha256": "7167d58d47bab5a9f1190138b03ad4798e72b691e58448ee0494bd1dd5f69912"
+        },
+        {
+          "path": "frontend/src/test/gravity-l2-contracts.test.ts",
+          "sha256": "539ca5ed3fed5a31cd031b5b95e28e5fac6fbefd70c6a37f83b6eeaddeaadebd"
+        },
+        {
+          "path": "app/processing.py",
+          "sha256": "fe860f7d100ea151b4646e1b7fd7dc90f018274dade66c83d22dd0925a240a69"
+        },
+        {
+          "path": "docs/design/features/m02-result-inspection/tasks.md",
+          "sha256": "9d0961314c137149a3f9b3bd1f2a94f2aa78b3ff6dc36663a1a1419261587535"
+        }
+      ],
+      "historical_receipts": [
         {
           "path": "docs/validation/gates/r006-01-head-f1cb37c-2026-12-12.json",
           "sha256": "c31be25b6432e89119496e569ae2145a5edfa2f1745d1caed7d953c24e18f263"
@@ -413,10 +418,6 @@
       "note": "M04 induced forward physics independently passes176 tests with no skips; full survey inverse is not accepted. The frozen M02 ordinary L2 controls now pass locally: 213 supporting tests and all24 locked family/condition outcomes, zero skips, under the required single-thread native policy. This is synthetic/local scope only; independent replay, owner custody, broader field, API/UI, host and full product acceptance remain pending. Actual user-data first-arrival tools compute weighted classical estimates and real checkpoint inference with verified exports. A fresh40-epoch CUDA M12 study corrects ray-length feature units, independently replays on CPU and retains failed joint comparator ratios2.1875 model/5.4173 forward; original failed checkpoint/results are unchanged. Combined velocity controls33PASS/zero skips establish scoped implementations, not learned superiority or field validity. R-008 remains failed because M12 and full M01-M13/user-data/host/visual acceptance are not accepted. A fresh predeclared 100-epoch RTX 4070 residual-v3.1 run passed CPU/CUDA parity and independent CPU replay, but joint held-out learned/classical ratios remain 1.04368 for velocity and 1.39609 for oracle travel time; the frozen verdict remains failed. A corrected nullspace-constrained follow-up now replays successfully on four fresh held-out synthetic cohorts (480 cases); its 2026-10-27 result is recorded in the v1.1 protocol. Joint-OOD velocity RMSE ratio is 0.9701 and independent oracle-time ratio 0.9967, both narrowly below one. This is bounded evidence, not field validation or completion of the M01-M13 acceptance matrix. A bilingual M12 v1.1 notebook now validates the immutable receipt and reconstructs per-cohort paired-error summaries; this strengthens inspectability only and does not change M12/product acceptance. A bilingual M11 lesson now inspects the exact reviewed 24-case physical gravity-magnetic workflow receipt, retained nonconvergence and resource boundary; it is local synthetic evidence and does not change method or product acceptance. M03 now includes a standalone source-linked Fourier upward-continuation utility with analytic mode/affine-plane controls and a bilingual executed lesson. Authenticated M03 intake, isolated child execution, typed result storage and bounded rights/provenance export now run end to end on an authored planar control. Eight deterministic rotated M03 surveys now pass native/browser parity, with exact contracts/splits/support masks and explicit floating tolerance; duplicate-order and collapsed-direction rejections agree. A 25,000-row client benchmark measured 8.83-second cold wall time, three 2.01???2.12-second warm reruns and 187,695,104-byte WASM heap capacity on one local headless Chromium host. This is authored synthetic evidence, not a device population or total RSS measurement. Charleston assets/field holdout, actual host admission, broader device memory and latency, and full product acceptance remain open. Current Linux CPython 3.12.10 M02 forward controls independently rerun: 80 pass; scoped integration 118 pass, 2 existing skips. This verifies the ordinary operator source epoch only. The previous M02 service-runtime packaging defects are repaired in the current branch: pymatsolver is pinned and isolated Linux runtime-profile audit verifies 21 installed-source hashes plus pure-Python SimPEG/PyMatSolver wheel tags. This remains local staging-profile evidence only; immutable VPS release staging, method acceptance, user-data/UI, host and full-product gates remain open. R-008 remains failed. The fresh VPS replay for candidate 033a5e7 passed all 381 named gravity/magnetic forward, locked L2 selection and joint-plan controls under Linux CPython 3.12.16. This closes that bounded cross-runtime numerical replay only; M12 remains failed and full method/user-data/owner/host/browser acceptance remains open, so R-008 remains failed. The uploaded M02 control now independently checks the returned model forward response and recomputes its withheld residual metrics from the exported values. This authored one-cell path does not validate field geology or complete M01-M13 acceptance; R-008 remains failed. A focused Windows rerun of four locked M02 controls (condition/family 0/1) passed under the declared single-thread environment; see docs/validation/m02-windows-focused-rerun-2026-10-28.md. The full Windows matrix and whole-method acceptance remain open. The complete current-source Windows matrix subsequently passed all24 locked condition/family controls with zero failures, errors or skips under the declared single-thread policy; see docs/validation/m02-windows-full-matrix-2026-10-28.md and its per-case receipt. This closes only that local synthetic control rerun. The new bilingual M12 checkpoint notebook pair freshly trains and source-verifies the fixed 40-epoch CPU model, reconstructs six cohorts, compares same-input classical outputs and independent forward predictions, and retains the failed joint comparator (velocity ratio5.616; oracle-time ratio12.231). This improves reproducibility and teaching; M12 and R-008 remain failed, and full method, field, hosted and release acceptance remain open. On 2026-10-31, the retained v1.1 nullspace study completed a fresh full held-out replay from its immutable checkpoint and split receipt after a narrow source-compatibility repair proved its executed feature function and producer code unchanged; the bounded synthetic verdict reproduced and scientific_acceptance remains false. Receipt: docs/validation/m12-nullspace-v1_1-compatible-replay-2026-10-31.json. R-008 remains failed. On 2026-11-02, the full frontend suite was rerun with the retained original joint intake/output/instrument/custody fixtures correctly bound: 445 tests passed and 12 skipped; only two M04 suites fail at setup because their exact selected-final extraction and owned-custody browser controls are absent. This resolves the prior joint fixture-binding failures, not R-008: full M01-M13 method acceptance, the two M04 controls, and whole-product scientific/host acceptance remain open. See docs/validation/frontend-fixture-suite-2026-11-02.md. On 2026-11-02, the user approved a narrow additive CPU2 exact fixed-point certificate design for a zero-iteration absolute-stationary final quadratic at the existing 20-update epsilon floor; the source version and design amendment are recorded at docs/design/features/m02-survey-l2/terminal-certificate-amendment-2026-11-02.md. Focused native/adversarial tests pass under the required single-thread workspace pins. On 2026-11-02, the candidate CPU2 terminal certificate passed 36 focused tests under the pinned native workspace. All 24 original24 matrix nodes selected a candidate; 22 passed held-out evaluation, while two exceeded the unchanged 120-second fit cap by 2.656 and 0.047 seconds. Fresh-root replays of both cases passed the same cap, with maximum fit times 107.984 and 49.000 seconds and held-out WRMS 1.198917 and 1.085903. Twenty cap-bound and 20 nominal resource trials passed with complete sampling; p95 process-tree RSS was 285,356,032 bytes (cap) and 308,989,952 bytes (nominal). The local receipt still sets resource_upper_proof=false and host_accepted=false. This candidate evidence does not change R-008 fail or establish independent certificate review, broad method acceptance, field eligibility, host admission, or release eligibility. On 2026-11-02, an exact current uploaded gravity job exposed and then fixed a scalar-bound KKT shape error. The current gravity L2 core module passed 113 tests and the uploaded API job passed independent Choclo/residual checks after the correction. The previous failed job is preserved; the full source-bound matrices and independent review must be rerun against corrected source, so R-008 remains failed. On 2026-11-02 the full locked synthetic gravity L2 six-family/four-condition matrix was rerun after the scalar-bound KKT fix on exact current source: 24 passed, zero failures/skips, all four declared-noise controls were within 2 sigma and all six unmodelled-nuisance controls were flagged above 2 sigma. The raw JUnit and independent matrix validation report are hash-bound in docs/validation/gravity-l2-post-kkt-2026-11-02.md. This does not close the complete method ladder or independent review. On 2026-11-02, the retained-source M04 original optimizer controls reran against the current dirty checkout: 8 passed, 1 exact 528-parameter test skipped for its unavailable retained request/receipt, zero failures. The current JUnit is retained externally and the scoped report is hash-bound here. This does not close the skipped full-scale case, owned-custody browser controls, full survey workflow, hosted admission, or M04/product acceptance. The explicit M04 control runner was also corrected to inject its default module when pytest receives options but no test target; its default invocation replays the same 8 pass/1 skip result. A preceding whole-repository collection failure was caused by that harness defect and ran no M04 test. On 2026-11-02, current-source M04 foundation replay passed 430 focused tests with zero failures, errors, or skips; it covers parsing/geometry, the physical forward and objective foundations, and fold scoring only. The hash-bound report explicitly leaves the optimizer, full calibration, field and product gates open. On 2026-11-02, the geometry-first S2 acquisition generator completed all six frozen regimes across secondary ENU, linear TMI, and exact total-anomaly channels. Its 18 requests and 18 separately stored truth files are manifest-bound; the exact R-412 independent-case-matrix test and 453 focused current-source tests pass. This is synthetic-generation evidence only and does not close the M04 inverse or release gates. On 2026-11-02, the fit-fold assembler was corrected to use the positive-down ENU background returned by the validated SimPEG forward operator; an exact-anomaly regression now compares assembled and forward predictions. The exact R-405 quantity/Jacobian and R-406 full-covariance gates pass against direct Choclo and principal-covariance solve oracles. The expanded focused M04 replay passes 456 tests with no failures or skips. Full inversion and R-407 optimizer acceptance remain unresolved. A 2026-11-05 current-source Windows rerun passed all 281 L2, metric-ownership, precision and selection tests with zero failures, errors or skips, including the 24 locked family-condition cells; see docs/validation/gravity-l2-current-source-2026-11-05.md. Its local suite time was 8,977.710 seconds and no process-tree resource sampling was performed. This strengthens only the local ordinary-L2 evidence; R-008 remains failed. On 2026-11-06, the frozen residual-v3.1 CUDA protocol and nullspace-v1.1 refinement were rerun from current source, then independently verified: v3.1 reproduced its failed joint-OOD ratios (1.0437 velocity, 1.3961 oracle time), while v1.1 reproduced its bounded synthetic ratios (0.9701, 0.9967) on four held-out cohorts. The v1.1 receipt keeps scientific_acceptance=false; field, method-wide, and product acceptance remain open. On 2026-11-06 the supplied first-arrival user-data processor and browser now solve the bounded weighted slowness quadratic directly instead of solving then clipping. Python exports v2 results and independently replays KKT from serialized velocities; browser and Python match the 128-ray active-bound control and Python matches SciPy bounded least-squares oracles. Focused Python/browser suites, production build, and desktop/phone browser interaction passed. This is scoped synthetic numerical evidence only: it does not qualify bent-ray M09, learned M12, field accuracy, other modalities, host admission, or product/release acceptance; R-008 remains failed. The EN/ES M12 checkpoint lesson was rebuilt as a frozen-inference comparison across four held-out cohorts, with an added-pick-noise sweep and local synthetic-control input exercise; this closes didactic execution evidence only and does not alter the failed learned comparator or R-008 verdict. On 2026-11-11, the current-source M04 528-cell linear-TMI L2 fold passed four focused calibration tests after receipt provenance was expanded to bind the calibration module, likelihood decoder, quantity composition and SimPEG regularization. The 144-row fit converged in 113 iterations with the original-accuracy certificate; validation and outer rows remained sealed. This is one authored synthetic fold only and does not close M04 selection, sparse/nonlinear fitting, field evaluation or R-008. On 2026-11-12, a source-bound same-case post-hoc analysis regenerated raw and projected CNN predictions for the identical 480 v1.1 test cases, reproduced projected scores against the frozen receipt, and quantified cohort-specific velocity/travel-time trade-offs. The manuscript now reports this bounded ablation; the receipt retains scientific_acceptance=false and R-008 remains failed. On 2026-11-13, the approved CPU2 terminal-certificate source passed all 24 frozen family/condition calibration workflows: 576 candidate-fold fits, 24 selected refits, and independent outer scoring. The archive retained 376 converged and 224 nonconverged candidate/fold records; the latter were not silently counted as selected fits. This is synthetic calibration evidence only. It does not reverse the learned M12 failure or complete the full M01-M13, user-data, resource, visual, or host acceptance matrix. Current M04 status is further bounded by `docs/design/features/m04-survey-inversion/validation.md`: the full authored S2-A candidate matrix and final 216-row refit converged and were frozen; the one-time sealed 72-row outer evaluation is negative (19.912 nT RMS versus 1.258 nT development RMS, about 15.8x). No field accuracy or eligibility is inferred. M04 scientific/product acceptance remains open, and the consumed outer evaluation was not repeated. The M06 feature SDD was normalized to the current requirement-row and adversarial-validation contract; its bounded field negative result is unchanged. The M07 weighting formula is now a named validated helper; adversarial controls cover invalid resistance, strict parsing, source mismatch, spatial holdouts and fail-closed factor mismatch. This improves local contract evidence only and does not replace retained field solver or host acceptance. Measured-data work added a pinned BAS SPARC 2002/03 source, lossless 21-column inventory and geometry/marker cross-check, paired MagL/MagML whole-profile replays, and per-crossing sensor-height deltas. The held-out RMSEs (223.900 and 223.979 nT) and crossover RMSE (36.780 nT) are one-block descriptive processing evidence; large height differences remain uncorrected. The bilingual browser view and report expose this limit. This does not validate magnetic inversion, leveling accuracy, M03 release acceptance, the remaining methods, host admission, or full product acceptance. Current evidence hashes were reconciled to this checkout; the failed method/product acceptance verdict is unchanged.",
       "evidence": [
         {
-          "path": "app/magnetic_bundle.py",
-          "sha256": "5ad1aadf4cdaf6f8db7799de9798221706010f7abd6c19495e29ac8330d4460c"
-        },
-        {
           "path": "app/magnetic_compute.py",
           "sha256": "6b4d780111499f3b835ee45356259ad629a451a99b1972c0639bc47a45b9686c"
         },
@@ -441,10 +442,6 @@
           "sha256": "883cf4003db7d7144358e37d2756fb6cfa594762fd229dfce9a9b240bd3ee181"
         },
         {
-          "path": "docs/design/features/m03-flightline-processing/validation.md",
-          "sha256": "11389ae6e31af605c8338150b0030a524bd9e799cb6068c89a8e10fe6177789f"
-        },
-        {
           "path": "docs/design/features/m06-field-mt/convergence.md",
           "sha256": "950b525ed92b927e79c529af166c58c878b958321c13f3582aefbb25f6386357"
         },
@@ -455,10 +452,6 @@
         {
           "path": "docs/design/features/m12-velocity-validation/nullspace-v1_1-protocol.md",
           "sha256": "c02d8b48bb5458342b220efe38b65d4f79d3360c736563ad636d6da6238cbf6c"
-        },
-        {
-          "path": "docs/research/m03-charleston-flightline-research-2026-10-25.md",
-          "sha256": "ec6d65619e0a8e8c0620270e68f3a6025658b70ac76f6f2123ae240a26959ea9"
         },
         {
           "path": "docs/validation/fwi-canonical-import-20261003.json",
@@ -525,16 +518,8 @@
           "sha256": "d88be662ab9efb45bbfed330dad21a5fb5103a1346948d57420f19ee3a3355eb"
         },
         {
-          "path": "tests/api/test_gravity_l2_upload.py",
-          "sha256": "80a60aa98a759433b257f690920a91970cdcc46acca2e0c49ed31d83a7d6305b"
-        },
-        {
           "path": "tests/api/test_magnetic_compute.py",
           "sha256": "52262f50f19f8c89aace2c8d653227e9f66c8827911fa2853ff1b67e2b56ef3d"
-        },
-        {
-          "path": "tests/api/test_magnetic_upload.py",
-          "sha256": "67d64829b47c16d60e4adb40979fc4f2131335c1a9e240c9481b20009de96cf3"
         },
         {
           "path": "tests/numerics/test_magnetic_continuation.py",
@@ -553,10 +538,6 @@
           "sha256": "c045ef3c52fa76fec0e374bfa94ab4915b9a7e62fc88447d7e9ea5a431b8ff74"
         },
         {
-          "path": "frontend/src/components/GravityL2ResultInstrument.tsx",
-          "sha256": "7167d58d47bab5a9f1190138b03ad4798e72b691e58448ee0494bd1dd5f69912"
-        },
-        {
           "path": "frontend/src/components/GravityDensityView.tsx",
           "sha256": "ae5f728145915cde643c52c293976d4a7a31df600f223eb293500805dd39f0ad"
         },
@@ -567,14 +548,6 @@
         {
           "path": "frontend/src/components/GravityDensityView.test.ts",
           "sha256": "f93898135c9c96b51cf897890cc1886e440cf8cbbad6fbd7b5086500f32ebce6"
-        },
-        {
-          "path": "docs/design/features/m02-result-inspection/tasks.md",
-          "sha256": "9d0961314c137149a3f9b3bd1f2a94f2aa78b3ff6dc36663a1a1419261587535"
-        },
-        {
-          "path": "frontend/src/components/ProjectProcessingWorkbench.tsx",
-          "sha256": "bec4edb9bd3a51278443c76e5d5e8a853f67d04016c6de3b21bc416f1d8a63de"
         },
         {
           "path": "frontend/src/api/gravity-l2-mesh.ts",
@@ -701,10 +674,6 @@
           "sha256": "dd85a95084aad926153e3c974a9592e09e82ceb5c3129ac14225c05bc1f780a0"
         },
         {
-          "path": "docs/guides/05_sources.md",
-          "sha256": "031a1f02dd7823f242dc2a082382d146e61d8ae07dbceba3a71883db9d62fba1"
-        },
-        {
           "path": "docs/guides/m03-flightline-processing.md",
           "sha256": "522969c3bdc386a95403663b74753ca1fc0d1a6c244a8bf411579d8e8647d443"
         },
@@ -717,10 +686,6 @@
           "sha256": "141cb3ecf57d6c0fee48bdcb5ac6c7cd32516ffbc6d8d6c497306883072c220b"
         },
         {
-          "path": "data/source-ledger.json",
-          "sha256": "0280575ed633502b16c1b3c4d44c7f72e32ece315a9c2b46543b7a2ebee1a045"
-        },
-        {
           "path": "data-pipeline/sparc_magnetic.py",
           "sha256": "732948b6120ad514244e4b6827a9a5db8dc1549cf8047ea857340713f0ff393e"
         },
@@ -729,28 +694,12 @@
           "sha256": "80d8874be3ce8bbb9e67ba01bcb49764bea154fc63f78c1cafee6253315bb2e3"
         },
         {
-          "path": "data-pipeline/sources.py",
-          "sha256": "82c31e64109253a69d9420795380ce950e9edee64ba233615cd7df9e11413b6a"
-        },
-        {
           "path": "tests/data/test_sparc_magnetic.py",
           "sha256": "06c798d98f2a6fed1b6ac7162026c4ba348097b0046d22866488c647c93d605f"
         },
         {
           "path": "tests/numerics/test_magnetic_processing.py",
           "sha256": "fbbf583fee2beeb3597229df6a054fd894ef459806d5ab026e2bdb0897ece730"
-        },
-        {
-          "path": "frontend/src/api/magnetic-flightline.ts",
-          "sha256": "be7185b37339aec4b67c86d9344ffc7eb554731ba6d6fd19c9a5c5c624d002ab"
-        },
-        {
-          "path": "frontend/src/components/MagneticFlightlineWorkbench.tsx",
-          "sha256": "2a1993b1dd715b113f5d30cc5c979fc28e63dfc5875d928fba0c70773aa6c414"
-        },
-        {
-          "path": "frontend/src/test/magnetic-flightline-workbench.test.tsx",
-          "sha256": "e14ee1da52a020de1804fb9d200ef65e330c93cac31a8a67e1e9b6cb11edbff0"
         },
         {
           "path": "manuscripts/inverse-earth-studio-report-0.04.003/abstract.tex",
@@ -789,7 +738,65 @@
           "sha256": "b2e89eb49dabcbf742342db59638be6bf51af3dab0c0914f686a2a64a44e2a5f"
         }
       ],
-      "receipts": []
+      "receipts": [],
+      "historical_evidence": [
+        {
+          "path": "app/magnetic_bundle.py",
+          "sha256": "5ad1aadf4cdaf6f8db7799de9798221706010f7abd6c19495e29ac8330d4460c"
+        },
+        {
+          "path": "docs/design/features/m03-flightline-processing/validation.md",
+          "sha256": "11389ae6e31af605c8338150b0030a524bd9e799cb6068c89a8e10fe6177789f"
+        },
+        {
+          "path": "docs/research/m03-charleston-flightline-research-2026-10-25.md",
+          "sha256": "ec6d65619e0a8e8c0620270e68f3a6025658b70ac76f6f2123ae240a26959ea9"
+        },
+        {
+          "path": "tests/api/test_gravity_l2_upload.py",
+          "sha256": "80a60aa98a759433b257f690920a91970cdcc46acca2e0c49ed31d83a7d6305b"
+        },
+        {
+          "path": "tests/api/test_magnetic_upload.py",
+          "sha256": "67d64829b47c16d60e4adb40979fc4f2131335c1a9e240c9481b20009de96cf3"
+        },
+        {
+          "path": "frontend/src/components/GravityL2ResultInstrument.tsx",
+          "sha256": "7167d58d47bab5a9f1190138b03ad4798e72b691e58448ee0494bd1dd5f69912"
+        },
+        {
+          "path": "docs/design/features/m02-result-inspection/tasks.md",
+          "sha256": "9d0961314c137149a3f9b3bd1f2a94f2aa78b3ff6dc36663a1a1419261587535"
+        },
+        {
+          "path": "frontend/src/components/ProjectProcessingWorkbench.tsx",
+          "sha256": "bec4edb9bd3a51278443c76e5d5e8a853f67d04016c6de3b21bc416f1d8a63de"
+        },
+        {
+          "path": "docs/guides/05_sources.md",
+          "sha256": "031a1f02dd7823f242dc2a082382d146e61d8ae07dbceba3a71883db9d62fba1"
+        },
+        {
+          "path": "data/source-ledger.json",
+          "sha256": "0280575ed633502b16c1b3c4d44c7f72e32ece315a9c2b46543b7a2ebee1a045"
+        },
+        {
+          "path": "data-pipeline/sources.py",
+          "sha256": "82c31e64109253a69d9420795380ce950e9edee64ba233615cd7df9e11413b6a"
+        },
+        {
+          "path": "frontend/src/api/magnetic-flightline.ts",
+          "sha256": "be7185b37339aec4b67c86d9344ffc7eb554731ba6d6fd19c9a5c5c624d002ab"
+        },
+        {
+          "path": "frontend/src/components/MagneticFlightlineWorkbench.tsx",
+          "sha256": "2a1993b1dd715b113f5d30cc5c979fc28e63dfc5875d928fba0c70773aa6c414"
+        },
+        {
+          "path": "frontend/src/test/magnetic-flightline-workbench.test.tsx",
+          "sha256": "e14ee1da52a020de1804fb9d200ef65e330c93cac31a8a67e1e9b6cb11edbff0"
+        }
+      ]
     },
     {
       "id": "R-009",
@@ -802,10 +809,6 @@
           "sha256": "fb3d5257717ff16dfba364da96fb492051910aed485cc4d436a542838851ac5a"
         },
         {
-          "path": "tests/api/test_gravity_l2_upload.py",
-          "sha256": "80a60aa98a759433b257f690920a91970cdcc46acca2e0c49ed31d83a7d6305b"
-        },
-        {
           "path": "docs/validation/m02-uploaded-user-data-integration-2026-10-28.md",
           "sha256": "cd7a30be721b08138a419fe333bad19931d6d1a4c5ddd7c1f4557400b47f7efa"
         },
@@ -814,7 +817,13 @@
           "sha256": "d9d068a98cbb21ef075a17fead671b40e27164a43a0199bc3360ae14462927fa"
         }
       ],
-      "receipts": []
+      "receipts": [],
+      "historical_evidence": [
+        {
+          "path": "tests/api/test_gravity_l2_upload.py",
+          "sha256": "80a60aa98a759433b257f690920a91970cdcc46acca2e0c49ed31d83a7d6305b"
+        }
+      ]
     },
     {
       "id": "R-010",
@@ -825,10 +834,6 @@
         {
           "path": "data/derived/v2/models/m12-nullspace-v1_1/receipt.json",
           "sha256": "30df0c2ad495bd850dda602b1c96725be8290dd086119fb3e8e75355fe9dea22"
-        },
-        {
-          "path": "docs/design/SDD.md",
-          "sha256": "84a472973712039dee905c68a00b66a185abdec71a49ea6adb217cae0ea63605"
         },
         {
           "path": "docs/design/features/m12-velocity-validation/convergence.md",
@@ -871,7 +876,13 @@
           "sha256": "c49670472af1d8357f68e46d0217044d0e41e23bdc6b400741f94f975f8f13ca"
         }
       ],
-      "receipts": []
+      "receipts": [],
+      "historical_evidence": [
+        {
+          "path": "docs/design/SDD.md",
+          "sha256": "84a472973712039dee905c68a00b66a185abdec71a49ea6adb217cae0ea63605"
+        }
+      ]
     },
     {
       "id": "R-011",
@@ -892,10 +903,6 @@
           "sha256": "500fbdd738f95f4bf22eb66f9e4414643bc9a0d00c69405d46834765cc229bb3"
         },
         {
-          "path": "tests/api/test_gravity_l2_upload.py",
-          "sha256": "80a60aa98a759433b257f690920a91970cdcc46acca2e0c49ed31d83a7d6305b"
-        },
-        {
           "path": "app/bundle.py",
           "sha256": "dda6f2fd625b03bbd7f3458dd588d50c3b61af0141521981a05592770e1896e2"
         },
@@ -908,7 +915,13 @@
           "sha256": "d9d068a98cbb21ef075a17fead671b40e27164a43a0199bc3360ae14462927fa"
         }
       ],
-      "receipts": []
+      "receipts": [],
+      "historical_evidence": [
+        {
+          "path": "tests/api/test_gravity_l2_upload.py",
+          "sha256": "80a60aa98a759433b257f690920a91970cdcc46acca2e0c49ed31d83a7d6305b"
+        }
+      ]
     },
     {
       "id": "R-012",
@@ -930,10 +943,6 @@
       "note": "Merged gravity and MT owner workbenches execute actual API/worker upload, eligibility, parameterized jobs, result selection and exports. MT has seven linked scientific views, conditional controls and real cl061 QC-only rejection. All promised modality-linked views remain incomplete. For uploaded gravity M02, selected dataset, eligibility, parameters, job state and completed result are connected in one workbench; the result binds to the selected dataset/job receipt. This local path does not establish product-wide selected-case reactivity. A 2026-11-06 local production-preview browser replay verifies baked gravity-to-magnetic case switching, variant changes, and FWI source-position changes against rendered chart pixels, changed state keys and data-stale=0; the complete uploaded-result and modality matrix remains open.",
       "evidence": [
         {
-          "path": "docs/design/features/processing-workbench/validation.md",
-          "sha256": "1d7581dab9a26c489a9dbd2764417f39a27ce9e2865da0c03c321f40cd07200b"
-        },
-        {
           "path": "docs/validation/mt-workbench-independent-review-2026-10-03.md",
           "sha256": "500fbdd738f95f4bf22eb66f9e4414643bc9a0d00c69405d46834765cc229bb3"
         },
@@ -942,24 +951,8 @@
           "sha256": "acb0acd37c7567e5e7108444097d47f11045499da94afe4931ca8d0c377f6954"
         },
         {
-          "path": "frontend/src/api/gravity-l2-processing.ts",
-          "sha256": "bcdf45e676bd780eea7f5ff0bc7cf0bf8d106761d9d7f4671df0f5e02e5e7ab0"
-        },
-        {
           "path": "frontend/src/api/processing-contracts.ts",
           "sha256": "96805275492309782977a9e357257066c379d7ef71f8775786d2c5305966ebfd"
-        },
-        {
-          "path": "frontend/src/components/ProjectProcessingWorkbench.tsx",
-          "sha256": "bec4edb9bd3a51278443c76e5d5e8a853f67d04016c6de3b21bc416f1d8a63de"
-        },
-        {
-          "path": "frontend/src/components/GravityL2ResultInstrument.tsx",
-          "sha256": "7167d58d47bab5a9f1190138b03ad4798e72b691e58448ee0494bd1dd5f69912"
-        },
-        {
-          "path": "frontend/src/test/gravity-l2-contracts.test.ts",
-          "sha256": "539ca5ed3fed5a31cd031b5b95e28e5fac6fbefd70c6a37f83b6eeaddeaadebd"
         },
         {
           "path": "docs/validation/m02-frontend-workbench-2026-10-28.md",
@@ -974,25 +967,15 @@
           "sha256": "3d7cfc9916e4b139a90f70cbbc791f83ff1225bd3b3b11dd0cae9909407f3d4a"
         }
       ],
-      "receipts": []
-    },
-    {
-      "id": "R-014",
-      "verdict": "unresolved",
-      "declared_gate": "frontend/e2e/scientific-views.spec.ts and frontend/e2e/animation-controls.spec.ts.",
-      "note": "Merged MT views show actual complex responses, signed residuals, fixed-layer profiles, conditional samples and objective-call states without invented geology. Full modality-specific user-result instruments and physically meaningful animation gates remain incomplete. The uploaded M02 result view uses returned active-cell bounds and receiver coordinates in metres, a depth selector, observed/predicted/residual values in mGal, held-out markers and signed residual shapes. The complete method/view/animation matrix and owner visual acceptance remain open. A 2026-11-06 local production-preview browser replay verifies metre/second axes, a symmetric signed FWI residual scale, visible changes between saved wavefield frames and inverse updates, Play/Pause behavior, and 30-degree rotation only on actual 3D geometry; full modality-specific views remain open. A separate 2026-11-06 authenticated local M02 prism-control run verifies uploaded-result replay changes the recorded objective, normalized KKT and WebGL density frames from terminal to initial state; the retained receipt remains synthetic and host-ineligible, and the full modality matrix remains open.",
-      "evidence": [
+      "receipts": [],
+      "historical_evidence": [
         {
-          "path": "frontend/src/api/gravity-l2-contracts.ts",
-          "sha256": "acb0acd37c7567e5e7108444097d47f11045499da94afe4931ca8d0c377f6954"
+          "path": "docs/design/features/processing-workbench/validation.md",
+          "sha256": "1d7581dab9a26c489a9dbd2764417f39a27ce9e2865da0c03c321f40cd07200b"
         },
         {
           "path": "frontend/src/api/gravity-l2-processing.ts",
           "sha256": "bcdf45e676bd780eea7f5ff0bc7cf0bf8d106761d9d7f4671df0f5e02e5e7ab0"
-        },
-        {
-          "path": "frontend/src/api/processing-contracts.ts",
-          "sha256": "96805275492309782977a9e357257066c379d7ef71f8775786d2c5305966ebfd"
         },
         {
           "path": "frontend/src/components/ProjectProcessingWorkbench.tsx",
@@ -1005,6 +988,22 @@
         {
           "path": "frontend/src/test/gravity-l2-contracts.test.ts",
           "sha256": "539ca5ed3fed5a31cd031b5b95e28e5fac6fbefd70c6a37f83b6eeaddeaadebd"
+        }
+      ]
+    },
+    {
+      "id": "R-014",
+      "verdict": "unresolved",
+      "declared_gate": "frontend/e2e/scientific-views.spec.ts and frontend/e2e/animation-controls.spec.ts.",
+      "note": "Merged MT views show actual complex responses, signed residuals, fixed-layer profiles, conditional samples and objective-call states without invented geology. Full modality-specific user-result instruments and physically meaningful animation gates remain incomplete. The uploaded M02 result view uses returned active-cell bounds and receiver coordinates in metres, a depth selector, observed/predicted/residual values in mGal, held-out markers and signed residual shapes. The complete method/view/animation matrix and owner visual acceptance remain open. A 2026-11-06 local production-preview browser replay verifies metre/second axes, a symmetric signed FWI residual scale, visible changes between saved wavefield frames and inverse updates, Play/Pause behavior, and 30-degree rotation only on actual 3D geometry; full modality-specific views remain open. A separate 2026-11-06 authenticated local M02 prism-control run verifies uploaded-result replay changes the recorded objective, normalized KKT and WebGL density frames from terminal to initial state; the retained receipt remains synthetic and host-ineligible, and the full modality matrix remains open.",
+      "evidence": [
+        {
+          "path": "frontend/src/api/gravity-l2-contracts.ts",
+          "sha256": "acb0acd37c7567e5e7108444097d47f11045499da94afe4931ca8d0c377f6954"
+        },
+        {
+          "path": "frontend/src/api/processing-contracts.ts",
+          "sha256": "96805275492309782977a9e357257066c379d7ef71f8775786d2c5305966ebfd"
         },
         {
           "path": "docs/validation/m02-frontend-workbench-2026-10-28.md",
@@ -1019,19 +1018,37 @@
           "sha256": "1d8719973add35dcafdb45f960daf99f26f49cd0b661809d229ee52035bec6c9"
         },
         {
+          "path": "docs/validation/convergence-refresh-2026-11-10.md",
+          "sha256": "3d7cfc9916e4b139a90f70cbbc791f83ff1225bd3b3b11dd0cae9909407f3d4a"
+        }
+      ],
+      "receipts": [],
+      "historical_evidence": [
+        {
+          "path": "frontend/src/api/gravity-l2-processing.ts",
+          "sha256": "bcdf45e676bd780eea7f5ff0bc7cf0bf8d106761d9d7f4671df0f5e02e5e7ab0"
+        },
+        {
+          "path": "frontend/src/components/ProjectProcessingWorkbench.tsx",
+          "sha256": "bec4edb9bd3a51278443c76e5d5e8a853f67d04016c6de3b21bc416f1d8a63de"
+        },
+        {
+          "path": "frontend/src/components/GravityL2ResultInstrument.tsx",
+          "sha256": "7167d58d47bab5a9f1190138b03ad4798e72b691e58448ee0494bd1dd5f69912"
+        },
+        {
+          "path": "frontend/src/test/gravity-l2-contracts.test.ts",
+          "sha256": "539ca5ed3fed5a31cd031b5b95e28e5fac6fbefd70c6a37f83b6eeaddeaadebd"
+        },
+        {
           "path": "frontend/e2e/processing-workbench.spec.ts",
           "sha256": "2e486eef077e91f25816d0f5c5a018e9605beb529d13533eabd4026b0328f3cf"
         },
         {
           "path": "tests/ui/processing_devserver.py",
           "sha256": "223ca38f657790019f9100ae34ec63fe59b46be824ce642189cf8594140fba47"
-        },
-        {
-          "path": "docs/validation/convergence-refresh-2026-11-10.md",
-          "sha256": "3d7cfc9916e4b139a90f70cbbc791f83ff1225bd3b3b11dd0cae9909407f3d4a"
         }
-      ],
-      "receipts": []
+      ]
     },
     {
       "id": "R-015",
@@ -1102,14 +1119,6 @@
           "sha256": "464cc3d7b162ad4830380a0f72e3def9a2d169fe7720a219f31317f2842b3b42"
         },
         {
-          "path": "docs/design/SDD.md",
-          "sha256": "84a472973712039dee905c68a00b66a185abdec71a49ea6adb217cae0ea63605"
-        },
-        {
-          "path": "docs/design/features/m03-flightline-processing/validation.md",
-          "sha256": "11389ae6e31af605c8338150b0030a524bd9e799cb6068c89a8e10fe6177789f"
-        },
-        {
           "path": "docs/design/features/m09-koenigsee-traveltime/requirements.md",
           "sha256": "1063d53160efe492f3b4087d64334122c282383eddc3c5767b8c56d79a95f337"
         },
@@ -1128,10 +1137,6 @@
         {
           "path": "docs/design/features/phase-picking/rights-review-2026-10-28.md",
           "sha256": "1fae06c417442b64be5f39eefaf51012246298c3d39e3f264c94de954b14b0cb"
-        },
-        {
-          "path": "docs/research/m03-charleston-flightline-research-2026-10-25.md",
-          "sha256": "ec6d65619e0a8e8c0620270e68f3a6025658b70ac76f6f2123ae240a26959ea9"
         },
         {
           "path": "docs/validation/long-valley-time-lapse-2026-11-02.md",
@@ -1280,13 +1285,27 @@
         {
           "path": "tests/test_mt_replay_reconciliation.py",
           "sha256": "8903021e6468cf9a191d9206577e1f469e439e829b4cd11e5314ac2551b8d358"
+        }
+      ],
+      "receipts": [],
+      "historical_evidence": [
+        {
+          "path": "docs/design/SDD.md",
+          "sha256": "84a472973712039dee905c68a00b66a185abdec71a49ea6adb217cae0ea63605"
+        },
+        {
+          "path": "docs/design/features/m03-flightline-processing/validation.md",
+          "sha256": "11389ae6e31af605c8338150b0030a524bd9e799cb6068c89a8e10fe6177789f"
+        },
+        {
+          "path": "docs/research/m03-charleston-flightline-research-2026-10-25.md",
+          "sha256": "ec6d65619e0a8e8c0620270e68f3a6025658b70ac76f6f2123ae240a26959ea9"
         },
         {
           "path": "docs/validation/notebooks-full-replay-2026-12-12.md",
           "sha256": "69e18787d899ac7221d6d9c6b400483079f59ff0787b5559b1851cf5eb15c1e7"
         }
-      ],
-      "receipts": []
+      ]
     },
     {
       "id": "R-017",
@@ -1343,14 +1362,10 @@
     },
     {
       "id": "R-018",
-      "verdict": "pass",
+      "verdict": "unresolved",
       "declared_gate": "scripts/check_sdd_convergence.py::main and docs/design/convergence.json.",
-      "note": "On 2026-12-12 at source revision f1cb37ccdc493706715e29c8fbfa4a82c91e7ddf, the fresh structural convergence checker passed after current host evidence was added. Current counts remain 3 passed, 15 unresolved and 1 failed; R-008 and all unresolved release gates remain open. This is ledger integrity only, not scientific or deployment acceptance.",
+      "note": "On 2026-12-12 at source revision f1cb37ccdc493706715e29c8fbfa4a82c91e7ddf, the fresh structural convergence checker passed after current host evidence was added. Current counts remain 3 passed, 15 unresolved and 1 failed; R-008 and all unresolved release gates remain open. This is ledger integrity only, not scientific or deployment acceptance. The current source and evidence inventory changed after that assessment. A new measured structural receipt is required.",
       "evidence": [
-        {
-          "path": "docs/design/features/m03-flightline-processing/validation.md",
-          "sha256": "11389ae6e31af605c8338150b0030a524bd9e799cb6068c89a8e10fe6177789f"
-        },
         {
           "path": "docs/validation/m03-browser-resource-profile-2026-10-27.json",
           "sha256": "3ca36efeb1acfdcca3c4a5f7e52f4ef4640f59c385a657d8bea4ec07e13ff260"
@@ -1404,7 +1419,14 @@
           "sha256": "b1189ec96e5c31bf98b2608e9214a65c04efd3e74912da227bce111a0abbc214"
         }
       ],
-      "receipts": [
+      "receipts": [],
+      "historical_evidence": [
+        {
+          "path": "docs/design/features/m03-flightline-processing/validation.md",
+          "sha256": "11389ae6e31af605c8338150b0030a524bd9e799cb6068c89a8e10fe6177789f"
+        }
+      ],
+      "historical_receipts": [
         {
           "path": "docs/validation/gates/r018-convergence-head-f1cb37c-2026-12-12.json",
           "sha256": "a631990615b5ab6c10cacaccaf89e3a984374badf01e9a0b23522ab9307d632f"
