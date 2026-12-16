@@ -48,7 +48,7 @@ def summary(connection):
 
 @pytest.mark.parametrize('commit', [False, True])
 @pytest.mark.parametrize('installed_count', [0, 1, 2])
-def test_terminal_visibility_and_copy_charge_belong_to_caller(forest, commit, installed_count):
+def test_adversarial_terminal_visibility_and_copy_charge_belong_to_caller(forest, commit, installed_count):
     path, values = prepare(forest)
     with closing(sqlite3.connect(path)) as writer, closing(sqlite3.connect(path)) as reader:
         configure(writer)
@@ -73,7 +73,7 @@ def test_terminal_visibility_and_copy_charge_belong_to_caller(forest, commit, in
 
 
 @pytest.mark.parametrize('cut', ['debt', 'terminal'])
-def test_failure_cut_preserves_caller_and_original_liability(forest, cut):
+def test_adversarial_failure_cut_preserves_caller_and_original_liability(forest, cut):
     path, values = prepare(forest)
     with closing(sqlite3.connect(path)) as writer:
         configure(writer)
@@ -94,7 +94,7 @@ def test_failure_cut_preserves_caller_and_original_liability(forest, cut):
 
 @pytest.mark.parametrize('damage', ['schema', 'foreign_keys', 'synchronous', 'trusted_schema',
                                   'no_transaction', 'row_factory', 'text_factory'])
-def test_invalid_native_boundary_refuses_before_changes(forest, damage):
+def test_adversarial_invalid_native_boundary_refuses_before_changes(forest, damage):
     path, values = prepare(forest)
     with closing(sqlite3.connect(path)) as writer:
         configure(writer)
@@ -117,7 +117,7 @@ def test_invalid_native_boundary_refuses_before_changes(forest, damage):
 
 
 @pytest.mark.parametrize('damage', ['foreign_owner', 'copy_hash', 'duplicate_copy', 'stage_charge'])
-def test_foreign_or_unknown_copy_keeps_custody(forest, damage):
+def test_adversarial_foreign_or_unknown_copy_keeps_custody(forest, damage):
     path, values = prepare(forest)
     request = terminal(values, copy.deepcopy(values['targets']))
     if damage == 'foreign_owner':
@@ -139,7 +139,7 @@ def test_foreign_or_unknown_copy_keeps_custody(forest, damage):
         writer.rollback()
 
 
-def test_original_entry_does_not_gain_wal_admission(forest):
+def test_adversarial_original_entry_does_not_gain_wal_admission(forest):
     path, values = prepare(forest)
     with closing(sqlite3.connect(path)) as writer:
         configure(writer)
@@ -149,7 +149,7 @@ def test_original_entry_does_not_gain_wal_admission(forest):
 
 
 @pytest.mark.parametrize('commit', [False, True])
-def test_async_terminal_uses_original_session_transaction(forest, commit):
+def test_adversarial_async_terminal_uses_original_session_transaction(forest, commit):
     path, values = prepare(forest)
     with closing(sqlite3.connect(path)) as connection:
         configure(connection)
