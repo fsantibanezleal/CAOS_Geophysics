@@ -58,13 +58,13 @@ class SuppliedTransport:
 
 
 @pytest.mark.parametrize("origin", ["http://example.test", "https://user:secret@example.test", "https://example.test/x", "https://example.test/?x=1", "https://example.test/#x", "https://example.test:444", "https://example.test//", "https://example.test\\x", "https://example.test.", "https://example.test\n"])
-def test_origin_contract(verifier, origin):
+def test_adversarial_origin_contract(verifier, origin):
     with pytest.raises(verifier.VerificationError):
         verifier.origin_root(origin)
     assert verifier.origin_root("https://example.test:443/") == "https://example.test/"
 
 
-def test_exact_build_and_routes(verifier, tmp_path):
+def test_adversarial_exact_build_and_routes(verifier, tmp_path):
     root = build(tmp_path)
     transport = SuppliedTransport(verifier, root)
     result = verifier.verify("https://example.test", root, transport=transport)
@@ -78,7 +78,7 @@ def test_exact_build_and_routes(verifier, tmp_path):
 
 
 @pytest.mark.parametrize("path,status,data", [("api/auth/config",200,b'{"mode":"email","registration_enabled":true,"mail_flows_enabled":true}'), ("api/auth/config",200,b'{"mode":"local","registration_enabled":false,"mail_flows_enabled":false,"extra":1}'), ("api/auth/config",200,b'{"mode":"local","mode":"local","registration_enabled":false,"mail_flows_enabled":false}'), ("api/auth/config",200,b'{"mode":"local","registration_enabled":0,"mail_flows_enabled":false}'), ("api/projects",200,b'{}'), ("api/projects",401,b'<html>SPA</html>')])
-def test_api_boundary(verifier, tmp_path, path, status, data):
+def test_adversarial_api_boundary(verifier, tmp_path, path, status, data):
     root = build(tmp_path)
     transport = SuppliedTransport(verifier, root)
     transport.overrides[path] = status, data
@@ -86,7 +86,7 @@ def test_api_boundary(verifier, tmp_path, path, status, data):
         verifier.verify("https://example.test", root, transport=transport)
 
 
-def test_transport_bounds(verifier, tmp_path):
+def test_adversarial_transport_bounds(verifier, tmp_path):
     root = build(tmp_path)
     transport = SuppliedTransport(verifier, root)
     transport.overrides["assets/app.js"] = 200, b"x" * 30
@@ -104,7 +104,7 @@ def inventory():
 
 
 @pytest.mark.parametrize("change", ["valid", "disk", "memory", "bool", "negative", "overflow", "roles", "duplicate", "stale", "future", "extra"])
-def test_retention_and_capacity(verifier, change):
+def test_adversarial_retention_and_capacity(verifier, change):
     value = inventory()
     now = datetime(2026,10,4,0,0,30,tzinfo=timezone.utc)
     if change == "disk": value["free_disk_bytes"] = 39
@@ -124,7 +124,7 @@ def test_retention_and_capacity(verifier, change):
             verifier.validate_capacity(value, now=now)
 
 
-def test_receipt_and_no_overwrite(verifier, tmp_path):
+def test_adversarial_receipt_and_no_overwrite(verifier, tmp_path):
     root = build(tmp_path)
     result = verifier.verify("https://example.test", root, transport=SuppliedTransport(verifier, root))
     assert all(result[key] is False for key in ("scientific_acceptance", "browser_acceptance", "worker_acceptance", "full_release_accepted"))
