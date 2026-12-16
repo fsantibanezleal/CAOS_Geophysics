@@ -68,7 +68,7 @@ class TestConvergence(unittest.TestCase):
             "pages_publishes_application": False,
         }
 
-    def test_requirement_coverage_and_gate_drift(self):
+    def test_adversarial_requirement_coverage_and_gate_drift(self):
         self.assertEqual(CHECK.validate(self.root, self.ledger)["unresolved"], 2)
         for modification in ("missing", "duplicate", "unknown", "gate"):
             ledger = copy.deepcopy(self.ledger)
@@ -86,7 +86,7 @@ class TestConvergence(unittest.TestCase):
         with self.assertRaisesRegex(CHECK.LedgerError, "hash mismatch"):
             CHECK.validate(self.root, self.ledger)
 
-    def test_pass_requires_checked_evidence(self):
+    def test_adversarial_pass_requires_checked_evidence(self):
         self.ledger["requirements"][0]["verdict"] = "pass"
         with self.assertRaisesRegex(CHECK.LedgerError, "lacks every"):
             CHECK.validate(self.root, self.ledger)
@@ -118,7 +118,7 @@ class TestConvergence(unittest.TestCase):
         with self.assertRaisesRegex(CHECK.LedgerError, "invalid measured receipt"):
             CHECK.validate(self.root, self.ledger)
 
-    def test_release_rejects_partial_and_duplicate_deployment(self):
+    def test_adversarial_release_rejects_partial_and_duplicate_deployment(self):
         with self.assertRaisesRegex(CHECK.LedgerError, "not accepted"):
             CHECK.validate(self.root, self.ledger, require_release=True)
         for verdict in ("fail", "unresolved", "ineligible"):
@@ -137,7 +137,7 @@ class TestConvergence(unittest.TestCase):
             with self.assertRaises(CHECK.LedgerError):
                 CHECK.validate(self.root, ledger, require_release=True)
 
-    def test_evidence_integrity_and_gate_existence(self):
+    def test_adversarial_evidence_integrity_and_gate_existence(self):
         self.measured()
         CHECK.validate(self.root, self.ledger)
         (self.root / "scripts/gate.py").write_text("def other():\n    return 0\n", encoding="utf-8")
