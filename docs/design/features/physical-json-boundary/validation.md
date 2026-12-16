@@ -12,7 +12,7 @@
 | PJB-008 | Exercise the bounded input and failure cases in the named physical JSON control. | `tests/data/test_gravity_station_json.py::test_adversarial_exact_history_shapes_without_numerical_replay` |
 | PJB-009 | Exercise the bounded input and failure cases in the named physical JSON control. | `tests/data/test_gravity_station_json.py::test_adversarial_safe_typed_errors_and_no_decoder_context` |
 | PJB-010 | Exercise the bounded input and failure cases in the named physical JSON control. | `tests/data/test_gravity_station_json.py::test_adversarial_stdlib_only_no_io_hooks_or_global_changes` |
-| PJB-011 | Exercise the bounded input and failure cases in the named physical JSON control. | `tests/data/test_gravity_station_json.py::test_adversarial_structural_acceptance_is_not_scientific_admission` |
+| PJB-011 | Exercise the bounded input and failure cases in the named physical JSON control. | `tests/data/test_gravity_station_json.py::test_adversarial_structural_acceptance_is_not_scientific_admission`, `tests/data/test_gravity_station_json.py::test_adversarial_exact_root_metadata_and_station_contract` |
 | PJB-012 | Exercise the bounded input and failure cases in the named physical JSON control. | `tests/data/test_gravity_station_json.py::test_adversarial_raw_and_supplied_source_hash_domains` |
 | PJB-013 | Exercise the bounded input and failure cases in the named physical JSON control. | `tests/data/test_gravity_station_json.py::test_adversarial_local_resource_and_legacy_regression_evidence` |
 | PJB-014 | Exercise the bounded input and failure cases in the named physical JSON control. | `tests/data/test_gravity_station_json.py::test_adversarial_local_only_scope_and_nonclaims` |
