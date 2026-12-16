@@ -12,3 +12,4 @@ m02-survey-l2: current-source 24-condition replay and independent review of the 
 m02-prism-operator: local CPU controls exist but current-source independent code and test review remain pending
 m02-survey-inversion: complete current-source method replay, field eligibility and independent review remain open
 m01-current-stage: historical MC-01..MC-06 duplicate summary is superseded by docs/design/SDD.md R-001..R-019 and linked physical/M02 contracts; requirements.md retains the clause-by-clause crosswalk, and no release gate is waived
+m01-station-api-proposal: prospective authenticated station correction API awaits approval and actual host admission; proposed tests are not implemented
