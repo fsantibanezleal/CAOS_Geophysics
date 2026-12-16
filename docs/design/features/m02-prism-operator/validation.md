@@ -7,19 +7,19 @@ Protocol: [design](design.md). Requirements: [requirements](requirements.md).
 
 ## Frozen gate mapping
 
-| Requirement | Planned test in `tests/numerics/test_gravity_forward.py` | Locked evidence/negative |
+| requirement | adversarial check | gate |
 | --- | --- | --- |
-| P02-01 | `test_exact_protocol_and_types` | Six/nested exact keys; ndarray subclass/float32/complex/list/object, invalid tuple/enums, missing/extra fields reject before engine |
-| P02-02 | `test_geometry_counts_and_frame` | n=1/2048 admitted, n=0/2049 reject; N=4096 cap and >cap reject; all-inactive, collapsed/nonfinite edges, zero/negative widths/volume and wrong frame reject |
-| P02-03 | `test_receiver_outside_volume_policy` | Interior/face/edge/corner rejects, zero density/inactive air does not exempt; above/below/lateral strictly outside accepted; no numerical receiver shift |
-| P02-04 | `test_xfast_activity_and_input_immutability` | Nonuniform 2x3x2 cells, distinct signed values and sparse activity; explicit six-bound Choclo columns; C/F inputs unchanged, no memory alias |
-| P02-05 | `test_actual_required_engine_and_precision` | Observe actual official fields/G call, Geoana selected, dtype64 at construction, RAM/no multiprocess; injected wrong dtype does not pass by cast |
-| P02-06 | `test_sign_units_linearity_and_jacobian` | kg/m3-to-g/cc, J/1000, +/negative/zero rho, doubling, adjoint and finite-difference derivative in physical units |
-| P02-07 | `test_independent_choclo_prisms`; `test_volume_quadrature_and_physical_limits` | Separate prism and numerical volume integration; sphere, point-mass sign/amplitude/r-distance; no engine-own-oracle |
-| P02-08 | `test_output_protocol_and_engine_failures` | Six exact output/nested keys, dtype/shapes/finite readonly copies; fake/failed/nonfinite engine rejected; p=Jrho state identity |
-| P02-09 | `test_runtime_epoch_and_external_source_pins` | Required loaded versions and external manifest SHA audit; wrong version/hash/binary epoch blocks acceptance, no fabricated operator source SHA |
-| P02-10 | `test_no_io_hooks_or_inverse_behavior` | No callable/hook/path/backend args, optimizer/CLI/API imports or application I/O; RAM official path with disk/file/network writes denied in test harness |
-| P02-11 | `test_negative_controls_and_literal_scope` | Exact field/unit/sign/factor-source failures and null result; absence of residual/WRMS/eligibility/inverse-convergence outputs |
+| GF-001 | Six/nested exact keys; ndarray subclass/float32/complex/list/object, invalid tuple/enums, missing/extra fields reject before engine | `tests/numerics/test_gravity_forward.py::test_exact_protocol_and_types` |
+| GF-002 | n=1/2048 admitted, n=0/2049 reject; N=4096 cap and >cap reject; all-inactive, collapsed/nonfinite edges, zero/negative widths/volume and wrong frame reject | `tests/numerics/test_gravity_forward.py::test_geometry_counts_and_frame` |
+| GF-003 | Interior/face/edge/corner rejects, zero density/inactive air does not exempt; above/below/lateral strictly outside accepted; no numerical receiver shift | `tests/numerics/test_gravity_forward.py::test_receiver_outside_volume_policy` |
+| GF-004 | Nonuniform 2x3x2 cells, distinct signed values and sparse activity; explicit six-bound Choclo columns; C/F inputs unchanged, no memory alias | `tests/numerics/test_gravity_forward.py::test_xfast_activity_and_input_immutability` |
+| GF-005 | Observe actual official fields/G call, Geoana selected, dtype64 at construction, RAM/no multiprocess; injected wrong dtype does not pass by cast | `tests/numerics/test_gravity_forward.py::test_actual_required_engine_and_precision` |
+| GF-006 | kg/m3-to-g/cc, J/1000, +/negative/zero rho, doubling, adjoint and finite-difference derivative in physical units | `tests/numerics/test_gravity_forward.py::test_sign_units_linearity_and_jacobian` |
+| GF-007 | Separate prism and numerical volume integration; sphere, point-mass sign/amplitude/r-distance; no engine-own-oracle | `tests/numerics/test_gravity_forward.py::test_independent_choclo_prisms`; `tests/numerics/test_gravity_forward.py::test_volume_quadrature_and_physical_limits` |
+| GF-008 | Six exact output/nested keys, dtype/shapes/finite readonly copies; fake/failed/nonfinite engine rejected; p=Jrho state identity | `tests/numerics/test_gravity_forward.py::test_output_protocol_and_engine_failures` |
+| GF-009 | Required loaded versions and external manifest SHA audit; wrong version/hash/binary epoch blocks acceptance, no fabricated operator source SHA | `tests/numerics/test_gravity_forward.py::test_runtime_epoch_and_external_source_pins` |
+| GF-010 | No callable/hook/path/backend args, optimizer/CLI/API imports or application I/O; RAM official path with disk/file/network writes denied in test harness | `tests/numerics/test_gravity_forward.py::test_no_io_hooks_or_inverse_behavior` |
+| GF-011 | Exact field/unit/sign/factor-source failures and null result; absence of residual/WRMS/eligibility/inverse-convergence outputs | `tests/numerics/test_gravity_forward.py::test_negative_controls_and_literal_scope` |
 
 Planned tests are distinct from main's approved physics principles. Tests may
 instrument engine calls/errors as ordinary test isolation; production has no
@@ -256,8 +256,9 @@ Self-review: exactly two additive code/test paths and this feature folder; all
 six PR120 plan files, legacy physics, dependency/environment, API/UI and canonical
 bytes are unchanged. Private 137-file backup and ignored candidates/receipts
 remain unstaged/untouched. Independent final FULL code/policy/diff review and
-exact-source rerun by main are still pending. Keep the ready pin stable; this
-milestone is not inverse, survey, full M02, field, GPU, host or deployment acceptance.
+full product review are still pending. The current Linux source/test rerun is
+recorded separately below. Keep the ready pin stable; this milestone is not
+inverse, survey, full M02, field, GPU, host or deployment acceptance.
 
 Final staged static checks pass: content standards, template residue, CI budget,
 SDD structure and `git diff --cached --check`. Read-only receipt self-audit verifies
@@ -266,3 +267,28 @@ strict JSON/no duplicate keys, all source/test/receipt/manifest SHA bindings,
 scope, six PR120 files unchanged, and private backup count 137 / zero tracked.
 The structural ledger reports 1 fail / 18 unresolved on this branch; this does
 not imply scientific or release acceptance and has not been edited here.
+
+## Independent Linux rerun, 2026-10-27
+
+The current platform-amended source was independently reviewed and executed
+under its committed Linux CPython 3.12.10 source epoch in Ubuntu 24.04 WSL2.
+The receipt [linux-independent-rerun-2026-10-27.json](evidence/linux-independent-rerun-2026-10-27.json)
+binds the exact current operator/test bytes and the 2026-10-25 Linux source-pin
+manifest. The existing test verifies all 20 registered installed dependency
+source/binary digests. Standalone operator controls pass **80 / 0 skips**;
+the scoped potential-source and user-CSV regression passes **118 / 2 existing
+skips / 11 deselected**. The exact commands and runtimes are in the receipt.
+
+At the time of that earlier rerun, the service stager still required wheels and
+the dedicated gravity requirements omitted SimPEG's `pymatsolver` dependency.
+The follow-up repair and isolated Linux install-profile evidence are recorded in
+[linux-runtime-staging-2026-10-27.json](evidence/linux-runtime-staging-2026-10-27.json).
+That receipt verifies the installed package versions, 21 targeted installed
+source files, both pure-Python wheel tags, and a clean `pip check`; the focused
+operator and scoped integration reruns pass 80 and 118 tests respectively. The
+runtime-stager unit suite passes 41 tests with five Windows-only skips for Linux
+process-group controls. The complete immutable release stager was not run against
+a VPS release, and no runtime, capacity, solver-admission or release gate is
+claimed. The earlier source-intake context refers to the official
+[SimPEG 0.25.2](https://pypi.org/project/simpeg/0.25.2/) and
+[pymatsolver 0.4.0](https://pypi.org/project/pymatsolver/0.4.0/) releases.

@@ -1,3 +1,20 @@
+# Adversarial validation matrix
+
+| requirement | adversarial check | gate |
+| --- | --- | --- |
+| PWB-001 | Open another owner’s project or inject a curated result into its private observations; require owner-scoped project hydration and distinct data sources. | `tests/adversarial/test_processing_workbench_adversarial.py::test_adversarial_processing_workbench_contract` |
+| PWB-002 | Omit the declared sigma column or submit invalid coordinates/units; require visible field errors and no scientific-validity claim. | `tests/adversarial/test_processing_workbench_adversarial.py::test_adversarial_processing_workbench_contract` |
+| PWB-003 | Change payload identity, array shape, units, state or project/dataset/job binding; require strict versioned parsers to refuse the response. | `tests/adversarial/test_processing_workbench_adversarial.py::test_adversarial_processing_workbench_contract` |
+| PWB-004 | Request an unavailable method or alter the submitted threshold/source identity; require API eligibility reasons and immutable explicit job parameters. | `tests/adversarial/test_processing_workbench_adversarial.py::test_adversarial_processing_workbench_contract` |
+| PWB-005 | Queue and cancel a real job, interrupt polling, and deliver terminal success/failure; require actual state transitions, stop-on-terminal polling and no invented percentage. | `tests/adversarial/test_processing_workbench_adversarial.py::test_adversarial_processing_workbench_contract` |
+| PWB-006 | Expire the session, switch project/dataset, abort a read or return transport errors; require stale private data to clear and actionable inputs/retry behavior. | `tests/adversarial/test_processing_workbench_adversarial.py::test_adversarial_processing_workbench_contract` |
+| PWB-007 | Change a station coordinate or selected result flag; require chart, keyboard/pointer selection and accessible exact-value table to stay linked. | `tests/adversarial/test_processing_workbench_adversarial.py::test_adversarial_processing_workbench_contract` |
+| PWB-008 | Inject inverse predictions/residuals/model into the flag-only result; require the UI to identify dimensionless QC and disclose unavailable solver quantities. | `tests/adversarial/test_processing_workbench_adversarial.py::test_adversarial_processing_workbench_contract` |
+| PWB-009 | Tamper with a downloaded ZIP member, identity, shape or hash; require refusal before offering the download and retain exact verified dataset/job lineage. | `tests/adversarial/test_processing_workbench_adversarial.py::test_adversarial_processing_workbench_contract` |
+| PWB-010 | Render EN/ES, light/dark, desktop and phone, then plant overflow or remove accessible labels; require the six-route shared-shell viewport checks to fail. | `tests/adversarial/test_processing_workbench_adversarial.py::test_adversarial_processing_workbench_contract` |
+
+## Historical local validation receipt
+
 # Selected-project processing workbench local validation
 
 Date: 2026-10-03. Local engineering evidence only; no merge, deployment, release or M01-completion assertion.

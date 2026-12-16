@@ -19,7 +19,7 @@ const labels = [
   'Approved scientific method ladder and independent evidence oracles',
   'Approved source, dataset, job and result evidence contracts',
 ];
-const raw = files.map((file) => readFileSync(join(frontend, 'public/svg/tech', file), 'utf8'));
+const raw = files.map((file) => readFileSync(join(frontend, 'src/assets/architecture-diagrams', file), 'utf8'));
 const shots = process.env.QA_OUTPUT ? resolve(process.env.QA_OUTPUT) : mkdtempSync(join(tmpdir(), 'geophysics-architecture-'));
 mkdirSync(shots, { recursive: true });
 const errors = [];

@@ -1,0 +1,22 @@
+{
+  "schema": "geophysics.gate-receipt/v1",
+  "requirement": "R-018",
+  "gate": "scripts/check_sdd_convergence.py::main",
+  "gate_sha256": "096c5cbfcfb6cb8a1518b6fb1f513130af44648dd48cf9983e583294128d12e3",
+  "verdict": "pass",
+  "source_revision": "f1cb37ccdc493706715e29c8fbfa4a82c91e7ddf",
+  "command": [
+    "D:\\_Repos\\_Web_Projects\\CAOS_Geophysics\\.venv-pipeline\\Scripts\\python.exe",
+    "-B",
+    "scripts/check_sdd_convergence.py",
+    "--root",
+    "."
+  ],
+  "measured_at": "2026-12-12T20:18:57Z",
+  "outputs": [
+    {
+      "path": "docs/validation/r018-convergence-current-f1cb37c-2026-12-12.txt",
+      "sha256": "1fc7f31336b9d7fc6b3d2ceb2d26134bd5e667baa3e9caa7897db5dbf3018b05"
+    }
+  ]
+}

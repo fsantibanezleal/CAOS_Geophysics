@@ -1,0 +1,15 @@
+# Planned feature specifications remain visible but are excluded from the live requirement gate.
+m04-survey-inversion: full sparse candidate selection and sealed outer acceptance remain incomplete after the recorded negative evaluation
+notebooks: NB-093/NB-094 guard code and focused tests are present, but template 0.15.017 acceptance, full bilingual coverage, content depth, fresh-kernel replay, and independent lesson review remain incomplete; the feature remains planned and release acceptance is open
+physical-worker-accounting: host-specific process accounting and recovery controls are prospective and not deployed
+profile-phone-layout: the current profile view has bounded browser evidence, but complete device, font, theme and result-state acceptance remains open
+fwi-reproducibility: bounded synthetic replay evidence exists, but full workflow, adversarial admission and release integration remain open
+repository: local bootstrap and release helpers exist, but current-checkout and complete release/consumer acceptance remains open
+supplied-profile-workflow: local ERT and first-arrival pipelines exist, but complete app integration, source-format coverage and release acceptance remain open
+protected-profile-jobs: protected profile execution still requires complete service and actual-host qualification
+single-vps-service: release activation remains pending scientific, browser, security, host-capacity and rollback acceptance
+m02-survey-l2: current-source 24-condition replay and independent review of the ordinary-L2 and CPU2 amendment are not yet recorded
+m02-prism-operator: local CPU controls exist but current-source independent code and test review remain pending
+m02-survey-inversion: complete current-source method replay, field eligibility and independent review remain open
+m01-current-stage: historical MC-01..MC-06 duplicate summary is superseded by docs/design/SDD.md R-001..R-019 and linked physical/M02 contracts; requirements.md retains the clause-by-clause crosswalk, and no release gate is waived
+m01-station-api-proposal: prospective authenticated station correction API awaits approval and actual host admission; proposed tests are not implemented
