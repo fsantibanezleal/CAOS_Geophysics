@@ -4,6 +4,7 @@ import type {GravityDataset} from "../api/processing-contracts";
 import type {GravitySurveyView} from "../api/gravity-survey-contracts";
 import {formatNumber} from "../lib/number-format";
 import {validateAcceptedFrames, type GravityAcceptedFrame} from "../api/gravity-density-contract";
+import {GravityNoiseInspection} from "./GravityNoiseInspection";
 const GravityDensityView=lazy(()=>import("./GravityDensityView").then(module=>({default:module.GravityDensityView})));
 
 function flat(value:unknown):number[]{if(!value||typeof value!=="object"||Array.isArray(value)||(value as TypedArray).kind!=="ndarray")throw new Error("M02 view requires verified returned arrays");const out:number[]=[];const walk=(x:unknown)=>Array.isArray(x)?x.forEach(walk):out.push(Number(x));walk((value as TypedArray).data);return out;}
@@ -38,6 +39,7 @@ export function GravityL2ResultInstrument({result,dataset,job,inspect,es}:{resul
  const layer=useMemo(()=>{const selected=centres.map((c,i)=>({c,b:bounds[i],v:model[i],i})).filter(q=>Math.abs(q.c[2]-z)<1e-8*Math.max(1,Math.abs(z)));const xmin=Math.min(...selected.map(q=>q.b[0])),xmax=Math.max(...selected.map(q=>q.b[1])),ymin=Math.min(...selected.map(q=>q.b[2])),ymax=Math.max(...selected.map(q=>q.b[3]));return {selected,xmin,xmax,ymin,ymax};},[centres,bounds,model,z]);
  const receiverRange=useMemo(()=>({xmin:Math.min(...receivers.map(q=>q[0])),xmax:Math.max(...receivers.map(q=>q[0])),ymin:Math.min(...receivers.map(q=>q[1])),ymax:Math.max(...receivers.map(q=>q[1]))}),[receivers]);const held=new Set(rows);
  return <div data-testid="gravity-l2-result">
+  <GravityNoiseInspection calibrationHash={b.calibration_native_sha256} es={es} />
   <div className="processing-summary"><span>{t("Held-out WRMS","WRMS retenido")} {formatNumber(Number(ev.wrms),locale,{maximumSignificantDigits:5})}</span><span>φd {formatNumber(Number(ev.phi_d),locale,{maximumSignificantDigits:6})}</span><span>{t("Held-out RMSE","RMSE retenido")} {formatNumber(Number(ev.rmse_mgal),locale,{maximumSignificantDigits:5})} mGal</span><span>{t("Withheld stations","Estaciones reservadas")} {rows.length}</span></div>
   <section className="gravity-fit-inspection" aria-labelledby="gravity-fit-inspection-title" data-testid="gravity-native-inspection">
    <h2 id="gravity-fit-inspection-title">{t("Replay a calibration fit and accepted model state","Reproducir un ajuste de calibración y un estado aceptado del modelo")}</h2>
