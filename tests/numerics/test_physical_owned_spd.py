@@ -76,7 +76,7 @@ def run(obj, **kwargs):
 
 
 @pytest.mark.parametrize('fault', ['callback', 'model', 'count', 'csr', 'jitter_graph', 'native', 'plan'])
-def test_closed_operands(fault, monkeypatch):
+def test_adversarial_closed_operands(fault, monkeypatch):
     obj = Physical()
     actual = obj.metric_operands
     def wrong(q):
@@ -105,7 +105,7 @@ def test_closed_operands(fault, monkeypatch):
     assert obj.released == 1
 
 
-def test_original_resource_dictionary():
+def test_adversarial_original_resource_dictionary():
     identity = dict(Physical().identity(), parameter_count=528, observation_rows=144, observation_components=3)
     q = np.zeros(528)
     dto = owned.MetricOperands(owned.binding_for(identity, q), 864, 432, 528, False,
@@ -135,7 +135,7 @@ def test_csr_canonical_scan_is_rowwise_and_rejects_unsorted_or_duplicate():
 
 
 @pytest.mark.parametrize('nonlinear', [False, True])
-def test_native_caps_and_residual(monkeypatch, nonlinear):
+def test_adversarial_native_caps_and_residual(monkeypatch, nonlinear):
     obj = NonlinearPhysical() if nonlinear else Physical()
     actual = core.optimization.ProjectedGNCG.findSearchDirection
     calls = []
@@ -153,7 +153,7 @@ def test_native_caps_and_residual(monkeypatch, nonlinear):
     assert result['terminal_audits'][-1]['check']['passed']
 
 
-def test_refresh_disposal_failure(monkeypatch):
+def test_adversarial_refresh_disposal_failure(monkeypatch):
     live = []
     actual = owned.OwnedMetric
     class Observed(actual):
@@ -182,7 +182,7 @@ def test_failed_true_residual_retained(monkeypatch):
 
 
 @pytest.mark.parametrize('bounded', [False, True])
-def test_terminal_bounds(bounded):
+def test_adversarial_terminal_bounds(bounded):
     obj = Physical(bounded=bounded)
     # A feasible native state, ORIGINAL independent tiny bounded least-squares
     # oracle only; it is never used by either production export.
@@ -203,7 +203,7 @@ def test_terminal_bounds(bounded):
 
 
 @pytest.mark.parametrize('bounded', [False, True])
-def test_original_physical_fit(bounded):
+def test_adversarial_original_physical_fit(bounded):
     obj = Physical(bounded=bounded)
     result = run(obj, bounds=True)
     assert result['status'] == 'converged', result['reason']
@@ -331,7 +331,7 @@ class HalfPhysical(Physical):
 
 
 @pytest.mark.parametrize('bounded', [False, True])
-def test_public_half_certificate_fit(bounded):
+def test_adversarial_public_half_certificate_fit(bounded):
     obj = HalfPhysical(bounded=bounded)
     args = arguments(obj, bounds=True)
     args['binding'] = replace(args['binding'], certificate_source_sha256=owned.SOURCE_SHA256)
