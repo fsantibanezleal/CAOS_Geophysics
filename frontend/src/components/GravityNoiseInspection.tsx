@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { parseGravityNoiseView, type GravityNoiseView } from "../api/gravity-noise-view";
 import { formatNumber } from "../lib/number-format";
 
@@ -8,14 +8,21 @@ export function GravityNoiseInspection({ calibrationHash, es }: { calibrationHas
   const [packet, setPacket] = useState<GravityNoiseView | null>(null);
   const [error, setError] = useState("");
   const [cell, setCell] = useState(0);
+  const generation = useRef(0);
+  useEffect(() => {
+    generation.current++;
+    setPacket(null); setError(""); setCell(0);
+    return () => { generation.current++; };
+  }, [calibrationHash]);
   const open = async (file?: File) => {
+    const current = ++generation.current;
     setPacket(null); setError(""); setCell(0);
     if (!file) return;
     try {
       if (file.size > 4 * 1024 ** 2) throw new Error(t("File exceeds 4 MiB", "Archivo supera 4 MiB"));
       const parsed = parseGravityNoiseView(JSON.parse(await file.text()), calibrationHash);
-      setPacket(parsed);
-    } catch (e) { setError(e instanceof Error ? e.message : String(e)); }
+      if (current === generation.current) setPacket(parsed);
+    } catch (e) { if (current === generation.current) setError(e instanceof Error ? e.message : String(e)); }
   };
   const fmt = (x: number) => formatNumber(x, es ? "es-CL" : "en-US", { maximumSignificantDigits: 6 });
   const q = packet?.quantiles_successful_only;
