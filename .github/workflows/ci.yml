@@ -4,9 +4,14 @@ on:
   push:
     branches: [main, develop]
   workflow_dispatch:
+permissions:
+  contents: read
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
+defaults:
+  run:
+    shell: bash
 
 jobs:
   test:
@@ -14,26 +19,108 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - id: contract-base
+        name: Fetch only the contract comparison base
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if [ "$EVENT_NAME" = "push" ] && [[ "$BEFORE" =~ ^[0-9a-f]{40}$ ]] && [[ ! "$BEFORE" =~ ^0+$ ]]; then
+            base="$BEFORE"
+            if ! git cat-file -e "$base^{commit}" 2>/dev/null; then
+              git fetch --no-tags --depth=1 origin "$base"
+            fi
+          else
+            git fetch --no-tags --depth=1 origin develop
+            base=origin/develop
+          fi
+          git cat-file -e "$base^{commit}"
+          echo "ref=$base" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
           cache: pip
-      - name: Install lightweight linter only
-        run: pip install ruff==0.15.18
+      - name: Install lightweight contract and lint checkers
+        run: pip install ruff==0.15.18 jsonschema==4.25.1
       - name: Lint
-        run: ruff check data-pipeline tests
+        run: ruff check data-pipeline tests scripts/build_api_contracts.py scripts/build_api_payload_schemas.py scripts/check_api_contracts.py
       - name: CONTRACT 2, manifests <-> artifacts consistent (no drift)
         run: python scripts/check_artifacts.py
       - name: M13 committed browser-asset integrity (no training)
         run: python scripts/check_phase_assets.py
       - name: Product requirement ledger integrity (not release acceptance)
         run: python scripts/check_sdd_convergence.py
+      - name: M01-M13 wiki structure and implementation-link coverage (not science acceptance)
+        run: python scripts/check_docs_matrix.py
+      - name: M01-M13 declared gate inventory (not scientific acceptance)
+        run: |
+          python scripts/check_method_matrix.py --report-only
+          python -m unittest tests/test_method_matrix.py
+      - name: One deploy place
+        run: python scripts/check_deploy_place.py
+      - name: Contract catalog paths and required fields
+        run: python scripts/check_contracts.py docs/contracts/catalog.md --repo-root .
+      - name: API route coverage, OpenAPI export and JSON Schema payload checks
+        run: |
+          python scripts/build_api_contracts.py --check
+          python scripts/check_api_contracts.py
+      - name: Contract schema versions and lock
+        env:
+          BASE: ${{ steps.contract-base.outputs.ref }}
+        run: |
+          python scripts/check_contract_versions.py --base "$BASE"
+      - name: Committed catalogue readiness record
+        run: python scripts/check_readiness.py
+      - name: Notebook structure and bilingual static guard; no notebook execution
+        run: python scripts/check_notebooks.py
+      - name: Notebook depth and whole-tool teaching coverage
+        run: python scripts/check_notebook_depth.py --report
+      - name: Manuscript depth, coverage and title support
+        run: python scripts/check_manuscript_depth.py --report
+      - name: Reader-facing method names; internal classification stays internal
+        run: python scripts/check_internal_names.py
+      - name: Repository area index
+        run: python scripts/check_readme_areas.py
 
   guards:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - name: Fetch the push comparison commit when it is not in the shallow checkout
+        if: github.event_name == 'push' && github.event.before != '' && !startsWith(github.event.before, '0000000000')
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if [[ ! "$BEFORE" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::push comparison revision is malformed"
+            exit 1
+          fi
+          if ! git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+            git fetch --no-tags --depth=1 origin "$BEFORE"
+          fi
+          git cat-file -e "$BEFORE^{commit}"
+      - id: frontend-inputs
+        name: Detect frontend build inputs
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+          HEAD: ${{ github.sha }}
+        run: |
+          build=true
+          if [ "$EVENT_NAME" != "workflow_dispatch" ] && [ -n "$BEFORE" ] && [[ ! "$BEFORE" =~ ^0+$ ]] && git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+            if git diff --quiet "$BEFORE" "$HEAD" -- \
+              frontend data data-pipeline product.json VERSION package.json package-lock.json \
+              scripts/verify-joint-pins.mjs scripts/check_phase_assets.py scripts/check_artifacts.py; then
+              build=false
+            fi
+          fi
+          echo "changed=$build" >> "$GITHUB_OUTPUT"
       - name: Base-integrity guards (the regressions this archetype forbids)
         run: |
           fail=0
@@ -55,6 +142,13 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Set up the supported frontend runtime and npm cache
+        if: steps.frontend-inputs.outputs.changed == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22.12.0"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
       - name: No template residue (instantiated products must replace the example pipeline)
         run: python scripts/check_template_residue.py
       - name: Single ML VPS source and build policy (no network or scientific execution)
@@ -62,6 +156,7 @@ jobs:
       - name: No em-dash or emoji in product content (ADR-0067)
         run: python scripts/check_content_standards.py
       - name: Frontend build contract
+        if: steps.frontend-inputs.outputs.changed == 'true'
         run: cd frontend && npm ci && npm run build
       - name: CI budget, trunk-only triggers, no training (ADR-0074)
         run: python scripts/check_ci_budget.py

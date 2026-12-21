@@ -19,10 +19,19 @@ from urllib.request import HTTPRedirectHandler, Request, build_opener
 ROOT = Path(__file__).resolve().parents[1]
 LEDGER = ROOT / "data/source-ledger.json"
 FORMATS = {"simpeg-obs-tar-gz", "edi-transfer-function", "pygimli-ert-ohm", "research-zip", "fgdc-metadata-xml",
-           "pygimli-traveltime-sgt", "stead-metadata-csv", "generated-case"}
+           "usgs-amargosa-xyz-gz", "usgs-amargosa-150byte-gz", "bas-sparc-xyz",
+           "usgs-taos-airborne-lines",
+           "usgs-frenchman-flat-lines",
+           "pygimli-traveltime-sgt", "stead-metadata-csv", "generated-case",
+           "scedc-fdsn-service", "openfwi-dataset-suite"}
 RIGHTS = {"mirror", "provider-link-only", "derivative-only", "forbidden"}
-FETCH_HOSTS = {"storage.googleapis.com", "raw.githubusercontent.com", "data.earthscope.org", "data.usgs.gov", "zenodo.org"}
+FETCH_HOSTS = {"storage.googleapis.com", "raw.githubusercontent.com", "data.earthscope.org", "data.usgs.gov",
+               "pubs.usgs.gov", "ramadda.data.bas.ac.uk", "zenodo.org"}
 MIME = {"simpeg-obs-tar-gz": "application/gzip", "edi-transfer-function": "text/plain",
+        "usgs-amargosa-xyz-gz": "application/gzip", "bas-sparc-xyz": "text/plain",
+        "usgs-taos-airborne-lines": "text/plain",
+        "usgs-frenchman-flat-lines": "text/plain",
+        "usgs-amargosa-150byte-gz": "application/gzip",
         "pygimli-ert-ohm": "text/plain", "pygimli-traveltime-sgt": "text/plain",
         "research-zip": "application/zip", "fgdc-metadata-xml": "application/xml"}
 MAX_SOURCE_BYTES = 200_000_000
@@ -33,6 +42,20 @@ ARCHIVE_LIMITS = {"max_entries": 512, "max_expanded_bytes": 500_000_000,
 
 class SourceError(ValueError):
     """A source could not pass its declared acquisition contract."""
+
+
+def local_data_root(root: Path | None = None) -> Path:
+    """Resolve working storage independently of the read-only product ledger."""
+    configured = root if root is not None else os.environ.get("GEOPHYSICS_LOCAL_DATA_ROOT")
+    if not configured:
+        raise SourceError("Set GEOPHYSICS_LOCAL_DATA_ROOT or --data-root to an external working-data directory")
+    selected = Path(configured).expanduser()
+    if not selected.is_absolute():
+        raise SourceError("Working-data root must be absolute")
+    selected = selected.resolve()
+    if selected == ROOT or selected.is_relative_to(ROOT):
+        raise SourceError("Working-data root must be outside the repository")
+    return selected
 
 
 def archive_member_key(name: str) -> PurePosixPath:
@@ -181,18 +204,27 @@ def load_ledger(path: Path = LEDGER) -> dict[str, dict]:
                     ("object_url", "expected_bytes", "sha256", "raw_path"))):
                 raise SourceError(f"{source_id}: generated source must have no external raw asset")
         elif mode == "provider-link":
-            if (record["rights_decision"] != "provider-link-only" or
-                    record.get("verification_status") not in ("user-reported-unverified", "locally-verified-metadata") or
-                    record["raw_path"] is not None or not record["object_url"]):
-                raise SourceError(f"{source_id}: provider-link entry needs an explicit verification status and no raw storage key")
-            if (type(record["expected_bytes"]) is not int or record["expected_bytes"] <= 0 or
-                    not isinstance(record["sha256"], str) or
-                    not re.fullmatch(r"[0-9a-f]{64}", record["sha256"])):
-                raise SourceError(f"{source_id}: provider-reported bytes and SHA-256 must be well formed")
-            if record["verification_status"] == "locally-verified-metadata":
-                _verified_metadata_evidence(record)
-            elif "verification_evidence" in record:
-                raise SourceError(f"{source_id}: unverified metadata cannot claim a verified profile")
+            status = record.get("verification_status")
+            if (record["rights_decision"] != "provider-link-only" or record["raw_path"] is not None
+                    or not isinstance(record["object_url"], str)):
+                raise SourceError(f"{source_id}: provider-link entry needs a reviewed link and no raw storage key")
+            if status in ("user-reported-unverified", "locally-verified-metadata"):
+                if (type(record["expected_bytes"]) is not int or record["expected_bytes"] <= 0 or
+                        not isinstance(record["sha256"], str) or
+                        not re.fullmatch(r"[0-9a-f]{64}", record["sha256"])):
+                    raise SourceError(f"{source_id}: provider-reported bytes and SHA-256 must be well formed")
+                if status == "locally-verified-metadata":
+                    _verified_metadata_evidence(record)
+                elif "verification_evidence" in record:
+                    raise SourceError(f"{source_id}: unverified metadata cannot claim a verified profile")
+            elif status in ("provider-service-variable", "provider-dataset-suite"):
+                expected_format = {"provider-service-variable": "scedc-fdsn-service",
+                                   "provider-dataset-suite": "openfwi-dataset-suite"}[status]
+                if (record["format"] != expected_format or record["expected_bytes"] is not None
+                        or record["sha256"] is not None or "verification_evidence" in record):
+                    raise SourceError(f"{source_id}: variable service or dataset suite cannot claim fixed bytes or digest")
+            else:
+                raise SourceError(f"{source_id}: provider-link entry needs a recognized verification status")
         elif mode in {"fetch", "manual"}:
             if record["format"] == "generated-case" or record["rights_decision"] == "forbidden":
                 raise SourceError(f"{source_id}: acquisition conflicts with format or rights")
@@ -217,6 +249,54 @@ def load_ledger(path: Path = LEDGER) -> dict[str, dict]:
             if any(not isinstance(record.get(field), str) or not record[field].strip()
                    for field in ("quantity", "value_unit", "coordinate_convention")):
                 raise SourceError(f"{source_id}: observation archive needs quantity, value_unit and coordinates")
+        if record["format"] == "usgs-amargosa-xyz-gz":
+            if (mode != "fetch" or record["rights_decision"] != "mirror"
+                    or any(not isinstance(record.get(field), str) or not record[field].strip()
+                           for field in ("quantity", "value_unit", "coordinate_convention"))
+                    or type(record.get("expanded_bytes")) is not int
+                    or not 0 < record["expanded_bytes"] <= 100_000_000
+                    or type(record.get("record_count")) is not int
+                    or not 0 < record["record_count"] <= 500_000):
+                raise SourceError(f"{source_id}: fixed-width USGS XYZ needs a pinned expanded size, row count, units and CRS")
+        if record["format"] == "usgs-amargosa-150byte-gz":
+            if (mode != "manual" or record["rights_decision"] != "provider-link-only"
+                    or any(not isinstance(record.get(field), str) or not record[field].strip()
+                           for field in ("quantity", "value_unit", "coordinate_convention"))
+                    or type(record.get("expanded_bytes")) is not int
+                    or not 0 < record["expanded_bytes"] <= 700_000_000
+                    or type(record.get("record_count")) is not int
+                    or not 0 < record["record_count"] <= 4_000_000):
+                raise SourceError(f"{source_id}: 150-byte contractor archive needs a local-only rights decision and pinned size, rows, units and CRS")
+        if record["format"] == "bas-sparc-xyz":
+            if (mode != "fetch" or record["rights_decision"] != "mirror"
+                    or record["expected_bytes"] != 69_305_816
+                    or record["sha256"] != "db63cf49dada843676429376f1991f2531c37eab8007f1da2feeb22b3b7943f8"
+                    or any(not isinstance(record.get(field), str) or not record[field].strip()
+                           for field in ("quantity", "value_unit", "coordinate_convention"))):
+                raise SourceError(f"{source_id}: BAS SPARC XYZ requires the reviewed object pin, attribution rights, units and CRS")
+        if record["format"] == "usgs-taos-airborne-lines":
+            if (mode != "manual" or record["rights_decision"] != "provider-link-only"
+                    or record["expected_bytes"] != 72_681_237
+                    or record["sha256"] != "c13176cd7c0f8af4af9300c3e0597d5db19b45b6731db422fdb1be1cdbdfe154"
+                    or any(not isinstance(record.get(field), str) or not record[field].strip()
+                           for field in ("quantity", "value_unit", "coordinate_convention"))
+                    or type(record.get("record_count")) is not int or record["record_count"] != 338_854
+                    or type(record.get("known_truncated_records")) is not int
+                    or record["known_truncated_records"] != 1
+                    or record.get("known_truncated_line") != 261_030
+                    or record.get("known_truncated_line_id") != "30070"
+                    or record.get("expected_sections") != {"flight": 138, "tie": 9}):
+                raise SourceError(f"{source_id}: Taos archive requires the reviewed local-only source pin and limitations")
+        if record["format"] == "usgs-frenchman-flat-lines":
+            if (mode != "fetch" or record["rights_decision"] != "mirror"
+                    or record["expected_bytes"] != 161_769_397
+                    or record["sha256"] != "637379fb0dbcdc51a2e93de0d4d6b3684c148069d9d2f00834f9a092961f25e6"
+                    or any(not isinstance(record.get(field), str) or not record[field].strip()
+                           for field in ("quantity", "value_unit", "coordinate_convention"))
+                    or type(record.get("record_count")) is not int or record["record_count"] != 622_185
+                    or record.get("expected_line_sections") != 29
+                    or record.get("expected_date_sections") != 13):
+                raise SourceError(f"{source_id}: Frenchman Flat archive requires its reviewed source pin and channel contract")
         if record["format"] == "research-zip":
             validate_archive_contract(record.get("archive_contract"))
         elif "archive_contract" in record:
@@ -294,7 +374,7 @@ def _receipt(record: dict, target: Path, root: Path, method: str, original_filen
     }
 
 
-def acquire_source(source_id: str, *, local_file: Path | None = None, root: Path = ROOT,
+def acquire_source(source_id: str, *, local_file: Path | None = None, root: Path | None = None,
                    ledger_path: Path = LEDGER) -> tuple[dict, Path, dict]:
     """Acquire exactly one ledger source; never replace a raw asset or its receipt."""
     records = load_ledger(ledger_path)
@@ -307,7 +387,7 @@ def acquire_source(source_id: str, *, local_file: Path | None = None, root: Path
     if mode == "provider-link":
         raise SourceError(f"{source_id}: provider-link metadata is not an acquirable raw asset; "
                           f"consult {record['object_url']} and review a separate acquisition contract first")
-    root = Path(root).resolve()
+    root = local_data_root(root)
     target = _inside(root, _raw_key(record["raw_path"]), "downloads")
     receipt_path = _inside(root, PurePosixPath("data/raw/acquisition") / f"{source_id}.json", "raw")
     if local_file is not None:
@@ -370,7 +450,10 @@ def acquire_source(source_id: str, *, local_file: Path | None = None, root: Path
                       "rights_statement", "citation", "validation_status"):
             if receipt.get(field) != expected[field]:
                 raise SourceError(f"{source_id}: immutable receipt drift in {field}; inspect {receipt_path}")
-        if (receipt.get("acquisition_method") not in {"provider-fetch", "local-import"} or
+        # An already-present original can legitimately be verified without a
+        # retrieval performed by this command. Keep that distinction on reuse;
+        # never rewrite the receipt as if an import/download occurred.
+        if (receipt.get("acquisition_method") not in {"provider-fetch", "local-import", "existing-verified"} or
                 not isinstance(receipt.get("original_filename"), str) or
                 not receipt["original_filename"].strip() or
                 Path(receipt["original_filename"]).name != receipt["original_filename"]):

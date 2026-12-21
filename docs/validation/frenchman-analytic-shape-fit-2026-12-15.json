@@ -1,0 +1,73 @@
+{
+  "schema": "inverse-earth.frenchman-analytic-shape-fit-validation/v1",
+  "validated_at_utc": "2026-12-15T15:42:00Z",
+  "code_state": {
+    "base_commit": "af41393",
+    "validated_working_tree": true,
+    "source_sha256": {
+      "frontend/src/api/magnetic-profile-methods.ts": "616b891cedb6be534a70c7966b6f0a54e319405f459db47478a0d1f1e5b302e1",
+      "frontend/src/components/FrenchmanFlatWorkbench.tsx": "e9112f5e951b1c0d8f1e061645b8c3bc287ec8d4b7e058eac7a5e9ce6bd907f9",
+      "frontend/src/test/magnetic-profile-methods.test.ts": "23903cb3858ea5ff866bf4824fa4020610af43cebc2fe02fc7f3f293b44cbf79",
+      "frontend/e2e/frenchman-method.spec.ts": "1691229a7bf7a3e8e9758057e5dde2efb3a65f45e3d06c18bf03aceda854043f"
+    }
+  },
+  "source": {
+    "id": "usgs-frenchman-flat-ground-magnetic",
+    "archive_sha256": "637379fb0dbcdc51a2e93de0d4d6b3684c148069d9d2f00834f9a092961f25e6",
+    "profile_line_id": "A",
+    "profile_gzip_sha256": "b0df6836f6a204416c2198829d538c947212a10089ce6248787b0cf2679ac440",
+    "profile_decoded_sha256": "0d0dbbd92fef940cf012da45e6fd0c42c0edb3a610cd03ba096635b7eb68b3da"
+  },
+  "run": {
+    "channel": "Diurnal_nT",
+    "continuation_height_m": 59.436,
+    "peak_window_samples": 33,
+    "mean_analyzed_resampling_interval_m": 0.12788145944,
+    "source_rows_excluded_as_duplicate_positions": 10,
+    "unsupported_edge_samples_per_segment": 1884,
+    "export_rows": 37256,
+    "detected_peaks": 25
+  },
+  "export": {
+    "schema": "inverse-earth.frenchman-flat-1d-analytic-signal/v3",
+    "bytes": 3171928,
+    "sha256": "7ff7d68fd9588fde59bc912337559961d6c790115a5c661da259591a71961ca4"
+  },
+  "shape_fit_results": {
+    "interpretation": "The fitted h is absolute vertical separation from the continued observation plane. Analytic-signal magnitude depends on h squared and cannot identify which side of that plane contains a source.",
+    "contact": {
+      "resolved_separations": 0,
+      "separation_lower_bound_hits": 25,
+      "center_bound_hits": 1,
+      "median_normalized_rmse": 0.0000037018889304802287,
+      "r_squared_min": 0.9629314649443909,
+      "r_squared_max": 0.9995583192774644
+    },
+    "thin_sheet": {
+      "resolved_separations": 0,
+      "separation_lower_bound_hits": 25,
+      "center_bound_hits": 1,
+      "median_normalized_rmse": 0.00000463387813121649,
+      "r_squared_min": 0.9619101506114042,
+      "r_squared_max": 0.9992133371111495
+    },
+    "finding": "Every peak fit reached the lower allowed separation. No finite plane separation is identified on this measured line under these windows and bounds. The high local R-squared values do not override the active bound or validate source geometry."
+  },
+  "browser_journey": {
+    "command": "playwright test -c playwright.frenchman-method.config.ts -g 'controls and export'",
+    "passed": 1,
+    "failed": 0,
+    "calculation_and_visible_diagnostics_seconds": 4.0,
+    "two_control_changes_combined_under_seconds": 2,
+    "page_errors": 0,
+    "mobile_horizontal_overflow_pixels": 0,
+    "scope": "Local desktop Playwright journey with desktop and phone captures; not a physical-device memory benchmark or whole-product release acceptance."
+  },
+  "focused_validation": {
+    "vitest": "frontend/src/test/magnetic-profile-methods.test.ts: 6 passed",
+    "vite_production_bundle": "passed; invoked Vite build directly, without the repository-wide TypeScript check",
+    "changed_typescript_tsx_transpilation": "passed",
+    "git_diff_check": "passed",
+    "repository_wide_typecheck": "stopped after more than 30 seconds with no output; not counted as passed"
+  }
+}

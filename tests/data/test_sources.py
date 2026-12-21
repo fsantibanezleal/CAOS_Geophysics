@@ -9,7 +9,7 @@ from urllib.request import Request
 import pytest
 import sources
 
-from sources import SourceError, _NoRedirect, acquire_source, load_ledger
+from sources import SourceError, _NoRedirect, acquire_source, load_ledger, local_data_root
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -31,7 +31,11 @@ def test_ledger_contract_and_rights():
     records = load_ledger()
     assert set(records) == {"simpeg-gravity", "simpeg-magnetics", "original-synthetic",
                             "clear-lake-cl061", "auslamp-nsw-c15", "pygimli-slagdump", "pygimli-koenigsee",
-                            "stead-metadata", "bartlett-fgdc", "clear-lake-author-potentials-v2"}
+                            "stead-metadata", "bartlett-fgdc", "clear-lake-author-potentials-v2",
+                            "usgs-amargosa-aeromagnetic", "usgs-amargosa-full-1999-local",
+                            "sparc-northern-palmer-magnetic", "usgs-taos-airborne-lines",
+                            "usgs-frenchman-flat-ground-magnetic", "scedc-fdsn-waveforms",
+                            "openfwi-benchmark-suite"}
     assert {record["rights_decision"] for record in records.values()} <= {
         "mirror", "provider-link-only", "derivative-only", "forbidden"}
     assert all(record["raw_path"].startswith("data/downloads/") for record in records.values()
@@ -42,6 +46,39 @@ def test_ledger_contract_and_rights():
         assert records[source_id]["acquisition"] == "fetch"
         assert records[source_id]["rights_decision"] == "provider-link-only"
         assert records[source_id]["expected_bytes"] > 0
+
+
+def test_amargosa_source_contract_is_pinned_and_attributed():
+    source = load_ledger()["usgs-amargosa-aeromagnetic"]
+    assert source["object_url"] == "https://pubs.usgs.gov/of/2000/of00-188/data/amargosa.xyz.gz"
+    assert source["expected_bytes"] == 8_226_743
+    assert source["sha256"] == "2698b48a79822f28122f7f8bcd49d0d28c3c103340ddc0012fee0228866ec22c"
+    assert source["expanded_bytes"] == 26_963_280 and source["record_count"] == 374_490
+    assert source["rights_decision"] == "mirror"
+    assert "public domain" in source["rights_statement"]
+    assert "subsurface truth" in source["use"]
+
+
+def test_full_1999_amargosa_source_contract_is_pinned_and_bounded():
+    source = load_ledger()["usgs-amargosa-full-1999-local"]
+    assert source["format"] == "usgs-amargosa-150byte-gz"
+    assert source["acquisition"] == "manual"
+    assert source["object_url"] == "https://pubs.usgs.gov/of/2001/ofr-01-0145/data/amargosa-4230/amar_xyz.gz"
+    assert source["expected_bytes"] == 126_233_426
+    assert source["sha256"] == "2e0363ef28c9ea146ec8a9b08378075a87a38945c1adb34cb1ff1fdb05d428f0"
+    assert source["expanded_bytes"] == 569_225_408 and source["record_count"] == 3_744_904
+    assert source["rights_decision"] == "provider-link-only"
+    assert "lever arm is supported" in source["use"]
+
+
+def test_sparc_source_contract_is_pinned_and_attributed():
+    source = load_ledger()["sparc-northern-palmer-magnetic"]
+    assert source["format"] == "bas-sparc-xyz" and source["acquisition"] == "fetch"
+    assert source["expected_bytes"] == 69_305_816
+    assert source["sha256"] == "db63cf49dada843676429376f1991f2531c37eab8007f1da2feeb22b3b7943f8"
+    assert source["rights_decision"] == "mirror"
+    assert "Open Government Licence v3" in source["rights_statement"]
+    assert "MagML excludes tie lines" in source["use"]
 
 
 def test_immutable_raw_asset_and_receipt(tmp_path):
@@ -71,6 +108,36 @@ def test_immutable_raw_asset_and_receipt(tmp_path):
     with pytest.raises(SourceError, match="test-source: byte/hash mismatch"):
         acquire_source("test-source", root=tmp_path, ledger_path=ledger)
     assert target.read_bytes() == b"changed bytes"  # acquisition did not overwrite the disputed asset
+
+
+def test_existing_verified_receipt_is_reusable_without_retrieval_claim(tmp_path):
+    ledger, local, record = _test_ledger(tmp_path)
+    target = tmp_path / record["raw_path"]
+    target.parent.mkdir(parents=True)
+    target.write_bytes(local.read_bytes())
+    _, first_target, first = acquire_source("test-source", root=tmp_path, ledger_path=ledger)
+    assert first_target == target and first["acquisition_method"] == "existing-verified"
+    receipt_path = tmp_path / "data/raw/acquisition/test-source.json"
+    original_receipt, original_data = receipt_path.read_bytes(), target.read_bytes()
+    _, second_target, second = acquire_source("test-source", root=tmp_path, ledger_path=ledger)
+    assert second_target == target and second == first
+    assert receipt_path.read_bytes() == original_receipt and target.read_bytes() == original_data
+    changed = dict(first, acquisition_method="unverified")
+    receipt_path.write_text(json.dumps(changed), encoding="utf-8")
+    with pytest.raises(SourceError, match="invalid acquisition provenance"):
+        acquire_source("test-source", root=tmp_path, ledger_path=ledger)
+
+
+def test_working_data_root_requires_external_explicit_configuration(tmp_path, monkeypatch):
+    monkeypatch.delenv("GEOPHYSICS_LOCAL_DATA_ROOT", raising=False)
+    with pytest.raises(SourceError, match="Set GEOPHYSICS_LOCAL_DATA_ROOT"):
+        local_data_root()
+    for value in (ROOT, ROOT/"data/raw", Path("relative-data")):
+        with pytest.raises(SourceError):
+            local_data_root(value)
+    monkeypatch.setenv("GEOPHYSICS_LOCAL_DATA_ROOT", str(tmp_path))
+    assert local_data_root() == tmp_path.resolve()
+    assert local_data_root(tmp_path/"explicit") == (tmp_path/"explicit").resolve()
 
 
 def test_source_allowlist_and_link_only(tmp_path):
@@ -267,6 +334,42 @@ def test_documented_source_inventory():
         assert source_id in guide
     for term in ("provider-link-only", "sha256", "data/downloads/", "data/raw/"):
         assert term in guide and term in contract
+
+
+def test_dynamic_provider_services_and_dataset_suites_do_not_claim_raw_pins():
+    records = load_ledger()
+    scedc = records["scedc-fdsn-waveforms"]
+    assert scedc["acquisition"] == "provider-link"
+    assert scedc["verification_status"] == "provider-service-variable"
+    assert scedc["format"] == "scedc-fdsn-service"
+    assert scedc["expected_bytes"] is None and scedc["sha256"] is None and scedc["raw_path"] is None
+    assert "three concurrent" in scedc["data_size_note"]
+
+    openfwi = records["openfwi-benchmark-suite"]
+    assert openfwi["acquisition"] == "provider-link"
+    assert openfwi["verification_status"] == "provider-dataset-suite"
+    assert openfwi["format"] == "openfwi-dataset-suite"
+    assert len(openfwi["datasets"]) == 12
+    assert openfwi["expected_bytes"] is None and openfwi["sha256"] is None and openfwi["raw_path"] is None
+    assert "CC BY-NC-SA 4.0" in openfwi["rights_statement"]
+
+
+@pytest.mark.parametrize("source_id,field,value", [
+    ("scedc-fdsn-waveforms", "verification_status", "provider-dataset-suite"),
+    ("scedc-fdsn-waveforms", "expected_bytes", 1),
+    ("scedc-fdsn-waveforms", "sha256", "0" * 64),
+    ("openfwi-benchmark-suite", "format", "scedc-fdsn-service"),
+    ("openfwi-benchmark-suite", "raw_path", "data/downloads/openfwi.zip"),
+    ("openfwi-benchmark-suite", "rights_decision", "mirror"),
+])
+def test_unpinned_provider_entries_reject_fabricated_byte_identity(tmp_path, source_id, field, value):
+    payload = json.loads((ROOT / "data/source-ledger.json").read_text(encoding="utf-8"))
+    item = next(source for source in payload["sources"] if source["source_id"] == source_id)
+    item[field] = value
+    target = tmp_path / "ledger.json"
+    target.write_text(json.dumps(payload), encoding="utf-8")
+    with pytest.raises(SourceError):
+        load_ledger(target)
 
 
 @pytest.mark.parametrize("field,value", [

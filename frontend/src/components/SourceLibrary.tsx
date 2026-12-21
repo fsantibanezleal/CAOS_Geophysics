@@ -1,0 +1,128 @@
+import { useMemo, useState } from "react";
+import { useShellLang } from "@fasl-work/caos-app-shell";
+import ledger from "../../../data/source-ledger.json";
+
+type Source = {
+  source_id: string;
+  name: string;
+  provider: string;
+  provider_url: string;
+  object_url?: string | null;
+  object_label?: string;
+  object_label_es?: string;
+  acquisition: string;
+  format: string;
+  expected_bytes?: number | null;
+  sha256?: string | null;
+  raw_path?: string | null;
+  data_size_note?: string;
+  size_summary?: string;
+  size_summary_es?: string;
+  datasets?: Array<{ name: string; size: string; training: number; validation: number; input_shape: string; output_shape: string }>;
+  rights_decision: "mirror" | "provider-link-only" | "derivative-only" | "forbidden";
+  rights_statement: string;
+  citation: string;
+  use: string;
+};
+
+const sources = (ledger as { sources: Source[] }).sources;
+const text = (en: string, es: string, spanish: boolean) => spanish ? es : en;
+const rightsLabels = {
+  mirror: ["Redistribution permitted", "Redistribución permitida"],
+  "provider-link-only": ["Provider link only", "Solo enlace al proveedor"],
+  "derivative-only": ["Reviewed derivative only", "Solo derivado revisado"],
+  forbidden: ["No reuse", "Sin reutilización"],
+} as const;
+
+function byteLabel(value: number, spanish: boolean) {
+  const locale = spanish ? "es-CL" : "en-US";
+  const exact = new Intl.NumberFormat(locale).format(value);
+  const scale = value >= 1_000_000_000 ? 1_000_000_000 : value >= 1_000_000 ? 1_000_000 : value >= 1_000 ? 1_000 : 1;
+  const unit = scale === 1_000_000_000 ? "GB" : scale === 1_000_000 ? "MB" : scale === 1_000 ? "kB" : "B";
+  const human = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(value / scale);
+  return `${exact} B · ${human} ${unit}`;
+}
+
+export function SourceLibrary() {
+  const spanish = useShellLang() === "es";
+  const [query, setQuery] = useState("");
+  const [right, setRight] = useState("all");
+  const filtered = useMemo(() => {
+    const needle = query.trim().toLocaleLowerCase(spanish ? "es-CL" : "en-US");
+    return sources.filter((item) => {
+      const matchesRight = right === "all" || item.rights_decision === right;
+      const haystack = [item.name, item.provider, item.source_id, item.format, item.use,
+        item.rights_statement, item.citation, item.data_size_note, JSON.stringify(item.datasets ?? [])]
+        .join(" ").toLocaleLowerCase(spanish ? "es-CL" : "en-US");
+      return matchesRight && (!needle || haystack.includes(needle));
+    });
+  }, [query, right, spanish]);
+
+  return <section className="source-library" data-testid="source-library">
+    <header className="page-head">
+      <h2>{text("Research data sources", "Fuentes de datos de investigación", spanish)}</h2>
+      <p className="lede">{text(
+        "Browse the pinned sources used by the methods and lessons. Rights describe what this project may redistribute; they do not replace a provider's terms or grant access to restricted material.",
+        "Explore las fuentes fijadas que usan los métodos y las lecciones. Los derechos describen qué puede redistribuir este proyecto; no reemplazan los términos del proveedor ni otorgan acceso a material restringido.",
+        spanish,
+      )}</p>
+    </header>
+    <div className="processing-run-form">
+      <label className="select-control">
+        <span>{text("Search sources", "Buscar fuentes", spanish)}</span>
+        <input className="select" type="search" value={query} onChange={(event) => setQuery(event.target.value)}
+          placeholder={text("Name, provider, method or citation", "Nombre, proveedor, método o cita", spanish)} />
+      </label>
+      <label className="select-control">
+        <span>{text("Reuse decision", "Decisión de reutilización", spanish)}</span>
+        <select className="select" value={right} onChange={(event) => setRight(event.target.value)}>
+          <option value="all">{text("All decisions", "Todas las decisiones", spanish)}</option>
+          {Object.entries(rightsLabels).map(([id, label]) => <option key={id} value={id}>{label[spanish ? 1 : 0]}</option>)}
+        </select>
+      </label>
+    </div>
+    <p role="status" aria-live="polite">{text("Showing", "Mostrando", spanish)} {filtered.length} / {sources.length} {text("source records", "registros de fuentes", spanish)}</p>
+    <div className="table-scroll">
+      <table className="cmp-table">
+        <thead><tr>
+          <th scope="col">{text("Source and question", "Fuente y pregunta", spanish)}</th>
+          <th scope="col">{text("Format and size", "Formato y tamaño", spanish)}</th>
+          <th scope="col">{text("Reuse", "Reutilización", spanish)}</th>
+          <th scope="col">{text("Provenance", "Procedencia", spanish)}</th>
+        </tr></thead>
+        <tbody>{filtered.map((item) => <tr key={item.source_id} data-source-id={item.source_id}>
+          <th scope="row">
+            <strong>{item.name}</strong><br />
+            <span>{item.provider} · <code>{item.source_id}</code></span>
+            <p>{item.use}</p>
+            <p>{item.citation}</p>
+            {item.datasets?.length ? <details><summary>{text("Published subsets, sizes and array shapes", "Subconjuntos, tamaños y formas publicadas", spanish)}</summary><ul>{item.datasets.map(dataset =>
+              <li key={dataset.name}><strong>{dataset.name}</strong> · {dataset.size} · {text("train", "entrenamiento", spanish)} {dataset.training.toLocaleString(spanish ? "es-CL" : "en-US")} / {text("validation", "validación", spanish)} {dataset.validation.toLocaleString(spanish ? "es-CL" : "en-US")}<br />{text("data", "datos", spanish)} <code>{dataset.input_shape}</code> → {text("velocity model", "modelo de velocidad", spanish)} <code>{dataset.output_shape}</code></li>
+            )}</ul></details> : null}
+            <p><a href={item.provider_url} target="_blank" rel="noreferrer">{text("Provider record", "Registro del proveedor", spanish)}</a>
+              {item.object_url && <> · <a href={item.object_url} target="_blank" rel="noreferrer">{spanish ? item.object_label_es ?? "Archivo fuente" : item.object_label ?? "Source file"}</a></>}</p>
+          </th>
+          <td>{item.format}<br />{item.expected_bytes ? byteLabel(item.expected_bytes, spanish) : item.acquisition === "generated" ? text("Generated locally", "Generado localmente", spanish) : spanish ? item.size_summary_es ?? item.size_summary ?? text("No fixed object size", "Sin tamaño fijo de objeto", spanish) : item.size_summary ?? text("No fixed object size", "Sin tamaño fijo de objeto", spanish)}
+            {item.data_size_note && <details><summary>{text("Size and retrieval notes", "Notas de tamaño y recuperación", spanish)}</summary><p>{item.data_size_note}</p></details>}</td>
+          <td><strong>{rightsLabels[item.rights_decision][spanish ? 1 : 0]}</strong><br />{item.rights_statement}</td>
+          <td>{item.sha256 ? <><span>{text("Pinned source SHA-256", "SHA-256 fijado de la fuente", spanish)}</span><br /><code>{item.sha256}</code></> : item.acquisition === "generated" ? text("No external source bytes", "Sin bytes de fuente externa", spanish) : text("No locally pinned bytes or digest", "Bytes y hash sin fijar localmente", spanish)}<br />
+            {item.acquisition === "fetch"
+              ? <span>{text("Local acquisition: ", "Adquisición local: ", spanish)}<code>data-pipeline/acquire.py --source-id {item.source_id}</code></span>
+              : item.acquisition === "manual"
+                ? <span>{text("After downloading from the provider: ", "Después de descargar del proveedor: ", spanish)}<code>data-pipeline/acquire.py --source-id {item.source_id} --file &lt;downloaded-file&gt;</code></span>
+                : item.acquisition === "provider-link"
+                  ? <span>{text("Provider link only; generic acquisition is not enabled.", "Solo enlace al proveedor; la adquisición genérica no está habilitada.", spanish)}</span>
+                  : <span>{item.acquisition}</span>}
+            {item.raw_path && <><br /><span>{text("External storage key: ", "Clave de almacenamiento externo: ", spanish)}<code>{item.raw_path}</code></span></>}
+          </td>
+        </tr>)}</tbody>
+      </table>
+    </div>
+    {filtered.length === 0 && <p className="project-note">{text("No sources match those filters.", "Ninguna fuente coincide con esos filtros.", spanish)}</p>}
+    <p className="project-note">{text(
+      "The source ledger is versioned with the repository. Acquisition verifies the declared bytes and hash, preserves the original outside the application checkout and refuses unreviewed hosts or redirects. A provider link is not a statement that a file is mirrored here.",
+      "El registro de fuentes se versiona con el repositorio. La adquisición verifica bytes y hash declarados, conserva el original fuera del checkout y rechaza hosts o redirecciones no revisados. Un enlace al proveedor no significa que el archivo esté alojado aquí.",
+      spanish,
+    )} <a href="https://github.com/fsantibanezleal/CAOS_Geophysics/blob/main/docs/guides/05_sources.md">{text("Acquisition and processing guide", "Guía de adquisición y procesamiento", spanish)}</a></p>
+  </section>;
+}

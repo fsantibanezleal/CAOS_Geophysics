@@ -2,14 +2,16 @@ import { test, expect, type Locator, type Page } from "@playwright/test";
 import { mkdirSync } from "node:fs";
 import { mtSections } from "../src/data/online-mt-course";
 
-// Deliberate pointer navigation, not a typed deep-link or locator.click teleport.
+// Exercise real browser pointer navigation; Playwright checks hit testing rather
+// than dispatching a synthetic DOM event or following a typed deep link.
 async function pointer(page: Page, locator: Locator) {
-  // Center real targets so a sticky shell header cannot intercept the pointer.
-  await locator.evaluate(node => node.scrollIntoView({ block: "center", inline: "nearest", behavior: "instant" }));
+  // Explicitly scroll first; locator.click then verifies the actual hit target.
+  await locator.evaluate(node => node.scrollIntoView({ block: "center", inline: "center", behavior: "instant" }));
   const bounds = await locator.boundingBox();
   if (!bounds) throw new Error("Pointer target has no rendered bounds");
   await page.mouse.move(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2, { steps: 5 });
-  await page.mouse.down(); await page.mouse.up();
+  await locator.click({ trial: true });
+  await locator.click();
 }
 const evidence = "node_modules/.mt-course-qa/evidence";
 mkdirSync(evidence, { recursive: true });
@@ -69,6 +71,7 @@ for (const device of ["desktop", "phone"] as const) for (const motion of ["no-pr
     page.on("console", msg => { if (msg.type() === "error") errors.push(msg.text()); });
     await page.goto("/");
     await pointer(page, page.locator('a[href$="/introduction"]').first());
+    await page.getByRole("tab", { name: lang === "es" ? "Vista técnica" : "Technical view", exact: true }).click();
     const scope = page.locator("[data-mt-introduction]");
     await expect(scope.getByRole("heading", { name: lang === "es" ? "Datos originales, procesamiento e inversión" : "Original data, processing and inversion", exact: true })).toBeVisible();
     await expect(scope).toContainText("truth=null");
@@ -91,7 +94,8 @@ for (const device of ["desktop", "phone"] as const) for (const motion of ["no-pr
     const i = lang === "es" ? 1 : 0;
     for (const view of ["theory", "implementation"] as const) {
       const route = view === "theory" ? "methodology" : "implementation";
-      await pointer(page, page.locator(`a[href$="/${route}"]`).first());
+      const routeLink = page.locator(`a[href$="/${route}"]`).first();
+      await pointer(page, routeLink);
       await expect(page).toHaveURL(new RegExp(`/${route}$`));
       await pointer(page, page.getByRole("tab", { name: lang === "es" ? "Magnetotelúrica" : "Magnetotellurics", exact: true }));
       for (const method of ["m05", "m06"] as const) {
