@@ -1454,3 +1454,29 @@ The matrix, freeze and outer receipt hashes are respectively
 The report is reproducible without rescoring outer data using
 `scripts/report_m04_exact_evidence.py`; the external run is retained under
 `research-runs/m04-exact-s2b-20261227`. No field or method acceptance follows.
+
+## 2026-12-27 · S2-C, D and E exact-total controls
+
+The same frozen protocol was executed independently for depth/extent (C),
+remanence (D), and wrong inducing field (E). The S2-A and S2-B outer observations
+were not used for selection. These are authored synthetic controls, not field
+measurements. S2-C selected beta-1000 L2 with development RMS 1.09262 nT and
+outer RMS 11.62551 nT. Eleven of 16 candidates completed. Its 48 fold outcomes
+included 38 converged, eight inner line-search failures and two IRLS caps.
+The freeze hash is `3e241ea13d10973a197f7043bf105b2a07a141f860e8b633d62abe7c7ae7851e`
+and the outer receipt is `b6559b93fadd89ac9c069f064eca0ade03ca90c40f7418e4f76dcadaeedad82c`.
+
+S2-D selected beta-1000 L2 with development RMS 11.42402 nT and outer RMS
+234.33887 nT. Twelve candidates completed. Forty-one folds converged and
+seven failed the inner line search. Its freeze and outer receipt hashes are
+`cb918d1d5265bc1500339c99d101dd9aacd40ba6ca0773f5398fc1575812bc1e` and
+`fb15a95c3fb59fab26e18640e8064941643427cc053c88802482091e178fbb27`.
+The induced-only model cannot represent the authored remanence.
+
+S2-E selected beta-1000 L2 with development RMS 0.65339 nT and outer RMS
+9.66165 nT. Twelve candidates completed. Forty folds converged, five failed the
+inner line search and three reached the IRLS cap. Its freeze and outer hashes
+are `af21d33b1ef39ccae124c9f7995079a84495693d202d2495932df6fe4c58e9ea`
+and `79f1bf61f1f863f11fba4e0bd822500f8f02632ee448986bf00699dd03a7b88d3`.
+The declared field differs from the generating field. The reproducible report
+checks terminal L2 first-order conditions and never rescores sealed observations.
