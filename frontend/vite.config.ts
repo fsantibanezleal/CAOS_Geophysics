@@ -3,6 +3,7 @@ import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
   base: '/',
+  cacheDir: process.env.CAOS_VITE_CACHE_DIR ?? 'node_modules/.vite',
   publicDir: 'public', // the template rebuilds public/data from its declared-file index before each build
   worker: { format: 'es' }, // M12 lazily loads ONNX Runtime WASM inside its calculation worker.
   resolve: { dedupe: ['react', 'react-dom', 'react-router'] },

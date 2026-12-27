@@ -21,7 +21,7 @@ describe("IGRF-14 synthesis",()=>{
     expect(f.total_nt).toBeCloseTo(Math.hypot(n,e,d),5);
   });
   it("rejects unsupported dates, coordinates and heights",()=>{
-    for(const args of [[91,0,0,2025],[0,181,0,2025],[0,0,601,2025],[0,0,0,2031],[NaN,0,0,2025]] as const)
-      expect(()=>igrf14(...args)).toThrow();
+    for(const [lat,lon,height,year] of [[91,0,0,2025],[0,181,0,2025],[0,0,601,2025],[0,0,0,2031],[NaN,0,0,2025]])
+      expect(()=>igrf14(lat,lon,height,year)).toThrow();
   });
 });
