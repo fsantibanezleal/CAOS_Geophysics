@@ -10,4 +10,6 @@ Inverse Earth Studio was implemented as an original CAOS research workbench. The
 - Devito FWI tutorial: https://www.devitoproject.org/examples/seismic/tutorials/03_fwi.html
 - OpenFWI: https://github.com/lanl/OpenFWI
 
-No external repository code, notebook, figure, or dataset is bundled as a public replay artifact. External source availability and licensing should be reviewed again before adding redistributed observations.
+- IGRF-14 coefficients, International Association of Geomagnetism and Aeronomy, [2024 release](https://doi.org/10.5281/zenodo.14218973), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The NOAA text distribution is included unchanged in `frontend/src/data/igrf14coeffs.txt`.
+
+External source availability and licensing should be reviewed before adding redistributed observations.

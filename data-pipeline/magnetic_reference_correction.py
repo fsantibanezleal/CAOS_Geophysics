@@ -10,10 +10,43 @@ import json
 import math
 from pathlib import Path
 import re
+from igrf14 import COEFFICIENT_SHA256, igrf14
 
 COLUMNS = ('easting','northing','line_id','line_role','sensor_height_m','sample_order','total_nt','base_nt',
            'base_reference_nt','main_field_nt','total_sigma_nt','base_sigma_nt','base_reference_sigma_nt','main_field_sigma_nt')
 NUMBER = re.compile(r'^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$', re.I)
+IGRF_COLUMNS = tuple(c for c in COLUMNS if c != 'main_field_nt') + (
+    'latitude_deg','longitude_deg','ellipsoidal_height_km','decimal_year')
+
+
+def correct_igrf_csv(body: bytes, *, independent: bool, reference: str):
+    if type(body) is not bytes or not 0 < len(body) <= 16*1048576:
+        raise ValueError('Source must contain 1 byte to 16 MiB')
+    reader = csv.DictReader(io.StringIO(body.decode('utf-8-sig', 'strict'), newline=''))
+    if reader.fieldnames is None or len(reader.fieldnames) != len(IGRF_COLUMNS) or set(reader.fieldnames) != set(IGRF_COLUMNS):
+        raise ValueError('Invalid IGRF correction columns')
+    converted, evaluations = io.StringIO(newline=''), []
+    writer = csv.DictWriter(converted, fieldnames=COLUMNS, extrasaction='ignore')
+    writer.writeheader()
+    for index, row in enumerate(reader, 2):
+        if index > 25001 or None in row or any(v is None for v in row.values()):
+            raise ValueError('Invalid row count or shape')
+        coordinates = []
+        for key in IGRF_COLUMNS[-4:]:
+            token = row[key].strip()
+            if not NUMBER.fullmatch(token) or not math.isfinite(value := float(token)):
+                raise ValueError(f'Row {index}: invalid {key}')
+            coordinates.append(value)
+        lat, lon, height, year = coordinates
+        field = igrf14(lat, lon, height, year)
+        evaluations.append(dict(latitude=lat, longitude=lon, heightKm=height, year=year, field=field))
+        row['main_field_nt'] = str(field['total_nt'])
+        writer.writerow(row)
+    result = correct_reference_csv(converted.getvalue().encode('utf-8'), independent=independent, reference=reference)
+    result['original_sha256'] = hashlib.sha256(body).hexdigest()
+    result['mainFieldModel'] = dict(name='IGRF-14', coefficientSha256=COEFFICIENT_SHA256,
+        coordinateSystem='WGS84 geodetic; east longitude; ellipsoidal height km', evaluations=evaluations)
+    return result
 
 
 def correct_reference_csv(body: bytes, *, independent: bool, reference: str):
@@ -63,12 +96,14 @@ def main():
     parser.add_argument('--source', type=Path, required=True)
     parser.add_argument('--reference', required=True, help='Base and main-field model references')
     parser.add_argument('--independent', action='store_true', help='Confirm independent channel SDs')
+    parser.add_argument('--igrf14', action='store_true', help='Evaluate IGRF-14 from geodetic position and decimal year columns')
     parser.add_argument('--output', type=Path, required=True, help='New JSON receipt path')
     args = parser.parse_args()
     try:
         with args.source.open('rb') as source:
             body = source.read(16*1048576+1)
-        result = correct_reference_csv(body, independent=args.independent, reference=args.reference)
+        calculate = correct_igrf_csv if args.igrf14 else correct_reference_csv
+        result = calculate(body, independent=args.independent, reference=args.reference)
         encoded = json.dumps(result, allow_nan=False, separators=(',', ':')).encode('utf-8')
         with args.output.open('xb') as output:
             output.write(encoded)

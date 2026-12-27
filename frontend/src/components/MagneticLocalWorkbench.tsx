@@ -97,7 +97,7 @@ export function MagneticLocalWorkbench({ es, onCurated }: { es: boolean; onCurat
         <details><summary>{t("Calculate corrections from reference channels", "Calcular correcciones desde canales de referencia")}</summary>
           <MagneticFieldCorrection es={es} onHandoff={(next,receipt)=>{
             controller.current?.abort();setFile(next);setCorrection(receipt);setRun(null);setProblem("");setMapping(DEFAULT_MAPPING);
-            setSource(old=>({...old,processing_state:"Diurnal and supplied main field removed; see correction receipt.",value_quantity:"total-field anomaly",value_unit:"nT"}));
+            setSource(old=>({...old,processing_state:"Diurnal variation and main field removed; see correction receipt.",value_quantity:"total-field anomaly",value_unit:"nT"}));
           }}/></details>
         <p className="project-note">{t("Survey bytes stay in this browser tab and are never uploaded. The pinned WebAssembly runtime and NumPy/SciPy load lazily from jsDelivr; the first run downloads about 54 MiB. Bounds: 16 MiB source, 25,000 rows, 100,000 grid cells, 2,000,000 crossover segment pairs and 180 seconds.", "Los bytes del levantamiento permanecen en esta pestaña y nunca se cargan al servidor. El entorno WebAssembly fijado y NumPy/SciPy se cargan bajo demanda desde jsDelivr; la primera ejecución descarga cerca de 54 MiB. Límites: archivo de 16 MiB, 25.000 filas, 100.000 celdas de grilla, 2.000.000 pares de segmentos y 180 segundos.")}</p>
         <h2>{t("Explicit CSV column map", "Mapa explícito de columnas CSV")}</h2>
