@@ -1,5 +1,16 @@
 import { csvRecords, type GravityOptions, type GravityRow } from "./gravity-local-corrections";
 
+export type GravitySourceProvenance = {
+  schema: "gravity-browser-source-handoff-1";
+  correctionSource: {filename:string; sha256:string; citation:string; kind:string; instrument:Record<string,string>; instrumentCitation:string; options:GravityOptions};
+  geometrySource: {filename:string; sha256:string; metricCrs:string; mappingCitation:string};
+  correctedCsvSha256: string;
+};
+
+export async function sha256Bytes(bytes:ArrayBuffer):Promise<string> {
+  return [...new Uint8Array(await crypto.subtle.digest("SHA-256",bytes))].map(v=>v.toString(16).padStart(2,"0")).join("");
+}
+
 /** Join corrected observations to explicitly partitioned metric geometry by station ID. */
 export function prepareBrowserSources(rows:GravityRow[], options:GravityOptions, geometry:string):string {
   if(options.uncertainty!=="independent" || options.target==="terrain_adjusted_disturbance" ||

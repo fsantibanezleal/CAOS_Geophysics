@@ -49,8 +49,12 @@ test("corrected user stations open the browser source solver",async({page})=>{
   await page.getByRole("checkbox").check();
   await page.getByRole("button",{name:/Calculate corrections/}).click();
   await page.getByLabel(/Metric geometry and partition CSV/).setInputFiles({name:"geometry.csv",mimeType:"text/csv",buffer:Buffer.from(geometry)});
+  await page.getByLabel(/Projected metric CRS/).fill("EPSG:32631");
+  await page.getByLabel(/Coordinate mapping reference/).fill("Authored metric control");
   await page.getByRole("button",{name:/Open browser source fit/}).click();
   await expect(page.getByRole("heading",{name:"Equivalent-source calculation"})).toBeVisible();
+  await page.getByText(/Correction and geometry provenance/).click();
+  await expect(page.getByText(/Authored metric control/)).toBeVisible();
   await page.getByRole("checkbox",{name:/Coordinates are metric/}).check();
   await page.getByRole("button",{name:/Fit equivalent sources/}).click();
   await expect(page.getByRole("img",{name:"Metric equivalent-source grid"})).toBeVisible();

@@ -3,11 +3,12 @@ import type { SourceCovariance, SourceFit, SourceSettings, SourcePrediction } fr
 import type { CandidateScore, SelectionSettings } from "../api/gravity-source-selection";
 import { color } from "../science";
 import { formatNumber } from "../lib/number-format";
+import { sha256Bytes, type GravitySourceProvenance } from "../api/gravity-source-bridge";
 
 type DisplayFit = Omit<SourceFit,"predict">;
-export function GravityEquivalentWorkbench({es,onCurated,initialFile,initialReference=""}:{es:boolean;onCurated:()=>void;initialFile?:File;initialReference?:string}) {
+export function GravityEquivalentWorkbench({es,onCurated,initialFile,initialReference="",handoff,initialHeight}:{es:boolean;onCurated:()=>void;initialFile?:File;initialReference?:string;handoff?:GravitySourceProvenance;initialHeight?:number}) {
   const t=(en:string,sp:string)=>es?sp:en;
-  const [file,setFile]=useState<File|null>(initialFile??null), [settings,setSettings]=useState({depth:"160",damping:"0.01",radius:"340",spacing:"100",height:"1000"});
+  const [file,setFile]=useState<File|null>(initialFile??null), [settings,setSettings]=useState({depth:"160",damping:"0.01",radius:"340",spacing:"100",height:String(initialHeight??1000)});
   const [errorModel,setErrorModel]=useState<"independent"|"covariance">("independent"), [covarianceFile,setCovarianceFile]=useState<File|null>(null);
   const [confirmed,setConfirmed]=useState(false), [reference,setReference]=useState(initialReference), [error,setError]=useState(""), [busy,setBusy]=useState(false);
   const [fit,setFit]=useState<DisplayFit|null>(null), [quantity,setQuantity]=useState<"value"|"sigma">("value"), [selected,setSelected]=useState(0);
@@ -31,7 +32,8 @@ export function GravityEquivalentWorkbench({es,onCurated,initialFile,initialRefe
         covariance=JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(await covarianceFile.arrayBuffer())) as SourceCovariance;
       }
       covarianceSnapshot.current=covariance??null;
-      identity.current=[...new Uint8Array(await crypto.subtle.digest("SHA-256",bytes))].map(v=>v.toString(16).padStart(2,"0")).join("");
+      identity.current=await sha256Bytes(bytes);
+      if(handoff && file===initialFile && identity.current!==handoff.correctedCsvSha256)throw new Error(t("Corrected source identity changed.","Cambió la identidad de las estaciones corregidas."));
       const options=Object.fromEntries(Object.entries(settings).map(([k,v])=>[k,Number(v)])) as SourceSettings;
       const list=(s:string)=>s.split(",").map(v=>v.trim()?Number(v):NaN);
       const selectionOptions:SelectionSettings={depths:list(selection.depths),dampings:list(selection.dampings),blocks:Number(selection.blocks),folds:Number(selection.folds),seed:Number(selection.seed),minCoverage:Number(selection.minCoverage)};
@@ -62,7 +64,7 @@ export function GravityEquivalentWorkbench({es,onCurated,initialFile,initialRefe
   }
   function exportResult(){
     if(!fit)return;
-    const blob=new Blob([JSON.stringify({schema:"gravity-browser-equivalent-1",sourceSha256:identity.current,reference,assumptions:"Fixed geometry, diagonal-weight fit; user-declared outer partition",errorModel,covariance: errorModel==="covariance"?covarianceSnapshot.current:null,selection:select?selection:null,scores,fit},null,2)],{type:"application/json"});
+    const blob=new Blob([JSON.stringify({schema:"gravity-browser-equivalent-1",sourceSha256:identity.current,sourceHandoff:file===initialFile?handoff??null:null,reference,assumptions:"Fixed geometry, diagonal-weight fit; user-declared outer partition",errorModel,covariance: errorModel==="covariance"?covarianceSnapshot.current:null,selection:select?selection:null,scores,fit},null,2)],{type:"application/json"});
     const url=URL.createObjectURL(blob), a=document.createElement("a");a.href=url;a.download="gravity-equivalent-result.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);
   }
   return <div className="page-body wide workbench processing-workbench"><aside className="instrument-sidebar processing-sidebar">
@@ -71,6 +73,11 @@ export function GravityEquivalentWorkbench({es,onCurated,initialFile,initialRefe
     <div className="processing-controls">
       <label className="select-control"><span>{t("Metric station CSV","CSV de estaciones métricas")}</span><input className="select" type="file" accept=".csv,text/csv" onChange={e=>{reset();setFile(e.target.files?.[0]??null);}}/></label>
       {file&&<p>{file.name}</p>}
+    {handoff&&file===initialFile&&<details><summary>{t("Correction and geometry provenance","Procedencia de corrección y geometría")}</summary>
+      <p>{handoff.correctionSource.filename} · <code>{handoff.correctionSource.sha256}</code></p>
+      <p>{handoff.correctionSource.citation} · {handoff.correctionSource.instrumentCitation}</p>
+      <p>{handoff.geometrySource.filename} · {handoff.geometrySource.metricCrs} · <code>{handoff.geometrySource.sha256}</code></p>
+      <p>{handoff.geometrySource.mappingCitation}</p></details>}
       <label className="select-control"><span>{t("Source and geometry references","Referencias de fuente y geometría")}</span><input className="select" value={reference} onChange={e=>{reset();setReference(e.target.value);}}/></label>
       <label className="select-control"><span>{t("Error model","Modelo de error")}</span><select className="select" value={errorModel} onChange={e=>{reset();setErrorModel(e.target.value as typeof errorModel);}}><option value="independent">{t("Independent station SDs","Desviaciones independientes")}</option><option value="covariance">{t("Supplied covariance","Covarianza suministrada")}</option></select></label>
       {errorModel==="covariance"&&<><label className="select-control"><span>{t("Covariance JSON","JSON de covarianza")}</span><input className="select" type="file" accept=".json,application/json" onChange={e=>{reset();setCovarianceFile(e.target.files?.[0]??null);}}/></label>

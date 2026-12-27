@@ -3,7 +3,7 @@ import { correctGravity, parseGravityCsv, type GravityOptions, type GravityRow }
 import { formatNumber } from "../lib/number-format";
 import { GravityTransformHandoff } from "./GravityTransformHandoff";
 import { GravityEquivalentWorkbench } from "./GravityEquivalentWorkbench";
-import { prepareBrowserSources } from "../api/gravity-source-bridge";
+import { prepareBrowserSources, sha256Bytes, type GravitySourceProvenance } from "../api/gravity-source-bridge";
 
 export function GravityLocalCorrections({ es, onCurated }: { es: boolean; onCurated: () => void }) {
   const t = (en: string, sp: string) => es ? sp : en;
@@ -20,12 +20,21 @@ export function GravityLocalCorrections({ es, onCurated }: { es: boolean; onCura
   const [run, setRun] = useState<{ rows: GravityRow[]; hash: string; filename: string; options: GravityOptions; citation: string; kind: string; instrument: typeof instrument; instrumentCitation: string } | null>(null);
   const [selected, setSelected] = useState(0), [busy, setBusy] = useState(false);
   const [geometry,setGeometry]=useState<File|null>(null), [sourceFile,setSourceFile]=useState<File|null>(null), [bridgeError,setBridgeError]=useState("");
+  const [metricCrs,setMetricCrs]=useState(""), [mappingCitation,setMappingCitation]=useState("");
+  const [handoff,setHandoff]=useState<GravitySourceProvenance|null>(null);
   async function prepareSources(){
     setBridgeError("");
     try {
-      if(!run||!geometry||!geometry.size||geometry.size>1024*1024)throw new Error("Provide a geometry CSV up to 1 MiB.");
-      const csv=prepareBrowserSources(run.rows,run.options,new TextDecoder("utf-8",{fatal:true}).decode(await geometry.arrayBuffer()));
-      setSourceFile(new File([csv],"corrected-metric-stations.csv",{type:"text/csv"}));
+      if(!run||!geometry||!geometry.size||geometry.size>1024*1024||!metricCrs.trim()||!mappingCitation.trim())throw new Error(t("Provide a geometry CSV, metric CRS and mapping reference.","Proporcione CSV de geometría, CRS métrico y referencia de transformación."));
+      if(["EPSG:4326","EPSG:4267","EPSG:4979"].includes(metricCrs.trim().toUpperCase()))throw new Error(t("Use a projected metric CRS.","Use un CRS proyectado en metros."));
+      const bytes=await geometry.arrayBuffer();
+      const csv=prepareBrowserSources(run.rows,run.options,new TextDecoder("utf-8",{fatal:true}).decode(bytes));
+      const output=new File([csv],"corrected-metric-stations.csv",{type:"text/csv"});
+      const provenance:GravitySourceProvenance={schema:"gravity-browser-source-handoff-1",
+        correctionSource:{filename:run.filename,sha256:run.hash,citation:run.citation,kind:run.kind,instrument:run.instrument,instrumentCitation:run.instrumentCitation,options:run.options},
+        geometrySource:{filename:geometry.name,sha256:await sha256Bytes(bytes),metricCrs:metricCrs.trim(),mappingCitation:mappingCitation.trim()},
+        correctedCsvSha256:await sha256Bytes(await output.arrayBuffer())};
+      setHandoff(provenance);setSourceFile(output);
     } catch(e){setBridgeError(e instanceof Error?e.message:String(e));}
   }
   const format = (n: number) => formatNumber(n, es ? "es-CL" : "en-US", { maximumFractionDigits: 4 });
@@ -58,7 +67,7 @@ export function GravityLocalCorrections({ es, onCurated }: { es: boolean; onCura
   const range = run ? [Math.min(...run.rows.map(r => r.value)), Math.max(...run.rows.map(r => r.value))] : [0,1];
   const lonRange = run ? [Math.min(...run.rows.map(r => r.longitude)), Math.max(...run.rows.map(r => r.longitude))] : [0,1];
   const latRange = run ? [Math.min(...run.rows.map(r => r.latitude)), Math.max(...run.rows.map(r => r.latitude))] : [0,1];
-  if(sourceFile&&run)return <GravityEquivalentWorkbench es={es} onCurated={()=>setSourceFile(null)} initialFile={sourceFile} initialReference={run.citation}/>;
+  if(sourceFile&&run&&handoff)return <GravityEquivalentWorkbench es={es} onCurated={()=>setSourceFile(null)} initialFile={sourceFile} initialReference={run.citation} handoff={handoff} initialHeight={Math.max(...run.rows.map(r=>r.receiver+(run.options.heightDatum==="orthometric"?r.geoid!:0)))+100}/>;
   return <div className="page-body wide workbench processing-workbench">
     <aside className="instrument-sidebar processing-sidebar">
       <nav className="processing-actions"><button className="btn" onClick={onCurated}>{t("Return to experiments","Volver a experimentos")}</button></nav>
@@ -124,7 +133,9 @@ export function GravityLocalCorrections({ es, onCurated }: { es: boolean; onCura
           <p>{t("Supply metric coordinates and a partition fixed before fitting. This browser lane requires independent errors without shared density or geoid terms. For correlated errors use the native handoff.","Proporcione coordenadas métricas y una partición fijada antes del ajuste. Esta vía requiere errores independientes sin términos compartidos de densidad o geoide. Para errores correlacionados use el flujo local.")}</p>
           <pre>station_id,easting_m,northing_m,partition,mask_reason</pre>
           <label className="select-control"><span>{t("Metric geometry and partition CSV","CSV de geometría métrica y partición")}</span><input className="select" type="file" accept=".csv,text/csv" onChange={e=>setGeometry(e.target.files?.[0]??null)}/></label>
-          <button className="btn" disabled={!geometry} onClick={()=>void prepareSources()}>{t("Open browser source fit","Abrir ajuste en navegador")}</button>
+          <label className="select-control"><span>{t("Projected metric CRS","CRS proyectado en metros")}</span><input className="select" value={metricCrs} onChange={e=>setMetricCrs(e.target.value)} placeholder="EPSG:…"/></label>
+          <label className="select-control"><span>{t("Coordinate mapping reference","Referencia de transformación de coordenadas")}</span><input className="select" value={mappingCitation} onChange={e=>setMappingCitation(e.target.value)}/></label>
+          <button className="btn" disabled={!geometry||!metricCrs.trim()||!mappingCitation.trim()} onClick={()=>void prepareSources()}>{t("Open browser source fit","Abrir ajuste en navegador")}</button>
           {bridgeError&&<p role="alert">{bridgeError}</p>}
         </section>
       </section>}
