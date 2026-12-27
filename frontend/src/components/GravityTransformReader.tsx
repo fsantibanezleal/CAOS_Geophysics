@@ -19,7 +19,13 @@ export function GravityTransformReader({es,onCurated}: {es:boolean; onCurated:()
   }
   const grid = view?.grids[height], station = view?.stations[selected];
   const vals = grid?.[quantity].filter((v):v is number => v !== null) ?? [];
-  const low = Math.min(...vals), high = Math.max(...vals);
+  const low = vals.length ? Math.min(...vals) : 0, high = vals.length ? Math.max(...vals) : 1;
+  // Use a single metric scale on both axes. Grid nodes are centred on their coordinates.
+  const scale = view ? Math.min(570 / (view.x.at(-1)!-view.x[0]), 350 / (view.y.at(-1)!-view.y[0])) : 1;
+  const ox = view ? 385 - (view.x.at(-1)!-view.x[0])*scale/2 : 0;
+  const oy = view ? 205 + (view.y.at(-1)!-view.y[0])*scale/2 : 0;
+  const px = (x:number) => ox + (x-(view?.x[0]??0))*scale;
+  const py = (y:number) => oy - (y-(view?.y[0]??0))*scale;
   return <div className="page-body wide workbench processing-workbench">
     <aside className="instrument-sidebar processing-sidebar">
       <nav className="processing-actions"><button className="btn" onClick={onCurated}>{t("Return to experiments","Volver a experimentos")}</button></nav>
@@ -41,11 +47,11 @@ export function GravityTransformReader({es,onCurated}: {es:boolean; onCurated:()
         <figure className="processing-plot"><figcaption><strong>{t("Continued gravity grid","Grilla gravimétrica continuada")}</strong> · {fmt(grid.height)} m · mGal</figcaption>
           <svg viewBox="0 0 720 460" role="img" aria-label={t("Masked equivalent-source grid","Grilla enmascarada de fuentes equivalentes")}>
             <path d="M78 18V398H690" fill="none" stroke="currentColor"/>
-            {grid[quantity].map((v,i)=>v===null?null:<rect key={i} x={78+(i%view.x.length)*600/view.x.length} y={390-(Math.floor(i/view.x.length)+1)*360/view.y.length} width={600/view.x.length+0.2} height={360/view.y.length+0.2} fill={color(v,[low,high],"field")}/>)}
-            {view.stations.map((s,i)=><circle key={s.id} cx={78+(s.x-view.x[0])/(view.x.at(-1)!-view.x[0])*600} cy={390-(s.y-view.y[0])/(view.y.at(-1)!-view.y[0])*360} r={i===selected?6:2.5} fill={s.partition==="holdout"?"white":"currentColor"} stroke="currentColor" onClick={()=>setSelected(i)}><title>{s.id} · {s.partition}</title></circle>)}
-            <text x="78" y="413" fill="currentColor">{fmt(view.x[0])}</text><text x="678" y="413" textAnchor="end" fill="currentColor">{fmt(view.x.at(-1)!)}</text>
+            {grid[quantity].map((v,i)=>v===null?null:<rect key={i} x={px(view.x[i%view.x.length])-(view.x[1]-view.x[0])*scale/2} y={py(view.y[Math.floor(i/view.x.length)])-(view.y[1]-view.y[0])*scale/2} width={(view.x[1]-view.x[0])*scale+0.2} height={(view.y[1]-view.y[0])*scale+0.2} fill={color(v,[low,high],"field")}/>)}
+            {view.stations.map((s,i)=><circle key={s.id} cx={px(s.x)} cy={py(s.y)} r={i===selected?6:2.5} fill={s.partition==="holdout"?"white":"currentColor"} stroke="currentColor" onClick={()=>setSelected(i)}><title>{s.id} · {s.partition}</title></circle>)}
+            <text x={px(view.x[0])} y="413" textAnchor="middle" fill="currentColor">{fmt(view.x[0])}</text><text x={px(view.x.at(-1)!)} y="413" textAnchor="middle" fill="currentColor">{fmt(view.x.at(-1)!)}</text>
             <text x="370" y="441" textAnchor="middle" fill="currentColor">E [m]</text><text transform="translate(16 215) rotate(-90)" textAnchor="middle" fill="currentColor">N [m]</text>
-            <text x="70" y="36" textAnchor="end" fill="currentColor">{fmt(view.y.at(-1)!)}</text><text x="70" y="390" textAnchor="end" fill="currentColor">{fmt(view.y[0])}</text>
+            <text x="70" y={py(view.y.at(-1)!)} textAnchor="end" fill="currentColor">{fmt(view.y.at(-1)!)}</text><text x="70" y={py(view.y[0])} textAnchor="end" fill="currentColor">{fmt(view.y[0])}</text>
           </svg>
           <p>{t("Covered range","Rango cubierto")}: {fmt(low)} – {fmt(high)} mGal · {t("Blank cells lack support","Las celdas vacías carecen de soporte")}</p>
         </figure>
