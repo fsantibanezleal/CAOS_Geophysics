@@ -26,3 +26,7 @@ def test_exact_total_gradient_and_gauss_newton():
         assert gradient[i] == pytest.approx(numerical, rel=2e-5, abs=1e-7)
     v = np.array([.5, -.3])
     assert phi >= 0 and v @ (gn @ v) >= 0
+    gp = objective.evaluate(q + h * v, return_g=True)[1]
+    gm = objective.evaluate(q - h * v, return_g=True)[1]
+    np.testing.assert_allclose(objective.exact_hessian(q) @ v, (gp - gm) / (2 * h),
+                               rtol=2e-5, atol=1e-7)

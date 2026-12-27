@@ -48,3 +48,49 @@ class ExactTotalObjective:
             result.append(LinearOperator((len(q), len(q)), dtype=np.float64,
                 matvec=lambda v: 2 * jac.T @ (jac @ v) + self.beta * (hessian @ v)))
         return tuple(result) if return_g or return_H else phi
+
+    def components(self, q):
+        prediction = self.operator.evaluate(q)["prediction_nT"]
+        phi_d = self.whitener.squared_norm(prediction - self.observed)
+        phi_m = float(self.regularizer.evaluate(q)["phi"])
+        return {"phi_d": phi_d, "phi_m": phi_m, "phi_engine": phi_d + self.beta * phi_m}
+
+    def exact_hessian(self, q):
+        # H_data = 2 J' P J + 2 sum_i (P r)_i Hessian(H_i).
+        state = self.operator.evaluate(q)
+        jac = self.whitener.whiten(state["jacobian_nT_per_q"])
+        precision_residual = self.whitener.precision(state["prediction_nT"] - self.observed)
+        scaled, background, _, _, _ = self.operator.operand_snapshot()
+        kernel = scaled.reshape(self.operator.rows, 3, self.operator.parameters)
+        total = np.einsum("nca,a->nc", kernel, q) + background
+        amplitude = np.linalg.norm(total, axis=1)
+        unit = total / amplitude[:, None]
+        reg = self.regularizer.hessian
+        def action(v):
+            kv = np.einsum("nca,a->nc", kernel, v)
+            transverse = kv - unit * np.einsum("nc,nc->n", unit, kv)[:, None]
+            curvature = np.einsum("nca,nc->a", kernel,
+                transverse * (precision_residual / amplitude)[:, None])
+            return 2 * jac.T @ (jac @ v) + 2 * curvature + self.beta * (reg @ v)
+        return LinearOperator((len(q), len(q)), dtype=np.float64, matvec=action)
+
+    def binding_diagonal(self, q):
+        jac = self.whitener.whiten(self.operator.evaluate(q)["jacobian_nT_per_q"])
+        diagonal = 2 * np.sum(jac * jac, axis=0) + self.beta * self.regularizer.hessian_diagonal
+        if not np.isfinite(diagonal).all() or np.any(diagonal <= 0):
+            raise ValueError("positive Gauss-Newton preconditioner required")
+        return diagonal
+
+    def free_metric(self, q, free_indices):
+        n = self.operator.parameters
+        if (type(free_indices) is not np.ndarray or free_indices.dtype != np.int64
+            or free_indices.ndim != 1 or np.any(free_indices < 0)
+            or np.any(free_indices >= n) or np.any(np.diff(free_indices) <= 0)):
+            raise ValueError("ordered free indices required")
+        indices = free_indices.copy()
+        inverse = 1 / self.binding_diagonal(q)
+        def action(v):
+            out = np.zeros(n)
+            out[indices] = inverse[indices] * v[indices]
+            return out
+        return LinearOperator((n, n), dtype=np.float64, matvec=action)
