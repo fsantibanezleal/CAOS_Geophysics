@@ -6,5 +6,7 @@ for(const lang of ["en","es"] as const) test(`USGS gravity repeats ${lang}`,asyn
   await page.getByLabel(/Map quantity|Magnitud del mapa/).selectOption("sigma");
   await page.getByLabel(/Station and height group|Grupo de estación y altura/).selectOption("3");
   await page.getByLabel(/Measurement|Medición/).selectOption("1");
+  await page.getByLabel(/Time series|Serie temporal/).selectOption("residual");
+  await expect(page.getByText(/Weighted slope|Pendiente ponderada/)).toBeVisible();
   await expect(page.getByRole("img",{name:/Gravity repeat time series|Serie temporal de gravedad/})).toBeVisible();
 });
