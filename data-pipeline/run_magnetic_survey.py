@@ -165,6 +165,17 @@ def _summary(value: dict) -> str:
     return json.dumps(value, sort_keys=True, separators=(",", ":"), allow_nan=False)
 
 
+def _stage_receipt(operation, output):
+    """Read the final JSON receipt after optional numerical progress lines."""
+    try:
+        receipt = json.loads(output.splitlines()[-1])
+    except (IndexError, json.JSONDecodeError) as error:
+        raise ValueError(f"{operation}: invalid stage receipt") from error
+    if type(receipt) is not dict:
+        raise ValueError(f"{operation}: invalid stage receipt")
+    return receipt
+
+
 def _main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="operation", required=True)
@@ -360,12 +371,7 @@ def _main(argv=None) -> int:
                 output = io.StringIO()
                 with contextlib.redirect_stdout(output):
                     code = _main([operation, *map(str, options)])
-                try:
-                    # Numerical runners may emit progress before their final
-                    # machine-readable receipt. Only the last line is the receipt.
-                    receipt = json.loads(output.getvalue().splitlines()[-1])
-                except (IndexError, json.JSONDecodeError) as error:
-                    raise ValueError(f"{operation}: invalid stage receipt") from error
+                receipt = _stage_receipt(operation, output.getvalue())
                 if code:
                     raise ValueError(f"{operation}: {receipt.get('message', receipt.get('status', code))}")
                 return receipt

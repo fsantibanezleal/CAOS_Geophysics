@@ -7,6 +7,14 @@ from unittest.mock import Mock
 import pytest
 
 import magnetic_local_workflow as workflow
+from run_magnetic_survey import _stage_receipt
+
+
+def test_stage_receipt_accepts_progress_and_rejects_nonobjects():
+    assert _stage_receipt("calibrate", 'DONE beta=1\n{"status":"calibrated"}\n') == {"status": "calibrated"}
+    for output in ("", "DONE", "[]", "null"):
+        with pytest.raises(ValueError, match="invalid stage receipt"):
+            _stage_receipt("calibrate", output)
 
 
 def test_existing_intent_without_result_is_never_reexecuted(tmp_path, monkeypatch):
