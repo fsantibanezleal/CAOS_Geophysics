@@ -180,6 +180,11 @@ def _main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="operation", required=True)
 
+    intake = sub.add_parser("intake", help="assemble a closed request from a georeferenced acquisition CSV")
+    intake.add_argument("--metadata", type=Path, required=True)
+    intake.add_argument("--table", type=Path, required=True)
+    intake.add_argument("--output-dir", type=Path, required=True)
+
     prepare = sub.add_parser("prepare", help="bind a normalized measurement CSV to a closed metadata template")
     prepare.add_argument("--template", type=Path, required=True)
     prepare.add_argument("--original", type=Path, required=True)
@@ -254,6 +259,27 @@ def _main(argv=None) -> int:
         return 2
 
     try:
+        if args.operation == "intake":
+            import csv
+            from magnetic_survey_intake import assemble
+            metadata = _read_regular(args.metadata, 1_048_576, "metadata")
+            table = _read_regular(args.table, 4_194_304, "table")
+            try:
+                request, original, receipt = assemble(metadata, table)
+            except csv.Error as error:
+                raise ValueError("table: malformed CSV") from error
+            target = _data_path(args.output_dir, local_data_root(), must_exist=False)
+            if not target.parent.is_dir():
+                raise ValueError("output-dir: parent directory must already exist")
+            target.mkdir(exist_ok=False)
+            for name, raw in (("request.json", request), ("observations.csv", original),
+                              ("intake-receipt.json", receipt)):
+                _write_new_file(target / name, raw)
+            print(_summary({"status": "prepared", "output_dir": str(target),
+                            "receipt_sha256": hashlib.sha256(receipt).hexdigest(),
+                            "method_accepted": False, "online_admitted": False}))
+            return 0
+
         if args.operation == "prepare":
             template_raw = _read_regular(args.template, MAX_REQUEST_BYTES, "template")
             original_raw = _read_regular(args.original, MAX_ORIGINAL_BYTES, "original")

@@ -1492,3 +1492,12 @@ captures across five viewports, two themes and two languages. The report SHA-256
 is `51afdbf175ee49af649b05d3ee7b1d4edc6131ad491f81016faf64c99ecdad94`.
 The matching-build focused solver-result browser replay also passed. This is
 visual acceptance evidence for the tested states, without field acceptance.
+
+The separate S2-B exact-total frozen result was exported and reopened with
+40 members and 288 original rows. Its generation SHA-256 is
+`830bfc0154e71c45f98b1328ef09338b2bbc76f0491590d348c0834d5a8fca23`.
+Focused Playwright replay checked the original hash, selected candidate, 3D
+resolution and sensitivity controls without browser writes. The outer RMS remains
+40.87949 nT. The intake adapter also passed source-table preservation and
+malformed-input tests, and its example passed the actual CLI intake and geometry
+validation. Its supported interchange is projected ENU with diagonal SD.
