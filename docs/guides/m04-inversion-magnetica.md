@@ -32,7 +32,9 @@ de control de calidad. La entrada admite desviaciones estándar diagonales.
 Para covarianza completa consulte el [contrato](../design/features/m04-survey-inversion/contracts.md).
 
 Conserve la tabla, los metadatos y el recibo con sus hashes. El CSV normalizado
-es el original vinculado al cálculo. Revise geometría y derechos antes de ejecutar.
+es el original vinculado al cálculo. Ejecute
+`python data-pipeline/run_magnetic_survey.py verify-intake --metadata <metadata.json> --table <acquisition.csv> --intake-dir <intake-dir>`
+para reproducir y verificar los tres archivos. Revise geometría y derechos antes de ejecutar.
 Se conservan los fallos de ajuste y se evalúa una sola vez la partición externa.
 Al repetir `run` se verifican los recibos completos. Una evaluación interrumpida
 con solo un registro de inicio se rechaza. El límite por ajuste es de 120 segundos

@@ -184,6 +184,10 @@ def _main(argv=None) -> int:
     intake.add_argument("--metadata", type=Path, required=True)
     intake.add_argument("--table", type=Path, required=True)
     intake.add_argument("--output-dir", type=Path, required=True)
+    intake_check = sub.add_parser("verify-intake", help="reproduce and verify the intake files against both source inputs")
+    intake_check.add_argument("--metadata", type=Path, required=True)
+    intake_check.add_argument("--table", type=Path, required=True)
+    intake_check.add_argument("--intake-dir", type=Path, required=True)
 
     prepare = sub.add_parser("prepare", help="bind a normalized measurement CSV to a closed metadata template")
     prepare.add_argument("--template", type=Path, required=True)
@@ -259,7 +263,7 @@ def _main(argv=None) -> int:
         return 2
 
     try:
-        if args.operation == "intake":
+        if args.operation in ("intake", "verify-intake"):
             import csv
             from magnetic_survey_intake import assemble
             metadata = _read_regular(args.metadata, 1_048_576, "metadata")
@@ -268,6 +272,15 @@ def _main(argv=None) -> int:
                 request, original, receipt = assemble(metadata, table)
             except csv.Error as error:
                 raise ValueError("table: malformed CSV") from error
+            if args.operation == "verify-intake":
+                target = _data_path(args.intake_dir, local_data_root(), must_exist=True)
+                for name, expected in (("request.json", request), ("observations.csv", original),
+                                       ("intake-receipt.json", receipt)):
+                    if _read_regular(target / name, max(len(expected), 1), name) != expected:
+                        raise ValueError(f"intake: {name} differs from the source-derived output")
+                print(_summary({"status": "verified", "output_dir": str(target),
+                                "receipt_sha256": hashlib.sha256(receipt).hexdigest()}))
+                return 0
             target = _data_path(args.output_dir, local_data_root(), must_exist=False)
             if not target.parent.is_dir():
                 raise ValueError("output-dir: parent directory must already exist")

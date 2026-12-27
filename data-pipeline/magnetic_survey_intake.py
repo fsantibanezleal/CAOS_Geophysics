@@ -27,6 +27,8 @@ def _number(token):
     value = float(token)
     if not math.isfinite(value):
         raise ValueError("table: nonfinite measurement")
+    if value == 0. and any(c in "123456789" for c in token.lower().split("e")[0]):
+        raise ValueError("table: measurement underflows binary64")
     return value
 
 

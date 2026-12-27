@@ -37,7 +37,8 @@ covariance use the [closed request contract](../design/features/m04-survey-inver
 
 Intake writes a normalized observation CSV and a receipt hashing both inputs.
 Keep the source table, metadata and receipt together. The normalized CSV is the
-solver's bound original. Review geometry and rights before running. The solver
+solver's bound original. Run `python data-pipeline/run_magnetic_survey.py verify-intake --metadata <metadata.json> --table <acquisition.csv> --intake-dir <intake-dir>`
+to reproduce and verify all three intake files. Review geometry and rights before running. The solver
 uses sealed spatial groups, buffered development folds and a one-time outer
 evaluation. Failed folds remain in the matrix. Repeating `run` verifies completed
 receipts; an interrupted outer evaluation with only an intent is refused.

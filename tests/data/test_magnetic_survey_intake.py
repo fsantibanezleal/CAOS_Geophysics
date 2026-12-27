@@ -3,7 +3,10 @@ import csv
 import hashlib
 import io
 import json
+import os
 from pathlib import Path
+import subprocess
+import sys
 
 import pytest
 
@@ -72,3 +75,25 @@ def test_intake_rejects_ambiguous_and_invalid_inputs():
             assemble(metadata, bad)
     with pytest.raises(ValueError):
         assemble(b'{"source":1,"source":2}', table)
+
+
+def test_cli_reproduces_intake_and_detects_tampering(tmp_path):
+    metadata, table, _ = inputs()
+    meta_path, table_path = tmp_path / "metadata.json", tmp_path / "acquisition.csv"
+    meta_path.write_bytes(metadata)
+    table_path.write_bytes(table)
+    root = tmp_path / "data"
+    root.mkdir()
+    output = root / "intake"
+    env = dict(os.environ, GEOPHYSICS_LOCAL_DATA_ROOT=str(root), PYTHONDONTWRITEBYTECODE="1")
+    base = [sys.executable, "-B", str(ROOT / "data-pipeline/run_magnetic_survey.py")]
+    args = ["--metadata", str(meta_path), "--table", str(table_path)]
+    created = subprocess.run([*base, "intake", *args, "--output-dir", str(output)],
+                             env=env, capture_output=True, text=True, timeout=30)
+    assert created.returncode == 0, created.stdout + created.stderr
+    verify = [*base, "verify-intake", *args, "--intake-dir", str(output)]
+    valid = subprocess.run(verify, env=env, capture_output=True, text=True, timeout=30)
+    assert valid.returncode == 0, valid.stdout + valid.stderr
+    (output / "observations.csv").write_bytes(b"altered\n")
+    invalid = subprocess.run(verify, env=env, capture_output=True, text=True, timeout=30)
+    assert invalid.returncode != 0
