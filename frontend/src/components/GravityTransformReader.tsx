@@ -1,0 +1,63 @@
+import { useState } from "react";
+import { readGravityTransform, type TransformView } from "../api/gravity-transform-view";
+import { color } from "../science";
+import { formatNumber } from "../lib/number-format";
+
+export function GravityTransformReader({es,onCurated}: {es:boolean; onCurated:()=>void}) {
+  const t = (en:string,sp:string) => es ? sp : en;
+  const [result,setResult] = useState<File|null>(null), [receipt,setReceipt] = useState<File|null>(null);
+  const [view,setView] = useState<TransformView|null>(null), [error,setError] = useState("");
+  const [height,setHeight] = useState(0), [quantity,setQuantity] = useState<"values"|"sigma">("values"), [selected,setSelected] = useState(0);
+  const [busy,setBusy] = useState(false);
+  const fmt = (n:number) => formatNumber(n,es?"es-CL":"en-US",{maximumFractionDigits:4});
+  async function load() {
+    if (!result || !receipt) return;
+    setBusy(true); setError(""); setView(null);
+    try { const data = await readGravityTransform(result,receipt); setView(data); setHeight(0); setSelected(0); }
+    catch (e) {setError(e instanceof Error ? e.message : String(e));}
+    finally {setBusy(false);}
+  }
+  const grid = view?.grids[height], station = view?.stations[selected];
+  const vals = grid?.[quantity].filter((v):v is number => v !== null) ?? [];
+  const low = Math.min(...vals), high = Math.max(...vals);
+  return <div className="page-body wide workbench processing-workbench">
+    <aside className="instrument-sidebar processing-sidebar">
+      <nav className="processing-actions"><button className="btn" onClick={onCurated}>{t("Return to experiments","Volver a experimentos")}</button></nav>
+      <div className="instrument-brand"><span className="instrument-kicker">M01 · GRAVITY</span><h1>{t("Equivalent-source results","Resultados de fuentes equivalentes")}</h1></div>
+      <div className="processing-controls">
+        <label className="select-control"><span>{t("Native result.json","result.json nativo")}</span><input className="select" type="file" accept=".json" onChange={e => {setResult(e.target.files?.[0]??null);setView(null);}}/></label>
+        <label className="select-control"><span>{t("Native receipt.json","receipt.json nativo")}</span><input className="select" type="file" accept=".json" onChange={e => {setReceipt(e.target.files?.[0]??null);setView(null);}}/></label>
+        <button className="btn" disabled={!result||!receipt||busy} onClick={() => void load()}>{t("Verify and open","Verificar y abrir")}</button>
+        {view && <>
+          <label className="select-control"><span>{t("Continuation height [m]","Altura de continuación [m]")}</span><select className="select" value={height} onChange={e=>setHeight(Number(e.target.value))}>{view.grids.map((g,i)=><option key={i} value={i}>{fmt(g.height)}</option>)}</select></label>
+          <label className="select-control"><span>{t("Grid quantity","Magnitud de grilla")}</span><select className="select" value={quantity} onChange={e=>setQuantity(e.target.value as typeof quantity)}><option value="values">{t("Predicted gravity","Gravedad predicha")}</option><option value="sigma">{t("Conditional SD","Desv. estándar condicional")}</option></select></label>
+        </>}
+      </div>
+    </aside>
+    <main>
+      <p className="project-note">{t("Open the result and receipt from a native M01 transform export. Files remain in this browser. The receipt checks byte consistency and does not authenticate the author.","Abra el resultado y recibo exportados por la transformación M01. Los archivos permanecen en el navegador. El recibo verifica los bytes y no autentica al autor.")}</p>
+      {error && <p role="alert">{error}</p>}
+      {view && grid && station && <>
+        <figure className="processing-plot"><figcaption><strong>{t("Continued gravity grid","Grilla gravimétrica continuada")}</strong> · {fmt(grid.height)} m · mGal</figcaption>
+          <svg viewBox="0 0 720 460" role="img" aria-label={t("Masked equivalent-source grid","Grilla enmascarada de fuentes equivalentes")}>
+            <path d="M78 18V398H690" fill="none" stroke="currentColor"/>
+            {grid[quantity].map((v,i)=>v===null?null:<rect key={i} x={78+(i%view.x.length)*600/view.x.length} y={390-(Math.floor(i/view.x.length)+1)*360/view.y.length} width={600/view.x.length+0.2} height={360/view.y.length+0.2} fill={color(v,[low,high],"field")}/>)}
+            {view.stations.map((s,i)=><circle key={s.id} cx={78+(s.x-view.x[0])/(view.x.at(-1)!-view.x[0])*600} cy={390-(s.y-view.y[0])/(view.y.at(-1)!-view.y[0])*360} r={i===selected?6:2.5} fill={s.partition==="holdout"?"white":"currentColor"} stroke="currentColor" onClick={()=>setSelected(i)}><title>{s.id} · {s.partition}</title></circle>)}
+            <text x="78" y="413" fill="currentColor">{fmt(view.x[0])}</text><text x="678" y="413" textAnchor="end" fill="currentColor">{fmt(view.x.at(-1)!)}</text>
+            <text x="370" y="441" textAnchor="middle" fill="currentColor">E [m]</text><text transform="translate(16 215) rotate(-90)" textAnchor="middle" fill="currentColor">N [m]</text>
+            <text x="70" y="36" textAnchor="end" fill="currentColor">{fmt(view.y.at(-1)!)}</text><text x="70" y="390" textAnchor="end" fill="currentColor">{fmt(view.y[0])}</text>
+          </svg>
+          <p>{t("Covered range","Rango cubierto")}: {fmt(low)} – {fmt(high)} mGal · {t("Blank cells lack support","Las celdas vacías carecen de soporte")}</p>
+        </figure>
+        <section><h2>{t("Station and holdout","Estación y datos retenidos")}</h2>
+          <label className="select-control"><span>{t("Station","Estación")}</span><select className="select" aria-label={t("Station","Estación")} value={selected} onChange={e=>setSelected(Number(e.target.value))}>{view.stations.map((s,i)=><option key={s.id} value={i}>{s.id}</option>)}</select></label>
+          <dl><div><dt>{t("Partition","Partición")}</dt><dd>{station.partition}</dd></div><div><dt>{t("Observed","Observado")}</dt><dd>{fmt(station.observed)} mGal</dd></div>
+          <div><dt>{t("Predicted","Predicho")}</dt><dd>{station.predicted===null?"—":fmt(station.predicted)+" mGal"}</dd></div>
+          <div><dt>{t("Holdout RMSE","RMSE retenido")}</dt><dd>{typeof view.holdout.rmse_mgal==="number"?fmt(view.holdout.rmse_mgal)+" mGal":"—"}</dd></div></dl>
+          <p>{t("Conditional uncertainty excludes geometry, model selection and geological uncertainty. Equivalent-source coefficients do not represent density.","La incertidumbre condicional excluye geometría, selección del modelo e incertidumbre geológica. Los coeficientes no representan densidad.")}</p>
+          <p>SHA-256 <code>{view.resultSha}</code></p>
+        </section>
+      </>}
+    </main>
+  </div>;
+}
