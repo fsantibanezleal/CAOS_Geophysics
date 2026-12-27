@@ -246,4 +246,9 @@ test("replays_solver_resolution_columns_on_the_physical_mesh", async ({ page }) 
   await select.selectOption("7");
   await expect(section.locator("p[aria-live]")).not.toHaveText(before!);
   await expect(section).toContainText("not represent posterior uncertainty");
+  const sensitivity = page.getByTestId("m04-local-sensitivity");
+  await expect(sensitivity).toBeVisible();
+  await expect(sensitivity.locator("canvas")).toHaveCount(1);
+  await sensitivity.getByLabel("Sensitivity measure").selectOption("whitened");
+  await expect(sensitivity).toContainText("1 / SI");
 });

@@ -1415,3 +1415,20 @@ the build. The source does not establish an induced-only field model or known
 geology, so field inversion remains ineligible. Reproduce with
 `python data-pipeline/magnetic_boulder_uas.py --archive <zip> --metadata <xml> --output <new-qc-json> --browser-output <new-browser-json>`.
 The full-source test uses `GEOPHYSICS_BOULDER_SOURCE` to locate the external files.
+
+## 2026-12-27 · Development-only sensitivity volumes
+
+The local result projection now emits `magnetic-local-result-view-2` when
+exported. For a local fixed-objective result it reconstructs the source-bound
+Jacobian at the final model on development rows only. The two active-cell
+vectors contain column L2 norms in nT/SI and 1/SI after the declared Gaussian
+whitening, respectively. Outer observations do not enter either norm. A result
+without that diagnostic has null sensitivity. The browser accepts the earlier
+version without sensitivity and checks the new vectors' shape, nonnegativity
+and byte digests. These are sensitivities, not uncertainty estimates.
+
+The S2-A exact-total export was regenerated from generation
+`6213ce672b637cec2c35a12faeaabedca2b710173061dfa81bd604001c10b7f4`.
+The bundle tests, focused frontend tests, production build and a Playwright
+replay of the original source and new projection passed. The outer RMS remains
+20.64966 nT and the scientific acceptance claims remain false.

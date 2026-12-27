@@ -11,12 +11,13 @@ export type MagneticVolumeCell = {
 };
 
 /** Render the exported active cells at their physical dimensions in an ENU frame. */
-export function MagneticModelVolume({ cells, range, angle, es, resolution = false }: {
+export function MagneticModelVolume({ cells, range, angle, es, resolution = false, sensitivity = false }: {
   cells: MagneticVolumeCell[];
   range: [number, number];
   angle: number;
   es: boolean;
   resolution?: boolean;
+  sensitivity?: boolean;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const pose = useRef<{ camera: THREE.PerspectiveCamera; controls: OrbitControls; angle: number; render: () => void } | null>(null);
@@ -36,7 +37,7 @@ export function MagneticModelVolume({ cells, range, angle, es, resolution = fals
     renderer.setClearColor(0x000000, 0);
     element.replaceChildren(renderer.domElement);
     renderer.domElement.setAttribute("role", "img");
-    renderer.domElement.setAttribute("aria-label", resolution ? (es ? "Volumen de respuesta local" : "Local resolution response volume") : (es ? "Volumen 3D orbitable de susceptibilidad magnética" : "Orbitable 3D magnetic susceptibility volume"));
+    renderer.domElement.setAttribute("aria-label", sensitivity ? (es ? "Volumen de sensibilidad" : "Sensitivity volume") : resolution ? (es ? "Volumen de respuesta local" : "Local resolution response volume") : (es ? "Volumen 3D orbitable de susceptibilidad magnética" : "Orbitable 3D magnetic susceptibility volume"));
     renderer.domElement.tabIndex = 0;
 
     const scene = new THREE.Scene();
@@ -136,7 +137,7 @@ export function MagneticModelVolume({ cells, range, angle, es, resolution = fals
       grid.geometry.dispose(); (grid.material as THREE.Material).dispose();
       renderer.dispose(); renderer.domElement.remove();
     };
-  }, [cells, range, es, resolution]);
+  }, [cells, range, es, resolution, sensitivity]);
 
   useEffect(() => {
     const current = pose.current;
@@ -148,7 +149,7 @@ export function MagneticModelVolume({ cells, range, angle, es, resolution = fals
     current.controls.update(); current.render();
   }, [angle]);
 
-  return <div ref={host} className="magnetic-model-volume" data-testid="m04-physical-3d-volume" data-angle={angle} aria-label={es ? "Volumen 3D de susceptibilidad" : "3D susceptibility volume"} style={{ width: "100%", height: "min(65vh, 620px)", minHeight: 380 }}>
+  return <div ref={host} className="magnetic-model-volume" data-testid="m04-physical-3d-volume" data-angle={angle} aria-label={sensitivity ? (es ? "Volumen de sensibilidad" : "Sensitivity volume") : resolution ? (es ? "Volumen de respuesta local" : "Local resolution response volume") : (es ? "Volumen 3D de susceptibilidad" : "3D susceptibility volume")} style={{ width: "100%", height: "min(65vh, 620px)", minHeight: 380 }}>
     {error && <p role="status" className="plot-note">{error}</p>}
   </div>;
 }

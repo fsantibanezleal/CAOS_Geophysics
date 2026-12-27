@@ -23,6 +23,7 @@ export function MagneticSurveyResultWorkbench({ es, onCurated }: { es: boolean; 
   const [layer, setLayer] = useState(0), [angle, setAngle] = useState(25), [angleStep, setAngleStep] = useState(10), [orbit, setOrbit] = useState(false);
   const [selectedRow, setSelectedRow] = useState<MagneticRow | null>(null), [mobileOpen, setMobileOpen] = useState(false);
   const [resolutionColumn, setResolutionColumn] = useState(0);
+  const [sensitivityMode, setSensitivityMode] = useState<"physical" | "whitened">("physical");
   const groups = useMemo(() => [...new Set(view?.rows.map(row => row.group_id) ?? [])], [view]);
   const [spectrumGroup, setSpectrumGroup] = useState("");
   const group = groups.includes(spectrumGroup) ? spectrumGroup : groups[0];
@@ -74,6 +75,11 @@ export function MagneticSurveyResultWorkbench({ es, onCurated }: { es: boolean; 
     chi: Number(resolution.point_spread.data[cell.activeIndex * resolution.selected_indices.data.length + resolutionColumn])
   })) : [], [cells, resolution, resolutionColumn]);
   const responseRange = useMemo(() => finiteRange(responseCells.map(cell => cell.chi)), [responseCells]);
+  const sensitivity = view?.sensitivity;
+  const sensitivityCells = useMemo(() => sensitivity ? cells.map(cell => ({ ...cell,
+    chi: Number((sensitivityMode === "physical" ? sensitivity.physical_nT_per_si : sensitivity.whitened_per_si).data[cell.activeIndex])
+  })) : [], [cells, sensitivity, sensitivityMode]);
+  const sensitivityRange = useMemo(() => finiteRange(sensitivityCells.map(cell => cell.chi)), [sensitivityCells]);
   const rows = view?.rows ?? [];
   const sampleValues = rows.filter(row => row.usable).map(row => quantity === "observed" ? row.observed_nT[component] : quantity === "predicted" ? row.predicted_nT?.[component] : row.residual_nT?.[component]).filter((value): value is number => typeof value === "number" && Number.isFinite(value));
   const sampleRange = finiteRange(sampleValues);
@@ -148,6 +154,12 @@ export function MagneticSurveyResultWorkbench({ es, onCurated }: { es: boolean; 
               <text x="360" y="420" textAnchor="middle">Easting [m]</text><text x="22" y="190" transform="rotate(-90 22 190)" textAnchor="middle">Northing [m]</text></svg><p className="plot-note">{t("The selected layer retains the mesh cell widths and origin. Susceptibility is shown in SI; a zero-valued model remains zero.", "La capa seleccionada conserva anchos y origen de las celdas. La susceptibilidad se muestra en SI; un modelo cero permanece en cero.")}</p></div></div>
         </section>
 
+        {sensitivity && <section className="project-note" data-testid="m04-local-sensitivity"><h2>{t("Magnetic sensitivity by cell", "Sensibilidad magnética por celda")}</h2>
+          <p>{t("Each value is the L2 norm of one physical susceptibility derivative column, using development observations at the final model. Whitening applies the declared observation noise covariance. Outer observations are excluded.", "Cada valor es la norma L2 de una columna de derivadas respecto de la susceptibilidad física, usando observaciones de desarrollo en el modelo final. El blanqueo aplica la covarianza de ruido declarada. Se excluyen las observaciones externas.")}</p>
+          <label className="select-control"><span>{t("Sensitivity measure", "Medida de sensibilidad")}</span><select className="select" value={sensitivityMode} onChange={event => setSensitivityMode(event.target.value as "physical" | "whitened")}><option value="physical">{t("Physical · nT / SI", "Física · nT / SI")}</option><option value="whitened">{t("Whitened · 1 / SI", "Blanqueada · 1 / SI")}</option></select></label>
+          <MagneticModelVolume cells={sensitivityCells} range={sensitivityRange} angle={angle} es={es} sensitivity />
+          <div className="scale-legend"><span>{number(sensitivityRange[0], es)} {sensitivityMode === "physical" ? "nT/SI" : "1/SI"}</span><i style={{ background: `linear-gradient(90deg, ${color(sensitivityRange[0], sensitivityRange, "earth")}, ${color((sensitivityRange[0]+sensitivityRange[1])/2, sensitivityRange, "earth")}, ${color(sensitivityRange[1], sensitivityRange, "earth")})` }}/><span>{number(sensitivityRange[1], es)} {sensitivityMode === "physical" ? "nT/SI" : "1/SI"}</span></div>
+        </section>}
         {resolution && <section className="project-note" data-testid="m04-local-resolution"><h2>{t("Local model resolution", "Resolución local del modelo")}</h2>
           <p>{t("Each column gives the linearized recovered response to a unit change in one true active cell. Bound-locked output cells remain fixed. Sparse results use the frozen IRLS quadratic. These values do not represent posterior uncertainty.", "Cada columna da la respuesta recuperada linealizada a un cambio unitario en una celda activa verdadera. Las celdas de salida fijadas por límites permanecen fijas. Los resultados dispersos usan la cuadrática IRLS congelada. Estos valores no representan incertidumbre posterior.")}</p>
           <label className="select-control"><span>{t("Perturbed active cell", "Celda activa perturbada")}</span><select className="select" value={resolutionColumn} onChange={event => setResolutionColumn(Number(event.target.value))}>{resolution.selected_indices.data.map((index, i) => <option key={Number(index)} value={i}>{Number(index) + 1}</option>)}</select></label>

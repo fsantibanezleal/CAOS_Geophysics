@@ -61,7 +61,8 @@ def test_completed_schema_fixture_roundtrips_without_upgrading_acceptance_claims
 def test_local_result_view_projects_exact_rows_model_mesh_and_history_without_acceptance_claims():
     manifest, payloads = make_complete_schema_fixture()
     view = bundle.build_local_result_view(manifest, payloads)
-    assert view["schema"] == "magnetic-local-result-view-1"
+    assert view["schema"] == "magnetic-local-result-view-2"
+    assert view["sensitivity"] is None
     assert view["generation_sha256"] == manifest["generation_sha256"]
     assert view["source"]["original_sha256"] == manifest["original"]["sha256"]
     assert len(view["rows"]) == 288
@@ -108,6 +109,12 @@ def test_local_resolution_projection_checks_free_face_and_flattens_members():
     view = bundle.build_local_result_view(manifest, payloads)
     point = view["diagnostics"]["resolution_arrays"]["point_spread"]
     assert point["shape"] == [a * 8] and point["data"] == [0.] * (a * 8)
+    sensitivity = view["sensitivity"]
+    assert sensitivity["kind"] == "development_column_l2"
+    for name in ("physical_nT_per_si", "whitened_per_si"):
+        assert sensitivity[name]["shape"] == [a]
+        assert np.isfinite(sensitivity[name]["data"]).all()
+        assert np.min(sensitivity[name]["data"]) >= 0
     assert view["claims"]["online_admitted"] is False
 
 

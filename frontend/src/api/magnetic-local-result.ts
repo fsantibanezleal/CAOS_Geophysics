@@ -1,7 +1,7 @@
 import type { MagneticArray, MagneticRow } from "./magnetic-result";
 
 export interface MagneticLocalView {
-  schema: "magnetic-local-result-view-1";
+  schema: "magnetic-local-result-view-1" | "magnetic-local-result-view-2";
   source: { id: string; original_sha256: string; original_bytes: number; scope: string; rights: string };
   generation_sha256: string; configuration_sha256: string;
   quantity: "secondary_enu_nT" | "linear_tmi_nT" | "exact_total_anomaly_nT";
@@ -11,7 +11,8 @@ export interface MagneticLocalView {
   selected: string; candidates: unknown[]; metrics: Record<string, unknown>;
   history: Array<Record<string, unknown>>; diagnostics: Record<string, unknown>;
   claims: Record<string, false>; provenance: Record<string, unknown>;
-  sensitivity: null; sensitivity_reason: string; resolution_interpretation: string;
+  sensitivity: { kind: "development_column_l2"; physical_nT_per_si: MagneticArray; whitened_per_si: MagneticArray } | null;
+  sensitivity_reason: string; resolution_interpretation: string;
 }
 
 export interface MagneticResolutionArrays {
@@ -67,7 +68,7 @@ export async function verifyMagneticLocalView(raw: unknown): Promise<MagneticLoc
   if (!isObject(raw)) fail("root object");
   const document = raw as Record<string, unknown>;
   exactKeys(document, ["schema", "source", "generation_sha256", "configuration_sha256", "quantity", "components", "coordinate_frame", "rows", "mesh", "model", "selected", "candidates", "metrics", "history", "diagnostics", "claims", "provenance", "sensitivity", "sensitivity_reason", "resolution_interpretation"], "root");
-  if (document.schema !== "magnetic-local-result-view-1" || !sha256Pattern.test(String(document.generation_sha256)) || !sha256Pattern.test(String(document.configuration_sha256))) fail("schema identity");
+  if (!["magnetic-local-result-view-1", "magnetic-local-result-view-2"].includes(String(document.schema)) || !sha256Pattern.test(String(document.generation_sha256)) || !sha256Pattern.test(String(document.configuration_sha256))) fail("schema identity");
   if (!isObject(document.source)) fail("source");
   const source = document.source as Record<string, unknown>;
   exactKeys(source, ["id", "original_sha256", "original_bytes", "scope", "rights"], "source");
@@ -108,7 +109,17 @@ export async function verifyMagneticLocalView(raw: unknown): Promise<MagneticLoc
   if (origin.data.length !== 3 || [x, y, z].some(axis => axis.data.length < 1 || axis.data.some(value => Number(value) <= 0))) fail("physical mesh");
   const fullCount = x.data.length * y.data.length * z.data.length;
   if (JSON.stringify(active.shape) !== JSON.stringify([fullCount]) || JSON.stringify(indices.shape) !== JSON.stringify([indices.data.length]) || JSON.stringify(model.shape) !== JSON.stringify([model.data.length]) || active.data.length !== fullCount || JSON.stringify(indices.data) !== JSON.stringify(active.data.flatMap((flag, index) => flag ? [index] : [])) || model.data.length !== indices.data.length || model.data.some(value => Number(value) < 0 || Number(value) > .1) || modelDoc.sha256 !== model.sha256 || !sha256Pattern.test(String(modelDoc.mesh_sha256))) fail("active-cell mapping or model digest");
-  if (!Array.isArray(document.candidates) || document.candidates.length !== 16 || !Array.isArray(document.history) || document.history.length > 4096 || !isObject(document.metrics) || !isObject(document.diagnostics) || !isObject(document.provenance) || document.sensitivity !== null || typeof document.sensitivity_reason !== "string" || typeof document.resolution_interpretation !== "string") fail("result evidence envelope");
+  if (!Array.isArray(document.candidates) || document.candidates.length !== 16 || !Array.isArray(document.history) || document.history.length > 4096 || !isObject(document.metrics) || !isObject(document.diagnostics) || !isObject(document.provenance) || typeof document.sensitivity_reason !== "string" || typeof document.resolution_interpretation !== "string") fail("result evidence envelope");
+  if (document.sensitivity !== null) {
+    if (document.schema !== "magnetic-local-result-view-2" || !isObject(document.sensitivity)) fail("sensitivity schema");
+    const sensitivity = document.sensitivity as Record<string, unknown>;
+    exactKeys(sensitivity, ["kind", "physical_nT_per_si", "whitened_per_si"], "sensitivity");
+    if (sensitivity.kind !== "development_column_l2") fail("sensitivity kind");
+    for (const value of [sensitivity.physical_nT_per_si, sensitivity.whitened_per_si]) {
+      const vector = await check(value, model.data.length);
+      if (vector.dtype !== "float64" || JSON.stringify(vector.shape) !== JSON.stringify([model.data.length]) || vector.data.some(v => Number(v) < 0)) fail("sensitivity active-cell vector");
+    }
+  }
   const candidates = document.candidates as unknown[];
   const candidateIds = new Set<string>();
   const betaLevels = [0.0001, 0.001, 0.01, 0.1, 1, 10, 100, 1000];

@@ -1469,8 +1469,33 @@ def _project_validated_result_view(manifest, payloads, report):
                 descriptor["shape"] = [len(descriptor["data"])]
                 projected[name] = descriptor
         diagnostics["resolution_arrays"] = projected
+    sensitivity = None
+    if diagnostics["resolution_kind"] == "local_fixed_objective":
+        # Use only development rows, at the frozen final physical model. The
+        # physical Jacobian is with respect to chi, not the scaled solver q.
+        from time import monotonic
+        from magnetic_inverse import build_operator
+        from magnetic_fit_assembly import read_selected_likelihood
+        from magnetic_likelihood import GaussianWhitener
+        from magnetic_quantity import CHI_SCALE_SI
+        development = tuple(array(partition["development_rows"], "$/result/partition/development_rows")["data"])
+        operator = build_operator(request_raw, development, deadline=monotonic() + 120.)
+        chi = np.asarray(array(result["model"]["chi_si"], "$/result/model/chi_si")["data"], dtype=np.float64)
+        jac = operator.evaluate(chi / CHI_SCALE_SI)["jacobian_nT_per_q"] / CHI_SCALE_SI
+        flat = tuple(i * component_count + c for i in development for c in range(component_count))
+        doc, _, noise = read_selected_likelihood(handle, flat, result["identity"]["seal_sha256"])
+        white = GaussianWhitener(doc["noise"]["kind"], noise, np.arange(len(flat), dtype=np.int64))
+        def vector_descriptor(values):
+            values = np.asarray(values, dtype="<f8", order="C")
+            if values.shape != chi.shape or not np.isfinite(values).all():
+                fail("type", "$/sensitivity", "Finite active-cell sensitivity required")
+            return {"dtype": "float64", "shape": list(values.shape), "data": values.tolist(),
+                    "sha256": hashlib.sha256(values.tobytes()).hexdigest()}
+        sensitivity = {"kind": "development_column_l2",
+                       "physical_nT_per_si": vector_descriptor(np.linalg.norm(jac, axis=0)),
+                       "whitened_per_si": vector_descriptor(np.linalg.norm(white.whiten(jac), axis=0))}
     return {
-        "schema": "magnetic-local-result-view-1",
+        "schema": "magnetic-local-result-view-2",
         "source": {"id": request["source"]["id"], "original_sha256": manifest["original"]["sha256"],
                    "original_bytes": manifest["original"]["bytes"], "scope": manifest["original"]["scope"],
                    "rights": manifest["original"]["rights"]},
@@ -1502,8 +1527,9 @@ def _project_validated_result_view(manifest, payloads, report):
                        "noise_sha256": identity["noise_sha256"],
                        "optimizer_source": identity["optimizer_source"],
                        "engine_epoch": identity["engine_epoch"]},
-        "sensitivity": None,
-        "sensitivity_reason": result["diagnostics"]["reason"] or "not computed in this bundle",
+        "sensitivity": sensitivity,
+        "sensitivity_reason": ("L2 column norms of the development-only Jacobian at the final model."
+                               if sensitivity else "No local fixed-objective diagnostic is available."),
         "resolution_interpretation": ("Local fixed-objective free-face resolution; not posterior covariance."
             if diagnostics["resolution_kind"] == "local_fixed_objective" else
             "No resolution result is present in the verified bundle."),

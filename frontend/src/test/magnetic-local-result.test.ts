@@ -46,6 +46,18 @@ function view() {
 }
 
 describe("portable M04 local result projection", () => {
+  it("checks physical and whitened sensitivity vectors against active cells", async () => {
+    const document = view() as Record<string, any>;
+    document.schema = "magnetic-local-result-view-2";
+    document.sensitivity = { kind: "development_column_l2", physical_nT_per_si: descriptor([12], "float64", [1]),
+      whitened_per_si: descriptor([6], "float64", [1]) };
+    await expect(verifyMagneticLocalView(document)).resolves.toBeDefined();
+    document.sensitivity.whitened_per_si = descriptor([-6], "float64", [1]);
+    await expect(verifyMagneticLocalView(document)).rejects.toThrow(/sensitivity/);
+    document.sensitivity.whitened_per_si = descriptor([6], "float64", [1]);
+    document.schema = "magnetic-local-result-view-1";
+    await expect(verifyMagneticLocalView(document)).rejects.toThrow(/sensitivity/);
+  });
   it("verifies local resolution and rejects inconsistent free-face responses", async () => {
     const document = view() as Record<string, any>;
     document.diagnostics = { reason: null, resolution_kind: "local_fixed_objective", resources: null,
