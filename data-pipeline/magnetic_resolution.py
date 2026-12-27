@@ -12,6 +12,26 @@ MAX_PARAMETERS = 2048
 MAX_ENTRIES = 12_582_912
 
 
+def sensitivity_norms(jacobian_q, whitener, chi_scale):
+    """Return physical and whitened L2 column norms at a fixed model.
+
+    The caller selects the final development rows and their principal noise
+    covariance. The solver differentiates with respect to q = chi / chi_scale.
+    """
+    j = jacobian_q
+    if (type(j) is not np.ndarray or j.dtype != np.float64 or j.ndim != 2
+            or not 1 <= j.shape[1] <= MAX_PARAMETERS or not 1 <= j.size <= MAX_ENTRIES
+            or not np.isfinite(j).all() or type(chi_scale) is not float
+            or not np.isfinite(chi_scale) or chi_scale <= 0):
+        raise ValueError("sensitivity: bounded finite Jacobian and positive physical scale required")
+    physical = j / chi_scale
+    weighted = whitener.whiten(physical)
+    result = (np.linalg.norm(physical, axis=0), np.linalg.norm(weighted, axis=0))
+    if not all(np.isfinite(value).all() for value in result):
+        raise FloatingPointError("sensitivity: nonfinite column norm")
+    return result
+
+
 def resolution(jacobian_w, penalty_quadratic, beta, free_indices):
     """Compute at most eight point-spread columns, dense output only for A<=64.
 

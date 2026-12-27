@@ -1479,11 +1479,12 @@ def _project_validated_result_view(manifest, payloads, report):
         from magnetic_likelihood import GaussianWhitener
         from magnetic_quantity import CHI_SCALE_SI
         from magnetic_survey import plan_geometry
+        from magnetic_resolution import sensitivity_norms
         # The final fit excludes both outer observations and their buffer.
         development = tuple(plan_geometry(handle)["final_refit_rows"]["data"])
         operator = build_operator(request_raw, development, deadline=monotonic() + 120.)
         chi = np.asarray(array(result["model"]["chi_si"], "$/result/model/chi_si")["data"], dtype=np.float64)
-        jac = operator.evaluate(chi / CHI_SCALE_SI)["jacobian_nT_per_q"] / CHI_SCALE_SI
+        jac = operator.evaluate(chi / CHI_SCALE_SI)["jacobian_nT_per_q"]
         flat = tuple(i * component_count + c for i in development for c in range(component_count))
         doc, _, noise = read_selected_likelihood(handle, flat, result["identity"]["seal_sha256"])
         white = GaussianWhitener(doc["noise"]["kind"], noise, np.arange(len(flat), dtype=np.int64))
@@ -1493,9 +1494,10 @@ def _project_validated_result_view(manifest, payloads, report):
                 fail("type", "$/sensitivity", "Finite active-cell sensitivity required")
             return {"dtype": "float64", "shape": list(values.shape), "data": values.tolist(),
                     "sha256": hashlib.sha256(values.tobytes()).hexdigest()}
+        physical_norm, weighted_norm = sensitivity_norms(jac, white, CHI_SCALE_SI)
         sensitivity = {"kind": "development_column_l2",
-                       "physical_nT_per_si": vector_descriptor(np.linalg.norm(jac, axis=0)),
-                       "whitened_per_si": vector_descriptor(np.linalg.norm(white.whiten(jac), axis=0))}
+                       "physical_nT_per_si": vector_descriptor(physical_norm),
+                       "whitened_per_si": vector_descriptor(weighted_norm)}
     return {
         "schema": "magnetic-local-result-view-2",
         "source": {"id": request["source"]["id"], "original_sha256": manifest["original"]["sha256"],

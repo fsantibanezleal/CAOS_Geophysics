@@ -1,5 +1,19 @@
 """Independent fixed-face resolution controls."""
 import numpy as np
+
+
+def test_sensitivity_norms_use_physical_units_and_full_covariance():
+    from magnetic_likelihood import GaussianWhitener
+    from magnetic_resolution import sensitivity_norms
+
+    covariance = np.array([[4., 1.], [1., 2.]])
+    white = GaussianWhitener("full_covariance", covariance, np.array([0, 1], dtype=np.int64))
+    jac_q = np.array([[.02, .03], [.04, -.01]])
+    physical, weighted = sensitivity_norms(jac_q, white, .01)
+    j = jac_q / .01
+    np.testing.assert_allclose(physical, np.sqrt(np.sum(j*j, axis=0)))
+    np.testing.assert_allclose(weighted, np.sqrt(np.diag(j.T @ np.linalg.solve(covariance, j))))
+    assert not np.allclose(weighted, np.sqrt(np.sum(j*j / np.diag(covariance)[:, None], axis=0)))
 import pytest
 from scipy.sparse import csr_matrix
 
