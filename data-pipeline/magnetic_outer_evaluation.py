@@ -21,7 +21,7 @@ from sources import local_data_root
 
 SCHEMA = "magnetic-m04-sealed-outer-evaluation-1"
 INTENT_SCHEMA = "magnetic-m04-sealed-outer-intent-1"
-COMPONENTS = {"secondary_enu_nT": 3, "linear_tmi_nT": 1}
+COMPONENTS = {"secondary_enu_nT": 3, "linear_tmi_nT": 1, "exact_total_anomaly_nT": 1}
 
 
 def _canonical(value: object) -> bytes:
@@ -152,7 +152,7 @@ def verify_outer_evaluation(raw: bytes, matrix_dir: Path, freeze_path: Path,
     result = _read_receipt(result_path, SCHEMA)
     metadata = parse_request(raw).metadata()
     if metadata["processing"]["quantity"] not in COMPONENTS:
-        raise ValueError("quantity: this outer-evaluation verifier supports secondary ENU or linear TMI")
+        raise ValueError("quantity: unsupported outer-evaluation observable")
     pinned_commit = result.get("identity", {}).get("product_commit")
     identity = _identity(
         raw, matrix_path, freeze_path, freeze, plan,
@@ -211,7 +211,7 @@ def run_outer_evaluation(raw: bytes, matrix_dir: Path, freeze_path: Path) -> dic
     metadata = handle.metadata()
     quantity = metadata["processing"]["quantity"]
     if quantity not in COMPONENTS:
-        raise ValueError("quantity: the accepted affine outer lane supports secondary ENU or linear TMI")
+        raise ValueError("quantity: unsupported outer-evaluation observable")
     component_count = COMPONENTS[quantity]
     usable = tuple(index for index, keep in enumerate(plan["inventory"]["usable"]["data"])
                    if keep is True)

@@ -13,7 +13,7 @@ import magnetic_inverse  # noqa: E402
 import magnetic_outer_evaluation as outer  # noqa: E402
 
 
-def _fixture(monkeypatch, tmp_path, *, fail_forward=False):
+def _fixture(monkeypatch, tmp_path, *, fail_forward=False, quantity="linear_tmi_nT"):
     root = tmp_path.resolve()
     matrix_dir = root / "research-runs" / "matrix"
     matrix_dir.mkdir(parents=True)
@@ -53,7 +53,7 @@ def _fixture(monkeypatch, tmp_path, *, fail_forward=False):
         },
     }
     handle_metadata = {
-        "processing": {"quantity": "linear_tmi_nT"},
+        "processing": {"quantity": quantity},
         "acquisition": {"row_ids": [f"r{row}" for row in rows]},
     }
     handle = SimpleNamespace(metadata=lambda: handle_metadata)
@@ -68,7 +68,6 @@ def _fixture(monkeypatch, tmp_path, *, fail_forward=False):
                         lambda raw_bytes: SimpleNamespace(metadata=lambda: handle_metadata))
 
     class Operator:
-        quantity = "linear_tmi_nT"
         parameters = 1
 
         def evaluate(self, model):
@@ -77,7 +76,9 @@ def _fixture(monkeypatch, tmp_path, *, fail_forward=False):
     def build_operator(*args, **kwargs):
         if fail_forward:
             raise RuntimeError("controlled forward failure")
-        return Operator()
+        operator = Operator()
+        operator.quantity = quantity
+        return operator
 
     monkeypatch.setattr(magnetic_inverse, "build_operator", build_operator)
     observed_all = np.array([1., 2., 2.5, 3.5], dtype=np.float64)
@@ -115,6 +116,17 @@ def test_outer_evaluation_is_write_once_and_verifiable(monkeypatch, tmp_path):
     with pytest.raises(FileExistsError, match="consumed one-time evaluation"):
         outer.run_outer_evaluation(raw, matrix_dir, freeze_path)
     assert intent_path.is_file() and result_path.is_file()
+
+
+def test_exact_total_outer_uses_scalar_physical_prediction(monkeypatch, tmp_path):
+    raw, matrix_dir, freeze_path, matrix_path = _fixture(
+        monkeypatch, tmp_path, quantity="exact_total_anomaly_nT")
+    receipt = outer.run_outer_evaluation(raw, matrix_dir, freeze_path)
+    assert receipt["prediction"]["quantity"] == "exact_total_anomaly_nT"
+    assert receipt["prediction"]["components"] == ["scalar"]
+    assert receipt["metrics"]["outer"]["n_components"] == 1
+    path = outer.evaluation_paths(hashlib.sha256(matrix_path.read_bytes()).hexdigest())[1]
+    assert outer.verify_outer_evaluation(raw, matrix_dir, freeze_path, path) == receipt
 
 
 def test_failed_outer_attempt_also_consumes_matrix_token(monkeypatch, tmp_path):
