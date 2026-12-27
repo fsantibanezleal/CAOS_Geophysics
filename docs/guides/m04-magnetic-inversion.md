@@ -52,3 +52,7 @@ residuals, original source groups, the 3D susceptibility volume, resolution and
 sensitivity. The browser verifies hashes and displays the exported calculation.
 Sensitivity and local fixed-objective resolution do not quantify posterior
 uncertainty. A completed run does not establish field validity or online admission.
+
+For measured field context, the [Madoi observation explorer](m04-madoi-observations.md)
+shows the licensed anomaly grid and surface rock measurements. Its missing
+receiver elevations and noise model prevent admission to this inversion.
