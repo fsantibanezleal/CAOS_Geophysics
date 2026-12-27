@@ -9,6 +9,25 @@ from magnetic_survey_json import InputError, digest
 from magnetic_bundle_support import make_complete_schema_fixture, make_manifest
 
 
+@pytest.mark.parametrize("penalty,phase", [("l2", "l2"), ("sparse_smallness", "irls_fixed")])
+def test_exact_final_history_preserves_unweighted_regularizer(penalty, phase):
+    selected = {"id": "candidate", "beta": 1000., "penalty": penalty}
+    solver = {"iterations": 4, "phi_engine": 16., "kkt_normalized": 1e-9,
+              "stages": [{"epsilon_q": .1}], "history": [{"projected_gradient_inf": 1e-8}]}
+    record = bundle._exact_history_record(selected, solver, "a" * 64, 6.)
+    assert record["phase"] == phase
+    assert record["epsilon_q"] == (0. if penalty == "l2" else .1)
+    assert record["phi_regularizer"] == .01
+    assert record["objective"] == record["phi_d"] + record["beta"] * record["phi_regularizer"]
+
+
+def test_exact_final_history_refuses_negative_regularization():
+    with pytest.raises(InputError, match="smaller than its data term"):
+        bundle._exact_history_record({"id": "candidate", "beta": 1., "penalty": "l2"},
+                                     {"iterations": 0, "phi_engine": 1., "kkt_normalized": 0.},
+                                     "a" * 64, 2.)
+
+
 def test_validates_generation_identity_and_history_inventory():
     manifest, payloads = make_manifest()
     report = bundle.validate_bundle_container(manifest, payloads)

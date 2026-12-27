@@ -520,6 +520,22 @@ def _sparse_refit_history(fit, selected, handle, expected_rows):
     return result
 
 
+def _exact_history_record(selected, solver, model_sha256, phi_d):
+    """Project the final exact-total state into the common unweighted history contract."""
+    beta = float(selected["beta"])
+    epsilon = 0. if selected["penalty"] == "l2" else float(solver["stages"][-1]["epsilon_q"])
+    total = float(solver["phi_engine"])
+    kkt = (solver["kkt_normalized"] if epsilon == 0. else
+           solver["history"][-1]["projected_gradient_inf"])
+    if total < phi_d - 2e-10 * max(1., abs(total), abs(phi_d)):
+        fail("type", "$/result/history", "Exact objective is smaller than its data term")
+    return {"candidate": selected["id"], "fold": -1,
+        "phase": "l2" if epsilon == 0. else "irls_fixed", "outer_iteration": int(solver["iterations"]),
+        "inner_iteration": 0, "beta": beta, "epsilon_q": epsilon, "phi_d": float(phi_d),
+        "phi_regularizer": max(0., (total-phi_d)/beta), "objective": total,
+        "kkt_inf": float(kkt), "model_sha256": model_sha256, "status": "converged"}
+
+
 def build_verified_result_bundle(request_bytes, matrix_dir, freeze_path, outer_path):
     """Build a complete bundle only from independently verified M04 receipts.
 
@@ -638,15 +654,8 @@ def build_verified_result_bundle(request_bytes, matrix_dir, freeze_path, outer_p
         whitener = GaussianWhitener(doc["noise"]["kind"], noise, np.arange(len(obs), dtype=np.int64))
         residual = whitener.whiten(np.asarray(fit_exact["prediction_nT"]) - obs)
         phi_d = float(residual @ residual)
-        total = float(solver["phi_engine"])
-        epsilon = 0. if selected["penalty"] == "l2" else float(solver["stages"][-1]["epsilon_q"])
-        kkt = (solver["kkt_normalized"] if epsilon == 0. else
-               solver["history"][-1]["projected_gradient_inf"])
-        history_records.append({"candidate": selected["id"], "fold": -1,
-            "phase": "l2" if epsilon == 0. else "sparse", "outer_iteration": int(solver["iterations"]),
-            "inner_iteration": 0, "beta": beta, "epsilon_q": epsilon, "phi_d": phi_d,
-            "phi_regularizer": max(0., total-phi_d), "objective": total, "kkt_inf": float(kkt),
-            "model_sha256": model_q_sha256(freeze["fit"]["model_q"]), "status": "converged"})
+        history_records.append(_exact_history_record(
+            selected, solver, model_q_sha256(freeze["fit"]["model_q"]), phi_d))
     elif selected["penalty"] == "l2":
         if type(trace) is not dict:
             fail("dependency", "$/result/history", "L2 final refit has no trace object")
