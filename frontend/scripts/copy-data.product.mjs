@@ -173,6 +173,9 @@ export default function copyProductData({ derived, out, repo }) {
         fieldIndex.artifacts.some((field) => !fieldPaths.has(field.path))) throw new Error('field-study index paths differ from the reviewed public records');
     copied.push(...fieldIndex.artifacts.map((field) => pin(join(derived, 'field', field.path), out,
       `field/${field.path}`, field.bytes, field.sha256, 2 * 1024 * 1024)));
+    copied.push(pin(join(derived, 'field/amargosa/provider-grid-comparison-v1.json'), out,
+      'field/amargosa/provider-grid-comparison-v1.json', 125267,
+      '96f993a9cf98c0d4a2eec4f5dab2c7a8eb167830b21d03d5dd5be93c73ebfc09', 200000));
 
     const frenchmanIndex = productIndex(repo, 'frontend/src/data/frenchman-flat-profile-index.json');
     const frenchmanRoot = join(derived, 'field/frenchman-flat');

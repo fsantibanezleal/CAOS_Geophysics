@@ -1,6 +1,7 @@
 # LF in the repo for everything (keeps .sh + CI yaml correct on Linux); CRLF only for PowerShell on checkout.
 * text=auto eol=lf
 frontend/src/data/igrf14coeffs.txt -text
+data/derived/field/amargosa/provider-grid-comparison-v1.json -text
 *.ps1 text eol=crlf
 data/derived/m01-scientific-course/**/*.svg -text whitespace=-blank-at-eol,cr-at-eol
 
