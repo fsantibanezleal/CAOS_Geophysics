@@ -185,6 +185,12 @@ def _main(argv=None) -> int:
     calibrate.add_argument("--output-dir", type=Path, required=True)
     calibrate.add_argument("--wall-seconds", type=float, default=120.0)
 
+    run = sub.add_parser("run", help="resume the complete local CSV-to-result workflow")
+    run.add_argument("--request", type=Path, required=True)
+    run.add_argument("--original", type=Path, required=True)
+    run.add_argument("--output-dir", type=Path, required=True)
+    run.add_argument("--wall-seconds", type=float, default=120.0)
+
     evaluate = sub.add_parser("evaluate", help="consume the sealed outer evaluation once for a frozen model")
     evaluate.add_argument("--request", type=Path, required=True)
     evaluate.add_argument("--original", type=Path, required=True)
@@ -341,6 +347,32 @@ def _main(argv=None) -> int:
 
         plan = magnetic_survey.plan_geometry(handle)
 
+        if args.operation == "run":
+            if not plan["eligibility"]["local_processing"]:
+                raise ValueError("survey: rights or processing lineage does not permit local calibration")
+            if not 0. < args.wall_seconds <= 120.:
+                raise ValueError("wall-seconds: value must be in (0, 120]")
+            import contextlib
+            import io
+            from magnetic_local_workflow import run_local
+
+            def stage(operation, options):
+                output = io.StringIO()
+                with contextlib.redirect_stdout(output):
+                    code = _main([operation, *map(str, options)])
+                try:
+                    receipt = json.loads(output.getvalue())
+                except json.JSONDecodeError as error:
+                    raise ValueError(f"{operation}: invalid stage receipt") from error
+                if code:
+                    raise ValueError(f"{operation}: {receipt.get('message', receipt.get('status', code))}")
+                return receipt
+
+            result = run_local(request_raw, args.request, args.original, args.output_dir,
+                               args.wall_seconds, local_data_root(), stage)
+            print(_summary(result))
+            return 0
+
         if args.operation == "validate":
             target = _data_path(args.output, local_data_root(), must_exist=False)
             if target.exists():
@@ -425,8 +457,13 @@ def _main(argv=None) -> int:
             import magnetic_exact_outer
             frozen = magnetic_exact_freeze.verify_exact_freeze(request_raw, matrix_dir, freeze_path)
             if args.operation == "verify":
+                certificate = None
+                if frozen["fit"]["penalty"] == "l2":
+                    from magnetic_exact_certificate import certify
+                    certificate = certify(request_raw, frozen["fit"])
                 print(_summary({"status": "verified", "selected": frozen["identity"]["selected_candidate"],
-                    "freeze_sha256": frozen["receipt_sha256"], "method_accepted": False, "online_admitted": False}))
+                    "freeze_sha256": frozen["receipt_sha256"], "terminal_certificate": certificate,
+                    "method_accepted": False, "online_admitted": False}))
                 return 0
             result = magnetic_exact_outer.evaluate_exact(request_raw, matrix_dir, freeze_path)
             print(_summary({"status": result["status"], "receipt_sha256": result["receipt_sha256"],

@@ -450,3 +450,15 @@ Submit a hash-bound config plus source ID; return existing queued/running/
 succeeded/failed/cancelled state with this method result reference. Until actual
 optimizer+native/profile+ownership acceptance, return ineligible with local
 recipe. No invented endpoint path or auth protocol replaces MAIN's existing ABI.
+## Resumable local workflow
+
+`run_magnetic_survey.py run --request <absolute-request.json> --original
+<absolute-observations.csv> --output-dir <new-or-resumable-data-directory>`
+verifies the original bytes, calibrates and freezes the selected candidate,
+consumes the sealed evaluation once, exports the result bundle and writes
+`result-view.json` for the browser. `--wall-seconds` is the unchanged per-fit
+cap in (0,120]. The output must be under `GEOPHYSICS_LOCAL_DATA_ROOT`.
+An interrupted run resumes verified receipts. An intent without a completed
+outer receipt is refused and retained. Existing result views must match the
+verified bundle and request. The original CSV remains necessary for replay.
+Completion does not establish field validation, online admission or acceptance.
