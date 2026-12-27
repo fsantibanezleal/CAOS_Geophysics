@@ -39,8 +39,8 @@ export function MagneticTieLeveling({crossings,samples,sourceSha256,es,onHandoff
       {ties.map(id=><label key={id}><input type="checkbox" checked={held.includes(id)} onChange={e=>{invalidate();setHeld(old=>e.target.checked?[...old,id]:old.filter(v=>v!==id));}}/> {id} </label>)}</fieldset>
     <button className="btn" disabled={!held.length||held.length>=ties.length} onClick={calculate}>{t("Fit flight offsets","Ajustar desplazamientos")}</button>
     {error&&<p role="alert">{error}</p>}
-    {fit&&<><p role="status">{t("Held-out supported crossings","Cruces reservados soportados")} {fit.validation.supported}/{fit.validation.total} · RMSE {fit.validation.beforeRmse?.toPrecision(5)??"—"} → {fit.validation.afterRmse?.toPrecision(5)??"—"}</p>
-      <div className="processing-summary">{fit.offsets.map(o=><span key={o.flight}><strong>{o.flight}</strong> · {o.offset?.toPrecision(5)??"—"} · n={o.trainingCount}</span>)}</div>
+    {fit&&<><p role="status">{t("Held-out supported crossings","Cruces reservados soportados")} {fit.validation.supported}/{fit.validation.total} · RMSE {fit.validation.beforeRmse?.toPrecision(5)??"N/A"} → {fit.validation.afterRmse?.toPrecision(5)??"N/A"}</p>
+      <div className="processing-summary">{fit.offsets.map(o=><span key={o.flight}><strong>{o.flight}</strong> · {o.offset?.toPrecision(5)??"N/A"} · n={o.trainingCount}</span>)}</div>
       <button className="btn" onClick={()=>download("receipt")}>{t("Export leveling evidence","Exportar evidencia de nivelación")}</button>
       <button className="btn" onClick={()=>download("csv")}>{t("Export leveled lines","Exportar líneas niveladas")}</button>
       <button className="btn" onClick={()=>void handoff()}>{t("Use leveled lines for QC","Usar líneas niveladas para QC")}</button></>}
