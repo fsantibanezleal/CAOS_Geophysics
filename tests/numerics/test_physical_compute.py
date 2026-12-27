@@ -108,3 +108,34 @@ def test_transform_packaging_preserves_scientific_verdict(non_pass):
     assert child == packet["child_bytes"]
     assert json.loads(result)["scientific_verdict"] == completion["scientific_verdict"]
     assert json.loads(result)["output_dataset_sha256"] == byte_sha(child)
+
+def test_real_isolated_child_executes_built_transform(tmp_path):
+    from app.physical_transform_producer import PINS_TRANSFORM
+    root = Path(__file__).resolve().parents[2]
+    _, packet = transform_packet(with_parent=True)
+    old = json.loads(packet["request_bytes"])
+    source = lambda path: byte_sha((root / path).read_bytes())
+    manifest = dict(schema="geophysics.physical-modules/v1",
+        parser_sha256=source("app/physical_contract.py"), wrapper_sha256=source("app/physical_compute.py"),
+        adapter_sha256=None, core_sha256=source("data-pipeline/gravity_processing.py"),
+        transform_sha256=source("data-pipeline/gravity_transforms.py"),
+        runtime_manifest=dict(python=platform.python_version(), python_implementation="CPython", packages=PINS_TRANSFORM))
+    built = build_physical_request(job_id=old["job_id"], input_bytes=packet["input_bytes"],
+        parameters=old["parameters"], method_id=TRANSFORM, parent_production=packet["parent_snapshot"],
+        approved_manifest=manifest, admission_receipt_sha256=old["admission_receipt_sha256"])
+    stage = tmp_path / old["job_id"]
+    stage.mkdir()
+    (stage / "input.json").write_bytes(packet["input_bytes"])
+    (stage / "request.json").write_bytes(canonical(built))
+    completed = subprocess.run([sys.executable, "-I", "-B", str(root / "scripts/process_physical_job.py"), str(stage)],
+                               capture_output=True)
+    assert completed.returncode == 0, completed.stderr.decode()
+    science = (stage / "scientific.json").read_bytes()
+    completion = json.loads((stage / "complete.json").read_bytes())
+    expected = json.loads(packet["child_bytes"])
+    assert science == canonical(expected["payload"], scientific=True)
+    child, result = package_physical_outputs(request=built, input_bytes=packet["input_bytes"],
+        child_dataset_id=expected["dataset_id"], version=expected["version"], scientific_bytes=science,
+        completion=completion, metrics=dict(wall_ms=1000, cpu_ms=500, peak_rss_bytes=1048576, scratch_peak_bytes=4096))
+    assert json.loads(child)["payload"] == expected["payload"]
+    assert json.loads(result)["scientific_verdict"] == completion["scientific_verdict"]
