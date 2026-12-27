@@ -16,7 +16,7 @@ const nullable = (v: unknown, n: number): (number | null)[] => {
 };
 export type TransformView = {
   x: number[]; y: number[]; grids: {height: number; values: (number|null)[]; sigma: (number|null)[]}[];
-  stations: {id: string; x: number; y: number; observed: number; predicted: number|null; partition: string}[];
+  stations: {id: string; x: number; y: number; observed: number; predicted: number|null; residual: number|null; sigma: number; partition: string}[];
   holdout: RecordValue; selection: RecordValue; source: string; resultSha: string;
 };
 async function hash(bytes: ArrayBuffer) {
@@ -60,13 +60,15 @@ export async function readGravityTransform(resultFile: File, receiptFile: File):
     throw new Error("Invalid station identifiers.");
   const n = ids.length, sx = vector(geometry.easting_m,n), sy = vector(geometry.northing_m,n), observed = vector(stations.observed_mgal,n);
   const predicted = nullable(stations.predicted_mgal,n), partition = object(result.split).partition;
+  const sigma = vector(stations.fit_sigma_mgal,n);
+  if (sigma.some(v => v <= 0)) throw new Error("Invalid station fit uncertainty.");
   const residual = nullable(stations.signed_predicted_minus_observed_mgal,n);
   if (residual.some((v,i) => predicted[i] === null ? v !== null : v === null || Math.abs(v-(predicted[i]!-observed[i])) > 1e-8))
     throw new Error("Station residuals disagree with observed and predicted values.");
   if (!Array.isArray(partition) || partition.length !== n || partition.some(v => !["train","holdout","masked"].includes(v)))
     throw new Error("Invalid station split.");
   if (partition.some((v,i) => v === "masked" && predicted[i] !== null)) throw new Error("Masked stations cannot have published predictions.");
-  return {x,y,grids,stations:ids.map((id,i) => ({id,x:sx[i],y:sy[i],observed:observed[i],predicted:predicted[i],partition:partition[i]})),
+  return {x,y,grids,stations:ids.map((id,i) => ({id,x:sx[i],y:sy[i],observed:observed[i],predicted:predicted[i],residual:residual[i],sigma:sigma[i],partition:partition[i]})),
     holdout:object(object(result.evaluation).holdout), selection:object(result.selection),
     source:String(object(result.provenance).source_sha256), resultSha};
 }
