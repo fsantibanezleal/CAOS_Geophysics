@@ -18,6 +18,7 @@ export type TransformView = {
   x: number[]; y: number[]; grids: {height: number; values: (number|null)[]; sigma: (number|null)[]}[];
   stations: {id: string; x: number; y: number; observed: number; predicted: number|null; residual: number|null; sigma: number; partition: string}[];
   holdout: RecordValue; selection: RecordValue; source: string; resultSha: string;
+  sources: [number,number,number][]; coefficients: number[]; training: [number,number][]; radius: number; minimumHeight: number;
 };
 async function hash(bytes: ArrayBuffer) {
   return [...new Uint8Array(await crypto.subtle.digest("SHA-256", bytes))].map(v => v.toString(16).padStart(2,"0")).join("");
@@ -68,7 +69,49 @@ export async function readGravityTransform(resultFile: File, receiptFile: File):
   if (!Array.isArray(partition) || partition.length !== n || partition.some(v => !["train","holdout","masked"].includes(v)))
     throw new Error("Invalid station split.");
   if (partition.some((v,i) => v === "masked" && predicted[i] !== null)) throw new Error("Masked stations cannot have published predictions.");
+  const model = object(result.model), indices = model.training_indices, points = model.points_m;
+  const receiverHeights = vector(geometry.upward_m,n);
+  if (!Array.isArray(indices) || indices.length < 12 || indices.length > n || new Set(indices).size !== indices.length ||
+      indices.some(i => !Number.isSafeInteger(i) || i < 0 || i >= n || partition[i] !== "train") ||
+      !Array.isArray(points) || points.length !== 3) throw new Error("Invalid source model or training indices.");
+  const xyz = points.map(p => vector(p,indices.length)), coefficients = vector(model.coefficients_mgal_m,indices.length);
+  if (indices.some((index,i) => xyz[0][i] !== sx[index] || xyz[1][i] !== sy[index])) throw new Error("Model sources disagree with training geometry.");
+  const radius = object(result.config).coverage_radius_m;
+  if (typeof radius !== "number" || !Number.isFinite(radius) || radius <= 0 || radius > 20000) throw new Error("Invalid coverage radius.");
   return {x,y,grids,stations:ids.map((id,i) => ({id,x:sx[i],y:sy[i],observed:observed[i],predicted:predicted[i],residual:residual[i],sigma:sigma[i],partition:partition[i]})),
     holdout:object(object(result.evaluation).holdout), selection:object(result.selection),
-    source:String(object(result.provenance).source_sha256), resultSha};
+    source:String(object(result.provenance).source_sha256), resultSha,
+    sources:indices.map((_,i)=>[xyz[0][i],xyz[1][i],xyz[2][i]]), coefficients,
+    training:indices.map(i=>[sx[i],sy[i]]), radius, minimumHeight:Math.max(...receiverHeights)};
+}
+
+/** Equivalent-source gravity interpolant at a point, with native support gates. */
+export function evaluateGravityPoint(view: TransformView, x:number, y:number, height:number) {
+  if (![x,y,height].every(Number.isFinite) || height <= Math.max(...view.sources.map(s=>s[2])))
+    throw new Error("Point must be finite and above the source plane.");
+  if (height < view.minimumHeight) throw new Error("Downward continuation is not supported.");
+  const nearest = Math.min(...view.training.map(([a,b])=>Math.hypot(a-x,b-y)));
+  if (nearest > view.radius) throw new Error("Point is outside the training coverage radius.");
+  const cross = (a:[number,number],b:[number,number],c:[number,number]) => (b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);
+  const sorted = [...view.training].sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
+  const half = (points:[number,number][]) => {
+    const out:[number,number][]=[];
+    for (const p of points) {
+      while (out.length >= 2 && cross(out[out.length-2],out[out.length-1],p) <= 0) out.pop();
+      out.push(p);
+    }
+    return out;
+  };
+  const lower=half(sorted), upper=half([...sorted].reverse());
+  const hull=[...lower.slice(0,-1),...upper.slice(0,-1)];
+  if (hull.length < 3 || hull.some((p,i)=>cross(p,hull[(i+1)%hull.length],[x,y]) < -1e-8))
+    throw new Error("Point is outside the training convex hull.");
+  let value = 0;
+  for (let i=0;i<view.sources.length;i++) {
+    const [a,b,c]=view.sources[i], distance=Math.hypot(x-a,y-b,height-c);
+    if (distance <= 0) throw new Error("Point intersects an equivalent source.");
+    value += view.coefficients[i]/distance;
+  }
+  if (!Number.isFinite(value)) throw new Error("Nonfinite continuation result.");
+  return {value,nearest};
 }

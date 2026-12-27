@@ -14,6 +14,14 @@ for (const lang of ["en","es"] as const) test(`native M01 transform receipt ${la
   await page.getByLabel(/Continuation height|Altura de continuación/).selectOption("1");
   await page.getByLabel(/Station$|Estación$/).selectOption("3");
   await expect(page.getByText(/Holdout RMSE|RMSE retenido/)).toBeVisible();
+  await page.getByLabel(/Easting \[m\]|Este \[m\]/).fill("0");
+  await page.getByLabel(/Northing \[m\]|Norte \[m\]/).fill("0");
+  await page.getByLabel(/Upward \[m\]|Altura \[m\]/).fill("1000");
+  await page.getByRole("button",{name:/Calculate point|Calcular punto/}).click();
+  await expect(page.getByRole("status").filter({hasText:/mGal/})).toBeVisible();
+  await page.getByLabel(/Easting \[m\]|Este \[m\]/).fill("1000000");
+  await page.getByRole("button",{name:/Calculate point|Calcular punto/}).click();
+  await expect(page.getByRole("alert")).toBeVisible();
 });
 
 test("reject a modified native result before displaying a grid", async ({page}) => {

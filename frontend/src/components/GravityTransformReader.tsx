@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { readGravityTransform, type TransformView } from "../api/gravity-transform-view";
+import { evaluateGravityPoint, readGravityTransform, type TransformView } from "../api/gravity-transform-view";
 import { color } from "../science";
 import { formatNumber } from "../lib/number-format";
 
@@ -9,6 +9,15 @@ export function GravityTransformReader({es,onCurated}: {es:boolean; onCurated:()
   const [view,setView] = useState<TransformView|null>(null), [error,setError] = useState("");
   const [height,setHeight] = useState(0), [quantity,setQuantity] = useState<"values"|"sigma">("values"), [selected,setSelected] = useState(0);
   const [stationQuantity,setStationQuantity] = useState<"residual"|"observed"|"predicted">("residual");
+  const [pointX,setPointX] = useState(""), [pointY,setPointY] = useState(""), [pointZ,setPointZ] = useState("");
+  const [pointResult,setPointResult] = useState<{value:number;nearest:number}|null>(null), [pointError,setPointError] = useState("");
+  function calculatePoint() {
+    setPointResult(null); setPointError("");
+    try {
+      if (![pointX,pointY,pointZ].every(v=>v.trim())) throw new Error(t("Enter all three coordinates.","Ingrese las tres coordenadas."));
+      setPointResult(evaluateGravityPoint(view!,Number(pointX),Number(pointY),Number(pointZ)));
+    } catch (e) {setPointError(e instanceof Error ? e.message : String(e));}
+  }
   const [busy,setBusy] = useState(false);
   const fmt = (n:number) => formatNumber(n,es?"es-CL":"en-US",{maximumFractionDigits:4});
   async function load() {
@@ -60,6 +69,15 @@ export function GravityTransformReader({es,onCurated}: {es:boolean; onCurated:()
           </svg>
           <p>{t("Covered range","Rango cubierto")}: {fmt(low)} – {fmt(high)} mGal · {t("Blank cells lack support","Las celdas vacías carecen de soporte")}</p>
         </figure>
+        <section><h2>{t("Evaluate at a coordinate","Evaluar en una coordenada")}</h2>
+          <p>{t("Evaluate the exported equivalent-source model in the same metric coordinate frame. The point must lie inside the training hull and coverage radius.","Evalúe el modelo exportado en el mismo marco métrico. El punto debe estar dentro de la envolvente y radio de cobertura del entrenamiento.")}</p>
+          <div className="processing-controls">
+            {[[t("Easting [m]","Este [m]"),pointX,setPointX],[t("Northing [m]","Norte [m]"),pointY,setPointY],[t("Upward [m]","Altura [m]"),pointZ,setPointZ]].map(([label,val,set])=><label className="select-control" key={String(label)}><span>{String(label)}</span><input className="select" type="number" step="any" value={String(val)} onChange={e=>{(set as (v:string)=>void)(e.target.value);setPointResult(null);setPointError("");}}/></label>)}
+            <button className="btn" onClick={calculatePoint}>{t("Calculate point","Calcular punto")}</button>
+          </div>
+          {pointError && <p role="alert">{pointError}</p>}
+          {pointResult && <p role="status">g = {fmt(pointResult.value)} mGal · {t("Nearest training station","Estación de entrenamiento más cercana")} {fmt(pointResult.nearest)} m</p>}
+        </section>
         <section><h2>{t("Station and holdout","Estación y datos retenidos")}</h2>
           <label className="select-control"><span>{t("Station map quantity","Magnitud del mapa de estaciones")}</span><select className="select" value={stationQuantity} onChange={e=>setStationQuantity(e.target.value as typeof stationQuantity)}>
             <option value="residual">{t("Predicted − observed","Predicho − observado")}</option><option value="observed">{t("Observed","Observado")}</option><option value="predicted">{t("Predicted","Predicho")}</option>
