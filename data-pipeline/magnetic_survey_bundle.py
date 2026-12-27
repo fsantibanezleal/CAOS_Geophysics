@@ -1478,7 +1478,9 @@ def _project_validated_result_view(manifest, payloads, report):
         from magnetic_fit_assembly import read_selected_likelihood
         from magnetic_likelihood import GaussianWhitener
         from magnetic_quantity import CHI_SCALE_SI
-        development = tuple(array(partition["development_rows"], "$/result/partition/development_rows")["data"])
+        from magnetic_survey import plan_geometry
+        # The final fit excludes both outer observations and their buffer.
+        development = tuple(plan_geometry(handle)["final_refit_rows"]["data"])
         operator = build_operator(request_raw, development, deadline=monotonic() + 120.)
         chi = np.asarray(array(result["model"]["chi_si"], "$/result/model/chi_si")["data"], dtype=np.float64)
         jac = operator.evaluate(chi / CHI_SCALE_SI)["jacobian_nT_per_q"] / CHI_SCALE_SI
