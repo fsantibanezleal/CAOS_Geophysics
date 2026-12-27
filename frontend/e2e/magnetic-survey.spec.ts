@@ -226,3 +226,24 @@ test("replays_the_solver_export_without_a_browser_recalculation", async ({ page 
   await expect(model.getByTestId("m04-physical-3d-volume")).toHaveAttribute("data-angle", "350");
   expect(writes).toEqual([]);
 });
+
+test("replays_solver_resolution_columns_on_the_physical_mesh", async ({ page }) => {
+  const viewPath = process.env.GEOPHYSICS_M04_RESOLUTION_VIEW;
+  const originalPath = process.env.GEOPHYSICS_M04_RESOLUTION_ORIGINAL;
+  test.skip(!viewPath || !originalPath, "Set the verified solver export and its exact source.");
+  await page.goto("/app?instrument=magnetic-survey-result");
+  const open = page.getByRole("button", { name: "Open result files" });
+  if (await open.isVisible()) await open.click();
+  await page.getByLabel("M04 result-view.json").setInputFiles(viewPath!);
+  await page.getByLabel("Exact original acquisition file").setInputFiles(originalPath!);
+  await page.getByRole("button", { name: "Verify and inspect" }).click();
+  const section = page.getByTestId("m04-local-resolution");
+  await expect(section).toBeVisible();
+  await expect(section.locator("canvas")).toHaveCount(1);
+  const select = section.getByLabel("Perturbed active cell");
+  await expect(select.locator("option")).toHaveCount(8);
+  const before = await section.locator("p[aria-live]").textContent();
+  await select.selectOption("7");
+  await expect(section.locator("p[aria-live]")).not.toHaveText(before!);
+  await expect(section).toContainText("not represent posterior uncertainty");
+});

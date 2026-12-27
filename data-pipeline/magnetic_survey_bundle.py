@@ -758,15 +758,15 @@ def build_verified_result_bundle(request_bytes, matrix_dir, freeze_path, outer_p
         upper = np.asarray(prior["upper_si"]["data"], dtype=np.float64)
         free = np.flatnonzero((chi_si > lower) & (chi_si < upper)).astype(np.int64)
         arrays = resolution(white.whiten(jac), reg.hessian * .5, beta, free)
-        refs = {}
+        resolution_refs = {}
         for name, value in arrays.items():
             if value is None or value.size == 0:
-                refs[name] = None
+                resolution_refs[name] = None
             else:
-                refs[name] = add("result-resolution-" + name.replace("_", "-") + ".npy",
+                resolution_refs[name] = add("result-resolution-" + name.replace("_", "-") + ".npy",
                                  value, "index" if name.endswith("indices") else "1")
         diagnostics = {"reason": None, "resolution_kind": "local_fixed_objective",
-                       "resolution_arrays": refs, "resources": None}
+                       "resolution_arrays": resolution_refs, "resources": None}
 
     source = request_doc["source"]
     evidence_identity = ({"final_refit_product_commit": freeze["identity"]["product_commit"],
