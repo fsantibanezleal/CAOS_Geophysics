@@ -46,6 +46,7 @@ const EarthScene = lazy(() => import("../components/EarthScene").then((module) =
 const MagneticLocalWorkbench = lazy(() => import("../components/MagneticLocalWorkbench").then((module) => ({ default: module.MagneticLocalWorkbench })));
 const MagneticSurveyResultWorkbench = lazy(() => import("../components/MagneticSurveyResultWorkbench").then((module) => ({ default: module.MagneticSurveyResultWorkbench })));
 const FrenchmanFlatWorkbench = lazy(() => import("../components/FrenchmanFlatWorkbench").then((module) => ({ default: module.FrenchmanFlatWorkbench })));
+const BoulderUasWorkbench = lazy(() => import("../components/BoulderUasWorkbench").then((module) => ({ default: module.BoulderUasWorkbench })));
 
 const matrix = (v: number[], rows = 16, cols = 16) =>
   Array.from({ length: rows }, (_, i) => v.slice(i * cols, (i + 1) * cols));
@@ -1103,6 +1104,7 @@ export default function Workbench() {
   if (searchParams.get("instrument") === "profile-local") return <ProfileLocalWorkbench es={es} onCurated={() => setSearchParams(current => { const next = new URLSearchParams(current); next.delete("instrument"); return next; }, {replace:true})}/>;
   if (searchParams.get("instrument") === "fwi-local") return <FwiLocalWorkbench es={es} onCurated={() => setSearchParams(current => { const next = new URLSearchParams(current); next.delete("instrument"); return next; }, {replace:true})}/>;
   if (searchParams.get("instrument") === "magnetic-survey-result") return <Suspense fallback={<div className="page-body wide workbench"><p role="status">{t("Loading local M04 result inspection…", "Cargando la inspección local de resultados M04…")}</p></div>}><MagneticSurveyResultWorkbench es={es} onCurated={() => setSearchParams(current => { const next = new URLSearchParams(current); next.delete("instrument"); return next; }, {replace:true})}/></Suspense>;
+  if (searchParams.get("instrument") === "boulder-uas") return <Suspense fallback={<p role="status">{t("Loading Boulder survey…", "Cargando levantamiento de Boulder…")}</p>}><BoulderUasWorkbench es={es} onCurated={() => setSearchParams(current => { const next = new URLSearchParams(current); next.delete("instrument"); return next; }, {replace:true})}/></Suspense>;
   if (searchParams.get("instrument") === "frenchman-flat") return <Suspense fallback={<div className="page-body wide workbench"><p role="status">{t("Loading measured Frenchman Flat profiles…", "Cargando perfiles medidos de Frenchman Flat…")}</p></div>}><FrenchmanFlatWorkbench es={es} onCurated={() => setSearchParams(current => { const next = new URLSearchParams(current); next.delete("instrument"); return next; }, {replace:true})}/></Suspense>;
   if (processingProjectId) return <>
     <ProjectProcessingWorkbench key={processingProjectId} projectId={processingProjectId} es={es} onManage={() => setProjectsOpen(true)} onCurated={() => selectProcessingProject("")} />
@@ -1166,6 +1168,7 @@ export default function Workbench() {
         <button className="btn" onClick={() => setSearchParams(current => { const next = new URLSearchParams(current); next.set("instrument", "magnetic-local"); return next; }, {replace:true})}>{t("Open local magnetic flight-line processing", "Abrir procesamiento magnético local de líneas de vuelo")}</button>
         <button className="btn" onClick={() => setSearchParams(current => { const next = new URLSearchParams(current); next.set("instrument", "magnetic-survey-result"); return next; }, {replace:true})}>{t("Inspect a local M04 inversion result", "Inspeccionar un resultado de inversión local M04")}</button>
         <button className="btn" onClick={() => setSearchParams(current => { const next = new URLSearchParams(current); next.set("instrument", "frenchman-flat"); return next; }, {replace:true})}>{t("Explore the USGS Frenchman Flat survey", "Explorar el levantamiento USGS de Frenchman Flat")}</button>
+        <button className="btn" onClick={() => setSearchParams(current => { const next = new URLSearchParams(current); next.set("instrument", "boulder-uas"); return next; }, {replace:true})}>{t("Explore USGS Boulder UAS flights", "Explorar vuelos UAS de USGS en Boulder")}</button>
         <button
           className="btn mobile-controls-toggle"
           aria-expanded={controlsOpen}

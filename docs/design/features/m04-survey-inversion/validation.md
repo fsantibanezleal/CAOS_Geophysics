@@ -1391,3 +1391,27 @@ per-column solves and stacked SVD, including locked cells and large models.
 `tests/data/test_magnetic_bundle_generation.py` checks portable projection and
 `frontend/src/test/magnetic-local-result.test.ts` checks browser linkage and
 tampering refusal. These checks do not establish field or deployment acceptance.
+
+The actual S2-A exact-total frozen result was exported and reopened with the
+new diagnostics. Bundle generation SHA-256
+`6213ce672b637cec2c35a12faeaabedca2b710173061dfa81bd604001c10b7f4` contains
+40 members. A targeted Playwright replay verified the source binding, physical
+3D canvas and switching between eight resolution columns. Its outer RMS remains
+20.6496567 nT and the scientific acceptance claims remain false.
+
+## Boulder UAS repeat-flight QC
+
+The [USGS processed release](https://doi.org/10.5066/P92MXMM5) includes four
+flights at nominal 25 and 40 m. The source ledger pins the archive, metadata and
+each member. The local audit checks all 49,371 original rows and verifies the
+reported TMI = Mag1Data - Diurnal relation. Mutual nearest pairs on the same
+line and nominal height are retained only within 1 m horizontally and 2 m
+vertically. This rule yielded 0 pairs at 25 m and 224 at 40 m. The sparse matches
+limit interpretation and do not establish independent noise covariance.
+
+The browser projection displays at most 100 evenly spaced source samples per
+line and retains original row indices. Its byte count and SHA-256 are pinned in
+the build. The source does not establish an induced-only field model or known
+geology, so field inversion remains ineligible. Reproduce with
+`python data-pipeline/magnetic_boulder_uas.py --archive <zip> --metadata <xml> --output <new-qc-json> --browser-output <new-browser-json>`.
+The full-source test uses `GEOPHYSICS_BOULDER_SOURCE` to locate the external files.
