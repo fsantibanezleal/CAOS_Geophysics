@@ -2,6 +2,7 @@ import hashlib
 import json
 from pathlib import Path
 import sys
+import subprocess
 
 import numpy as np
 import pytest
@@ -27,6 +28,27 @@ def test_user_gxf_common_frame_bilinear_and_refusals():
     with pytest.raises(ValueError,match='overlapping'):
         compare_user_gxf(result,body.replace(b'#GRID',b'#DUMMY\n3\n#GRID'),
                          reference_crs='metric',height_reference='AGL')
+
+
+def test_user_grid_cli_exclusive_output_and_hashes(tmp_path):
+    result={'schema':'magnetic-flightline-process-result-2',
+            'configuration':{'frame':{'crs':'metric'}},
+            'source':{'value_unit':'nT','sensor_height_reference':'AGL'},
+            'grid':{'x_easting_m':[5],'y_northing_m':[5],'values':[[7]],'support_mask':[[True]]}}
+    parent,reference,output=(tmp_path/name for name in ('result.json','reference.gxf','out.json'))
+    parent.write_text(json.dumps(result),encoding='utf-8')
+    reference.write_bytes(b'#POINTS\n2\n#ROWS\n2\n#PTSEPARATION\n10\n#RWSEPARATION\n10\n#TRANSFORM\n2,1,"nT"\n#GRID\n0 1\n2 3')
+    command=[sys.executable,'-B',str(ROOT/'scripts/compare_magnetic_user_grid.py'),
+             '--result',str(parent),'--gxf',str(reference),'--reference-crs','metric',
+             '--height-reference','AGL','--confirm-nt','--output',str(output)]
+    subprocess.run(command,check=True,capture_output=True)
+    receipt=json.loads(output.read_bytes())
+    assert receipt['rmse']==3
+    assert receipt['parentResultSha256']==hashlib.sha256(parent.read_bytes()).hexdigest()
+    assert receipt['gridSha256']==hashlib.sha256(reference.read_bytes()).hexdigest()
+    before=output.read_bytes()
+    assert subprocess.run(command,capture_output=True).returncode==2
+    assert output.read_bytes()==before
 
 
 def test_pinned_provider_comparison_receipt():
