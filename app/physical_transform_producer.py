@@ -5,6 +5,7 @@ This reader proves structure/digest/SQL consistency, not scientific accuracy or
 runtime admission. In particular non-pass height precision remains non-pass.
 """
 
+import math
 import re
 
 from app.physical_contract import TRANSFORM, J, M, byte_sha, canonical, digest, fields, integer, require, sha, text, uuid
@@ -63,6 +64,9 @@ def _geometry_config(science, parent):
     require(geometry['metric_crs'] not in ('EPSG:4326','EPSG:4267','EPSG:4979'), 'transform_metric_crs')
     for key in ('easting_m','northing_m','upward_m'):
         _vector(geometry[key],count)
+    xy = list(zip(geometry['easting_m'], geometry['northing_m']))
+    require(len(set(xy)) == count, 'transform_duplicate_coordinates')
+    require(max(max(axis)-min(axis) for axis in zip(*xy)) <= 20000, 'transform_extent')
     _same(geometry['upward_m'],parent['payload']['correction_result']['qc']['receiver_ellipsoidal_m'])
     _vector(geometry['mask'],count,flags=True)
     require(type(geometry['mask_reasons']) is list and len(geometry['mask_reasons'])==count, 'transform_mask_shape')
@@ -71,6 +75,12 @@ def _geometry_config(science, parent):
             text(reason); require(bool(reason.strip()), 'transform_mask_reason')
         else:
             require(reason is None, 'transform_mask_reason')
+    require(sum(not masked for masked in geometry['mask']) >= 20, 'transform_active_count')
+    active_xy = [point for point, masked in zip(xy, geometry['mask']) if not masked]
+    # Reject exact collinearity here. The scientific child also checks numerical rank.
+    x0, y0 = active_xy[0]
+    dx, dy = active_xy[1][0]-x0, active_xy[1][1]-y0
+    require(any(dx*(y-y0) != dy*(x-x0) for x, y in active_xy[2:]), 'transform_collinear')
     required=set('depths_m dampings heights_m region_m grid_spacing_m coverage_radius_m block_shape holdout_fraction seed inner_folds min_validation_coverage max_input_sigma_mgal max_transfer_sigma_mgal max_condition error_model'.split())
     require(type(config) is dict and set(config)==required | (
         {'covariance_mgal2','covariance_citation'} if config.get('error_model')=='supplied_covariance' else set()), 'transform_config_keys')
@@ -88,15 +98,39 @@ def _geometry_config(science, parent):
     for key,low,high in (('grid_spacing_m',1,20000),('coverage_radius_m',1,20000),('holdout_fraction',0.1,0.4),
         ('min_validation_coverage',0.1,1),('max_input_sigma_mgal',1e-9,100),('max_transfer_sigma_mgal',1e-9,100),('max_condition',1,1e12)):
         number(config[key],low,high)
+    nx = math.floor((e-w)/config['grid_spacing_m']) + 1
+    ny = math.floor((n-s)/config['grid_spacing_m']) + 1
+    require(min(nx, ny) >= 3 and nx*ny <= 12000, 'transform_grid_size')
     integer(config['seed'],0,2**31-1); integer(config['inner_folds'],2,5)
     require(type(config['block_shape']) is list and len(config['block_shape'])==2, 'transform_block_shape')
     for item in config['block_shape']:
         integer(item,2,20)
+    processing = parent['payload']['correction_result']['processing']
+    sigma = processing['uncertainty_mgal']
+    _vector(sigma, count, low=0)
+    require(all(value > 0 for value in sigma), 'transform_positive_sigma')
     if config['error_model']=='supplied_covariance':
         text(config['covariance_citation']); require(bool(config['covariance_citation'].strip()), 'transform_covariance_citation')
         require(type(config['covariance_mgal2']) is list and len(config['covariance_mgal2'])==count, 'transform_covariance_shape')
         for row in config['covariance_mgal2']:
             _vector(row,count)
+        covariance = config['covariance_mgal2']
+        require(all(covariance[i][i] > 0 for i in range(count)) and all(
+            abs(covariance[i][j]-covariance[j][i]) <= 1e-12 + 1e-10*abs(covariance[j][i])
+            for i in range(count) for j in range(count)), 'transform_covariance_symmetry')
+        declared = [math.sqrt(covariance[i][i]) for i in range(count)]
+        if processing['uncertainty_model'] == 'independent_first_order':
+            require(all(abs(a-b) <= 1e-12 + 1e-8*abs(b) for a, b in zip(declared, sigma)),
+                    'transform_covariance_sigma')
+        else:
+            require(all(a <= b + 1e-12 for a, b in zip(declared, sigma)), 'transform_covariance_sigma')
+        sigma = declared
+    else:
+        require(processing['uncertainty_model'] == 'independent_first_order' and all(
+            value == 0 for key in ('density', 'geoid')
+            for value in processing['uncertainty_components_mgal'][key]), 'transform_shared_uncertainty')
+    require(max(value for value, masked in zip(sigma, geometry['mask']) if not masked)
+            <= config['max_input_sigma_mgal'], 'transform_input_sigma')
     return ids
 
 

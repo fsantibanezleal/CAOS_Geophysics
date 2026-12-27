@@ -58,6 +58,39 @@ def test_transform_binds_prior_correction_and_rejects_changed_parent():
     invalid['config']['depths_m'] = [0]
     with pytest.raises(ContractError):
         build_physical_request(**dict(arguments, parameters=invalid))
+    for edit, error in (
+        ('duplicate', 'transform_duplicate_coordinates'),
+        ('extent', 'transform_extent'),
+        ('masked', 'transform_active_count'),
+        ('grid', 'transform_grid_size'),
+        ('sigma', 'transform_input_sigma'),
+        ('covariance_sigma', 'transform_covariance_sigma'),
+        ('covariance', 'transform_covariance_symmetry'),
+    ):
+        invalid = deepcopy(arguments['parameters'])
+        geometry, config = invalid['geometry'], invalid['config']
+        if edit == 'duplicate':
+            for key in ('easting_m', 'northing_m'):
+                geometry[key][1] = geometry[key][0]
+        elif edit == 'extent':
+            geometry['easting_m'][0] = max(geometry['easting_m']) + 20001
+        elif edit == 'masked':
+            geometry['mask'] = [True] * len(geometry['mask'])
+            geometry['mask_reasons'] = ['excluded'] * len(geometry['mask'])
+        elif edit == 'grid':
+            config.update(region_m=[0, 20000, 0, 20000], grid_spacing_m=1)
+        elif edit == 'sigma':
+            config['max_input_sigma_mgal'] = 1e-9
+        elif edit == 'covariance_sigma':
+            config.update(error_model='supplied_covariance', covariance_citation='test',
+                          covariance_mgal2=[[1.0 if i == j else 0.0 for j in range(len(geometry['mask']))]
+                                            for i in range(len(geometry['mask']))])
+        elif edit == 'covariance':
+            config.update(error_model='supplied_covariance', covariance_citation='test',
+                          covariance_mgal2=[[1.0] * len(geometry['mask']) for _ in geometry['mask']])
+            config['covariance_mgal2'][0][1] = 0.0
+        with pytest.raises(ContractError, match=error):
+            build_physical_request(**dict(arguments, parameters=invalid))
 
 
 def test_real_isolated_child_executes_built_correction(tmp_path):

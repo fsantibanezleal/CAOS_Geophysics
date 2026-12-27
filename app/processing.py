@@ -886,7 +886,7 @@ def install_processing_routes(app, settings: Settings, current_user, get_session
                 raise ApiError(409, 'result_not_ready', 'Processing result is not available')
             from app.physical_result_read import owned_physical_result, physical_bundle_response
             members = await owned_physical_result(session, getattr(app.state, 'physical_assembly', None), job, bundle=True)
-            return physical_bundle_response(members, job.id)
+            return physical_bundle_response(members, job_id)
         dataset = await _owned_dataset(session, project_id, job.dataset_id, user)
         data = _dataset_payload(settings, dataset)
         result = _result_payload(settings, job)
