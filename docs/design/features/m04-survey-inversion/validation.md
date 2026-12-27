@@ -1420,7 +1420,7 @@ The full-source test uses `GEOPHYSICS_BOULDER_SOURCE` to locate the external fil
 
 The local result projection now emits `magnetic-local-result-view-2` when
 exported. For a local fixed-objective result it reconstructs the source-bound
-Jacobian at the final model on development rows only. The two active-cell
+Jacobian at the final model on buffered final-refit rows only. The two active-cell
 vectors contain column L2 norms in nT/SI and 1/SI after the declared Gaussian
 whitening, respectively. Outer observations do not enter either norm. A result
 without that diagnostic has null sensitivity. The browser accepts the earlier
