@@ -3,7 +3,7 @@
   "jsonSchemaDialect": "https://json-schema.org/draft/2020-12/schema",
   "info": {
     "title": "CAOS Geophysics private-state API",
-    "version": "1.0.0",
+    "version": "1.2.0",
     "summary": "OpenAPI description of the implemented authenticated API routes.",
     "description": "Static contract for app/server.py. Email account routes are registered only when auth_mode=email. The physical participant adds no routes; it participates in existing DELETE/upload/dataset paths. Public pages and browser-local calculations are outside this API. This contract describes the current implementation; it does not change runtime behavior."
   },
@@ -1138,6 +1138,109 @@
             "$ref": "#/components/responses/Error"
           },
           "409": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/projects/{project_id}/jobs/{job_id}/inspection": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/project_id"
+        },
+        {
+          "$ref": "#/components/parameters/job_id"
+        },
+        {
+          "name": "fit_index",
+          "in": "query",
+          "required": true,
+          "schema": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 24
+          }
+        },
+        {
+          "name": "frame_index",
+          "in": "query",
+          "required": true,
+          "schema": {
+            "type": "integer",
+            "minimum": -1
+          }
+        }
+      ],
+      "get": {
+        "tags": [
+          "processing"
+        ],
+        "operationId": "inspectGravityResult",
+        "responses": {
+          "200": {
+            "description": "Bounded native M02 calibration frame projection; not a new inversion.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "schema",
+                    "calibration_sha256",
+                    "plan_sha256",
+                    "fit",
+                    "cells",
+                    "stations",
+                    "history",
+                    "scope"
+                  ],
+                  "properties": {
+                    "schema": {
+                      "const": "geophysics.gravity-survey-view/v1"
+                    },
+                    "calibration_sha256": {
+                      "type": "string",
+                      "pattern": "^[a-f0-9]{64}$"
+                    },
+                    "plan_sha256": {
+                      "type": "string",
+                      "pattern": "^[a-f0-9]{64}$"
+                    },
+                    "fit": {
+                      "type": "object"
+                    },
+                    "cells": {
+                      "type": "object"
+                    },
+                    "stations": {
+                      "type": "object"
+                    },
+                    "scope": {
+                      "type": "object"
+                    },
+                    "history": {
+                      "type": "array"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          },
+          "504": {
             "$ref": "#/components/responses/Error"
           }
         }

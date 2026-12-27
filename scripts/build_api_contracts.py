@@ -192,6 +192,22 @@ paths = {
             200: response("Verified method-specific scientific result payload.", "ProcessingResult"),
             404: ERROR, 409: ERROR}),
     },
+    "/api/projects/{project_id}/jobs/{job_id}/inspection": {
+        "parameters": [path_id("project_id"), path_id("job_id"), *[
+            {"name": name, "in": "query", "required": True, "schema": schema}
+            for name, schema in (("fit_index", {"type": "integer", "minimum": 0, "maximum": 24}),
+                                 ("frame_index", {"type": "integer", "minimum": -1}))]],
+        "get": operation("inspectGravityResult", "processing", {
+            200: {"description": "Bounded native M02 calibration frame projection; not a new inversion.",
+                  "content": {"application/json": {"schema": {
+                      "type": "object", "required": ["schema", "calibration_sha256", "plan_sha256", "fit", "cells", "stations", "history", "scope"],
+                      "properties": {"schema": {"const": "geophysics.gravity-survey-view/v1"},
+                                     "calibration_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+                                     "plan_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+                                     **{k: {"type": "object"} for k in ("fit", "cells", "stations", "scope")},
+                                     "history": {"type": "array"}}}}}},
+            404: ERROR, 409: ERROR, 413: ERROR, 422: ERROR, 503: ERROR, 504: ERROR}),
+    },
     "/api/projects/{project_id}/jobs/{job_id}/export": {
         "parameters": [path_id("project_id"), path_id("job_id")],
         "get": operation("exportProjectJob", "processing", {
@@ -217,7 +233,7 @@ document = {
     "jsonSchemaDialect": "https://json-schema.org/draft/2020-12/schema",
     "info": {
         "title": "CAOS Geophysics private-state API",
-        "version": "1.0.0",
+        "version": "1.2.0",
         "summary": "OpenAPI description of the implemented authenticated API routes.",
         "description": (
             "Static contract for app/server.py. Email account routes are registered only when "
