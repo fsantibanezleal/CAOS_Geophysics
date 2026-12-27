@@ -30,3 +30,22 @@ for(const lang of ["en","es"] as const) test(`user metric equivalent sources ${l
   await page.getByRole("button",{name:/Export result|Exportar resultado/}).click();
   expect((await download).suggestedFilename()).toBe("gravity-equivalent-result.json");
 });
+
+test("spatial selection retains candidate and holdout diagnostics",async({page})=>{
+  await page.goto("/app?instrument=gravity-equivalent");
+  const csv=["station_id,easting_m,northing_m,upward_m,disturbance_mgal,sigma_mgal,partition,mask_reason",
+    ...Array.from({length:144},(_,i)=>[i,(i%12)*100,Math.floor(i/12)*100,100,
+      Math.sin((i%12)/3)+Math.cos(Math.floor(i/12)/4),0.1,i%17===0?"holdout":"train",""].join(","))].join("\n");
+  await page.locator('input[type="file"]').setInputFiles({name:"spatial.csv",mimeType:"text/csv",buffer:Buffer.from(csv)});
+  await page.getByLabel(/Source and geometry references/).fill("Authored spatial control");
+  await page.getByLabel(/Source depth/).fill("160");
+  await page.getByRole("checkbox",{name:/Select depth and damping/}).check();
+  await page.getByLabel(/Candidate depths/).fill("100,160");
+  await page.getByLabel(/Candidate dampings/).fill("0.01");
+  await page.getByLabel(/Blocks per axis/).fill("8");
+  await page.getByLabel(/Minimum covered fraction/).fill("0.1");
+  await page.getByRole("checkbox",{name:/Coordinates are metric/}).check();
+  await page.getByRole("button",{name:/Fit equivalent sources/}).click();
+  await expect(page.getByRole("heading",{name:"Spatial candidate scores"})).toBeVisible();
+  await expect(page.getByRole("img",{name:"Metric equivalent-source grid"})).toBeVisible();
+});
