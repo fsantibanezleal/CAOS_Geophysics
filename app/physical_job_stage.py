@@ -42,6 +42,7 @@ def prepare_physical_stage(connection, files, *, owner_id, project_id, job_id, b
         require(digest(decode(request, 34*M)) == job['request_sha256'] and
                 byte_sha(body) == control['dataset_sha256'], 'physical_stage_binding')
     stage = f'.job-staging/{job_id}'
+    files.create_directory('.job-staging', exist_ok=True)
     files.create_directory(stage)
     for role, data in (('input_spool', body), ('request_spool', request)):
         slot = slots[role]
@@ -134,6 +135,9 @@ def install_stage_publication(connection, files, *, owner_id, project_id, job_id
                                   'WHERE intent_id=? ORDER BY kind', (intent_id,)).fetchall()
         targets = [dict(zip(('kind','artifact_id','storage_key','bytes','sha256'), row)) for row in rows]
         _targets(connection, control, targets, intent['child_dataset_id'], job_id, owner_id, project_id)
+    for key in ('derived', f'derived/{owner_id}', f'derived/{owner_id}/{project_id}',
+                f'derived/{owner_id}/{project_id}/datasets', f'derived/{owner_id}/{project_id}/results'):
+        files.create_directory(key, exist_ok=True)
     for target in targets:
         slot = slots[target['kind']+'_copy']
         files.install(f'.job-staging/{job_id}/'+slot['leaf'], target['storage_key'], cap=slot['max_bytes'],

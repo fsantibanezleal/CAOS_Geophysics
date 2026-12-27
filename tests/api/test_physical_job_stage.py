@@ -29,8 +29,8 @@ class StageFiles:
             assert len(body) == expected_bytes and byte_sha(body) == expected_sha256
         return body
 
-    def create_directory(self, key):
-        (self.root / key).mkdir()
+    def create_directory(self, key, *, exist_ok=False):
+        (self.root / key).mkdir(exist_ok=exist_ok)
 
     def write_new(self, key, body, *, cap, allow_empty=False):
         assert (0 if allow_empty else 1) <= len(body) <= cap
