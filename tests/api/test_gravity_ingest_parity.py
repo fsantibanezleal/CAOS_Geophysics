@@ -5,6 +5,7 @@ from pathlib import Path
 import pytest
 
 from ingest_gravity_csv import ingest
+from app.processing_contract import GravityCsvError, read_gravity_csv
 from tests.api.conftest import PROCESSED_GRAVITY_CSV, processed_gravity_metadata
 
 
@@ -30,3 +31,24 @@ def test_local_and_owned_gravity_csv_share_values_and_row_order(harness, tmp_pat
     assert dataset["parent_raw_sha256"] == local["source_sha256"] == hashlib.sha256(body).hexdigest()
     for key, value in local["table"].items():
         assert dataset[key] == value
+
+
+def test_gravity_csv_preserves_declared_mapping_with_reordered_header():
+    body = b"sigma,g,z,y,x,station\n0.2,4,10,2,1,A\n0.3,5,11,3,2,B\n0.4,6,12,4,3,C\n0.5,7,13,5,4,D\n"
+    table = read_gravity_csv(body, ["station", "x", "y", "z", "g", "sigma"], None, 4)
+    assert table["station_ids"] == ["A", "B", "C", "D"]
+    assert table["xyz_m"] == [[1, 2, 10], [2, 3, 11], [3, 4, 12], [4, 5, 13]]
+    assert table["observed_mgal"] == [4, 5, 6, 7]
+    assert table["sigma_mgal"] == [.2, .3, .4, .5]
+
+
+@pytest.mark.parametrize("damage,code", [
+    (lambda b: b.replace(b"S5,40,0,100,100,0.1", b"S1,40,0,100,100,0.1"), "dataset_station_invalid"),
+    (lambda b: b.replace(b"S5,40,0,100,100,0.1", b"S5,30,0,100,100,0.1"), "dataset_geometry_invalid"),
+    (lambda b: b.replace(b"S5,40,0,100,100,0.1", b"S5,40,0,100,NaN,0.1"), "dataset_value_invalid"),
+    (lambda b: b.replace(b"S5,40,0,100,100,0.1", b"S5,40,0,100,100,0"), "dataset_uncertainty_invalid"),
+])
+def test_gravity_csv_rejects_invalid_measurements(damage, code):
+    with pytest.raises(GravityCsvError) as error:
+        read_gravity_csv(damage(PROCESSED_GRAVITY_CSV), ["station", "x", "y", "z", "g", "sigma"], None, 4096)
+    assert error.value.code == code
