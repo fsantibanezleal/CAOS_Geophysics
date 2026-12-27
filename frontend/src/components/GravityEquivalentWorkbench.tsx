@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { SourceFit, SourceSettings, SourcePrediction } from "../api/gravity-equivalent-sources";
+import type { CandidateScore, SelectionSettings } from "../api/gravity-source-selection";
 import { color } from "../science";
 import { formatNumber } from "../lib/number-format";
 
@@ -10,9 +11,11 @@ export function GravityEquivalentWorkbench({es,onCurated,initialFile,initialRefe
   const [confirmed,setConfirmed]=useState(false), [reference,setReference]=useState(initialReference), [error,setError]=useState(""), [busy,setBusy]=useState(false);
   const [fit,setFit]=useState<DisplayFit|null>(null), [quantity,setQuantity]=useState<"value"|"sigma">("value"), [selected,setSelected]=useState(0);
   const [height,setHeight]=useState(""), [point,setPoint]=useState({x:"",y:"",z:""}), [prediction,setPrediction]=useState<SourcePrediction|null>(null);
+  const [select,setSelect]=useState(false), [selection,setSelection]=useState({depths:"160,360",dampings:"0.01,1",blocks:"4",folds:"3",seed:"42",minCoverage:"0.3"});
+  const [scores,setScores]=useState<CandidateScore[]>([]);
   const worker=useRef<Worker|null>(null), identity=useRef("");
   useEffect(()=>()=>worker.current?.terminate(),[]);
-  function reset(){worker.current?.terminate();worker.current=null;setBusy(false);setFit(null);setPrediction(null);setError("");}
+  function reset(){worker.current?.terminate();worker.current=null;setBusy(false);setFit(null);setScores([]);setPrediction(null);setError("");}
   async function calculate(){
     reset();
     try {
@@ -22,15 +25,17 @@ export function GravityEquivalentWorkbench({es,onCurated,initialFile,initialRefe
       const text=new TextDecoder("utf-8",{fatal:true}).decode(bytes);
       identity.current=[...new Uint8Array(await crypto.subtle.digest("SHA-256",bytes))].map(v=>v.toString(16).padStart(2,"0")).join("");
       const options=Object.fromEntries(Object.entries(settings).map(([k,v])=>[k,Number(v)])) as SourceSettings;
+      const list=(s:string)=>s.split(",").map(v=>v.trim()?Number(v):NaN);
+      const selectionOptions:SelectionSettings={depths:list(selection.depths),dampings:list(selection.dampings),blocks:Number(selection.blocks),folds:Number(selection.folds),seed:Number(selection.seed),minCoverage:Number(selection.minCoverage)};
       const w=new Worker(new URL("../workers/gravity-equivalent.worker.ts",import.meta.url),{type:"module"});worker.current=w;
-      w.onmessage=(e:MessageEvent<{kind?:string;fit?:DisplayFit;prediction?:SourcePrediction;grid?:SourcePrediction[];height?:number;error?:string}>)=>{
-        setBusy(false);if(e.data.error){setError(e.data.error);return;}
+      w.onmessage=(e:MessageEvent<{kind?:string;fit?:DisplayFit;prediction?:SourcePrediction;grid?:SourcePrediction[];height?:number;error?:string;scores?:CandidateScore[]}>)=>{
+        setBusy(false);if(e.data.scores)setScores(e.data.scores);if(e.data.error){setError(e.data.error);return;}
         if(e.data.kind==="fit"&&e.data.fit){setFit(e.data.fit);setSelected(0);setHeight(String(e.data.fit.settings.height));}
         else if(e.data.kind==="point"&&e.data.prediction)setPrediction(e.data.prediction);
         else if(e.data.kind==="height"&&e.data.grid&&e.data.height!==undefined){const grid=e.data.grid,height=e.data.height;setFit(old=>old?{...old,grid,settings:{...old.settings,height}}:old);}
       };
       w.onerror=()=>{setBusy(false);w.terminate();worker.current=null;setError(t("Calculation worker failed.","Falló el proceso de cálculo."));};
-      setBusy(true);w.postMessage({kind:"fit",text,settings:options});
+      setBusy(true);w.postMessage({kind:"fit",text,settings:options,...(select?{selection:selectionOptions}:{})});
     }catch(e){setError(e instanceof Error?e.message:String(e));}
   }
   const fmt=(n:number)=>formatNumber(n,es?"es-CL":"en-US",{maximumFractionDigits:4});
@@ -49,7 +54,7 @@ export function GravityEquivalentWorkbench({es,onCurated,initialFile,initialRefe
   }
   function exportResult(){
     if(!fit)return;
-    const blob=new Blob([JSON.stringify({schema:"gravity-browser-equivalent-fixed-1",sourceSha256:identity.current,reference,assumptions:"Fixed geometry, independent station errors, fixed parameters; user-declared partition",fit},null,2)],{type:"application/json"});
+    const blob=new Blob([JSON.stringify({schema:"gravity-browser-equivalent-1",sourceSha256:identity.current,reference,assumptions:"Fixed geometry, independent station errors; user-declared outer partition",selection:select?selection:null,scores,fit},null,2)],{type:"application/json"});
     const url=URL.createObjectURL(blob), a=document.createElement("a");a.href=url;a.download="gravity-equivalent-result.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);
   }
   return <div className="page-body wide workbench processing-workbench"><aside className="instrument-sidebar processing-sidebar">
@@ -60,13 +65,16 @@ export function GravityEquivalentWorkbench({es,onCurated,initialFile,initialRefe
       {file&&<p>{file.name}</p>}
       <label className="select-control"><span>{t("Source and geometry references","Referencias de fuente y geometría")}</span><input className="select" value={reference} onChange={e=>{reset();setReference(e.target.value);}}/></label>
       {([["depth",t("Source depth [m]","Profundidad de fuente [m]")],["damping",t("Ridge damping","Amortiguamiento ridge")],["radius",t("Coverage radius [m]","Radio de cobertura [m]")],["spacing",t("Grid spacing [m]","Paso de grilla [m]")],["height",t("Continuation height [m]","Altura de continuación [m]")]] as const).map(([key,label])=><label className="select-control" key={key}><span>{label}</span><input className="select" type="number" step="any" value={settings[key]} onChange={e=>{reset();setSettings(s=>({...s,[key]:e.target.value}));}}/></label>)}
+      <label><input type="checkbox" checked={select} onChange={e=>{reset();setSelect(e.target.checked);}}/> {t("Select depth and damping by spatial validation","Seleccionar profundidad y amortiguamiento por validación espacial")}</label>
+      {select&&([["depths",t("Candidate depths [m], comma separated","Profundidades candidatas [m], separadas por coma")],["dampings",t("Candidate dampings, comma separated","Amortiguamientos candidatos, separados por coma")],["blocks",t("Blocks per axis","Bloques por eje")],["folds",t("Inner folds","Particiones internas")],["seed",t("Spatial split seed","Semilla espacial")],["minCoverage",t("Minimum covered fraction","Fracción mínima cubierta")]] as const).map(([key,label])=><label className="select-control" key={key}><span>{label}</span><input className="select" value={selection[key]} onChange={e=>{reset();setSelection(s=>({...s,[key]:e.target.value}));}}/></label>)}
       <label><input type="checkbox" checked={confirmed} onChange={e=>{reset();setConfirmed(e.target.checked);}}/> {t("Coordinates are metric, gravity is a downward disturbance in mGal, errors are independent SDs, and the partition was set before fitting.","Las coordenadas son métricas, la gravedad es una perturbación hacia abajo en mGal, los errores son desviaciones independientes y la partición se fijó antes del ajuste.")}</label>
       <button className="btn" disabled={busy||!file||!confirmed||!reference.trim()} onClick={()=>void calculate()}>{t("Fit equivalent sources","Ajustar fuentes equivalentes")}</button>
     </div></aside><main>
     <p>{t("Required station columns","Columnas requeridas")}</p><pre>station_id,easting_m,northing_m,upward_m,disturbance_mgal,sigma_mgal,partition,mask_reason</pre>
-    <p className="project-note">{t("Use train, holdout or masked for partition. Only masked rows require a reason. The fixed-depth ridge fit uses training observations only. This browser calculation does not select hyperparameters or establish field validity. Use the native workflow for blocked model selection and correlated errors.","Use train, holdout o masked para la partición. Solo las filas enmascaradas requieren motivo. El ajuste ridge de profundidad fija usa solo entrenamiento. Este cálculo no selecciona hiperparámetros ni valida datos de campo. Use el flujo local para selección por bloques y errores correlacionados.")}</p>
+    <p className="project-note">{t("Use train, holdout or masked for partition. Only masked rows require a reason. The ridge fit uses training observations only. Optional spatial selection groups training stations into blocks and scores candidates on inner folds. Outer holdout values never select parameters. Use the native workflow for correlated errors and full diagnostics.","Use train, holdout o masked para la partición. Solo las filas enmascaradas requieren motivo. El ajuste ridge usa solo entrenamiento. La selección espacial agrupa estaciones en bloques y evalúa candidatos en particiones internas. Los valores retenidos externos nunca seleccionan parámetros. Use el flujo local para errores correlacionados y diagnósticos completos.")}</p>
     <details><summary>{t("Equations and assumptions","Ecuaciones y supuestos")}</summary><p>Jᵢⱼ = 1 / ‖rᵢ − rⱼ‖ · A = JS⁻¹ · Q = AᵀWA + λI</p><p>c = S⁻¹Q⁻¹AᵀWd · L = JₜS⁻¹Q⁻¹AᵀW · σ² = diag(LCLᵀ)</p><p>{t("S contains column standard deviations. C is diagonal from the supplied station variances. Coverage requires the training hull and distance radius. Coefficients are not density.","S contiene desviaciones de columnas. C es diagonal con las varianzas suministradas. La cobertura requiere envolvente y radio del entrenamiento. Los coeficientes no representan densidad.")}</p></details>
     {error&&<p role="alert">{error}</p>}{busy&&<p role="status">{t("Fitting sources…","Ajustando fuentes…")} <button className="btn" onClick={reset}>{t("Cancel","Cancelar")}</button></p>}
+    {scores.length>0&&<section><h2>{t("Spatial candidate scores","Puntuaciones de candidatos espaciales")}</h2><table><thead><tr><th>{t("Depth [m]","Profundidad [m]")}</th><th>λ</th><th>RMSE/σ</th><th>{t("Covered per fold","Cobertura por partición")}</th></tr></thead><tbody>{scores.map((s,i)=><tr key={i}><td>{fmt(s.depth)}</td><td>{fmt(s.damping)}</td><td>{s.score===null?s.reason:fmt(s.score)}</td><td>{s.folds.map(f=>`${f.covered}/${f.total}`).join(" · ")}</td></tr>)}</tbody></table></section>}
     {fit&&<section><h2>{t("Continuation grid","Grilla de continuación")}</h2>
       <label className="select-control"><span>{t("Grid quantity","Magnitud de grilla")}</span><select className="select" value={quantity} onChange={e=>setQuantity(e.target.value as typeof quantity)}><option value="value">{t("Predicted disturbance","Perturbación predicha")}</option><option value="sigma">{t("Conditional SD","Desv. estándar condicional")}</option></select></label>
       <figure className="processing-plot"><figcaption>{fmt(fit.settings.height)} m · mGal</figcaption>

@@ -25,7 +25,7 @@ function factor(q:number[][]) {
     return v;
   };
 }
-export function fitEquivalentSources(stations:SourceStation[], settings:SourceSettings):SourceFit {
+export function fitEquivalentSources(stations:SourceStation[], settings:SourceSettings, makeGrid=true):SourceFit {
   const {depth,damping,radius,spacing,height}=settings;
   if(stations.length<20||stations.length>160||new Set(stations.map(s=>s.id)).size!==stations.length)
     throw new Error("Provide 20–160 uniquely identified stations.");
@@ -63,6 +63,9 @@ export function fitEquivalentSources(stations:SourceStation[], settings:SourceSe
     const reason=!station&&h<Math.max(...stations.map(s=>s.z))?"downward_continuation":outside?"outside_training_hull":nearest>radius?"outside_coverage_radius":h<=z?"below_source_plane":null;
     if(reason)return {x,y,z:h,value:null,sigma:null,nearest,reason};
     const k=kernel(x,y,h), value=k.reduce((sum,v,i)=>sum+v*coefficients[i],0);
+    // Inner selection scores predictions only. Conditional errors are computed
+    // for the selected final fit, never used to choose a candidate.
+    if(!makeGrid)return {x,y,z:h,value,sigma:null,nearest,reason:null};
     const v=solve(k.map((u,i)=>u/scale[i]));
     let variance=0;
     for(let i=0;i<n;i++){
@@ -78,7 +81,7 @@ export function fitEquivalentSources(stations:SourceStation[], settings:SourceSe
   const nx=Math.floor((xmax-xmin)/spacing)+1, ny=Math.floor((ymax-ymin)/spacing)+1;
   if(nx<3||ny<3||nx*ny>2500)throw new Error("Grid must contain 3+ nodes per axis and at most 2,500 nodes.");
   const grid:SourcePrediction[]=[];
-  for(let iy=0;iy<ny;iy++)for(let ix=0;ix<nx;ix++)grid.push(predict(xmin+ix*spacing,ymin+iy*spacing,height));
+  if(makeGrid)for(let iy=0;iy<ny;iy++)for(let ix=0;ix<nx;ix++)grid.push(predict(xmin+ix*spacing,ymin+iy*spacing,height));
   const residual=stations.flatMap((s,i)=>s.partition==="holdout"&&predictions[i].value!==null?[predictions[i].value!-s.value]:[]);
   return {stations,predictions,grid,coefficients,sources,rmse:residual.length?Math.sqrt(residual.reduce((a,v)=>a+v*v,0)/residual.length):null,coveredHoldout:residual.length,settings,predict};
 }

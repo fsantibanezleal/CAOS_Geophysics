@@ -1,15 +1,18 @@
 import { fitEquivalentSources, type SourceFit, type SourceSettings } from "../api/gravity-equivalent-sources";
 import { parseSourceStations } from "../api/gravity-source-input";
+import { selectEquivalentSources, type SelectionSettings } from "../api/gravity-source-selection";
 
 let model:SourceFit|null=null;
-self.onmessage = (event:MessageEvent<{kind:"fit";text:string;settings:SourceSettings} | {kind:"point";x:number;y:number;z:number} | {kind:"height";height:number}>) => {
+self.onmessage = (event:MessageEvent<{kind:"fit";text:string;settings:SourceSettings;selection?:SelectionSettings} | {kind:"point";x:number;y:number;z:number} | {kind:"height";height:number}>) => {
   try {
     const request=event.data;
     if(request.kind==="fit") {
       const stations=parseSourceStations(request.text);
-      model=fitEquivalentSources(stations,request.settings);
+      const selection=request.selection?selectEquivalentSources(stations,request.settings,request.selection):null;
+      if(selection&&!selection.fit){self.postMessage({error:"No candidate passed spatial validation.",scores:selection.scores});return;}
+      model=selection?.fit??fitEquivalentSources(stations,request.settings);
       const {predict: _predict, ...fit}=model;
-      self.postMessage({kind:"fit",fit});
+      self.postMessage({kind:"fit",fit,scores:selection?.scores??[],selected:selection?.selected??null});
     } else {
       if(!model)throw new Error("Fit a model before evaluating coordinates.");
       if(request.kind==="point") self.postMessage({kind:"point",prediction:model.predict(request.x,request.y,request.z)});
