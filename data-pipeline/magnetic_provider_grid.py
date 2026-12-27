@@ -3,6 +3,7 @@ import argparse
 import gzip
 import hashlib
 import json
+import re
 from pathlib import Path
 
 import numpy as np
@@ -12,6 +13,104 @@ from scipy.interpolate import RegularGridInterpolator
 GXF_SHA256 = '6545ab08e694bc661c053ea524d991e36954fe050dcb4bfe4f5c00b36d9815f6'
 GRID_SHIFT_SHA256 = 'c7d587e0d0b39b9f46c7de850b9a6a468c17b7139f82a313aa43aa4a64d94fa8'
 SHIFT_NAME = 'us_noaa_nadcon5_nad27_nad83_1986_conus.tif'
+
+
+def read_user_gxf(body):
+    """Read the same bounded, metric, uncompressed GXF subset as the browser."""
+    if not body or len(body)>32*1048576:
+        raise ValueError('GXF must contain at most 32 MiB')
+    lines=body.decode('ascii').splitlines()
+    fields={}
+    key=None
+    for index,line in enumerate(lines):
+        line=line.strip()
+        if line=='#GRID':
+            break
+        if line.startswith('#'):
+            key=line[1:].upper()
+            if key in fields:
+                raise ValueError('Duplicate GXF header')
+            fields[key]=[]
+        elif key and line:
+            fields[key].append(line)
+    else:
+        raise ValueError('Missing GXF grid')
+    def scalar(name,default=None):
+        if name not in fields and default is not None:
+            return default
+        v=fields.get(name,[])
+        if len(v)!=1:
+            raise ValueError('Invalid GXF '+name)
+        n=float(v[0])
+        if not np.isfinite(n):
+            raise ValueError('Nonfinite GXF '+name)
+        return n
+    nx,ny=scalar('POINTS'),scalar('ROWS')
+    x,y=scalar('XORIGIN',0),scalar('YORIGIN',0)
+    dx,dy=scalar('PTSEPARATION',1),scalar('RWSEPARATION',1)
+    if (scalar('GTYPE',0)!=0 or scalar('SENSE',1)!=1 or scalar('ROTATION',0)!=0
+            or nx!=int(nx) or ny!=int(ny) or min(nx,ny)<2 or nx*ny>2_000_000 or min(dx,dy)<=0):
+        raise ValueError('Unsupported GXF geometry or compression')
+    unit=' '.join(fields.get('UNIT_LENGTH',[]))
+    if unit and not re.fullmatch(r'm\s*,\s*1(?:\.0*)?',unit):
+        raise ValueError('GXF coordinates must be in metres')
+    transform=' '.join(fields.get('TRANSFORM',['1 0']))
+    parts=re.fullmatch(r'([^,\s]+)[,\s]+([^,\s]+)(?:[,\s]+(?:"([^"]*)"|([^,\s]+)))?',transform)
+    if not parts or ((parts[3] or parts[4]) and (parts[3] or parts[4]).lower()!='nt'):
+        raise ValueError('Invalid GXF nT transform')
+    scale,offset=float(parts[1]),float(parts[2])
+    if not np.isfinite([scale,offset]).all() or scale==0:
+        raise ValueError('Invalid GXF transform')
+    tokens=' '.join(line.strip() for line in lines[index+1:] if line.strip() and not line.strip().startswith('$')).split()
+    if len(tokens)!=int(nx*ny):
+        raise ValueError('Invalid GXF grid length')
+    values=np.array([float(token) for token in tokens],dtype=np.float64)
+    if not np.isfinite(values).all():
+        raise ValueError('Nonfinite GXF values')
+    dummy=scalar('DUMMY',float('inf'))
+    missing=values==dummy
+    values=values*scale+offset
+    if not np.isfinite(values[~missing]).all():
+        raise ValueError('GXF transform overflow')
+    values[missing]=np.nan
+    return x+dx*np.arange(int(nx)),y+dy*np.arange(int(ny)),values.reshape(int(ny),int(nx))
+
+
+def compare_user_gxf(result, body, *, reference_crs, height_reference):
+    """Compare a declared common-frame reference without datum or height conversion."""
+    frame=result.get('configuration',{}).get('frame',{})
+    source=result.get('source',{})
+    if (result.get('schema')!='magnetic-flightline-process-result-2' or
+            not reference_crs or reference_crs!=frame.get('crs') or
+            not height_reference or height_reference!=source.get('sensor_height_reference') or
+            source.get('value_unit')!='nT'):
+        raise ValueError('Matching declared CRS, height reference and nT are required')
+    rx,ry,reference=read_user_gxf(body)
+    grid=result['grid']
+    x,y=np.asarray(grid['x_easting_m']),np.asarray(grid['y_northing_m'])
+    values,mask=np.asarray(grid['values'],dtype=float),np.asarray(grid['support_mask'],dtype=bool)
+    if (x.ndim!=1 or y.ndim!=1 or values.shape!=(len(y),len(x)) or mask.shape!=values.shape
+            or values.size>250000 or not np.isfinite(values[mask]).all()
+            or not np.isfinite(x).all() or not np.isfinite(y).all()):
+        raise ValueError('Invalid local grid')
+    xx,yy=np.meshgrid(x,y)
+    # Match the browser's four-corner rule even on exact grid boundaries.
+    u=(xx-rx[0])/(rx[1]-rx[0])
+    v=(yy-ry[0])/(ry[1]-ry[0])
+    inside=mask&(u>=0)&(v>=0)&(u<=len(rx)-1)&(v<=len(ry)-1)
+    a=np.clip(np.floor(u),0,len(rx)-2).astype(int)
+    b=np.clip(np.floor(v),0,len(ry)-2).astype(int)
+    z=np.stack([reference[b,a],reference[b,a+1],reference[b+1,a],reference[b+1,a+1]])
+    valid=inside&np.isfinite(z).all(axis=0)
+    if not valid.any():
+        raise ValueError('No finite overlapping cells')
+    du,dv=u-a,v-b
+    predicted=(1-dv)*((1-du)*z[0]+du*z[1])+dv*((1-du)*z[2]+du*z[3])
+    delta=values[valid]-predicted[valid]
+    differences=[[float(values[j,i]-predicted[j,i]) if valid[j,i] else None
+                  for i in range(len(x))] for j in range(len(y))]
+    return dict(compared=int(valid.sum()),excluded=int((mask&~valid).sum()),mean=float(delta.mean()),
+                mae=float(np.abs(delta).mean()),rmse=float(np.sqrt(np.mean(delta**2))),differences=differences)
 
 
 def verified(path, digest, limit):

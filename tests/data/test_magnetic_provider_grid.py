@@ -7,9 +7,26 @@ import numpy as np
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'data-pipeline'))
-from magnetic_provider_grid import compare, verified
+from magnetic_provider_grid import compare, verified, compare_user_gxf, read_user_gxf
 
 ROOT = Path(__file__).resolve().parents[2]
+
+
+def test_user_gxf_common_frame_bilinear_and_refusals():
+    body=b'#POINTS\n2\n#ROWS\n2\n#PTSEPARATION\n10\n#RWSEPARATION\n10\n#TRANSFORM\n2,1,"nT"\n#GRID\n0 1\n2 3'
+    result={'schema':'magnetic-flightline-process-result-2',
+            'configuration':{'frame':{'crs':'metric'}},
+            'source':{'value_unit':'nT','sensor_height_reference':'AGL'},
+            'grid':{'x_easting_m':[5],'y_northing_m':[5],'values':[[7]],'support_mask':[[True]]}}
+    receipt=compare_user_gxf(result,body,reference_crs='metric',height_reference='AGL')
+    assert receipt==dict(compared=1,excluded=0,mean=3,mae=3,rmse=3,differences=[[3]])
+    with pytest.raises(ValueError,match='Matching'):
+        compare_user_gxf(result,body,reference_crs='other',height_reference='AGL')
+    with pytest.raises(ValueError,match='compression'):
+        read_user_gxf(body.replace(b'#GRID',b'#GTYPE\n3\n#GRID'))
+    with pytest.raises(ValueError,match='overlapping'):
+        compare_user_gxf(result,body.replace(b'#GRID',b'#DUMMY\n3\n#GRID'),
+                         reference_crs='metric',height_reference='AGL')
 
 
 def test_pinned_provider_comparison_receipt():

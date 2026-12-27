@@ -24,7 +24,7 @@ function DifferenceMap({values,es}:{values:(number|null)[][];es:boolean}){
   return <figure><canvas ref={ref} role="img" aria-label={es?"Diferencia local menos referencia, norte arriba":"Local minus reference difference, north up"} style={{display:"block",width:"100%",maxWidth:820,maxHeight:560,objectFit:"contain",imageRendering:"pixelated"}}/>
     <figcaption>{es?"Diferencia local − referencia":"Local − reference difference"} · −{limit.toPrecision(4)} / 0 / +{limit.toPrecision(4)} nT · {es?"Gris: sin comparación":"Grey: no comparison"}</figcaption></figure>;
 }
-export function MagneticGridComparison({grid,sourceSha256,crs,es}:{grid:MagneticLocalResult["grid"];sourceSha256:string;crs:string;es:boolean}){
+export function MagneticGridComparison({grid,sourceSha256,crs,heightReference,es}:{grid:MagneticLocalResult["grid"];sourceSha256:string;crs:string;heightReference:string;es:boolean}){
   const t=(a:string,b:string)=>es?b:a;
   const [file,setFile]=useState<File|null>(null),[confirmed,setConfirmed]=useState(false),[result,setResult]=useState<(Result&{gridSha256:string;crs:string})|null>(null);
   const [error,setError]=useState(""),[busy,setBusy]=useState(false);
@@ -50,7 +50,7 @@ export function MagneticGridComparison({grid,sourceSha256,crs,es}:{grid:Magnetic
   function download(){
     if(!result)return;
     const url=URL.createObjectURL(new Blob([JSON.stringify({schema:"magnetic-user-grid-comparison-1",sourceCsvSha256:sourceSha256,
-      method:"local minus bilinear provider; no datum transformation",...result})],{type:"application/json"}));
+      method:"local minus bilinear provider; no datum transformation",heightReference,...result})],{type:"application/json"}));
     const a=document.createElement("a");a.href=url;a.download="magnetic-grid-comparison.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);
   }
   return <section className="project-note"><h2>{t("Compare a reference grid","Comparar una grilla de referencia")}</h2>

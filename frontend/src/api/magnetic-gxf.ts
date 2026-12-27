@@ -19,7 +19,7 @@ export function parseMagneticGxf(text:string):MagneticGxf {
     const n=Number(v[0]);if(!Number.isFinite(n))throw new Error("Invalid GXF "+k);return n;
   };
   const nx=scalar("POINTS"),ny=scalar("ROWS"),x0=scalar("XORIGIN",0),y0=scalar("YORIGIN",0);
-  const dx=scalar("PTSEPARATION",1),dy=scalar("RWSEPARATION",1),dummy=scalar("DUMMY",-1e32);
+  const dx=scalar("PTSEPARATION",1),dy=scalar("RWSEPARATION",1),dummy=scalar("DUMMY",Infinity);
   if(gridAt<0||scalar("GTYPE",0)!==0||scalar("SENSE",1)!==1||scalar("ROTATION",0)!==0||!Number.isSafeInteger(nx)||!Number.isSafeInteger(ny)||
     nx<2||ny<2||nx*ny>2_000_000||dx<=0||dy<=0)throw new Error("Only bounded, unrotated, bottom-left GXF grids are supported.");
   const transformText=fields.get("TRANSFORM")?.join(" ");
@@ -37,7 +37,9 @@ export function parseMagneticGxf(text:string):MagneticGxf {
     for(const token of line.split(/\s+/)){
       const n=Number(token);
       if(index>=values.length||!Number.isFinite(n))throw new Error("Invalid GXF grid values.");
-      values[index++]=n===dummy?NaN:n*transform[0]+transform[1];
+      const value=n*transform[0]+transform[1];
+      if(n!==dummy&&!Number.isFinite(value))throw new Error("GXF transform overflow.");
+      values[index++]=n===dummy?NaN:value;
     }
   }
   if(index!==values.length)throw new Error("GXF grid length mismatch.");
