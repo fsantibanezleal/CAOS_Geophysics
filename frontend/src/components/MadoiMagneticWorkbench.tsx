@@ -32,17 +32,19 @@ export function MadoiMagneticWorkbench({ es, onCurated }: { es: boolean; onCurat
     if (!data) return null;
     const rocks = data.rocks.filter(r => r.longitude !== null && r.latitude !== null);
     const xy = data.grid.map(r => [r[1], r[2]]);
-    const bounds = [...xy, ...rocks.map(r => [r.longitude!, r.latitude!])];
+    const bounds = layer === "anomaly" ? xy : rocks.map(r => [r.longitude!, r.latitude!]);
     const x0 = Math.min(...bounds.map(p => p[0])), x1 = Math.max(...bounds.map(p => p[0]));
     const y0 = Math.min(...bounds.map(p => p[1])), y1 = Math.max(...bounds.map(p => p[1]));
     // Scale longitude by cos(latitude) for approximately equal local ground distances.
     const cos = Math.cos((y0+y1)/2*Math.PI/180), scale = Math.min(690/((x1-x0)*cos), 400/(y1-y0));
-    const x = (lon: number) => 75 + (lon-x0)*cos*scale;
-    const y = (lat: number) => 445 - (lat-y0)*scale;
+    const left = 75 + (690 - (x1-x0)*cos*scale)/2;
+    const bottom = 445 - (400 - (y1-y0)*scale)/2;
+    const x = (lon: number) => left + (lon-x0)*cos*scale;
+    const y = (lat: number) => bottom - (lat-y0)*scale;
     const lo = Math.min(...data.grid.map(r => r[3])), hi = Math.max(...data.grid.map(r => r[3]));
     const rockHi = Math.max(...data.rocks.map(r => r.susceptibility_si));
-    return { rocks, x, y, lo, hi, rockHi };
-  }, [data]);
+    return { rocks, x, y, lo, hi, rockHi, x0, x1, y0, y1 };
+  }, [data, layer]);
   return <div className="page-body wide workbench processing-workbench">
     <aside className="instrument-sidebar processing-sidebar"><nav className="processing-actions">
       <button className="btn" onClick={onCurated}>{t("Return to experiments", "Volver a experimentos")}</button></nav>
@@ -74,8 +76,14 @@ export function MadoiMagneticWorkbench({ es, onCurated }: { es: boolean; onCurat
                 onClick={() => setSelected(r.sheet_row)}><title>{r.site ?? r.id} · {r.susceptibility_si} SI</title></circle>)}
             <text x="430" y="478" textAnchor="middle">{t("Longitude (° E)", "Longitud (° E)")}</text>
             <text x="20" y="230" transform="rotate(-90 20 230)" textAnchor="middle">{t("Latitude (° N)", "Latitud (° N)")}</text>
-            <text x="75" y="460">{fmt(Math.min(...data.grid.map(r => r[1])), es)}</text>
-            <text x="795" y="460" textAnchor="end">{fmt(Math.max(...data.grid.map(r => r[1])), es)}</text>
+            {[0,.25,.5,.75,1].map(f => {
+              const lon = plot.x0 + f*(plot.x1-plot.x0), lat = plot.y0 + f*(plot.y1-plot.y0);
+              return <g key={f} fill="currentColor" fontSize="11">
+                <path d={`M${plot.x(lon)} 445 v5 M70 ${plot.y(lat)} h5`} stroke="var(--color-border)"/>
+                <text x={plot.x(lon)} y="462" textAnchor="middle">{fmt(lon, es, 3)}</text>
+                <text x="67" y={plot.y(lat)+4} textAnchor="end">{fmt(lat, es, 3)}</text>
+              </g>;
+            })}
           </svg>
           <div aria-label={t("Colour scale", "Escala de color")} style={{ display: "flex", alignItems: "center", gap: ".75rem" }}>
             <span>{fmt(layer === "anomaly" ? plot.lo : 0, es, 7)}</span>
