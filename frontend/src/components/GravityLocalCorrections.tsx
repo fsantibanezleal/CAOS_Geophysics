@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { correctGravity, parseGravityCsv, type GravityOptions, type GravityRow } from "../api/gravity-local-corrections";
 import { formatNumber } from "../lib/number-format";
+import { GravityTransformHandoff } from "./GravityTransformHandoff";
 
 export function GravityLocalCorrections({ es, onCurated }: { es: boolean; onCurated: () => void }) {
   const t = (en: string, sp: string) => es ? sp : en;
@@ -106,6 +107,7 @@ export function GravityLocalCorrections({ es, onCurated }: { es: boolean; onCura
         </details>
         <p>{t("Source SHA-256","SHA-256 de fuente")} <code>{run.hash}</code></p>
         <button className="btn" onClick={download}>{t("Export calculation","Exportar cálculo")}</button>
+        <GravityTransformHandoff es={es} correction={{schema:"gravity-browser-corrections-1", ...run}} />
       </section>}
     </main>
   </div>;
