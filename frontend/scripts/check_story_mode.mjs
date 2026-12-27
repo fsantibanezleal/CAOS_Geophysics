@@ -43,6 +43,7 @@ if (!base) {
   serverProcess = spawn(process.execPath, [
     join(here, '..', 'node_modules', 'vite', 'bin', 'vite.js'),
     'preview', '--host', '127.0.0.1', '--port', String(port), '--strictPort',
+    ...(process.env.GEOPHYSICS_BUILD_ROOT ? ['--outDir', process.env.GEOPHYSICS_BUILD_ROOT] : []),
   ], { cwd: join(here, '..'), stdio: 'ignore' });
   let ready = false;
   for (let attempt = 0; attempt < 60; attempt += 1) {

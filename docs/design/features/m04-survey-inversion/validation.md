@@ -1354,3 +1354,22 @@ The outer result is consumed and must not be used to tune this request.
 Receipts are retained in the external data root under
 `m04-exact-s2a-f08f992` and `research-runs/m04-exact-outer`.
 These results establish neither field validity nor online admission.
+
+## Full Frenchman Flat field inventory audit
+
+`data-pipeline/magnetic_field_cases.py` verifies the reviewed profile manifest,
+compressed and decoded member hashes, original row identities, per-profile counts
+and complete inventory. With `--original` it also checks the provider bytes
+against the source ledger. The 161,769,397-byte USGS original was acquired and
+verified, and all 622,185 normalized rows across 29 profiles were accounted for.
+Six profiles are reserved by a deterministic ID-only rule before any future
+scoring. These are prospective partitions of an already publicly inspected QC
+dataset, not independent blind evidence. No field prediction score was made.
+
+The source report describes remanent magnetization and supplies no independently
+established per-observation uncertainty for the induced-only inverse. The audit
+therefore refuses field inversion eligibility and makes no geological-truth claim.
+The exact source receipt is stored outside the checkout in
+`research-runs/m04-frenchman-inventory-original-1.json` under the local data root.
+Three focused tests cover the real tracked inventory, corruption, rights and
+original-byte refusal. MI-419's independent predictive acceptance remains open.

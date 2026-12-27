@@ -142,6 +142,8 @@ if (!outputValue || !isAbsolute(outputValue)) {
   process.exit(1);
 }
 const outputPath = resolve(outputValue);
+const buildPath = process.env.GEOPHYSICS_BUILD_ROOT
+  ? resolve(process.env.GEOPHYSICS_BUILD_ROOT) : join(frontend, 'dist');
 const relativeOutput = relative(resolve(root), outputPath);
 if (!relativeOutput || (!relativeOutput.startsWith(`..${sep}`) && relativeOutput !== '..' && !isAbsolute(relativeOutput))) {
   console.error('gate: visual evidence must be stored outside the product worktree');
@@ -161,7 +163,7 @@ const options = {
   // the CAOS 60% / 80% product floor measures the complete viewport stage.
   // The shell adapter separately protects the App viewport floor.
   instrumentMin: Math.max(extra.instrumentMin ?? 0.6, 0.6),
-  ...(extra.url ? {} : { serve: join(frontend, 'dist'), spaFallback: true }),
+  ...(extra.url ? {} : { serve: buildPath, spaFallback: true }),
   expectBrand: product.name,
   workbench: appRoute,
   requireFocus: true,
@@ -169,8 +171,8 @@ const options = {
   routes: plannedRoutes,
   out: outputPath,
 };
-if (!options.url && !existsSync(join(frontend, 'dist', 'index.html'))) {
-  console.error('gate: frontend/dist/index.html is missing; run npm run build first');
+if (!options.url && !existsSync(join(buildPath, 'index.html'))) {
+  console.error(`gate: ${buildPath}/index.html is missing; build the application first`);
   process.exit(1);
 }
 
