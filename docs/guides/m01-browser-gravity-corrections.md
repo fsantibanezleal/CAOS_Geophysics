@@ -23,8 +23,20 @@ The exported JSON records the source byte hash, station values, options and
 uncertainty contributions. This browser lane does not convert orthometric
 heights, apply terrain corrections or validate field accuracy. Use the local
 M01 processor for explicit correction history, geoid input and terrain residuals.
-The browser equations are checked against Boule 0.5.0 reference values in
-`frontend/src/api/gravity-local-corrections.test.ts`.
+The browser equations are checked against a 70-point Boule 0.5.0 grid and
+native M01 correction receipts in `frontend/src/api/gravity-local-corrections.test.ts`.
+
+To continue in the native pipeline, retain the original CSV and the exported JSON.
+In the pinned M01 environment, run the following with absolute paths outside Git
+for the output. The importer checks the source hash, reconstructs the input and
+replays both values and uncertainties before writing a new native receipt.
+
+```powershell
+python data-pipeline/import_gravity_browser.py --source E:\_Datos\stations.csv --bundle E:\_Datos\stations-gravity-corrections.json --output E:\_Temp\stations-native.json
+```
+
+Source kind and instrument correction status are explicit declarations. They
+require independent provenance verification before field acceptance.
 
 ## Correcciones gravimétricas terrestres locales
 
@@ -42,3 +54,5 @@ uniforme. La incertidumbre es de primer orden y usa errores independientes o la
 suma conservadora de contribuciones marginales. Las marcas MAD no eliminan
 estaciones. La exportación incluye el hash de la fuente, los parámetros y las
 contribuciones. No se convierten alturas ortométricas ni se calcula terreno.
+Conserve el CSV y la exportación JSON. El comando anterior verifica el hash y
+reproduce las correcciones y sus incertidumbres en el procesador nativo.

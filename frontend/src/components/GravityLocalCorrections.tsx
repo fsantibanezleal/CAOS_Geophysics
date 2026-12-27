@@ -9,11 +9,13 @@ export function GravityLocalCorrections({ es, onCurated }: { es: boolean; onCura
   const [uncertainty, setUncertainty] = useState<GravityOptions["uncertainty"]>("conservative");
   const [density, setDensity] = useState("2670"), [densitySigma, setDensitySigma] = useState("0");
   const [citation, setCitation] = useState(""), [error, setError] = useState("");
-  const [run, setRun] = useState<{ rows: GravityRow[]; hash: string; filename: string; options: GravityOptions; citation: string } | null>(null);
+  const [kind, setKind] = useState(""), [instrument, setInstrument] = useState({ calibration: "", drift: "", tide: "" });
+  const [instrumentCitation, setInstrumentCitation] = useState("");
+  const [run, setRun] = useState<{ rows: GravityRow[]; hash: string; filename: string; options: GravityOptions; citation: string; kind: string; instrument: typeof instrument; instrumentCitation: string } | null>(null);
   const [selected, setSelected] = useState(0), [busy, setBusy] = useState(false);
   const format = (n: number) => formatNumber(n, es ? "es-CL" : "en-US", { maximumFractionDigits: 4 });
   async function execute() {
-    if (!file || !confirmed || !citation.trim()) return;
+    if (!file || !confirmed || !citation.trim() || !kind || !instrument.calibration || !instrument.drift || !instrument.tide || !instrumentCitation.trim()) return;
     setBusy(true); setError(""); setRun(null);
     try {
       if (file.size > 8*1024*1024 || !file.size) throw new Error("CSV must be between 1 byte and 8 MiB.");
@@ -22,7 +24,7 @@ export function GravityLocalCorrections({ es, onCurated }: { es: boolean; onCura
       const hash = [...new Uint8Array(await crypto.subtle.digest("SHA-256", bytes))].map(n => n.toString(16).padStart(2,"0")).join("");
       const input = parseGravityCsv(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
       const options = { target, uncertainty, density: Number(density), densitySigma: Number(densitySigma) };
-      setRun({ rows: correctGravity(input, options), hash, filename: file.name, options, citation: citation.trim() }); setSelected(0);
+      setRun({ rows: correctGravity(input, options), hash, filename: file.name, options, citation: citation.trim(), kind, instrument, instrumentCitation: instrumentCitation.trim() }); setSelected(0);
     } catch (e) { setError(e instanceof Error ? e.message : String(e)); }
     finally { setBusy(false); }
   }
@@ -47,12 +49,15 @@ export function GravityLocalCorrections({ es, onCurated }: { es: boolean; onCura
       <div className="processing-controls">
         <label className="select-control"><span>{t("Station CSV","CSV de estaciones")}</span><input className="select" type="file" accept=".csv,text/csv" onChange={e => { setFile(e.target.files?.[0] ?? null); setRun(null); setError(""); }}/></label>
         <label className="select-control"><span>{t("Source citation and rights","Cita y derechos de la fuente")}</span><input className="select" value={citation} onChange={e => {setCitation(e.target.value); setRun(null);}}/></label>
+        <label className="select-control"><span>{t("Source kind","Tipo de fuente")}</span><select className="select" value={kind} onChange={e => {setKind(e.target.value); setRun(null);}}><option value="">{t("Select source kind","Seleccione el tipo")}</option><option value="field">{t("Field observations","Observaciones de campo")}</option><option value="synthetic_control">{t("Synthetic control","Control sintético")}</option></select></label>
+        {(["calibration","drift","tide"] as const).map(key => <label className="select-control" key={key}><span>{{calibration:t("Calibration","Calibración"),drift:t("Drift","Deriva"),tide:t("Tide","Marea")}[key]}</span><select className="select" aria-label={{calibration:t("Calibration","Calibración"),drift:t("Drift","Deriva"),tide:t("Tide","Marea")}[key]} value={instrument[key]} onChange={e => {setInstrument(old => ({...old,[key]:e.target.value})); setRun(null);}}><option value="">{t("Select status","Seleccione estado")}</option><option value="applied">{t("Applied","Aplicada")}</option>{key !== "calibration" && <option value="not_applicable">{t("Not applicable","No aplicable")}</option>}</select></label>)}
+        <label className="select-control"><span>{t("Instrument processing reference","Referencia de procesamiento instrumental")}</span><input className="select" value={instrumentCitation} onChange={e => {setInstrumentCitation(e.target.value); setRun(null);}}/></label>
         <label><input type="checkbox" checked={confirmed} onChange={e => {setConfirmed(e.target.checked); setRun(null);}}/> {t("I confirm WGS84 ellipsoidal heights, calibrated tide-free downward absolute gravity and the stated units.","Confirmo alturas elipsoidales WGS84, gravedad absoluta calibrada libre de marea hacia abajo y las unidades indicadas.")}</label>
         <label className="select-control"><span>{t("Correction target","Corrección final")}</span><select className="select" value={target} onChange={e => {setTarget(e.target.value as typeof target); setRun(null);}}><option value="gravity_disturbance">{t("Gravity disturbance","Perturbación gravimétrica")}</option><option value="bouguer_disturbance">{t("Simple Bouguer disturbance","Perturbación de Bouguer simple")}</option></select></label>
         <label className="select-control"><span>{t("Plate density [kg/m³]","Densidad de lámina [kg/m³]")}</span><input className="select" type="number" value={density} onChange={e => {setDensity(e.target.value); setRun(null);}}/></label>
         <label className="select-control"><span>{t("Density SD [kg/m³]","Desv. estándar de densidad [kg/m³]")}</span><input className="select" type="number" value={densitySigma} onChange={e => {setDensitySigma(e.target.value); setRun(null);}}/></label>
         <label className="select-control"><span>{t("Uncertainty model","Modelo de incertidumbre")}</span><select className="select" value={uncertainty} onChange={e => {setUncertainty(e.target.value as typeof uncertainty); setRun(null);}}><option value="conservative">{t("Sum of marginal contributions","Suma de contribuciones marginales")}</option><option value="independent">{t("Independent first order","Primer orden independiente")}</option></select></label>
-        <button className="btn" disabled={!file || !confirmed || !citation.trim() || busy} onClick={() => void execute()}>{t("Calculate corrections","Calcular correcciones")}</button>
+        <button className="btn" disabled={!file || !confirmed || !citation.trim() || !kind || !instrument.calibration || !instrument.drift || !instrument.tide || !instrumentCitation.trim() || busy} onClick={() => void execute()}>{t("Calculate corrections","Calcular correcciones")}</button>
       </div>
     </aside>
     <main>
