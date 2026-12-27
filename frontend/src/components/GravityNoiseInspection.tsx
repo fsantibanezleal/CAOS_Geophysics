@@ -26,6 +26,13 @@ export function GravityNoiseInspection({ calibrationHash, es }: { calibrationHas
   };
   const fmt = (x: number) => formatNumber(x, es ? "es-CL" : "en-US", { maximumSignificantDigits: 6 });
   const q = packet?.quantiles_successful_only;
+  const bounds = packet?.active_cell_bounds_m ?? [];
+  const levels = [...new Set(bounds.map(b => (b[4] + b[5]) / 2))].sort((a, b) => a - b);
+  const level = bounds[cell] ? (bounds[cell][4] + bounds[cell][5]) / 2 : null;
+  const xmin = Math.min(...bounds.map(b => b[0])), xmax = Math.max(...bounds.map(b => b[1]));
+  const ymin = Math.min(...bounds.map(b => b[2])), ymax = Math.max(...bounds.map(b => b[3]));
+  const spread = q ? q.p95.map((v, i) => v - q.p05[i]) : [];
+  const maxSpread = Math.max(0, ...spread);
   return <section>
     <h2>{t("Conditional noise refits", "Reajustes de ruido condicional")}</h2>
     <p>{t("Open the inspection JSON exported from the matching native calibration and refit archives. The packet is checked for consistency in this browser. Its scientific verification occurs in the native inspection command.",
@@ -37,7 +44,30 @@ export function GravityNoiseInspection({ calibrationHash, es }: { calibrationHas
       <p>{t("Converged fits", "Ajustes convergentes")}: {packet.successful_count}/32 · {t("Seed", "Semilla")}: {packet.seed} · β {fmt(packet.beta_candidate)}</p>
       <p>{t("Quantiles use converged fits only. They condition on fixed geometry, noise and recipe. They do not establish posterior or field coverage.",
         "Los cuantiles usan solo ajustes convergentes. Son condicionales a geometría, ruido y receta fijos. No establecen cobertura posterior ni de campo.")}</p>
-      {q && <><label className="select-control"><span>{t("Physical cell", "Celda física")}</span>
+      {q && <><label className="select-control"><span>{t("Elevation [m]", "Elevación [m]")}</span>
+        <select className="select" value={level ?? ""} onChange={e => {
+          const next = Number(e.target.value);
+          const index = bounds.findIndex(b => (b[4] + b[5]) / 2 === next);
+          if (index >= 0) setCell(index);
+        }}>{levels.map(z => <option key={z} value={z}>{fmt(z)}</option>)}</select></label>
+        <svg viewBox="0 0 520 320" role="img" aria-label={t("XY slice of conditional density interquantile width", "Corte XY del ancho intercuantílico de densidad condicional")}>
+          <path d="M55 20V275H500" fill="none" stroke="currentColor" />
+          {bounds.map((b, i) => {
+            if ((b[4] + b[5]) / 2 !== level) return null;
+            const x = 55 + 445 * (b[0] - xmin) / (xmax - xmin);
+            const y = 275 - 250 * (b[3] - ymin) / (ymax - ymin);
+            return <rect key={i} x={x} y={y} width={445 * (b[1] - b[0]) / (xmax - xmin)}
+              height={250 * (b[3] - b[2]) / (ymax - ymin)}
+              fill="currentColor" fillOpacity={0.08 + 0.8 * spread[i] / (maxSpread || 1)}
+              stroke="currentColor" strokeWidth={i === cell ? 3 : 0.5}
+              onClick={() => setCell(i)}>
+              <title>{i} · {fmt(spread[i])} kg/m³</title>
+            </rect>;
+          })}
+          <text x="230" y="305">E [m]</text><text x="15" y="40">N [m]</text>
+        </svg>
+        <p>{t("Opacity represents p95 − p05 across converged refits", "La opacidad representa p95 − p05 entre reajustes convergentes")} · {fmt(maxSpread)} kg/m³ {t("maximum across cells", "máximo entre celdas")}</p>
+        <label className="select-control"><span>{t("Physical cell", "Celda física")}</span>
         <select className="select" value={cell} onChange={e => setCell(Number(e.target.value))}>
           {packet.active_cell_bounds_m.map((_, i) => <option key={i} value={i}>{i}</option>)}
         </select></label>
