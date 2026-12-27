@@ -176,6 +176,36 @@ class PrivateFiles:
                 os.close(descriptor)
             os.close(parent)
 
+    def require_absent(self, key):
+        """Prove a declared path absent without following links. Caller holds exclusion."""
+        parts = self._parts(key)
+        self.check_root()
+        descriptor = os.dup(self.fd)
+        chain = []
+        try:
+            for index, part in enumerate(parts):
+                try:
+                    info = os.stat(part, dir_fd=descriptor, follow_symlinks=False)
+                except FileNotFoundError:
+                    for parent, name, identity in chain:
+                        require(self._identity(os.stat(name, dir_fd=parent, follow_symlinks=False)) == identity,
+                                'physical_directory_replaced')
+                    self.check_root()
+                    return
+                require(index < len(parts)-1 and stat.S_ISDIR(info.st_mode)
+                        and info.st_dev == self.identity[0], 'physical_path_present_or_unsafe')
+                child = os.open(part, os.O_RDONLY | os.O_DIRECTORY | os.O_CLOEXEC | os.O_NOFOLLOW,
+                                dir_fd=descriptor)
+                if self._identity(os.fstat(child)) != self._identity(info):
+                    os.close(child)
+                    require(False, 'physical_directory_replaced')
+                chain.append((descriptor, part, self._identity(info)))
+                descriptor = child
+        finally:
+            os.close(descriptor)
+            for parent, _, _ in reversed(chain):
+                os.close(parent)
+
     def private_member(self, key, *, cap, expected_bytes=None, expected_sha256=None):
         """Held no-follow byte/identity/mode proof for literal archive members."""
         parent, name = self._parent(key)

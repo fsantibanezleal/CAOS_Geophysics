@@ -755,6 +755,25 @@ def install_processing_routes(app, settings: Settings, current_user, get_session
         await session.execute(text("BEGIN IMMEDIATE"))
         await session.refresh(user)
         item = await _owned_job(session, project_id, job_id, user)
+        from app.physical_persistence import CORRECTION, TRANSFORM
+        if item.method_id in (CORRECTION, TRANSFORM) and item.state == 'queued':
+            from app.physical_assembly import PhysicalAssembly
+            from app.physical_async_sql import run_native_transaction
+            import time
+            physical = getattr(app.state, 'physical_assembly', None)
+            if not isinstance(physical, PhysicalAssembly) or session.info.get('physical_assembly') is not physical:
+                raise ApiError(409, 'physical_admission_closed', 'Physical cancellation requires the installed custody assembly')
+            physical.leases.require_held()
+            finished = utcnow()
+            try:
+                await run_native_transaction(session, 'cancel_queued_physical_transaction', files=physical.leases.files,
+                    owner_id=str(user.id), project_id=project_id, job_id=job_id,
+                    finished_at=finished.isoformat(), finished_us=time.time_ns()//1000)
+            except (ValueError, OSError) as error:
+                raise ApiError(409, 'physical_cancel_unavailable', 'Physical custody could not be verified; reservation retained') from error
+            await session.commit()
+            await session.refresh(item)
+            return _job_view(item)
         if item.state == "queued":
             item.state = "cancelled"
             item.cancel_requested = True

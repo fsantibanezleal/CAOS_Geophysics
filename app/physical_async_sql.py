@@ -20,11 +20,14 @@ _NAMES = frozenset(('classify_snapshot','project_inventory','observe_receipt','s
     'reserve_root_transaction','seal_root_transaction','read_dataset_transaction','read_dataset_bytes_transaction',
     'reserve_child_intent_transaction','publish_correction_transaction','publish_transform_transaction',
     'retire_failed_job_transaction','list_datasets_transaction','lineage_transaction',
-    'read_physical_result_transaction','read_physical_bundle_transaction'))
+    'read_physical_result_transaction','read_physical_bundle_transaction','cancel_queued_physical_transaction'))
 
 
 def _operation(name):
     require(type(name) is str and name in _NAMES,'physical_async_operation')
+    if name == 'cancel_queued_physical_transaction':
+        from app.physical_queued_cancel import cancel_queued_physical_transaction
+        return cancel_queued_physical_transaction
     if name in ('classify_snapshot','classify_startup_snapshot'):
         from app import physical_classifier
         return getattr(physical_classifier,name)
