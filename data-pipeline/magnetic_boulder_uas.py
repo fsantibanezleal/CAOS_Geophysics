@@ -5,12 +5,15 @@ measurement covariance or establish an induced susceptibility model.
 """
 import argparse
 import csv
+import gzip
 import hashlib
 import io
 import json
 from pathlib import Path
 import re
 import zipfile
+from urllib.request import urlopen
+from urllib.parse import urlsplit
 
 import numpy as np
 from scipy.spatial import cKDTree
@@ -27,6 +30,31 @@ def pinned(path, pin):
     if hashlib.sha256(raw).hexdigest() != pin["sha256"]:
         raise ValueError("source SHA-256 differs from pin")
     return raw
+
+
+def acquire(destination, opener=urlopen):
+    """Download only the two reviewed provider objects to external storage."""
+    from sources import local_data_root
+    target = Path(destination)
+    root = local_data_root()
+    if not target.is_absolute() or not target.resolve().is_relative_to(root):
+        raise ValueError("destination must be under GEOPHYSICS_LOCAL_DATA_ROOT")
+    ledger = json.loads(LEDGER.read_text(encoding="utf-8"))
+    target.mkdir(parents=True, exist_ok=True)
+    for pin in (ledger["archive"], ledger["metadata"]):
+        url = pin["url"]
+        if urlsplit(url).hostname != "www.sciencebase.gov" or Path(pin["name"]).name != pin["name"]:
+            raise ValueError("unexpected provider or file name")
+        path = target / pin["name"]
+        if path.exists():
+            pinned(path, pin)
+            continue
+        with opener(url, timeout=60) as response:
+            raw = response.read(pin["bytes"] + 1)
+        if len(raw) != pin["bytes"] or hashlib.sha256(raw).hexdigest() != pin["sha256"]:
+            raise ValueError("download differs from reviewed source pin")
+        with path.open("xb") as stream:
+            stream.write(raw)
 
 
 def parse_flight(raw):
@@ -96,7 +124,7 @@ def audit(archive, metadata):
                             "Repeat differences include positioning and temporal effects", "No field inversion or held-out score"]}
 
 
-def browser_projection(archive, metadata, audit_result):
+def browser_projection(archive, metadata, audit_result, full_output=None):
     """Bounded display samples with original row identities; QC uses every row."""
     ledger = audit_result["source"]
     raw = pinned(Path(archive), ledger["archive"])
@@ -110,8 +138,23 @@ def browser_projection(archive, metadata, audit_result):
                 take = np.unique(np.linspace(0, len(samples)-1, min(100, len(samples)), dtype=int))
                 profiles.append({"id": line, "count": len(samples),
                     "samples": [[int(r[0]), *r[1:].tolist()] for r in samples[take]]})
-            flights.append({"id": name.removeprefix("BOUdata_processed").removesuffix(".csv"),
-                "source_member": name, "profiles": profiles, **audit_result["inventory"][name]})
+            flight = {"id": name.removeprefix("BOUdata_processed").removesuffix(".csv"),
+                "source_member": name, "profiles": profiles, **audit_result["inventory"][name]}
+            if full_output is not None:
+                full = {"schema": "m04-boulder-uas-flight-1", "source_member": name,
+                        "profiles": {key: [[int(r[0]), *r[1:].tolist()] for r in samples]
+                                     for key, samples in sorted(lines.items())}}
+                encoded = json.dumps(full, separators=(",", ":"), allow_nan=False).encode("utf-8")
+                stream = io.BytesIO()
+                with gzip.GzipFile(filename="", fileobj=stream, mode="wb", compresslevel=9, mtime=0) as compressed:
+                    compressed.write(encoded)
+                payload = stream.getvalue()
+                filename = flight["id"] + ".json.gz"
+                with (Path(full_output) / filename).open("xb") as out:
+                    out.write(payload)
+                flight["full"] = {"path": filename, "bytes": len(payload), "sha256": hashlib.sha256(payload).hexdigest(),
+                                  "uncompressed_bytes": len(encoded)}
+            flights.append(flight)
     return {"schema": "m04-boulder-uas-browser-1", "source": ledger, "flights": flights,
             "matching": audit_result["matching"], "repeat_by_nominal_height_m": audit_result["repeat_by_nominal_height_m"],
             "display_sampling": "At most 100 evenly spaced original rows per line, including endpoints",
@@ -120,16 +163,23 @@ def browser_projection(archive, metadata, audit_result):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--archive", type=Path, required=True)
-    parser.add_argument("--metadata", type=Path, required=True)
-    parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--download-to", type=Path, help="acquire pinned files under the external data root and exit")
+    parser.add_argument("--archive", type=Path)
+    parser.add_argument("--metadata", type=Path)
+    parser.add_argument("--output", type=Path)
     parser.add_argument("--browser-output", type=Path, help="write a bounded public display projection")
+    parser.add_argument("--full-output-dir", type=Path, help="existing empty directory for full-resolution flight projections")
     args = parser.parse_args()
+    if args.download_to:
+        acquire(args.download_to)
+        raise SystemExit(0)
+    if not all((args.archive, args.metadata, args.output)):
+        parser.error("--archive, --metadata and --output are required for QC")
     result = audit(args.archive, args.metadata)
     with args.output.open("x", encoding="utf-8", newline="\n") as stream:
         json.dump(result, stream, indent=2, allow_nan=False)
         stream.write("\n")
     if args.browser_output:
         with args.browser_output.open("x", encoding="utf-8", newline="\n") as stream:
-            json.dump(browser_projection(args.archive, args.metadata, result), stream, separators=(",", ":"), allow_nan=False)
+            json.dump(browser_projection(args.archive, args.metadata, result, args.full_output_dir), stream, separators=(",", ":"), allow_nan=False)
             stream.write("\n")

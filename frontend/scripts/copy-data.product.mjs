@@ -49,7 +49,13 @@ export default function copyProductData({ derived, out, repo }) {
   const problems = [];
   try {
     copied.push(pin(join(derived, 'field/boulder-uas/browser.json'), out, 'field/boulder-uas/browser.json',
-      505481, 'eff0f6466e0d7982d8a55642741ad4975a2207f98e6a337876a01da8b76023a4', 600000));
+      506081, '374387fa6eef5b9964b23d2714626397aac5c94b19244d66ce1ad851cb484246', 600000));
+    const boulder = JSON.parse(readFileSync(join(out, 'field/boulder-uas/browser.json'), 'utf8'));
+    for (const flight of boulder.flights) {
+      if (!/^F(25|40)[ab]$/.test(flight.id) || flight.full.path !== `${flight.id}.json.gz`) throw new Error('Invalid Boulder flight');
+      copied.push(pin(join(derived, 'field/boulder-uas', flight.full.path), out, `field/boulder-uas/${flight.full.path}`,
+        flight.full.bytes, flight.full.sha256, 400000));
+    }
     const catalog = JSON.parse(readFileSync(join(out, 'v2/catalog.json'), 'utf8'));
     if (catalog.schema !== 'inverse-earth.catalog/v2' || catalog.complete !== true || catalog.cases.length !== 20) {
       throw new Error('copied v2 catalog is not the reviewed complete 20-case release');
