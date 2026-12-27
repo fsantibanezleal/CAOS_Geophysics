@@ -9,7 +9,7 @@ from copy import deepcopy
 import re
 
 from app.physical_contract import CORRECTION, TRANSFORM, M, byte_sha, canonical, digest, fields, integer, require, sha, uuid
-from app.physical_producer import PARENT_KEYS, _manifest
+from app.physical_producer import PARENT_KEYS, _configuration, _manifest
 from app.physical_wire import DATASET_KEYS, root_envelope, scientific_digest
 
 
@@ -49,6 +49,7 @@ def build_physical_request(*, job_id, input_bytes, parameters, method_id, parent
     manifest = deepcopy(approved_manifest)
     if method_id == CORRECTION:
         _manifest(manifest, approved_manifest)
+        _configuration(parameters, [s["station_id"] for s in dataset["stations"]])
         science = dict(schema_version="gravity-station-adapter-request-1", method=CORRECTION,
                        dataset=deepcopy(dataset), config=deepcopy(parameters),
                        input_dataset_sha256=scientific_digest(dataset),

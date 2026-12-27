@@ -4,7 +4,7 @@ The caller owns the writer lease, the verified runtime admission and the WAL
 transaction. This operation never starts a worker or installs files.
 """
 from app.physical_compute import build_physical_request
-from app.physical_contract import CORRECTION, TRANSFORM, M, byte_sha, canonical, digest, integer, require, uuid
+from app.physical_contract import CORRECTION, TRANSFORM, M, byte_sha, canonical, digest, integer, require, uuid, validate_custody
 from app.physical_forest import _row
 from app.physical_roots import _ledger
 
@@ -94,3 +94,72 @@ def reserve_physical_job_transaction(connection, files, *, owner_id, project_id,
             connection.execute("INSERT INTO physical_custody_files(batch_id,ordinal,role,location,artifact_id,leaf,max_bytes,state) "
                 "VALUES(?,?,?,'stage',?,?,?,'reserved')", (batch_id, ordinal, role, artifact, leaf, cap))
         return dict(job_id=job_id, reused=False, child_dataset_id=child_id, request=request, input_bytes=body)
+
+
+def seal_physical_job_transaction(connection, files, *, owner_id, project_id, job_id, batch_id, sealed_us):
+    """Seal the complete measured stage after the supervisor has proved extinction.
+
+    The caller retains the worker exclusion and native termination evidence.
+    This operation never infers process death or publishes scientific output.
+    """
+    from app.physical_publication import decode
+    from app.physical_contract import custody_file
+    for value in (owner_id, project_id, job_id, batch_id):
+        uuid(value)
+    integer(sealed_us)
+    with _ledger(connection, caller_owned=True):
+        job = _row(connection, "SELECT * FROM processing_jobs WHERE id=? AND owner_id=? AND project_id=?",
+                   (job_id, owner_id, project_id))
+        control = _row(connection, "SELECT * FROM physical_job_controls WHERE job_id=?", (job_id,))
+        batch = _row(connection, "SELECT * FROM physical_custody_batches WHERE batch_id=?", (batch_id,))
+        require(job["state"] == "running" and control["stage_id"] == job_id and
+                (batch["owner_id"], batch["project_id"], batch["origin_kind"], batch["origin_id"], batch["stage_id"],
+                 batch["method_id"], batch["state"]) ==
+                (owner_id, project_id, "job_stage", job_id, job_id, job["method_id"], "reserved") and
+                sealed_us >= batch["created_us"], "physical_job_seal_identity")
+        cursor = connection.execute("SELECT * FROM physical_custody_files WHERE batch_id=? ORDER BY ordinal", (batch_id,))
+        names = [c[0] for c in cursor.description]
+        slots = [dict(zip(names, row)) for row in cursor]
+        require(len(slots) == 8 and all(s["state"] == "reserved" for s in slots), "physical_job_seal_slots")
+        entries = [{k:v for k,v in slot.items() if k not in ("state", "batch_id")} for slot in slots]
+        header = {k:batch[k] for k in ("batch_id owner_id project_id origin_kind origin_id stage_id deletion_receipt_id "
+            "raw_asset_id raw_sha256 raw_bytes parser_version method_id capacity_bytes").split()}
+        header["schema"] = "geophysics.physical-custody/v1"
+        stage = f".job-staging/{job_id}"
+        files.verify_directory(stage, expected_files=[s["leaf"] for s in entries])
+        bodies = {}
+        for slot in entries:
+            custody_file(slot, header, measured=False)
+            body = files.read(stage+"/"+slot["leaf"], cap=slot["max_bytes"])
+            bodies[slot["role"]] = body
+            slot.update(actual_bytes=len(body), actual_sha256=byte_sha(body))
+        require(byte_sha(bodies["input_spool"]) == control["dataset_sha256"] and
+                bodies["request_spool"] == control["request_bytes"], "physical_job_seal_spool")
+        child, result = decode(bodies["dataset_copy"], 64*M), decode(bodies["result_copy"], 64*M)
+        completion = decode(bodies["completion"], 4096)
+        science = decode(bodies["scientific_output"], 64*M)
+        from app.physical_contract import fields
+        fields(completion, "schema job_id method_id scientific_request_sha256 scientific_result_sha256 output_bytes output_sha256 scientific_verdict")
+        require(completion["schema"] == "geophysics.physical-child-completion/v1" and
+                completion["scientific_verdict"] in ("passed", "non_pass") and
+                (job["method_id"] != CORRECTION or completion["scientific_verdict"] == "passed"),
+                "physical_job_seal_completion")
+        require(child["dataset_id"] == next(s["artifact_id"] for s in entries if s["role"] == "dataset_copy")
+                and result["job_id"] == job_id and result["output_dataset_sha256"] == byte_sha(bodies["dataset_copy"])
+                and canonical(child["payload"], scientific=True) == bodies["scientific_output"]
+                and canonical(result["scientific_result"], scientific=True) == bodies["scientific_output"]
+                and completion["output_sha256"] == byte_sha(bodies["scientific_output"])
+                and completion["output_bytes"] == len(bodies["scientific_output"])
+                and completion["scientific_request_sha256"] == control["scientific_request_sha256"]
+                and completion["scientific_result_sha256"] == digest(science, scientific=True)
+                and completion["job_id"] == job_id and completion["method_id"] == job["method_id"],
+                "physical_job_seal_output")
+        inventory = dict(header, initial_files=entries, removed_ordinals=[])
+        charge = validate_custody(inventory)["retained_bytes"]
+        encoded = canonical(inventory)
+        for slot in entries:
+            connection.execute("UPDATE physical_custody_files SET actual_bytes=?,actual_sha256=?,state='present' "
+                "WHERE batch_id=? AND ordinal=?", (slot["actual_bytes"], slot["actual_sha256"], batch_id, slot["ordinal"]))
+        connection.execute("UPDATE physical_custody_batches SET state='sealed',charged_bytes=?,inventory_bytes=?,"
+            "inventory_sha256=?,sealed_us=? WHERE batch_id=?", (charge, encoded, byte_sha(encoded), sealed_us, batch_id))
+        return inventory
