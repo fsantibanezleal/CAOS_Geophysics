@@ -16,6 +16,7 @@ from app.physical_job_intake import reserve_physical_job_transaction, seal_physi
 from app.physical_job_stage import (prepare_physical_stage, complete_physical_stage,
     reserve_stage_publication_transaction, install_stage_publication)
 from app.physical_publication import publish_correction_transaction, publish_transform_transaction, publish_correction
+from app.physical_result_read import read_physical_result_transaction, read_physical_bundle_transaction, physical_bundle_response
 from tests.api.test_physical_job_stage import StageFiles
 from tests.api.test_physical_publication import actual_science as actual_science
 from tests.api.test_physical_publication import publication
@@ -83,6 +84,7 @@ def test_real_child_to_committed_publication(root_case, actual_science):
         assert snapshot['output_dataset_id'] == prepared['child_dataset_id']
         db.commit()
         assert db.execute('SELECT state FROM processing_jobs WHERE id=?', (job,)).fetchone() == ('succeeded',)
+    check_result_export(path, files, common, manifests)
 
 
 @pytest.fixture(params=['False', 'True'], ids=['pass', 'height-nonpass'])
@@ -139,3 +141,27 @@ def test_real_transform_to_committed_publication(transform_parent):
         assert output['production']['scientific_verdict'] == expected
         db.commit()
         assert db.execute('SELECT state FROM processing_jobs WHERE id=?', (job,)).fetchone() == ('succeeded',)
+    check_result_export(path, files, common, manifests)
+
+
+def check_result_export(path, files, common, manifests):
+    import io
+    import zipfile
+    with closing(wal(path)) as db:
+        args = dict(common, approved_manifests=manifests)
+        result = read_physical_result_transaction(db, files, **args)
+        members = read_physical_bundle_transaction(db, files, **args)
+        assert members['result.json'] == result
+        response = physical_bundle_response(members, common['job_id'])
+        with zipfile.ZipFile(io.BytesIO(response.body)) as archive:
+            assert {name:archive.read(name) for name in archive.namelist()} == members
+        manifest = json.loads(members['manifest.json'])
+        assert all(manifest['members'][key]['sha256'] == byte_sha(value)
+                   for key, value in members.items() if key != 'manifest.json')
+        with pytest.raises(ValueError):
+            read_physical_result_transaction(db, files, **dict(args, owner_id=str(uuid4())))
+        db.rollback()
+    target = files.root / f"derived/{common['owner_id']}/{common['project_id']}/results/{common['job_id']}.json"
+    target.write_bytes(b'changed result')
+    with closing(wal(path)) as db, pytest.raises(ValueError):
+        read_physical_result_transaction(db, files, **args)

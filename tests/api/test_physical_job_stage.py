@@ -26,7 +26,8 @@ class StageFiles:
         body = (self.root / key).read_bytes()
         assert len(body) <= cap
         if expected_bytes is not None:
-            assert len(body) == expected_bytes and byte_sha(body) == expected_sha256
+            if len(body) != expected_bytes or byte_sha(body) != expected_sha256:
+                raise ValueError('fixture_file_changed')
         return body
 
     def create_directory(self, key, *, exist_ok=False):

@@ -774,6 +774,13 @@ def install_processing_routes(app, settings: Settings, current_user, get_session
         session: AsyncSession = Depends(get_session),
     ):
         job = await _owned_job(session, project_id, job_id, user)
+        from app.physical_persistence import CORRECTION, TRANSFORM
+        if job.method_id in (CORRECTION, TRANSFORM):
+            if job.state != 'succeeded':
+                raise ApiError(409, 'result_not_ready', 'Processing result is not available')
+            from app.physical_result_read import owned_physical_result
+            body = await owned_physical_result(session, getattr(app.state, 'physical_assembly', None), job)
+            return Response(body, media_type='application/json', headers={'Cache-Control':'no-store'})
         payload = _result_payload(settings, job)
         # Canonical lexical bytes preserve the stored digest and Python float
         # tokens for independently checked profile producer content.
@@ -873,6 +880,13 @@ def install_processing_routes(app, settings: Settings, current_user, get_session
         session: AsyncSession = Depends(get_session),
     ):
         job = await _owned_job(session, project_id, job_id, user)
+        from app.physical_persistence import CORRECTION, TRANSFORM
+        if job.method_id in (CORRECTION, TRANSFORM):
+            if job.state != 'succeeded':
+                raise ApiError(409, 'result_not_ready', 'Processing result is not available')
+            from app.physical_result_read import owned_physical_result, physical_bundle_response
+            members = await owned_physical_result(session, getattr(app.state, 'physical_assembly', None), job, bundle=True)
+            return physical_bundle_response(members, job.id)
         dataset = await _owned_dataset(session, project_id, job.dataset_id, user)
         data = _dataset_payload(settings, dataset)
         result = _result_payload(settings, job)

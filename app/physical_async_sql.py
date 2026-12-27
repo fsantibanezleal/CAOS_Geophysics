@@ -19,7 +19,8 @@ _NAMES = frozenset(('classify_snapshot','project_inventory','observe_receipt','s
     'classify_startup_snapshot','account_private_charge_transaction',
     'reserve_root_transaction','seal_root_transaction','read_dataset_transaction','read_dataset_bytes_transaction',
     'reserve_child_intent_transaction','publish_correction_transaction','publish_transform_transaction',
-    'retire_failed_job_transaction','list_datasets_transaction','lineage_transaction'))
+    'retire_failed_job_transaction','list_datasets_transaction','lineage_transaction',
+    'read_physical_result_transaction','read_physical_bundle_transaction'))
 
 
 def _operation(name):
@@ -39,6 +40,9 @@ def _operation(name):
     if name in ('read_dataset_transaction','read_dataset_bytes_transaction'):
         from app import physical_read
         return getattr(physical_read,name)
+    if name in ('read_physical_result_transaction','read_physical_bundle_transaction'):
+        from app import physical_result_read
+        return getattr(physical_result_read, name)
     if name in ('list_datasets_transaction','lineage_transaction'):
         from app import physical_catalog
         return getattr(physical_catalog,name)

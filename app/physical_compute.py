@@ -10,7 +10,7 @@ import re
 
 from app.physical_contract import CORRECTION, TRANSFORM, M, byte_sha, canonical, digest, fields, integer, require, sha, uuid
 from app.physical_producer import PARENT_KEYS, _configuration, _manifest
-from app.physical_wire import DATASET_KEYS, root_envelope, scientific_digest
+from app.physical_wire import DATASET_KEYS, STATES, root_envelope, scientific_digest
 
 
 def build_physical_request(*, job_id, input_bytes, parameters, method_id, parent_production,
@@ -50,6 +50,8 @@ def build_physical_request(*, job_id, input_bytes, parameters, method_id, parent
     if method_id == CORRECTION:
         _manifest(manifest, approved_manifest)
         _configuration(parameters, [s["station_id"] for s in dataset["stations"]])
+        require(STATES.index(parameters['target']) > STATES.index(dataset['state']),
+                'physical_request_correction_order')
         science = dict(schema_version="gravity-station-adapter-request-1", method=CORRECTION,
                        dataset=deepcopy(dataset), config=deepcopy(parameters),
                        input_dataset_sha256=scientific_digest(dataset),
@@ -60,6 +62,8 @@ def build_physical_request(*, job_id, input_bytes, parameters, method_id, parent
         require(parent["kind"] == "derived" and parent["payload_schema"] == "gravity-station-adapter-result-1",
                 "physical_request_transform_parent")
         fields(parameters, "geometry config")
+        from app.physical_transform_producer import _geometry_config
+        _geometry_config(dict(geometry=parameters['geometry'], config=parameters['config']), parent)
         fields(manifest, "schema parser_sha256 wrapper_sha256 adapter_sha256 core_sha256 transform_sha256 runtime_manifest")
         require(manifest["schema"] == "geophysics.physical-modules/v1" and manifest["adapter_sha256"] is None
                 and manifest["runtime_manifest"]["packages"] == PINS_TRANSFORM, "physical_request_manifest")

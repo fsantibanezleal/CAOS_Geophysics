@@ -50,6 +50,14 @@ def test_transform_binds_prior_correction_and_rejects_changed_parent():
     changed["output_dataset_sha256"] = "0"*64
     with pytest.raises(ContractError, match="physical_request_parent_production"):
         build_physical_request(**dict(arguments, parent_production=changed))
+    invalid = deepcopy(arguments['parameters'])
+    invalid['geometry']['station_ids'][0] = 'different-station'
+    with pytest.raises(ContractError, match='transform_station_order'):
+        build_physical_request(**dict(arguments, parameters=invalid))
+    invalid = deepcopy(arguments['parameters'])
+    invalid['config']['depths_m'] = [0]
+    with pytest.raises(ContractError):
+        build_physical_request(**dict(arguments, parameters=invalid))
 
 
 def test_real_isolated_child_executes_built_correction(tmp_path):
