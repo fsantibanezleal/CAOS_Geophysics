@@ -1,0 +1,33 @@
+import { describe, expect, it } from "vitest";
+import { correctGravity, normalGravity, parseGravityCsv, PLATE } from "./gravity-local-corrections";
+
+const header = "station_id,latitude_deg,longitude_deg,receiver_height_m,surface_height_m,gravity_mgal,gravity_sigma_mgal,receiver_sigma_m,surface_sigma_m,latitude_sigma_deg";
+const csv = header + '\n"A,1",45,1,1234,1200,980250,0.1,0.2,0.3,0.001\nB,0,2,0,0,978033,0.1,0,0,0\n';
+const options = { target: "bouguer_disturbance" as const, density: 2670, densitySigma: 20, uncertainty: "independent" as const };
+
+describe("M01 local corrections", () => {
+  // Frozen values from unmodified Boule 0.5.0, WGS84.normal_gravity.
+  it.each([[0,0,978032.533590406],[0,1234,977651.6099593572],[45,1234,980239.1246159421],
+    [90,10000,980142.3350923487],[-67.3,10000,979366.4537357856]])(
+    "matches Boule at latitude %s and height %s", (lat,h,expected) => {
+      expect(Math.abs(normalGravity(lat,h)-expected)).toBeLessThan(0.00001);
+    });
+  it("preserves source identity and propagates density and height contributions", () => {
+    const input = parseGravityCsv(csv), rows = correctGravity(input, options);
+    expect(input[0].id).toBe("A,1");
+    expect(rows[0].plate).toBeCloseTo(2*Math.PI*6.6743e-11*1e5*2670*1200, 10);
+    expect(rows[0].value).toBeCloseTo(980250-980239.1246159421-PLATE*2670*1200, 6);
+    expect(rows[0].sigma).toBeCloseTo(Math.hypot(...Object.values(rows[0].components)), 10);
+    const conservative = correctGravity(input, {...options, uncertainty:"conservative"});
+    expect(conservative[0].sigma).toBeGreaterThan(rows[0].sigma);
+    const disturbance = correctGravity(input, {...options, target:"gravity_disturbance"});
+    expect(disturbance[0].plate).toBe(0);
+    expect(disturbance[0].value).toBeCloseTo(disturbance[0].disturbance, 10);
+    expect(input[0].gravity).toBe(980250);
+  });
+  it.each([
+    header + "\\n", csv.replace("1234,1200","1200,1234"), csv.replace("980250","NaN"),
+    csv.replace("B,0,2","B,45,1"), csv.replace("0.1,0.2","-0.1,0.2"), csv.replace('"A,1"','"A,1'),
+  ])("rejects invalid source data", bad => expect(() => parseGravityCsv(bad)).toThrow());
+  it("rejects invalid density", () => expect(() => correctGravity(parseGravityCsv(csv), {...options,density:-1})).toThrow());
+});

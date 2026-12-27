@@ -1,0 +1,96 @@
+import { useState } from "react";
+import { correctGravity, parseGravityCsv, type GravityOptions, type GravityRow } from "../api/gravity-local-corrections";
+import { formatNumber } from "../lib/number-format";
+
+export function GravityLocalCorrections({ es, onCurated }: { es: boolean; onCurated: () => void }) {
+  const t = (en: string, sp: string) => es ? sp : en;
+  const [file, setFile] = useState<File | null>(null), [confirmed, setConfirmed] = useState(false);
+  const [target, setTarget] = useState<GravityOptions["target"]>("bouguer_disturbance");
+  const [uncertainty, setUncertainty] = useState<GravityOptions["uncertainty"]>("conservative");
+  const [density, setDensity] = useState("2670"), [densitySigma, setDensitySigma] = useState("0");
+  const [citation, setCitation] = useState(""), [error, setError] = useState("");
+  const [run, setRun] = useState<{ rows: GravityRow[]; hash: string; filename: string; options: GravityOptions; citation: string } | null>(null);
+  const [selected, setSelected] = useState(0), [busy, setBusy] = useState(false);
+  const format = (n: number) => formatNumber(n, es ? "es-CL" : "en-US", { maximumFractionDigits: 4 });
+  async function execute() {
+    if (!file || !confirmed || !citation.trim()) return;
+    setBusy(true); setError(""); setRun(null);
+    try {
+      if (file.size > 8*1024*1024 || !file.size) throw new Error("CSV must be between 1 byte and 8 MiB.");
+      if (!density.trim() || !densitySigma.trim()) throw new Error("Enter density and its standard deviation.");
+      const bytes = await file.arrayBuffer();
+      const hash = [...new Uint8Array(await crypto.subtle.digest("SHA-256", bytes))].map(n => n.toString(16).padStart(2,"0")).join("");
+      const input = parseGravityCsv(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
+      const options = { target, uncertainty, density: Number(density), densitySigma: Number(densitySigma) };
+      setRun({ rows: correctGravity(input, options), hash, filename: file.name, options, citation: citation.trim() }); setSelected(0);
+    } catch (e) { setError(e instanceof Error ? e.message : String(e)); }
+    finally { setBusy(false); }
+  }
+  function download() {
+    if (!run) return;
+    const blob = new Blob([JSON.stringify({ schema: "gravity-browser-corrections-1", ...run,
+      frame: "EPSG:4326 WGS84 ellipsoidal metres", gravity_unit: "mGal downward absolute",
+      assumptions: ["calibrated tide-free gravity", "land infinite plate", "first-order uncertainty", "no terrain correction"],
+      qc: "MAD threshold 6; flags only, no exclusions" }, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob), a = document.createElement("a");
+    a.href = url; a.download = run.filename.replace(/\.csv$/i,"") + "-gravity-corrections.json"; a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 30000);
+  }
+  const row = run?.rows[selected];
+  const range = run ? [Math.min(...run.rows.map(r => r.value)), Math.max(...run.rows.map(r => r.value))] : [0,1];
+  const lonRange = run ? [Math.min(...run.rows.map(r => r.longitude)), Math.max(...run.rows.map(r => r.longitude))] : [0,1];
+  const latRange = run ? [Math.min(...run.rows.map(r => r.latitude)), Math.max(...run.rows.map(r => r.latitude))] : [0,1];
+  return <div className="page-body wide workbench processing-workbench">
+    <aside className="instrument-sidebar processing-sidebar">
+      <nav className="processing-actions"><button className="btn" onClick={onCurated}>{t("Return to experiments","Volver a experimentos")}</button></nav>
+      <div className="instrument-brand"><span className="instrument-kicker">M01 · GRAVITY</span><h1>{t("Land gravity corrections","Correcciones gravimétricas terrestres")}</h1></div>
+      <div className="processing-controls">
+        <label className="select-control"><span>{t("Station CSV","CSV de estaciones")}</span><input className="select" type="file" accept=".csv,text/csv" onChange={e => { setFile(e.target.files?.[0] ?? null); setRun(null); setError(""); }}/></label>
+        <label className="select-control"><span>{t("Source citation and rights","Cita y derechos de la fuente")}</span><input className="select" value={citation} onChange={e => {setCitation(e.target.value); setRun(null);}}/></label>
+        <label><input type="checkbox" checked={confirmed} onChange={e => {setConfirmed(e.target.checked); setRun(null);}}/> {t("I confirm WGS84 ellipsoidal heights, calibrated tide-free downward absolute gravity and the stated units.","Confirmo alturas elipsoidales WGS84, gravedad absoluta calibrada libre de marea hacia abajo y las unidades indicadas.")}</label>
+        <label className="select-control"><span>{t("Correction target","Corrección final")}</span><select className="select" value={target} onChange={e => {setTarget(e.target.value as typeof target); setRun(null);}}><option value="gravity_disturbance">{t("Gravity disturbance","Perturbación gravimétrica")}</option><option value="bouguer_disturbance">{t("Simple Bouguer disturbance","Perturbación de Bouguer simple")}</option></select></label>
+        <label className="select-control"><span>{t("Plate density [kg/m³]","Densidad de lámina [kg/m³]")}</span><input className="select" type="number" value={density} onChange={e => {setDensity(e.target.value); setRun(null);}}/></label>
+        <label className="select-control"><span>{t("Density SD [kg/m³]","Desv. estándar de densidad [kg/m³]")}</span><input className="select" type="number" value={densitySigma} onChange={e => {setDensitySigma(e.target.value); setRun(null);}}/></label>
+        <label className="select-control"><span>{t("Uncertainty model","Modelo de incertidumbre")}</span><select className="select" value={uncertainty} onChange={e => {setUncertainty(e.target.value as typeof uncertainty); setRun(null);}}><option value="conservative">{t("Sum of marginal contributions","Suma de contribuciones marginales")}</option><option value="independent">{t("Independent first order","Primer orden independiente")}</option></select></label>
+        <button className="btn" disabled={!file || !confirmed || !citation.trim() || busy} onClick={() => void execute()}>{t("Calculate corrections","Calcular correcciones")}</button>
+      </div>
+    </aside>
+    <main>
+      <p>{t("CSV columns, in any order","Columnas CSV, en cualquier orden")}</p>
+      <pre>station_id,latitude_deg,longitude_deg,receiver_height_m,surface_height_m,gravity_mgal,gravity_sigma_mgal,receiver_sigma_m,surface_sigma_m,latitude_sigma_deg</pre>
+      <p className="project-note">{t("Land on or above the ellipsoid, receiver at or above surface. Heights up in metres, angles in degrees. Source bytes remain in this browser. No terrain or geoid correction is inferred.","Terreno sobre el elipsoide, receptor sobre la superficie o a su altura. Alturas positivas hacia arriba en metros, ángulos en grados. Los bytes permanecen en el navegador. No se infieren correcciones de terreno ni geoide.")}</p>
+      <details><summary>{t("Equations and uncertainty","Ecuaciones e incertidumbre")}</summary>
+        <p>δg = g − γ(φ,h) [mGal]</p>
+        <p>δg<sub>B</sub> = δg − 2πGρH × 10⁵ [mGal]</p>
+        <p>{t("γ is WGS84 normal gravity at receiver height h. H is surface ellipsoidal height. The infinite land plate has uniform density ρ. The propagated standard deviation uses first-order derivatives of the final expression. The marginal sum is conservative with respect to unknown correlations; root-sum-square assumes independent primitive errors. Neither includes terrain or geological model error.","γ es la gravedad normal WGS84 a la altura del receptor h. H es la altura elipsoidal de superficie. La lámina terrestre infinita tiene densidad uniforme ρ. La desviación propagada usa derivadas de primer orden de la expresión final. La suma marginal es conservadora ante correlaciones desconocidas; la raíz de suma de cuadrados supone errores primitivos independientes. Ninguna incluye errores del terreno o del modelo geológico.")}</p>
+      </details>
+      {error && <p role="alert">{error}</p>}
+      {run && row && <section data-testid="gravity-local-result">
+        <h2>{t("Station corrections","Correcciones por estación")}</h2>
+        <label className="select-control"><span>{t("Selected station","Estación seleccionada")}</span><select className="select" value={selected} onChange={e => setSelected(Number(e.target.value))}>{run.rows.map((r,i) => <option key={r.id} value={i}>{r.id}</option>)}</select></label>
+        <figure className="processing-plot"><figcaption><strong>{t("Station coordinates","Coordenadas de estaciones")}</strong> · {row.id}</figcaption>
+          <svg viewBox="0 0 640 260" role="img" aria-label={t("Station longitude and latitude","Longitud y latitud de estaciones")}>
+            <path d="M75 15V210H620" fill="none" stroke="currentColor"/>
+            {run.rows.map((r,i) => <circle key={r.id} cx={75+540*(r.longitude-lonRange[0])/Math.max(1e-9,lonRange[1]-lonRange[0])} cy={205-185*(r.latitude-latRange[0])/Math.max(1e-9,latRange[1]-latRange[0])} r={i===selected?7:3.5} fill="currentColor" opacity={i===selected?1:0.55} onClick={() => setSelected(i)}><title>{r.id} · {format(r.latitude)}°, {format(r.longitude)}°</title></circle>)}
+            <text x="340" y="248" textAnchor="middle" fill="currentColor">{t("Longitude [°]","Longitud [°]")}</text>
+            <text transform="translate(18 110) rotate(-90)" textAnchor="middle" fill="currentColor">{t("Latitude [°]","Latitud [°]")}</text>
+            <text x="75" y="227" fill="currentColor">{format(lonRange[0])}</text><text x="620" y="227" textAnchor="end" fill="currentColor">{format(lonRange[1])}</text>
+            <text x="68" y="23" textAnchor="end" fill="currentColor">{format(latRange[1])}</text><text x="68" y="207" textAnchor="end" fill="currentColor">{format(latRange[0])}</text>
+          </svg>
+        </figure>
+        <svg viewBox="0 0 640 240" role="img" aria-label={t("Corrected gravity by station order","Gravedad corregida por orden de estación")}>
+          <path d="M65 15V200H620" fill="none" stroke="currentColor"/>
+          {run.rows.map((r,i) => { const x=65+555*i/Math.max(1,run.rows.length-1), y=190-165*(r.value-range[0])/Math.max(1e-9,range[1]-range[0]); return <circle key={r.id} cx={x} cy={y} r={i===selected?6:3} fill={r.flagged?"var(--color-warning, currentColor)":"var(--color-primary, currentColor)"} onClick={() => setSelected(i)}><title>{r.id}: {format(r.value)} mGal</title></circle>; })}
+          <text x="340" y="230" textAnchor="middle" fill="currentColor">{t("Station order","Orden de estación")}</text><text transform="translate(18 110) rotate(-90)" textAnchor="middle" fill="currentColor">mGal</text>
+          <text x="60" y="22" textAnchor="end" fill="currentColor">{format(range[1])}</text><text x="60" y="192" textAnchor="end" fill="currentColor">{format(range[0])}</text>
+        </svg>
+        <dl>{[[t("Observed gravity","Gravedad observada"),row.gravity],[t("Normal gravity","Gravedad normal"),row.normal],[t("Disturbance","Perturbación"),row.disturbance],[t("Plate removed","Lámina removida"),row.plate],[t("Corrected value","Valor corregido"),row.value],[t("Propagated SD","Desv. estándar propagada"),row.sigma]].map(([label,v]) => <div key={label}><dt>{label}</dt><dd>{format(Number(v))} mGal</dd></div>)}</dl>
+        <details><summary>{t("Uncertainty contributions","Contribuciones de incertidumbre")}</summary>
+          <dl>{Object.entries(row.components).map(([key,v]) => <div key={key}><dt>{{observed:t("Observed gravity","Gravedad observada"),latitude:t("Latitude","Latitud"),receiver:t("Receiver height","Altura del receptor"),surface:t("Surface height","Altura superficial"),density:t("Density","Densidad")}[key]}</dt><dd>{format(v)} mGal</dd></div>)}</dl>
+        </details>
+        <p>{t("Source SHA-256","SHA-256 de fuente")} <code>{run.hash}</code></p>
+        <button className="btn" onClick={download}>{t("Export calculation","Exportar cálculo")}</button>
+      </section>}
+    </main>
+  </div>;
+}
