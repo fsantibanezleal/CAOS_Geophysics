@@ -52,3 +52,20 @@ promotion, and test false authority/live group/replacement refusal on Linux.
 M01 must integrate the distinct descriptor and common all-writer lease before
 original deletion; unknown integration must remain fail-closed. Historical debts
 without the new authority are not rewritten or adopted. No activation performed.
+
+
+# Focused validation controls
+
+Portable controls do not establish full native, browser, field or host acceptance.
+
+| requirement | adversarial check | gate |
+| --- | --- | --- |
+| PIC-001 | Execute test_prelaunch_authority_matches_terminal_without_mutating_or_relabelling focused control; broader acceptance remains separate | `tests/adversarial/test_feature_traceability.py::test_adversarial_profile_incomplete_custody_01` |
+| PIC-002 | Execute test_closed_prelaunch_authority_rejects_forgery focused control; broader acceptance remains separate | `tests/adversarial/test_feature_traceability.py::test_adversarial_profile_incomplete_custody_02` |
+| PIC-003 | Execute test_foreign_installation_or_relation_refuses_before_mutation focused control; broader acceptance remains separate | `tests/adversarial/test_feature_traceability.py::test_adversarial_profile_incomplete_custody_03` |
+| PIC-004 | Execute test_either_kernel_group_must_be_closed_and_empty focused control; broader acceptance remains separate | `tests/adversarial/test_feature_traceability.py::test_adversarial_profile_incomplete_custody_04` |
+| PIC-005 | Execute test_replaced_linked_writable_changed_copy_refuses_before_unlink focused control; broader acceptance remains separate | `tests/adversarial/test_feature_traceability.py::test_adversarial_profile_incomplete_custody_05` |
+| PIC-006 | Execute test_each_cleanup_cut_is_resumable_from_immutable_authority focused control; broader acceptance remains separate | `tests/adversarial/test_feature_traceability.py::test_adversarial_profile_incomplete_custody_06` |
+| PIC-007 | Execute test_prelaunch_partial_and_legacy_debt_refuses_unchanged focused control; broader acceptance remains separate | `tests/adversarial/test_feature_traceability.py::test_adversarial_profile_incomplete_custody_07` |
+| PIC-008 | Execute test_complete_receipt_uses_existing_recovery_only focused control; broader acceptance remains separate | `tests/adversarial/test_feature_traceability.py::test_adversarial_profile_incomplete_custody_08` |
+| PIC-009 | Execute test_fresh_native_counter_path_refuses_either_unproved_group focused control; broader acceptance remains separate | `tests/adversarial/test_feature_traceability.py::test_adversarial_profile_incomplete_custody_09` |

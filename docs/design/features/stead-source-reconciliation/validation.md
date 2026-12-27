@@ -7,3 +7,15 @@ The current ledger status is no longer the stale user-reported lead. The extensi
 Primary checks refreshed: [official STEAD repository](https://github.com/smousavi05/STEAD) declares CC BY 4.0 and points users to SeisBench; [official SeisBench format](https://seisbench.readthedocs.io/en/stable/pages/data/data_format.html) separates metadata CSV and waveform HDF5. These references establish distribution/format context, not the workstation's hash or scientific performance. The earlier wrong SeisBench documentation URL returned an error; the actual nested data-format page was located from official documentation. No false successful access is asserted.
 
 Initial source tests: 54 pass in 0.78 s; Ruff passes. Independent full data/ingest run with the actual pinned 121,295,137-byte author archive explicitly enabled: 101 pass, one Windows symlink-privilege skip in 5.34 s. No fetch runs in tests. The archive is re-checked, selectively extracted and profiled with original missing values and physical ineligibility retained. Artifact guard passes the existing 20-case/120-run/348-result matrix; M13 model/23-waveform/QC/hash guard, template, content, CI-budget and ledger structural checks pass. The latter still reports 18 unresolved requirements and one failed learned-velocity requirement, not release acceptance. `git diff --check` passes. This metadata fix does not close the full source catalogue, M08/M13 release, resource or product requirements.
+
+
+# Focused validation controls
+
+Portable controls do not establish full native, browser, field or host acceptance.
+
+| requirement | adversarial check | gate |
+| --- | --- | --- |
+| SS-001 | Execute test_stead_is_unverified_provider_metadata_only focused control; broader acceptance remains separate | `tests/adversarial/test_feature_traceability.py::test_adversarial_stead_source_reconciliation_01` |
+| SS-002 | Execute test_verified_metadata_evidence_rejects_drift focused control; broader acceptance remains separate | `tests/adversarial/test_feature_traceability.py::test_adversarial_stead_source_reconciliation_02` |
+| SS-003 | Execute test_source_allowlist_and_link_only focused control; broader acceptance remains separate | `tests/adversarial/test_feature_traceability.py::test_adversarial_stead_source_reconciliation_03` |
+| SS-004 | Execute test_stead_verified_metadata_profile focused control; broader acceptance remains separate | `tests/adversarial/test_feature_traceability.py::test_adversarial_stead_source_reconciliation_04` |
