@@ -1,0 +1,87 @@
+"""Construct source-bound scientific requests from already audited physical inputs.
+
+This pure boundary grants no runtime or host admission. The caller must obtain
+the parent bytes, manifest and admission receipt from their respective
+independently verified authorities, and persist the resulting request unchanged.
+"""
+
+from copy import deepcopy
+import re
+
+from app.physical_contract import CORRECTION, TRANSFORM, M, byte_sha, canonical, digest, fields, require, sha, uuid
+from app.physical_producer import PARENT_KEYS, _manifest
+from app.physical_wire import DATASET_KEYS, root_envelope, scientific_digest
+
+
+def build_physical_request(*, job_id, input_bytes, parameters, method_id, parent_production,
+                           approved_manifest, admission_receipt_sha256):
+    """Bind one correction or terminal transform to the exact audited parent."""
+    uuid(job_id)
+    sha(admission_receipt_sha256)
+    require(method_id in (CORRECTION, TRANSFORM), "physical_request_method")
+    require(type(input_bytes) is bytes and 0 < len(input_bytes) <= 16*M, "physical_request_parent_bytes")
+    from app.physical_publication import decode
+    parent = decode(input_bytes, 16*M)
+    fields(parent, DATASET_KEYS)
+    if parent["kind"] == "root":
+        parent = root_envelope([input_bytes])
+        require(parent_production is None and method_id == CORRECTION, "physical_request_root")
+        dataset = parent["payload"]
+    else:
+        from app.physical_producer import _child
+        parent = _child(input_bytes)
+        require(type(parent_production) is dict, "physical_request_parent_production")
+        fields(parent_production, PARENT_KEYS)
+        require(parent_production["method_id"] == CORRECTION and parent_production["state"] == "succeeded"
+                and parent_production["scientific_verdict"] == "passed"
+                and (parent_production["output_dataset_id"], parent_production["output_dataset_sha256"],
+                     parent_production["output_dataset_bytes"]) ==
+                    (parent["dataset_id"], byte_sha(input_bytes), len(input_bytes)),
+                "physical_request_parent_production")
+        for key in ("owner_id", "project_id", "root_dataset_id", "raw_asset_id", "raw_sha256", "raw_bytes"):
+            require(parent_production[key] == parent[key], "physical_request_parent_family")
+        for key in ("job_id", "method_id", "request_sha256", "adapter_result_sha256", "module_manifest_sha256", "scientific_verdict"):
+            require(parent_production[key] == parent["production"][key], "physical_request_parent_production")
+        require(parent_production["adapter_result_sha256"] == parent["scientific_payload_sha256"],
+                "physical_request_parent_production")
+        dataset = parent["payload"]["correction_result"]["dataset"]
+    require(type(parameters) is dict, "physical_request_parameters")
+    manifest = deepcopy(approved_manifest)
+    if method_id == CORRECTION:
+        _manifest(manifest, approved_manifest)
+        science = dict(schema_version="gravity-station-adapter-request-1", method=CORRECTION,
+                       dataset=deepcopy(dataset), config=deepcopy(parameters),
+                       input_dataset_sha256=scientific_digest(dataset),
+                       submitted_config_sha256=scientific_digest(parameters))
+        limits = dict(cpu_ms=60000, wall_seconds=120, rss_bytes=768*M, scratch_bytes=256*M)
+    else:
+        from app.physical_transform_producer import PINS_TRANSFORM
+        require(parent["kind"] == "derived" and parent["payload_schema"] == "gravity-station-adapter-result-1",
+                "physical_request_transform_parent")
+        fields(parameters, "geometry config")
+        fields(manifest, "schema parser_sha256 wrapper_sha256 adapter_sha256 core_sha256 transform_sha256 runtime_manifest")
+        require(manifest["schema"] == "geophysics.physical-modules/v1" and manifest["adapter_sha256"] is None
+                and manifest["runtime_manifest"]["packages"] == PINS_TRANSFORM, "physical_request_manifest")
+        runtime = manifest["runtime_manifest"]
+        fields(runtime, "python python_implementation packages")
+        require(runtime["python_implementation"] == "CPython" and type(runtime["python"]) is str
+                and re.fullmatch(r"3\.12\.\d+", runtime["python"]), "physical_request_manifest")
+        for key in ("parser_sha256", "wrapper_sha256", "core_sha256", "transform_sha256"):
+            sha(manifest[key])
+        science = dict(schema_version="gravity-transform-request-1",
+                       correction_result=deepcopy(parent["payload"]["correction_result"]),
+                       geometry=deepcopy(parameters["geometry"]), config=deepcopy(parameters["config"]))
+        limits = dict(cpu_ms=240000, wall_seconds=300, rss_bytes=1536*M, scratch_bytes=512*M)
+    limits.update(scientific_input_bytes=16*M, child_output_bytes=64*M, stdout_bytes=65536, stderr_bytes=65536)
+    require(len(canonical(science, scientific=True)) <= 16*M and len(canonical(parameters)) <= 16*M,
+            "physical_request_size")
+    return dict(schema="geophysics.physical-request/v2", job_id=job_id,
+                **{key: parent[key] for key in ("owner_id", "project_id", "root_dataset_id",
+                                                "raw_asset_id", "raw_sha256", "raw_bytes")},
+                dataset_id=parent["dataset_id"], dataset_sha256=byte_sha(input_bytes),
+                method_id=method_id, parameters=deepcopy(parameters),
+                submitted_parameters_sha256=digest(parameters), scientific_request=science,
+                scientific_request_sha256=scientific_digest(science),
+                parent_production=deepcopy(parent_production), module_manifest=manifest,
+                module_manifest_sha256=digest(manifest), limits=limits,
+                admission_receipt_sha256=admission_receipt_sha256)
