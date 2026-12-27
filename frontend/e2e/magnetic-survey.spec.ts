@@ -278,6 +278,28 @@ test("replays_an_exact_total_solver_export", async ({ page }) => {
   expect(writes).toEqual([]);
 });
 
+test("replays_source_bound_local_csv_linear_result", async ({ page }) => {
+  const viewPath = process.env.GEOPHYSICS_M04_CSV_VIEW;
+  const originalPath = process.env.GEOPHYSICS_M04_CSV_ORIGINAL;
+  test.skip(!viewPath || !originalPath, "Set the source-bound local CSV view and original.");
+  const view = JSON.parse(readFileSync(viewPath!, "utf8"));
+  expect(view.quantity).toBe("linear_tmi_nT");
+  const writes: string[] = [];
+  page.on("request", request => { if (request.method() !== "GET") writes.push(request.method()); });
+  await page.goto("/app?instrument=magnetic-survey-result");
+  const open = page.getByRole("button", { name: "Open result files" });
+  if (await open.isVisible()) await open.click();
+  await page.getByLabel("M04 result-view.json").setInputFiles(viewPath!);
+  await page.getByLabel("Exact original acquisition file").setInputFiles(originalPath!);
+  await page.getByRole("button", { name: "Verify and inspect" }).click();
+  await expect(page.getByTestId("m04-local-source-identity")).toContainText(view.source.original_sha256);
+  await expect(page.getByText(`Selected candidate ${view.selected}`)).toBeVisible();
+  await expect(page.getByTestId("m04-linked-observation-view").locator('svg g[role="button"]')).toHaveCount(view.rows.length);
+  await expect(page.getByTestId("m04-local-resolution").locator("canvas")).toHaveCount(1);
+  await expect(page.getByTestId("m04-local-sensitivity").locator("canvas")).toHaveCount(1);
+  expect(writes).toEqual([]);
+});
+
 for (const lang of ["en", "es"] as const) test(`explains_the_user_survey_intake_${lang}`, async ({ page }) => {
   await page.addInitScript(language => localStorage.setItem("caos.lang", language), lang);
   await page.goto("/app?instrument=magnetic-survey-result");
