@@ -1,0 +1,24 @@
+{
+  "schema": "m04-madoi-source-1",
+  "doi": "https://doi.org/10.5281/zenodo.14942171",
+  "record": "https://zenodo.org/api/records/14942171",
+  "creator": "Jiao, Liguo",
+  "license": "CC BY 4.0",
+  "license_url": "https://creativecommons.org/licenses/by/4.0/",
+  "files": [
+    {
+      "name": "UAV aeromagnetic anomaly.xlsx",
+      "url": "https://zenodo.org/api/records/14942171/files/UAV%20aeromagnetic%20anomaly.xlsx/content",
+      "bytes": 364268,
+      "sha256": "ec3a731e73b72686161125002f1886c565ba3a8560fc28e89b6a917f523d6369"
+    },
+    {
+      "name": "Field rock susceptibility.xlsx",
+      "url": "https://zenodo.org/api/records/14942171/files/Field%20rock%20susceptibility.xlsx/content",
+      "bytes": 21208,
+      "sha256": "e17d5b4b277762ceb769068b9cffe0230efe28129b7186df270c034526c1cf37"
+    }
+  ],
+  "transformation": "Read stored worksheet values, mask the declared -1e32 no-coverage sentinel, convert rock means from 1e-3 SI to SI. Preserve worksheet row identities and missing coordinates. No interpolation or invented altitude.",
+  "browser_sha256": "6b820de501676a71ef7b4adf7a2ea433ba34893700dac30fa35edce528baa3b0"
+}
