@@ -5,7 +5,7 @@ import { color } from "../science";
 import { CrossoverHeightEvidence } from "./CrossoverHeightEvidence";
 import { MagneticSurveyGeometry } from "./MagneticSurveyGeometry";
 import { MagneticFieldCorrection, type MagneticCorrectionHandoff } from "./MagneticFieldCorrection";
-import { MagneticTieLeveling } from "./MagneticTieLeveling";
+import { MagneticTieLeveling, type MagneticLevelingReceipt } from "./MagneticTieLeveling";
 
 const MAPPING: (keyof MagneticLocalMapping)[] = ["easting", "northing", "value", "line_id", "line_role", "sensor_height_m", "sample_order"];
 const DEFAULT_MAPPING: MagneticLocalMapping = { easting: "easting", northing: "northing", value: "value", line_id: "line_id", line_role: "line_role", sensor_height_m: "sensor_height_m", sample_order: "sample_order" };
@@ -47,6 +47,8 @@ export function MagneticLocalWorkbench({ es, onCurated }: { es: boolean; onCurat
   const [file, setFile] = useState<File | null>(null);
   const [correction,setCorrection]=useState<MagneticCorrectionHandoff|null>(null);
   const [runCorrection,setRunCorrection]=useState<MagneticCorrectionHandoff|null>(null);
+  const [leveling,setLeveling]=useState<MagneticLevelingReceipt|null>(null);
+  const [runLeveling,setRunLeveling]=useState<MagneticLevelingReceipt|null>(null);
   const [mapping, setMapping] = useState<MagneticLocalMapping>(DEFAULT_MAPPING);
   const [source, setSource] = useState({ source_id: "local:user-provided-csv", citation: "", rights_decision: "", processing_state: "", value_unit: "nT", value_quantity: "", sensor_height_reference: "" });
   const [crs, setCrs] = useState("");
@@ -64,7 +66,7 @@ export function MagneticLocalWorkbench({ es, onCurated }: { es: boolean; onCurat
   const updateSource = (key: keyof typeof source, value: string) => setSource(previous => ({ ...previous, [key]: value }));
   const execute = async () => {
     if (!file || !projected) return;
-    if(correction && (MAPPING.some(k=>mapping[k]!==DEFAULT_MAPPING[k]) || source.value_quantity!=="total-field anomaly" || source.value_unit!=="nT")){
+    if((correction||leveling) && (MAPPING.some(k=>mapping[k]!==DEFAULT_MAPPING[k]) || source.value_quantity!=="total-field anomaly" || source.value_unit!=="nT")){
       setProblem(t("Corrected handoff requires its original column mapping, total-field anomaly and nT units.","La transferencia corregida requiere su mapa original, anomalía de campo total y unidades nT."));return;
     }
     const options: MagneticLocalOptions = {
@@ -77,7 +79,8 @@ export function MagneticLocalWorkbench({ es, onCurated }: { es: boolean; onCurat
     try {
       const completed = await runMagneticLocal(file, options, { signal: next.signal, onProgress: setProgress });
       if(correction && completed.execution.original_csv_sha256!==correction.correctedCsvSha256) throw new Error("Corrected CSV identity mismatch.");
-      setRun(completed); setRunCorrection(correction); setProgress(null);
+      if(leveling && completed.execution.original_csv_sha256!==leveling.leveledCsvSha256) throw new Error("Leveled CSV identity mismatch.");
+      setRun(completed); setRunCorrection(correction); setRunLeveling(leveling); setProgress(null);
     } catch (error) {
       if (!next.signal.aborted) setProblem(error instanceof Error ? error.message : String(error));
       setProgress(null);
@@ -94,10 +97,10 @@ export function MagneticLocalWorkbench({ es, onCurated }: { es: boolean; onCurat
       <div className="instrument-brand"><span className="instrument-kicker">M03 · MAGNETIC SURVEY · BROWSER LOCAL</span><h1>{t("Flight-line QC and gridding", "QC de líneas de vuelo y grilla")}</h1><p>{t("Select a CSV, declare its physical columns and coordinate frame, then run the shared Python/SciPy processor in a Web Worker.", "Seleccione un CSV, declare sus columnas físicas y marco de coordenadas; luego ejecute el procesador Python/SciPy compartido en un Web Worker.")}</p></div>
       <button className="btn mobile-controls-toggle" aria-expanded={controlsOpen} onClick={() => setControlsOpen(value => !value)}>{controlsOpen ? t("Close local controls", "Cerrar controles locales") : t("Local magnetic controls", "Controles magnéticos locales")}</button>
       <div className="processing-controls">
-        <label className="select-control"><span>{t("Local CSV file", "Archivo CSV local")}</span><input className="select" type="file" accept=".csv,text/csv" onChange={event => { setFile(event.currentTarget.files?.[0] ?? null); setCorrection(null); setRun(null); setProblem(""); }}/></label>
+        <label className="select-control"><span>{t("Local CSV file", "Archivo CSV local")}</span><input className="select" type="file" accept=".csv,text/csv" onChange={event => { controller.current?.abort();setFile(event.currentTarget.files?.[0] ?? null); setCorrection(null);setLeveling(null); setRun(null); setProblem(""); }}/></label>
         <details><summary>{t("Calculate corrections from reference channels", "Calcular correcciones desde canales de referencia")}</summary>
           <MagneticFieldCorrection es={es} onHandoff={(next,receipt)=>{
-            controller.current?.abort();setFile(next);setCorrection(receipt);setRun(null);setProblem("");setMapping(DEFAULT_MAPPING);
+            controller.current?.abort();setFile(next);setCorrection(receipt);setLeveling(null);setRun(null);setProblem("");setMapping(DEFAULT_MAPPING);
             setSource(old=>({...old,processing_state:"Diurnal variation and main field removed; see correction receipt.",value_quantity:"total-field anomaly",value_unit:"nT"}));
           }}/></details>
         <p className="project-note">{t("Survey bytes stay in this browser tab and are never uploaded. The pinned WebAssembly runtime and NumPy/SciPy load lazily from jsDelivr; the first run downloads about 54 MiB. Bounds: 16 MiB source, 25,000 rows, 100,000 grid cells, 2,000,000 crossover segment pairs and 180 seconds.", "Los bytes del levantamiento permanecen en esta pestaña y nunca se cargan al servidor. El entorno WebAssembly fijado y NumPy/SciPy se cargan bajo demanda desde jsDelivr; la primera ejecución descarga cerca de 54 MiB. Límites: archivo de 16 MiB, 25.000 filas, 100.000 celdas de grilla, 2.000.000 pares de segmentos y 180 segundos.")}</p>
@@ -134,7 +137,14 @@ export function MagneticLocalWorkbench({ es, onCurated }: { es: boolean; onCurat
         <section className="project-note" data-testid="magnetic-height-qc"><h2>{t("Sensor height QC by acquisition line", "QC de altura del sensor por línea de adquisición")}</h2><p>{t("Robust median and MAD flags describe the supplied height samples only. They do not correct field values, replace terrain clearance or authorize an inversion.", "Las marcas de mediana robusta y MAD describen solo las alturas entregadas. No corrigen valores de campo, reemplazan despeje del terreno ni autorizan una inversión.")}</p><div className="processing-summary">{lines.map(line => <span key={`${line.role}-${line.line_id}`}><strong>{line.role} · {line.line_id}</strong> · n={line.sample_count} · {t("height range", "rango de altura")} {formatForCurrentLocale(line.sensor_height_m.minimum, {maximumFractionDigits:1})}–{formatForCurrentLocale(line.sensor_height_m.maximum, {maximumFractionDigits:1})} m · {t("median", "mediana")} {formatForCurrentLocale(line.sensor_height_m.median, {maximumFractionDigits:1})} m · MAD {formatForCurrentLocale(line.sensor_height_m.mad, {maximumFractionDigits:2})} m · {line.sensor_height_m.qc_outlier_rows.length} {t("flags", "marcas")}</span>)}</div></section>
         <section className="project-note"><h2>{t("Interpolated crossover QC", "QC interpolado de cruces")}</h2><p>{lineQc?.crossover_interpolation_qc?.interpretation} · {t("intersections","intersecciones")} {lineQc?.crossover_interpolation_qc?.intersection_count}; MAE {lineQc?.crossover_interpolation_qc?.mae?.toPrecision(5) ?? t("N/A","N/D")} {run.result.source.value_unit}; RMSE {lineQc?.crossover_interpolation_qc?.rmse?.toPrecision(5) ?? t("N/A","N/D")} {run.result.source.value_unit}</p><p>{t("These differences are diagnostics only. No tie-line leveling or value correction is applied.", "Estas diferencias son solo diagnósticos. No se aplica nivelación ni corrección de valores.")}</p></section>
         <CrossoverHeightEvidence crossings={crossings} es={es} valueUnit={run.result.source.value_unit}/>
-        {run.result.source.value_unit==="nT"&&crossings.length>0&&<MagneticTieLeveling key={run.execution.original_csv_sha256} crossings={crossings} samples={run.result.survey_samples} sourceSha256={run.execution.original_csv_sha256} es={es}/>}
+        {run.result.source.value_unit==="nT"&&crossings.length>0&&<MagneticTieLeveling key={run.execution.original_csv_sha256} crossings={crossings} samples={run.result.survey_samples} sourceSha256={run.execution.original_csv_sha256} es={es} onHandoff={(next,receipt)=>{
+          controller.current?.abort();setFile(next);setCorrection(null);setLeveling({...receipt,correction:correction??undefined,previousLeveling:leveling??undefined});setRun(null);setProblem("");setMapping(DEFAULT_MAPPING);
+          setSource(old=>({...old,processing_state:"Constant flight-line offsets removed; see leveling receipt."}));
+        }}/>}
+        {runLeveling&&<details className="processing-provenance"><summary>{t("Leveling provenance","Procedencia de nivelación")}</summary>
+          <p>SHA-256 <code>{runLeveling.sourceCsvSha256}</code></p>
+          <button className="btn" onClick={()=>{const url=URL.createObjectURL(new Blob([JSON.stringify({schema:"magnetic-leveled-qc-1",leveling:runLeveling,processing:run},null,2)],{type:"application/json"}));const a=document.createElement("a");a.href=url;a.download="magnetic-leveled-qc.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);}}>{t("Export leveling and QC","Exportar nivelación y QC")}</button>
+        </details>}
         <section className="project-note"><h2>{t("Supported Delaunay interpolation grid", "Grilla de interpolación Delaunay soportada")}</h2><MaskedGrid run={run} es={es}/><p>{t("Grey cells fall outside the fitted convex hull. The separate support mask, not the encoded zeros, determines which cells contain predictions.", "Las celdas grises quedan fuera de la envolvente convexa de ajuste. La máscara de soporte, no los ceros de codificación, determina qué celdas tienen predicción.")}</p><p>{t("Easting [m]","Este [m]")}: {run.result.grid.x_easting_m[0]}–{run.result.grid.x_easting_m.at(-1)} · {t("Northing [m]","Norte [m]")}: {run.result.grid.y_northing_m[0]}–{run.result.grid.y_northing_m.at(-1)} · {t("Spacing","Espaciamiento")}: {String(run.result.configuration.grid_spacing_m)} m · {t("Supported cells","Celdas soportadas")}: {run.result.grid.support_mask.flat().filter(Boolean).length}/{run.result.grid.support_mask.flat().length}</p></section>
         <section className="project-note"><h2>{t("Blocked-line evaluation", "Evaluación con líneas retenidas")}</h2><p>{t("Fit lines","Líneas de ajuste")}: {run.result.split.fit_line_ids.join(", ")} · {t("held-out lines","líneas retenidas")}: {run.result.split.holdout_line_ids.join(", ")}</p><p>{run.result.heldout_interpolation.interpretation}</p><details className="processing-provenance"><summary>{t("Source, runtime and limitations", "Fuente, entorno y límites")}</summary><p>{run.result.source.citation} · {run.result.source.rights_decision} · {run.result.source.processing_state}</p><p>SHA-256 CSV <code>{run.execution.original_csv_sha256}</code></p><p>SHA-256 pipeline <code>{run.execution.python_pipeline_sha256}</code></p><p>{run.execution.lane} · Pyodide {run.execution.pyodide_version} · NumPy {run.execution.numpy_version} · SciPy {run.execution.scipy_version} · {run.execution.original_csv_bytes.toLocaleString(es ? "es-CL" : "en-US")} B</p><p>{run.execution.runtime_reused ? t("Warm worker", "Worker reutilizado") : t("Worker initialized", "Worker inicializado")} · {t("startup", "inicio")}: {formatForCurrentLocale(run.execution.runtime_load_ms, { minimumFractionDigits: 0, maximumFractionDigits: 0 })} ms · {t("processing", "procesamiento")}: {formatForCurrentLocale(run.execution.processing_ms, { minimumFractionDigits: 0, maximumFractionDigits: 0 })} ms · {t("worker total", "total del worker")}: {formatForCurrentLocale(run.execution.total_worker_ms, { minimumFractionDigits: 0, maximumFractionDigits: 0 })} ms · {t("WASM heap capacity", "capacidad de memoria WASM")}: {run.execution.wasm_heap_capacity_bytes === null ? t("unavailable", "no disponible") : `${run.execution.wasm_heap_capacity_bytes.toLocaleString(es ? "es-CL" : "en-US")} B`}</p><ul>{run.result.limitations.map((item,i)=><li key={i}>{item}</li>)}</ul><p>{t("Synthetic or user-supplied data have provenance and scientific status only as declared by their owner. A browser calculation does not establish independent validation.", "Los datos sintéticos o aportados por el usuario tienen la procedencia y estatus científico que declara su propietario. Un cálculo en navegador no constituye validación independiente.")}</p></details></section>
       </>}
