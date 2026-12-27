@@ -1,12 +1,29 @@
 import { describe, expect, it } from "vitest";
 import { correctGravity, normalGravity, parseGravityCsv, PLATE } from "./gravity-local-corrections";
 import oracle from "./gravity-normal-oracle.json";
+import correctionOracle from "./gravity-correction-oracle.json";
 
 const header = "station_id,latitude_deg,longitude_deg,receiver_height_m,surface_height_m,gravity_mgal,gravity_sigma_mgal,receiver_sigma_m,surface_sigma_m,latitude_sigma_deg";
 const csv = header + '\n"A,1",45,1,1234,1200,980250,0.1,0.2,0.3,0.001\nB,0,2,0,0,978033,0.1,0,0,0\n';
 const options = { target: "bouguer_disturbance" as const, density: 2670, densitySigma: 20, uncertainty: "independent" as const };
 
 describe("M01 local corrections", () => {
+  it("matches the native M01 processor for both targets and uncertainty models", () => {
+    const input = correctionOracle.stations.map(r => ({
+      id:r.station_id, latitude:r.latitude_deg, longitude:r.longitude_deg,
+      receiver:r.receiver_height_m, surface:r.surface_height_m, gravity:r.original_value,
+      gravitySigma:r.gravity_sigma, receiverSigma:r.receiver_sigma_m,
+      surfaceSigma:r.surface_sigma_m, latitudeSigma:r.latitude_sigma_deg,
+    }));
+    for (const c of correctionOracle.cases) {
+      const rows = correctGravity(input, {target:c.target as typeof options.target | "gravity_disturbance",
+        uncertainty:c.model === "independent_first_order" ? "independent" : "conservative", density:2670, densitySigma:20});
+      rows.forEach((r,i) => {
+        expect(Math.abs(r.value-c.values[i])).toBeLessThan(0.00002);
+        expect(Math.abs(r.sigma-c.sigma[i])).toBeLessThan(0.00002);
+      });
+    }
+  });
   it("matches the complete pinned Boule latitude-height reference grid", () => {
     expect(oracle.engine).toBe("boule==0.5.0");
     for (const [lat, h, expected] of oracle.values)

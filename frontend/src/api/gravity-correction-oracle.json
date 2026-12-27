@@ -1,0 +1,144 @@
+{
+  "stations": [
+    {
+      "station_id": "control-0",
+      "latitude_deg": 0,
+      "longitude_deg": 0,
+      "receiver_height_m": 0,
+      "surface_height_m": 0,
+      "original_value": 980000,
+      "value_mgal": 980000,
+      "gravity_sigma": 0.1,
+      "receiver_sigma_m": 0.2,
+      "surface_sigma_m": 0.3,
+      "latitude_sigma_deg": 0.001
+    },
+    {
+      "station_id": "control-1",
+      "latitude_deg": 45,
+      "longitude_deg": 1,
+      "receiver_height_m": 1234,
+      "surface_height_m": 1200,
+      "original_value": 980001,
+      "value_mgal": 980001,
+      "gravity_sigma": 0.1,
+      "receiver_sigma_m": 0.2,
+      "surface_sigma_m": 0.3,
+      "latitude_sigma_deg": 0.001
+    },
+    {
+      "station_id": "control-2",
+      "latitude_deg": -67.3,
+      "longitude_deg": 2,
+      "receiver_height_m": 10000,
+      "surface_height_m": 4000,
+      "original_value": 980002,
+      "value_mgal": 980002,
+      "gravity_sigma": 0.1,
+      "receiver_sigma_m": 0.2,
+      "surface_sigma_m": 0.3,
+      "latitude_sigma_deg": 0.001
+    },
+    {
+      "station_id": "control-3",
+      "latitude_deg": 90,
+      "longitude_deg": 3,
+      "receiver_height_m": 100000,
+      "surface_height_m": 3000,
+      "original_value": 980003,
+      "value_mgal": 980003,
+      "gravity_sigma": 0.1,
+      "receiver_sigma_m": 0.2,
+      "surface_sigma_m": 0.3,
+      "latitude_sigma_deg": 0.001
+    },
+    {
+      "station_id": "control-4",
+      "latitude_deg": -89.999,
+      "longitude_deg": 4,
+      "receiver_height_m": 0.05,
+      "surface_height_m": 0,
+      "original_value": 980004,
+      "value_mgal": 980004,
+      "gravity_sigma": 0.1,
+      "receiver_sigma_m": 0.2,
+      "surface_sigma_m": 0.3,
+      "latitude_sigma_deg": 0.001
+    }
+  ],
+  "cases": [
+    {
+      "target": "gravity_disturbance",
+      "model": "independent_first_order",
+      "values": [
+        1967.4664095940534,
+        -238.124615942128,
+        635.5462642144412,
+        26908.7800067825,
+        -3214.478367763688
+      ],
+      "sigma": [
+        0.11753211251838043,
+        0.14831721376728663,
+        0.1339976008857757,
+        0.11603582725718062,
+        0.11748560260370265
+      ]
+    },
+    {
+      "target": "gravity_disturbance",
+      "model": "conservative_marginals",
+      "values": [
+        1967.4664095940534,
+        -238.124615942128,
+        635.5462642144412,
+        26908.7800067825,
+        -3214.478367763688
+      ],
+      "sigma": [
+        0.1617559509119019,
+        0.2521971287409157,
+        0.22609423557059274,
+        0.1588585726184038,
+        0.16167056201957156
+      ]
+    },
+    {
+      "target": "bouguer_disturbance",
+      "model": "independent_first_order",
+      "values": [
+        1967.4664095940534,
+        -372.48712322317874,
+        187.67123994427214,
+        26572.873738579874,
+        -3214.478367763688
+      ],
+      "sigma": [
+        0.12223799607000839,
+        1.0178848287105884,
+        3.357712068692863,
+        2.5190499466020224,
+        0.12219327734917863
+      ]
+    },
+    {
+      "target": "bouguer_disturbance",
+      "model": "conservative_marginals",
+      "values": [
+        1967.4664095940534,
+        -372.48712322317874,
+        187.67123994427214,
+        26572.873738579874,
+        -3214.478367763688
+      ],
+      "sigma": [
+        0.19534657773216457,
+        1.2922484842581876,
+        3.614553958047553,
+        2.708601021181189,
+        0.19526118883983423
+      ]
+    }
+  ],
+  "engine": "gravity_processing.process_survey"
+}
