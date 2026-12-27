@@ -7,14 +7,13 @@ import math
 import os
 import platform
 import sys
-import csv
-import io
 from pathlib import Path
 from typing import Any
 
 import numpy as np
 
 from app.gravity_l2_contract import METHOD_ID, GravityL2Parameters, implementation_hashes
+from app.gravity_csv import GravityCsvError, read_gravity_csv
 from app.processing_contract import canonical_bytes, sha256
 
 PIPELINE = Path(__file__).resolve().parents[1] / "data-pipeline"
@@ -201,29 +200,12 @@ def verify_original_rows(raw_path: Path, dataset: dict) -> None:
     names = [geometry[key] for key in ("station_id_column", "x_column", "y_column", "z_column",
                                         "value_column", "sigma_column")]
     group_column = declaration["partition_group_column"]
-    columns = [*names, group_column] if group_column not in names else names
     raw = raw_path.read_bytes()
     try:
-        text = raw.decode("utf-8-sig", errors="strict")
-        reader = csv.DictReader(io.StringIO(text, newline=""), strict=True)
-        if reader.fieldnames != columns:
-            raise ValueError("original gravity CSV header differs from its declared column map")
-        station_ids, xyz, observed, sigma, groups = [], [], [], [], []
-        for index, row in enumerate(reader, start=1):
-            if index > 2048 or None in row or any(v is None for v in row.values()):
-                raise ValueError("original gravity CSV exceeds row cap or has a malformed row")
-            station_ids.append(row[names[0]].strip())
-            xyz.append([float(row[key]) for key in names[1:4]])
-            observed.append(float(row[names[4]]))
-            sigma.append(float(row[names[5]]))
-            groups.append(row[group_column].strip())
-    except (UnicodeError, csv.Error, TypeError, ValueError) as exc:
-        if isinstance(exc, ValueError) and str(exc).startswith("original gravity CSV"):
-            raise
+        table = read_gravity_csv(raw, names, group_column, 2048)
+    except GravityCsvError as exc:
         raise ValueError("original gravity CSV cannot be reparsed under its admitted column map") from exc
-    if (station_ids != dataset.get("station_ids") or xyz != dataset.get("xyz_m")
-            or observed != dataset.get("observed_mgal") or sigma != dataset.get("sigma_mgal")
-            or groups != dataset.get("partition_group_ids") or columns != dataset.get("raw_columns")):
+    if any(value != dataset.get(key) for key, value in table.items()):
         raise ValueError("normalized gravity observations differ from the immutable original bytes")
 
 
