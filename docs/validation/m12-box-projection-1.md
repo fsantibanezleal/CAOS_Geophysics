@@ -20,6 +20,12 @@ small quadratic-program test. The joint cohort's maximum ray change was
 5.94e-18 s. The operator is straight-ray and synthetic families are known.
 There is no field validation or claim of general scientific novelty.
 
+A post hoc paired percentile bootstrap over the 160 joint realizations, using
+10,000 resamples and seed 87123, gives a velocity-ratio 95% interval of
+0.96579062 to 0.97270781 and an oracle-time interval of 0.99460806 to
+0.99759734. It excludes training uncertainty. Reproduce it with
+`python scripts/analyze_m12_box_projection.py <study-directory>/result.json`.
+
 The external `research-runs/m12-box-projection-1` directory contains
 `intent.json`, `freeze.json` and `result.json`. Their SHA-256 values are
 `961433164d08f5a68b8711e69769010aee5f9b4980d841ba12bb9db420f6ef2b`,

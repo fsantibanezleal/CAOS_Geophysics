@@ -1,7 +1,7 @@
 {
   "schema": "geophysics.sdd-convergence/v1",
   "sdd_path": "docs/design/SDD.md",
-  "sdd_sha256": "6f48f76dc134313e2dde29b60d714e0a682479e4e39560093e1f3b3c25435183",
+  "sdd_sha256": "e7dba6a0dfeb349ace04905ae5d98a4458110617bb94a492307a21d12f67fe0c",
   "assessed_revision": "f1cb37ccdc493706715e29c8fbfa4a82c91e7ddf",
   "assessed_at": "2026-12-12T20:18:57Z",
   "release": {

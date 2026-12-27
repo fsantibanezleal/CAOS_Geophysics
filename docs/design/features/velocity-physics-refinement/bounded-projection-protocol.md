@@ -18,3 +18,8 @@ maximum ray change and feasibility. The proposal is supported only if both joint
 test ratios versus classical are below one. Known synthetic families and a
 straight-ray operator do not establish field generalization. No novelty or
 superiority claim is made before the measured result.
+
+The frozen execution and independent replay are documented in
+[the measured study](../../../validation/m12-box-projection-1.md). Both joint
+ratios pass the declared bounded synthetic criterion. The old projection has
+identical joint scores, so this does not establish an improvement over v1.1.
