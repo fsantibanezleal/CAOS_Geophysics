@@ -24,4 +24,17 @@ describe("bounded browser equivalent sources", () => {
     expect(()=>fitEquivalentSources(stations.map(s=>({...s,y:0})),oracle.settings)).toThrow();
     expect(()=>fitEquivalentSources(stations,{...oracle.settings,damping:0})).toThrow();
   });
+  it("propagates correlated errors without changing the diagonal-weight fit",()=>{
+    const covariance={stationIds:stations.map(s=>s.id),citation:"Synthetic shared error control",
+      matrix:stations.map((a,i)=>stations.map((b,j)=>i===j?a.sigma**2:0.3*a.sigma*b.sigma))};
+    const independent=fitEquivalentSources(stations,oracle.settings), correlated=fitEquivalentSources(stations,oracle.settings,true,covariance);
+    expect(correlated.coefficients).toEqual(independent.coefficients);
+    const a=independent.predict(250,250,400), b=correlated.predict(250,250,400);
+    expect(b.value).toBe(a.value);expect(b.sigma).not.toBe(a.sigma);
+    oracle.query.forEach((q,i)=>{const p=correlated.predict(q.x,q.y,q.z);if(oracle.correlatedSigma[i]===null)expect(p.sigma).toBeNull();else expect(p.sigma).toBeCloseTo(oracle.correlatedSigma[i]!,7);});
+    const bad=structuredClone(covariance);bad.matrix[0][1]=100;
+    expect(()=>fitEquivalentSources(stations,oracle.settings,true,bad)).toThrow(/symmetric/);
+    bad.matrix[1][0]=100;
+    expect(()=>fitEquivalentSources(stations,oracle.settings,true,bad)).toThrow(/semidefinite/);
+  });
 });

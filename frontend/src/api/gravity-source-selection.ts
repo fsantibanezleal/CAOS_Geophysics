@@ -1,15 +1,16 @@
-import { fitEquivalentSources, type SourceSettings, type SourceStation } from "./gravity-equivalent-sources";
+import { fitEquivalentSources, validateSourceCovariance, type SourceCovariance, type SourceSettings, type SourceStation } from "./gravity-equivalent-sources";
 
 export type SelectionSettings={depths:number[];dampings:number[];blocks:number;folds:number;seed:number;minCoverage:number};
 export type CandidateScore={depth:number;damping:number;score:number|null;folds:{covered:number;total:number;score:number|null}[];reason:string|null};
 
 /** Spatial blocked selection. Outer holdout observations never enter any fold. */
-export function selectEquivalentSources(stations:SourceStation[], base:SourceSettings, config:SelectionSettings) {
+export function selectEquivalentSources(stations:SourceStation[], base:SourceSettings, config:SelectionSettings, covariance?:SourceCovariance) {
   const {depths,dampings,blocks,folds,seed,minCoverage}=config;
   if(!depths.length||!dampings.length||depths.length*dampings.length>6||new Set(depths).size!==depths.length||new Set(dampings).size!==dampings.length||
      !Number.isInteger(blocks)||blocks<2||blocks>12||!Number.isInteger(folds)||folds<2||folds>4||!Number.isSafeInteger(seed)||seed<0||seed>2147483647||
      !Number.isFinite(minCoverage)||minCoverage<0.1||minCoverage>1)throw new Error("Invalid bounded spatial-selection settings.");
   const train=stations.filter(s=>s.partition==="train");
+  if(covariance)validateSourceCovariance(stations,covariance);
   if(train.length<20)throw new Error("Spatial selection requires at least 20 outer-training stations.");
   const xmin=Math.min(...train.map(s=>s.x)), xmax=Math.max(...train.map(s=>s.x));
   const ymin=Math.min(...train.map(s=>s.y)), ymax=Math.max(...train.map(s=>s.y));
@@ -43,5 +44,5 @@ export function selectEquivalentSources(stations:SourceStation[], base:SourceSet
   const ranked=scores.filter(s=>s.score!==null).sort((a,b)=>a.score!-b.score!||a.depth-b.depth||a.damping-b.damping);
   if(!ranked.length)return {scores,selected:null,fit:null};
   const selected=ranked[0];
-  return {scores,selected:{depth:selected.depth,damping:selected.damping},fit:fitEquivalentSources(stations,{...base,depth:selected.depth,damping:selected.damping})};
+  return {scores,selected:{depth:selected.depth,damping:selected.damping},fit:fitEquivalentSources(stations,{...base,depth:selected.depth,damping:selected.damping},true,covariance)};
 }

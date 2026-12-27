@@ -1,6 +1,7 @@
 /** Fixed-parameter equivalent-source ridge fit. Coordinates in metres, gravity in mGal. */
 export type SourceStation = { id:string; x:number; y:number; z:number; value:number; sigma:number; partition:"train"|"holdout"|"masked"; reason?:string };
 export type SourceSettings = { depth:number; damping:number; radius:number; spacing:number; height:number };
+export type SourceCovariance = { stationIds:string[]; matrix:number[][]; citation:string };
 export type SourcePrediction = { x:number; y:number; z:number; value:number|null; sigma:number|null; nearest:number; reason:string|null };
 export type SourceFit = { stations:SourceStation[]; predictions:SourcePrediction[]; grid:SourcePrediction[]; coefficients:number[]; sources:[number,number,number][]; rmse:number|null; coveredHoldout:number; settings:SourceSettings; predict:(x:number,y:number,z:number)=>SourcePrediction };
 type XY = [number,number];
@@ -25,7 +26,27 @@ function factor(q:number[][]) {
     return v;
   };
 }
-export function fitEquivalentSources(stations:SourceStation[], settings:SourceSettings, makeGrid=true):SourceFit {
+/** Check symmetry, marginal SDs and positive semidefiniteness without adding a nugget. */
+export function validateSourceCovariance(stations:SourceStation[], covariance:SourceCovariance) {
+  const n=stations.length, c=covariance.matrix;
+  if(!covariance.citation.trim()||covariance.stationIds.length!==n||covariance.stationIds.some((id,i)=>id!==stations[i].id)||
+    !Array.isArray(c)||c.length!==n||c.some(r=>!Array.isArray(r)||r.length!==n||r.some(v=>!Number.isFinite(v))))
+    throw new Error("Covariance requires a citation and a finite station-ordered square matrix.");
+  const scale=Math.max(...c.map((r,i)=>r[i]));
+  if(!(scale>0))throw new Error("Covariance requires positive marginal variances.");
+  const tol=scale*1e-10, l=Array.from({length:n},()=>new Float64Array(n));
+  for(let i=0;i<n;i++){
+    if(c[i][i]<=0||Math.abs(c[i][i]-stations[i].sigma**2)>Math.max(1e-12,1e-8*c[i][i]))throw new Error("Covariance diagonal must match station SD squared.");
+    for(let j=0;j<=i;j++){
+      if(Math.abs(c[i][j]-c[j][i])>Math.max(1e-12,1e-10*scale))throw new Error("Covariance must be symmetric.");
+      let v=c[i][j];for(let k=0;k<j;k++)v-=l[i][k]*l[j][k];
+      if(i===j){if(v< -tol)throw new Error("Covariance must be positive semidefinite.");l[i][j]=Math.sqrt(Math.max(0,v));}
+      else if(l[j][j]>0)l[i][j]=v/l[j][j];
+      else if(Math.abs(v)>tol)throw new Error("Covariance must be positive semidefinite.");
+    }
+  }
+}
+export function fitEquivalentSources(stations:SourceStation[], settings:SourceSettings, makeGrid=true, covariance?:SourceCovariance):SourceFit {
   const {depth,damping,radius,spacing,height}=settings;
   if(stations.length<20||stations.length>160||new Set(stations.map(s=>s.id)).size!==stations.length)
     throw new Error("Provide 20–160 uniquely identified stations.");
@@ -35,10 +56,12 @@ export function fitEquivalentSources(stations:SourceStation[], settings:SourceSe
     !["train","holdout","masked"].includes(s.partition)||(s.partition==="masked"&&!s.reason?.trim()))
     throw new Error("Invalid station, uncertainty or partition.");
   if(new Set(stations.map(s=>s.x+","+s.y)).size!==stations.length)throw new Error("Duplicate metric coordinates.");
+  if(covariance)validateSourceCovariance(stations,covariance);
   if(Math.max(...stations.map(s=>s.x))-Math.min(...stations.map(s=>s.x))>20000||
      Math.max(...stations.map(s=>s.y))-Math.min(...stations.map(s=>s.y))>20000||height<Math.max(...stations.map(s=>s.z)))
     throw new Error("Extent exceeds 20 km or requested height is below a receiver.");
   const train=stations.filter(s=>s.partition==="train"), hold=stations.filter(s=>s.partition==="holdout");
+  const trainIndices=stations.flatMap((s,i)=>s.partition==="train"?[i]:[]);
   const boundary=hull(train.map(s=>[s.x,s.y]));
   if(train.length<12||hold.length<3||boundary.length<3)throw new Error("Need 12 noncollinear training and 3 holdout stations.");
   const z=Math.min(...train.map(s=>s.z))-depth;
@@ -67,13 +90,16 @@ export function fitEquivalentSources(stations:SourceStation[], settings:SourceSe
     // for the selected final fit, never used to choose a candidate.
     if(!makeGrid)return {x,y,z:h,value,sigma:null,nearest,reason:null};
     const v=solve(k.map((u,i)=>u/scale[i]));
-    let variance=0;
+    let variance=0;const influences=new Float64Array(n);
     for(let i=0;i<n;i++){
       const influence=a[i].reduce((sum,entry,k)=>sum+entry*v[k],0)*weights[i];
-      variance+=(influence*train[i].sigma)**2;
+      influences[i]=influence;
+      if(!covariance)variance+=(influence*train[i].sigma)**2;
     }
+    if(covariance)for(let i=0;i<n;i++)for(let j=0;j<n;j++)variance+=influences[i]*covariance.matrix[trainIndices[i]][trainIndices[j]]*influences[j];
+    if(variance< -1e-10)throw new Error("Negative propagated variance.");
     if(!Number.isFinite(value)||!Number.isFinite(variance))throw new Error("Nonfinite prediction.");
-    return {x,y,z:h,value,sigma:Math.sqrt(variance),nearest,reason:null};
+    return {x,y,z:h,value,sigma:Math.sqrt(Math.max(0,variance)),nearest,reason:null};
   };
   const predict=(x:number,y:number,h:number)=>evaluate(x,y,h);
   const predictions=stations.map(s=>s.partition==="masked"?{x:s.x,y:s.y,z:s.z,value:null,sigma:null,nearest:0,reason:s.reason||"user_mask"}:evaluate(s.x,s.y,s.z,true));

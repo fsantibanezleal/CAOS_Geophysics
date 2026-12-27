@@ -28,9 +28,13 @@ with threadpool_limits(limits=1):
     predictions = engine.predict(query)
     linear = (engine.jacobian(query, engine.points_)/scale) @ transfer
     sd = np.sqrt(np.sum((linear*sigma[None, :])**2, axis=1))
+    correlation = 0.3 * np.ones((len(sigma), len(sigma))) + 0.7 * np.eye(len(sigma))
+    covariance = correlation * sigma[:, None] * sigma[None, :]
+    correlated_sd = np.sqrt(np.einsum("ij,ij->i", linear @ covariance, linear))
     out = dict(engine="harmonica==0.7.0", stations=stations,
                settings=dict(depth=160, damping=0.01, radius=250, spacing=100, height=400),
                coefficients=engine.coefs_.tolist(), sources=np.column_stack(engine.points_).tolist(),
+               correlatedSigma=[float(s) if ok else None for s, ok in zip(correlated_sd, keep, strict=True)],
                query=[dict(x=float(x), y=float(y), z=float(z), value=float(v) if ok else None,
                            sigma=float(s) if ok else None, nearest=float(n))
                       for x,y,z,v,s,n,ok in zip(*query,predictions,sd,nearest,keep,strict=True)])
