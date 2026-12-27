@@ -1,0 +1,85 @@
+{
+  "schema": "geophysics.m12-matched-training-summary/v1",
+  "hashes": {
+    "intent.json": "09d5963a97f6c49ca356dd56a3d4fb64f82f11a3283efdf58952208c0efa0270",
+    "freeze.json": "70851cdb4c66c7ae6133e4a16d1274e92e767e353f94a5ecb28c01633728328e",
+    "result.json": "512161aec4063149f60bafa1856847aac3cd21296799e7066c015cb91dc75c3a",
+    "model.npz": "59a984b0556e40265f50e92b529332acce669b8736d1fc9742a3eda9b9063c16"
+  },
+  "selected_epoch": 15,
+  "lambda": 100.0,
+  "device": "cuda",
+  "supported": true,
+  "cohorts": {
+    "acquisition_only": {
+      "classical_oracle_rmse_ms": 0.7489637434850949,
+      "classical_velocity_rmse_m_s": 15.760998342589067,
+      "count": 80,
+      "forward_threshold_exceedances": 0,
+      "learned_oracle_rmse_ms": 0.7263496221984989,
+      "learned_to_classical_oracle_ratio": 0.9698061201449252,
+      "learned_to_classical_velocity_ratio": 0.880785840110244,
+      "learned_velocity_rmse_m_s": 13.882064166153475,
+      "manifest_sha256": "d7f21453fef34a03651fb687ee6ced517e212e624b3981b45ea3b5058f8b6df5",
+      "noisy_input_sha256": "9ad3ec48c625e09662aca3a07859a4f740b304bf9577b6e781758e76c5b62d01"
+    },
+    "family_only": {
+      "classical_oracle_rmse_ms": 2.0541506207335076,
+      "classical_velocity_rmse_m_s": 88.67919559959842,
+      "count": 80,
+      "forward_threshold_exceedances": 0,
+      "learned_oracle_rmse_ms": 2.059937809225585,
+      "learned_to_classical_oracle_ratio": 1.0028173145794006,
+      "learned_to_classical_velocity_ratio": 0.9803057568349796,
+      "learned_velocity_rmse_m_s": 86.93272595778151,
+      "manifest_sha256": "ba2a9528337f3e23b10e57ea17a970c1ed435d02c62ce09414b8efa81c5c634f",
+      "noisy_input_sha256": "3befbeef99ce8eb9fe608e5e552dfb5df5b10b489348411ec7c17a75ff065dbb"
+    },
+    "id_test": {
+      "classical_oracle_rmse_ms": 0.7336501833395175,
+      "classical_velocity_rmse_m_s": 14.43339229442088,
+      "count": 160,
+      "forward_threshold_exceedances": 0,
+      "learned_oracle_rmse_ms": 0.7106384431782546,
+      "learned_to_classical_oracle_ratio": 0.968633906616754,
+      "learned_to_classical_velocity_ratio": 0.8893095093022114,
+      "learned_velocity_rmse_m_s": 12.835753018917753,
+      "manifest_sha256": "b459859ad8f8ac5c5e35767c2f74193b60cc40f76f6aec9b1c3670420aa9bda7",
+      "noisy_input_sha256": "344cadc41aeb7ac6a6ac17e6a610ecdde2bb1cef01c24ba80634d6ae45f7e47c"
+    },
+    "joint_ood": {
+      "classical_oracle_rmse_ms": 2.056099761889139,
+      "classical_velocity_rmse_m_s": 89.3069243358037,
+      "count": 160,
+      "forward_threshold_exceedances": 0,
+      "learned_oracle_rmse_ms": 2.0526681207047845,
+      "learned_to_classical_oracle_ratio": 0.9983309948048428,
+      "learned_to_classical_velocity_ratio": 0.9789916117752472,
+      "learned_velocity_rmse_m_s": 87.43072979819851,
+      "manifest_sha256": "5e8784ff5393ae2c1a6e0ee55189a0aded91f3aa444caedb42b0c58d5cfd8ae5",
+      "noisy_input_sha256": "cc9ab6cc350feab923067a1b30e8eac6e61532662db49a84704bc7880d0cedd8"
+    }
+  },
+  "joint_bootstrap": {
+    "velocity": {
+      "ratio_of_means": 0.9789916117752472,
+      "paired_percentile_95_ci": [
+        0.9733879312630099,
+        0.9839389210347923
+      ]
+    },
+    "oracle_time": {
+      "ratio_of_means": 0.9983309948048428,
+      "paired_percentile_95_ci": [
+        0.9836420663556374,
+        1.0125935094031666
+      ]
+    }
+  },
+  "bootstrap": {
+    "seed": 97124,
+    "repetitions": 10000,
+    "unit": "paired realization",
+    "limitation": "Post hoc intervals exclude training uncertainty."
+  }
+}

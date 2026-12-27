@@ -1,7 +1,7 @@
 {
   "schema": "geophysics.sdd-convergence/v1",
   "sdd_path": "docs/design/SDD.md",
-  "sdd_sha256": "e7dba6a0dfeb349ace04905ae5d98a4458110617bb94a492307a21d12f67fe0c",
+  "sdd_sha256": "35564c64d65affef57ce79f55c4fedef5b71e03ee3e75fd64cb773f0d0055869",
   "assessed_revision": "f1cb37ccdc493706715e29c8fbfa4a82c91e7ddf",
   "assessed_at": "2026-12-12T20:18:57Z",
   "release": {
@@ -829,7 +829,7 @@
       "id": "R-010",
       "verdict": "unresolved",
       "declared_gate": "tests/learning/test_split_and_benchmark.py::test_adversarial_disjoint_groups_and_matched_inputs.",
-      "note": "M13 frozen event/station-disjoint STEAD evidence/browser parity remain unchanged. M12 preserves its original failure and adds a separate dimensionally corrected CUDA checkpoint with fresh realization seeds and full CPU replay. The revised CNN still loses to its same-input classical comparator; all480 held-out and160 validation records, residual flags and limitations remain recorded. No learned advantage, field-generalization or complete product acceptance is asserted. A fresh residual-v3.1 RTX 4070 run with disjoint seed namespaces and independent CPU replay also fails its frozen joint gate: velocity and oracle travel-time ratios are 1.04368 and 1.39609; the full receipt and checkpoint remain local and unchanged. M12 now has a corrected, independently replayed nullspace-refinement experiment on fresh disjoint cohorts, with both joint-OOD aggregate ratios below one; the source residual-v3.1 checkpoint itself remains a failed comparator, and this follow-up does not establish field generalization. M13 browser parity on the complete held-out trace population remains unresolved. A bilingual M12 v1.1 notebook now validates the immutable receipt and reconstructs per-cohort paired-error summaries; this strengthens inspectability only and does not change M12/product acceptance. Follow-up 2026-11-21: the M12 feature now binds its seven scientific and pipeline requirements to adversarial-named executable tests; focused learned inversion and same-input comparison tests pass 7/7. The retained joint-cohort method verdict remains negative; no method or product acceptance change.",
+      "note": "M13 frozen event/station-disjoint STEAD evidence/browser parity remain unchanged. M12 preserves its original failure and adds a separate dimensionally corrected CUDA checkpoint with fresh realization seeds and full CPU replay. The revised CNN still loses to its same-input classical comparator; all480 held-out and160 validation records, residual flags and limitations remain recorded. No learned advantage, field-generalization or complete product acceptance is asserted. A fresh residual-v3.1 RTX 4070 run with disjoint seed namespaces and independent CPU replay also fails its frozen joint gate: velocity and oracle travel-time ratios are 1.04368 and 1.39609; the full receipt and checkpoint remain local and unchanged. M12 now has a corrected, independently replayed nullspace-refinement experiment on fresh disjoint cohorts, with both joint-OOD aggregate ratios below one; the source residual-v3.1 checkpoint itself remains a failed comparator, and this follow-up does not establish field generalization. M13 browser parity on the complete held-out trace population remains unresolved. A bilingual M12 v1.1 notebook now validates the immutable receipt and reconstructs per-cohort paired-error summaries; this strengthens inspectability only and does not change M12/product acceptance. Follow-up 2026-11-21: the M12 feature now binds its seven scientific and pipeline requirements to adversarial-named executable tests; focused learned inversion and same-input comparison tests pass 7/7. The retained joint-cohort method verdict remains negative; no method or product acceptance change. A fresh operator-matched CUDA study passed the joint point criterion (0.97899 velocity, 0.99833 oracle time), but the paired time interval includes one and family-only time worsens. This is synthetic evidence only; no field or published-method superiority is established.",
       "evidence": [
         {
           "path": "data/derived/v2/models/m12-nullspace-v1_1/receipt.json",
@@ -874,6 +874,10 @@
         {
           "path": "tests/learning/test_velocity_inversion.py",
           "sha256": "c49670472af1d8357f68e46d0217044d0e41e23bdc6b400741f94f975f8f13ca"
+        },
+        {
+          "path": "docs/validation/m12-matched-training-1.md",
+          "sha256": "d54eea05bda6962a8b2da81c98672735c960044c612f7ac57461513d24ee2b97"
         }
       ],
       "receipts": [],
