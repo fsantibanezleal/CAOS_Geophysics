@@ -4,6 +4,7 @@ import { runMagneticLocal, type MagneticLocalMapping, type MagneticLocalOptions,
 import { color } from "../science";
 import { CrossoverHeightEvidence } from "./CrossoverHeightEvidence";
 import { MagneticSurveyGeometry } from "./MagneticSurveyGeometry";
+import { MagneticFieldCorrection, type MagneticCorrectionHandoff } from "./MagneticFieldCorrection";
 
 const MAPPING: (keyof MagneticLocalMapping)[] = ["easting", "northing", "value", "line_id", "line_role", "sensor_height_m", "sample_order"];
 const DEFAULT_MAPPING: MagneticLocalMapping = { easting: "easting", northing: "northing", value: "value", line_id: "line_id", line_role: "line_role", sensor_height_m: "sensor_height_m", sample_order: "sample_order" };
@@ -43,6 +44,8 @@ function MaskedGrid({ run, es }: { run: MagneticLocalRun; es: boolean }) {
 export function MagneticLocalWorkbench({ es, onCurated }: { es: boolean; onCurated: () => void }) {
   const t = (en: string, sp: string) => es ? sp : en;
   const [file, setFile] = useState<File | null>(null);
+  const [correction,setCorrection]=useState<MagneticCorrectionHandoff|null>(null);
+  const [runCorrection,setRunCorrection]=useState<MagneticCorrectionHandoff|null>(null);
   const [mapping, setMapping] = useState<MagneticLocalMapping>(DEFAULT_MAPPING);
   const [source, setSource] = useState({ source_id: "local:user-provided-csv", citation: "", rights_decision: "", processing_state: "", value_unit: "nT", value_quantity: "", sensor_height_reference: "" });
   const [crs, setCrs] = useState("");
@@ -60,6 +63,9 @@ export function MagneticLocalWorkbench({ es, onCurated }: { es: boolean; onCurat
   const updateSource = (key: keyof typeof source, value: string) => setSource(previous => ({ ...previous, [key]: value }));
   const execute = async () => {
     if (!file || !projected) return;
+    if(correction && (MAPPING.some(k=>mapping[k]!==DEFAULT_MAPPING[k]) || source.value_quantity!=="total-field anomaly" || source.value_unit!=="nT")){
+      setProblem(t("Corrected handoff requires its original column mapping, total-field anomaly and nT units.","La transferencia corregida requiere su mapa original, anomalía de campo total y unidades nT."));return;
+    }
     const options: MagneticLocalOptions = {
       source, frame: { crs: crs.trim(), coordinates_are_projected: true, linear_unit: "m" }, mapping,
       settings: { grid_spacing_m: Number(spacing), holdout_fraction: Number(holdout), seed: seed.trim() },
@@ -69,7 +75,8 @@ export function MagneticLocalWorkbench({ es, onCurated }: { es: boolean; onCurat
     setProblem(""); setRun(null); setProgress({ stage: "starting" });
     try {
       const completed = await runMagneticLocal(file, options, { signal: next.signal, onProgress: setProgress });
-      setRun(completed); setProgress(null);
+      if(correction && completed.execution.original_csv_sha256!==correction.correctedCsvSha256) throw new Error("Corrected CSV identity mismatch.");
+      setRun(completed); setRunCorrection(correction); setProgress(null);
     } catch (error) {
       if (!next.signal.aborted) setProblem(error instanceof Error ? error.message : String(error));
       setProgress(null);
@@ -86,7 +93,12 @@ export function MagneticLocalWorkbench({ es, onCurated }: { es: boolean; onCurat
       <div className="instrument-brand"><span className="instrument-kicker">M03 · MAGNETIC SURVEY · BROWSER LOCAL</span><h1>{t("Flight-line QC and gridding", "QC de líneas de vuelo y grilla")}</h1><p>{t("Select a CSV, declare its physical columns and coordinate frame, then run the shared Python/SciPy processor in a Web Worker.", "Seleccione un CSV, declare sus columnas físicas y marco de coordenadas; luego ejecute el procesador Python/SciPy compartido en un Web Worker.")}</p></div>
       <button className="btn mobile-controls-toggle" aria-expanded={controlsOpen} onClick={() => setControlsOpen(value => !value)}>{controlsOpen ? t("Close local controls", "Cerrar controles locales") : t("Local magnetic controls", "Controles magnéticos locales")}</button>
       <div className="processing-controls">
-        <label className="select-control"><span>{t("Local CSV file", "Archivo CSV local")}</span><input className="select" type="file" accept=".csv,text/csv" onChange={event => { setFile(event.currentTarget.files?.[0] ?? null); setRun(null); setProblem(""); }}/></label>
+        <label className="select-control"><span>{t("Local CSV file", "Archivo CSV local")}</span><input className="select" type="file" accept=".csv,text/csv" onChange={event => { setFile(event.currentTarget.files?.[0] ?? null); setCorrection(null); setRun(null); setProblem(""); }}/></label>
+        <details><summary>{t("Calculate corrections from reference channels", "Calcular correcciones desde canales de referencia")}</summary>
+          <MagneticFieldCorrection es={es} onHandoff={(next,receipt)=>{
+            controller.current?.abort();setFile(next);setCorrection(receipt);setRun(null);setProblem("");setMapping(DEFAULT_MAPPING);
+            setSource(old=>({...old,processing_state:"Diurnal and supplied main field removed; see correction receipt.",value_quantity:"total-field anomaly",value_unit:"nT"}));
+          }}/></details>
         <p className="project-note">{t("Survey bytes stay in this browser tab and are never uploaded. The pinned WebAssembly runtime and NumPy/SciPy load lazily from jsDelivr; the first run downloads about 54 MiB. Bounds: 16 MiB source, 25,000 rows, 100,000 grid cells, 2,000,000 crossover segment pairs and 180 seconds.", "Los bytes del levantamiento permanecen en esta pestaña y nunca se cargan al servidor. El entorno WebAssembly fijado y NumPy/SciPy se cargan bajo demanda desde jsDelivr; la primera ejecución descarga cerca de 54 MiB. Límites: archivo de 16 MiB, 25.000 filas, 100.000 celdas de grilla, 2.000.000 pares de segmentos y 180 segundos.")}</p>
         <h2>{t("Explicit CSV column map", "Mapa explícito de columnas CSV")}</h2>
         {MAPPING.map(key => <label className="select-control" key={key}><span>{t(({easting:"Easting",northing:"Northing",value:"Field value",line_id:"Flight/tie line ID",line_role:"Line role",sensor_height_m:"Sensor height [m]",sample_order:"Acquisition order"} as const)[key], ({easting:"Este",northing:"Norte",value:"Valor del campo",line_id:"ID de línea vuelo/amarre",line_role:"Rol de línea",sensor_height_m:"Altura del sensor [m]",sample_order:"Orden de adquisición"} as const)[key])}</span><input className="select" value={mapping[key]} onChange={event => setMapping(previous => ({ ...previous, [key]: event.target.value }))}/></label>)}
@@ -114,6 +126,9 @@ export function MagneticLocalWorkbench({ es, onCurated }: { es: boolean; onCurat
       {!run && <section className="project-note"><h2>{t("What this calculation does", "Qué calcula este método")}</h2><p>{t("The processor reports flight/tie geometry, robust sensor-height flags, segment-interpolated crossover differences, deterministic complete-line holdout scores, and a piecewise-linear Delaunay grid. Tie lines do not fit the grid. Unsupported grid cells remain masked.", "El procesador informa geometría de vuelo/amarre, marcas robustas de altura, diferencias interpoladas en cruces, puntajes deterministas con líneas completas retenidas y una grilla Delaunay lineal por tramos. Las líneas de amarre no ajustan la grilla. Las celdas sin soporte permanecen enmascaradas.")}</p><p>{t("It applies no diurnal, IGRF, lag, terrain, height continuation, leveling, or subsurface inversion. The holdout measures spatial interpolation, not geological-model accuracy.", "No aplica corrección diurna, IGRF, retardo, terreno, continuación de altura, nivelación ni inversión del subsuelo. La reserva evalúa interpolación espacial, no precisión de un modelo geológico.")}</p></section>}
       {run && <>
         <section className="processing-summary"><span>{t("Held-out rows", "Filas retenidas")} {run.result.heldout_interpolation.supported_heldout_row_count}/{run.result.heldout_interpolation.heldout_row_count}</span><span>{t("Coverage", "Cobertura")} {formatForCurrentLocale(100*run.result.heldout_interpolation.coverage_fraction, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%</span><span>MAE {run.result.heldout_interpolation.mae === null ? t("N/A","N/D") : `${run.result.heldout_interpolation.mae.toPrecision(5)} ${run.result.configuration.value_unit ?? run.result.source.value_unit}`}</span><span>RMSE {run.result.heldout_interpolation.rmse === null ? t("N/A","N/D") : `${run.result.heldout_interpolation.rmse.toPrecision(5)} ${run.result.configuration.value_unit ?? run.result.source.value_unit}`}</span><button className="btn" onClick={() => download(run)}>{t("Export result and provenance JSON", "Exportar JSON de resultados y procedencia")}</button></section>
+        {runCorrection&&<details className="processing-provenance"><summary>{t("Reference correction provenance","Procedencia de corrección de referencia")}</summary>
+          <p>{runCorrection.originalFilename} · <code>{runCorrection.originalSha256}</code></p><p>{runCorrection.reference}</p>
+          <button className="btn" onClick={()=>{const url=URL.createObjectURL(new Blob([JSON.stringify({schema:"magnetic-corrected-qc-1",correction:runCorrection,processing:run},null,2)],{type:"application/json"}));const a=document.createElement("a");a.href=url;a.download="magnetic-corrected-qc.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);}}>{t("Export correction and QC", "Exportar corrección y QC")}</button></details>}
         <MagneticSurveyGeometry samples={run.result.survey_samples} crs={String(run.result.configuration.frame && (run.result.configuration.frame as {crs?:string}).crs || "")} unit={String(run.result.configuration.value_unit ?? run.result.source.value_unit)} es={es}/>
         <section className="project-note" data-testid="magnetic-height-qc"><h2>{t("Sensor height QC by acquisition line", "QC de altura del sensor por línea de adquisición")}</h2><p>{t("Robust median and MAD flags describe the supplied height samples only. They do not correct field values, replace terrain clearance or authorize an inversion.", "Las marcas de mediana robusta y MAD describen solo las alturas entregadas. No corrigen valores de campo, reemplazan despeje del terreno ni autorizan una inversión.")}</p><div className="processing-summary">{lines.map(line => <span key={`${line.role}-${line.line_id}`}><strong>{line.role} · {line.line_id}</strong> · n={line.sample_count} · {t("height range", "rango de altura")} {formatForCurrentLocale(line.sensor_height_m.minimum, {maximumFractionDigits:1})}–{formatForCurrentLocale(line.sensor_height_m.maximum, {maximumFractionDigits:1})} m · {t("median", "mediana")} {formatForCurrentLocale(line.sensor_height_m.median, {maximumFractionDigits:1})} m · MAD {formatForCurrentLocale(line.sensor_height_m.mad, {maximumFractionDigits:2})} m · {line.sensor_height_m.qc_outlier_rows.length} {t("flags", "marcas")}</span>)}</div></section>
         <section className="project-note"><h2>{t("Interpolated crossover QC", "QC interpolado de cruces")}</h2><p>{lineQc?.crossover_interpolation_qc?.interpretation} · {t("intersections","intersecciones")} {lineQc?.crossover_interpolation_qc?.intersection_count}; MAE {lineQc?.crossover_interpolation_qc?.mae?.toPrecision(5) ?? t("N/A","N/D")} {run.result.source.value_unit}; RMSE {lineQc?.crossover_interpolation_qc?.rmse?.toPrecision(5) ?? t("N/A","N/D")} {run.result.source.value_unit}</p><p>{t("These differences are diagnostics only. No tie-line leveling or value correction is applied.", "Estas diferencias son solo diagnósticos. No se aplica nivelación ni corrección de valores.")}</p></section>
