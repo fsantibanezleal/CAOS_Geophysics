@@ -38,6 +38,11 @@ def test_exact_total_gradient_and_gauss_newton():
         deadline=float(monotonic() + 60), steps=100,
         resource_limit_bytes=1024**3, admitted_bytes=1024**3)
     assert result["status"] == "converged", result["reason"]
+    from magnetic_bounded_gn import solve_bounded_gn
+    bounded = solve_bounded_gn(objective, np.zeros(2), np.full(2, 10.), q,
+        deadline=float(monotonic() + 60), steps=100, resource_limit_bytes=1024**3)
+    assert bounded["status"] == "converged", bounded["reason"]
+    assert objective.evaluate(bounded["q"]) <= phi
     assert objective.evaluate(result["q"]) < phi
 
 
@@ -45,3 +50,14 @@ def test_exact_fold_refuses_affine_source_before_build():
     raw = (Path(__file__).parents[1] / "fixtures/magnetic_survey/generated/requests/S2-A-linear_tmi_nT.json").read_bytes()
     with pytest.raises(ValueError, match="eligible exact-total"):
         fit_exact_total(raw, 0, 1.)
+
+
+def test_exact_total_development_fold_reaches_original_kkt():
+    raw = (Path(__file__).parents[1] / "fixtures/magnetic_survey/generated/requests/S2-A-exact_total_anomaly_nT.json").read_bytes()
+    result = fit_exact_total(raw, 0, 1.)
+    solved = result["solver"]
+    assert solved["status"] == "converged", solved["reason"]
+    assert solved["kkt_normalized"] <= 1e-8
+    assert np.isfinite(result["residual_observed_minus_predicted_nT"]).all()
+    assert result["outer_evaluation_performed"] is False
+    assert result["method_accepted"] is False

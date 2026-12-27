@@ -10,7 +10,8 @@ import magnetic_inverse
 import magnetic_survey
 import magnetic_survey_json
 from magnetic_fit_assembly import read_selected_likelihood
-from magnetic_nonlinear_objective import ExactTotalObjective, solve_exact_total
+from magnetic_nonlinear_objective import ExactTotalObjective
+from magnetic_bounded_gn import solve_bounded_gn
 from magnetic_optimizer_adapter import MagneticRegularizer
 
 
@@ -40,20 +41,23 @@ def fit_exact_total(raw, fold_index, beta, *, wall_seconds=120.):
     inventory = calibration._source_inventory(raw, plan["identity"]["seal_sha256"])
     import magnetic_nonlinear_objective
     import physical_nonlinear_optimizer
-    for module in (magnetic_nonlinear_objective, physical_nonlinear_optimizer):
+    import magnetic_bounded_gn
+    for module in (magnetic_nonlinear_objective, physical_nonlinear_optimizer,
+                   magnetic_bounded_gn):
         path = Path(module.__file__)
         inventory[path.name] = hashlib.sha256(path.read_bytes()).hexdigest()
     inventory[Path(__file__).name] = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
     source_sha = magnetic_survey_json.digest(inventory)
-    allocation = {"schema": "magnetic-exact-local-allocation-1", "rows": len(rows),
+    source_components = 3 * len(metadata["geometry"]["usable"]["data"])
+    allocation = {"schema": "magnetic-exact-local-allocation-2", "rows": len(rows),
+                  "source_components": source_components,
                   "parameters": operator.parameters, "limit_bytes": calibration.RESOURCE_LIMIT_BYTES,
                   "steps": 250, "wall_seconds": float(wall_seconds)}
     allocation_sha = magnetic_survey_json.digest(allocation)
     objective = ExactTotalObjective(operator, reg, observed.reshape(-1),
         {"kind": document["noise"]["kind"], "values": noise}, beta, source_sha, allocation_sha)
-    result = solve_exact_total(objective, lower, upper, start, deadline=deadline, steps=250,
-        resource_limit_bytes=calibration.RESOURCE_LIMIT_BYTES,
-        admitted_bytes=calibration.RESOURCE_LIMIT_BYTES)
+    result = solve_bounded_gn(objective, lower, upper, start, deadline=deadline, steps=250,
+        resource_limit_bytes=calibration.RESOURCE_LIMIT_BYTES)
     q = result.get("q")
     prediction = None if q is None else operator.evaluate(q)["prediction_nT"]
     return {"schema": "magnetic-exact-local-fold-1", "fold_index": fold_index,
