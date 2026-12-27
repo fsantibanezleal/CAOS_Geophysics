@@ -7,6 +7,7 @@ import { MagneticSurveyGeometry } from "./MagneticSurveyGeometry";
 import { MagneticFieldCorrection, type MagneticCorrectionHandoff } from "./MagneticFieldCorrection";
 import { MagneticTieLeveling, type MagneticLevelingReceipt } from "./MagneticTieLeveling";
 import { MagneticGridComparison } from "./MagneticGridComparison";
+import { MagneticLagAlignment, type MagneticLagReceipt } from "./MagneticLagAlignment";
 
 const MAPPING: (keyof MagneticLocalMapping)[] = ["easting", "northing", "value", "line_id", "line_role", "sensor_height_m", "sample_order"];
 const DEFAULT_MAPPING: MagneticLocalMapping = { easting: "easting", northing: "northing", value: "value", line_id: "line_id", line_role: "line_role", sensor_height_m: "sensor_height_m", sample_order: "sample_order" };
@@ -48,6 +49,8 @@ export function MagneticLocalWorkbench({ es, onCurated }: { es: boolean; onCurat
   const [file, setFile] = useState<File | null>(null);
   const [correction,setCorrection]=useState<MagneticCorrectionHandoff|null>(null);
   const [runCorrection,setRunCorrection]=useState<MagneticCorrectionHandoff|null>(null);
+  const [lagReceipt,setLagReceipt]=useState<MagneticLagReceipt|null>(null);
+  const [runLag,setRunLag]=useState<MagneticLagReceipt|null>(null);
   const [leveling,setLeveling]=useState<MagneticLevelingReceipt|null>(null);
   const [runLeveling,setRunLeveling]=useState<MagneticLevelingReceipt|null>(null);
   const [mapping, setMapping] = useState<MagneticLocalMapping>(DEFAULT_MAPPING);
@@ -67,7 +70,7 @@ export function MagneticLocalWorkbench({ es, onCurated }: { es: boolean; onCurat
   const updateSource = (key: keyof typeof source, value: string) => setSource(previous => ({ ...previous, [key]: value }));
   const execute = async () => {
     if (!file || !projected) return;
-    if((correction||leveling) && (MAPPING.some(k=>mapping[k]!==DEFAULT_MAPPING[k]) || source.value_quantity!=="total-field anomaly" || source.value_unit!=="nT")){
+    if((correction||leveling||lagReceipt) && (MAPPING.some(k=>mapping[k]!==DEFAULT_MAPPING[k]) || source.value_quantity!=="total-field anomaly" || source.value_unit!=="nT")){
       setProblem(t("Corrected handoff requires its original column mapping, total-field anomaly and nT units.","La transferencia corregida requiere su mapa original, anomalía de campo total y unidades nT."));return;
     }
     const options: MagneticLocalOptions = {
@@ -81,7 +84,8 @@ export function MagneticLocalWorkbench({ es, onCurated }: { es: boolean; onCurat
       const completed = await runMagneticLocal(file, options, { signal: next.signal, onProgress: setProgress });
       if(correction && completed.execution.original_csv_sha256!==correction.correctedCsvSha256) throw new Error("Corrected CSV identity mismatch.");
       if(leveling && completed.execution.original_csv_sha256!==leveling.leveledCsvSha256) throw new Error("Leveled CSV identity mismatch.");
-      setRun(completed); setRunCorrection(correction); setRunLeveling(leveling); setProgress(null);
+      if(lagReceipt && !leveling && !correction && completed.execution.original_csv_sha256!==lagReceipt.alignedCsvSha256) throw new Error("Aligned CSV identity mismatch.");
+      setRun(completed); setRunCorrection(correction); setRunLeveling(leveling); setRunLag(lagReceipt); setProgress(null);
     } catch (error) {
       if (!next.signal.aborted) setProblem(error instanceof Error ? error.message : String(error));
       setProgress(null);
@@ -98,10 +102,15 @@ export function MagneticLocalWorkbench({ es, onCurated }: { es: boolean; onCurat
       <div className="instrument-brand"><span className="instrument-kicker">M03 · MAGNETIC SURVEY · BROWSER LOCAL</span><h1>{t("Flight-line QC and gridding", "QC de líneas de vuelo y grilla")}</h1><p>{t("Select a CSV, declare its physical columns and coordinate frame, then run the shared Python/SciPy processor in a Web Worker.", "Seleccione un CSV, declare sus columnas físicas y marco de coordenadas; luego ejecute el procesador Python/SciPy compartido en un Web Worker.")}</p></div>
       <button className="btn mobile-controls-toggle" aria-expanded={controlsOpen} onClick={() => setControlsOpen(value => !value)}>{controlsOpen ? t("Close local controls", "Cerrar controles locales") : t("Local magnetic controls", "Controles magnéticos locales")}</button>
       <div className="processing-controls">
-        <label className="select-control"><span>{t("Local CSV file", "Archivo CSV local")}</span><input className="select" type="file" accept=".csv,text/csv" onChange={event => { controller.current?.abort();setFile(event.currentTarget.files?.[0] ?? null); setCorrection(null);setLeveling(null); setRun(null); setProblem(""); }}/></label>
+        <label className="select-control"><span>{t("Local CSV file", "Archivo CSV local")}</span><input className="select" type="file" accept=".csv,text/csv" onChange={event => { controller.current?.abort();setFile(event.currentTarget.files?.[0] ?? null); setCorrection(null);setLeveling(null);setLagReceipt(null); setRun(null); setProblem(""); }}/></label>
+        <details><summary>{t("Align delayed field observations to navigation", "Alinear observaciones retardadas con navegación")}</summary>
+          <MagneticLagAlignment es={es} onHandoff={(next,receipt)=>{
+            controller.current?.abort();setFile(next);setLagReceipt(receipt);setCorrection(null);setLeveling(null);setRun(null);setProblem("");setMapping(DEFAULT_MAPPING);
+            setSource(old=>({...old,processing_state:"Navigation lag aligned; see alignment receipt.",value_quantity:"total-field anomaly",value_unit:"nT"}));
+          }}/></details>
         <details><summary>{t("Calculate corrections from reference channels", "Calcular correcciones desde canales de referencia")}</summary>
           <MagneticFieldCorrection es={es} onHandoff={(next,receipt)=>{
-            controller.current?.abort();setFile(next);setCorrection(receipt);setLeveling(null);setRun(null);setProblem("");setMapping(DEFAULT_MAPPING);
+            controller.current?.abort();setFile(next);setCorrection(receipt);setLeveling(null);setLagReceipt(null);setRun(null);setProblem("");setMapping(DEFAULT_MAPPING);
             setSource(old=>({...old,processing_state:"Diurnal variation and main field removed; see correction receipt.",value_quantity:"total-field anomaly",value_unit:"nT"}));
           }}/></details>
         <p className="project-note">{t("Survey bytes stay in this browser tab and are never uploaded. The pinned WebAssembly runtime and NumPy/SciPy load lazily from jsDelivr; the first run downloads about 54 MiB. Bounds: 16 MiB source, 25,000 rows, 100,000 grid cells, 2,000,000 crossover segment pairs and 180 seconds.", "Los bytes del levantamiento permanecen en esta pestaña y nunca se cargan al servidor. El entorno WebAssembly fijado y NumPy/SciPy se cargan bajo demanda desde jsDelivr; la primera ejecución descarga cerca de 54 MiB. Límites: archivo de 16 MiB, 25.000 filas, 100.000 celdas de grilla, 2.000.000 pares de segmentos y 180 segundos.")}</p>
@@ -131,6 +140,9 @@ export function MagneticLocalWorkbench({ es, onCurated }: { es: boolean; onCurat
       {!run && <section className="project-note"><h2>{t("What this calculation does", "Qué calcula este método")}</h2><p>{t("The processor reports flight/tie geometry, robust sensor-height flags, segment-interpolated crossover differences, deterministic complete-line holdout scores, and a piecewise-linear Delaunay grid. Tie lines do not fit the grid. Unsupported grid cells remain masked.", "El procesador informa geometría de vuelo/amarre, marcas robustas de altura, diferencias interpoladas en cruces, puntajes deterministas con líneas completas retenidas y una grilla Delaunay lineal por tramos. Las líneas de amarre no ajustan la grilla. Las celdas sin soporte permanecen enmascaradas.")}</p><p>{t("It applies no diurnal, IGRF, lag, terrain, height continuation, leveling, or subsurface inversion. The holdout measures spatial interpolation, not geological-model accuracy.", "No aplica corrección diurna, IGRF, retardo, terreno, continuación de altura, nivelación ni inversión del subsuelo. La reserva evalúa interpolación espacial, no precisión de un modelo geológico.")}</p></section>}
       {run && <>
         <section className="processing-summary"><span>{t("Held-out rows", "Filas retenidas")} {run.result.heldout_interpolation.supported_heldout_row_count}/{run.result.heldout_interpolation.heldout_row_count}</span><span>{t("Coverage", "Cobertura")} {formatForCurrentLocale(100*run.result.heldout_interpolation.coverage_fraction, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%</span><span>MAE {run.result.heldout_interpolation.mae === null ? t("N/A","N/D") : `${run.result.heldout_interpolation.mae.toPrecision(5)} ${run.result.configuration.value_unit ?? run.result.source.value_unit}`}</span><span>RMSE {run.result.heldout_interpolation.rmse === null ? t("N/A","N/D") : `${run.result.heldout_interpolation.rmse.toPrecision(5)} ${run.result.configuration.value_unit ?? run.result.source.value_unit}`}</span><button className="btn" onClick={() => download(run)}>{t("Export result and provenance JSON", "Exportar JSON de resultados y procedencia")}</button></section>
+        {runLag&&<details className="processing-provenance"><summary>{t("Navigation alignment provenance","Procedencia de alineación de navegación")}</summary>
+          <p>{runLag.originalFilename} · <code>{runLag.originalSha256}</code> · {runLag.reference}</p>
+          <button className="btn" onClick={()=>{const url=URL.createObjectURL(new Blob([JSON.stringify({schema:"magnetic-lag-qc-1",alignment:runLag,leveling:runLeveling,processing:run})],{type:"application/json"}));const a=document.createElement("a");a.href=url;a.download="magnetic-lag-qc.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);}}>{t("Export alignment and QC","Exportar alineación y QC")}</button></details>}
         {runCorrection&&<details className="processing-provenance"><summary>{t("Reference correction provenance","Procedencia de corrección de referencia")}</summary>
           <p>{runCorrection.originalFilename} · <code>{runCorrection.originalSha256}</code></p><p>{runCorrection.reference}</p>
           <button className="btn" onClick={()=>{const url=URL.createObjectURL(new Blob([JSON.stringify({schema:"magnetic-corrected-qc-1",correction:runCorrection,processing:run},null,2)],{type:"application/json"}));const a=document.createElement("a");a.href=url;a.download="magnetic-corrected-qc.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);}}>{t("Export correction and QC", "Exportar corrección y QC")}</button></details>}
