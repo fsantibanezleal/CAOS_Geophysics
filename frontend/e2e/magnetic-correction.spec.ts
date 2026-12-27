@@ -1,6 +1,40 @@
 import { expect, test } from "@playwright/test";
 import { MAGNETIC_CORRECTION_COLUMNS } from "../src/api/magnetic-field-correction";
 
+test("user magnetic grid comparison runs locally and exports differences",async({page})=>{
+  test.setTimeout(180000);
+  await page.goto("/app?instrument=magnetic-local");
+  const rows=["easting,northing,value,line_id,line_role,sensor_height_m,sample_order"];
+  for(let line=0;line<5;line++)for(let sample=0;sample<9;sample++){
+    const x=line*100,y=sample*12.5;
+    rows.push([x,y,50000+0.3*x-0.15*y,`F${line}`,"flight",120,sample].join(","));
+  }
+  await page.getByLabel("Local CSV file").setInputFiles({name:"plane.csv",mimeType:"text/csv",buffer:Buffer.from(rows.join("\n"))});
+  for(const [label,value] of Object.entries({
+    "Citation / provider":"Authored analytic control","Rights decision":"Local test",
+    "Known processing and unknowns":"Analytic plane","Measured quantity":"total-field anomaly",
+    "Sensor-height reference":"above ground","Projected coordinate reference system":"local metric control"
+  }))await page.getByLabel(label).fill(value);
+  await page.getByLabel("Coordinates are projected metres").check();
+  await page.getByLabel("Grid spacing [m]").fill("12.5");
+  await page.getByRole("button",{name:"Run locally in this browser"}).click();
+  await expect(page.getByRole("heading",{name:"Compare a reference grid"})).toBeVisible({timeout:150000});
+  const gxf="#POINTS\n5\n#ROWS\n3\n#XORIGIN\n0\n#YORIGIN\n0\n#PTSEPARATION\n100\n#RWSEPARATION\n50\n#TRANSFORM\n1,0,\"nT\"\n#GRID\n"+
+    Array.from({length:3},(_,j)=>Array.from({length:5},(_,i)=>50000+30*i-7.5*j).join(" ")).join("\n");
+  await page.getByLabel("GXF").setInputFiles({name:"reference.gxf",mimeType:"text/plain",buffer:Buffer.from(gxf)});
+  await page.getByLabel("Same CRS, height reference and nT units confirmed").check();
+  await page.getByRole("button",{name:"Compare grids"}).click();
+  await expect(page.getByRole("img",{name:"Local minus reference difference, north up"})).toBeVisible();
+  const pending=page.waitForEvent("download");
+  await page.getByRole("button",{name:"Export comparison"}).click();
+  const download=await pending,stream=await download.createReadStream(),chunks:Buffer[]=[];
+  for await(const chunk of stream)chunks.push(Buffer.from(chunk));
+  const receipt=JSON.parse(Buffer.concat(chunks).toString());
+  expect(receipt.compared).toBeGreaterThan(0);
+  expect(receipt.rmse).toBeLessThan(1e-7);
+  expect(receipt.gridSha256).toMatch(/^[a-f0-9]{64}$/);
+});
+
 test("reference corrections create a local magnetic QC handoff",async({page})=>{
   await page.goto("/app?instrument=magnetic-local");
   await page.getByText("Calculate corrections from reference channels").click();
