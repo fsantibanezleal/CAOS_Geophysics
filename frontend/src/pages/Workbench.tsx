@@ -51,6 +51,7 @@ const MadoiMagneticWorkbench = lazy(() => import("../components/MadoiMagneticWor
 const IvreaGravityWorkbench = lazy(() => import("../components/IvreaGravityWorkbench").then((module) => ({ default: module.IvreaGravityWorkbench })));
 const GravityLocalCorrections = lazy(() => import("../components/GravityLocalCorrections").then((module) => ({ default: module.GravityLocalCorrections })));
 const GravityTransformReader = lazy(() => import("../components/GravityTransformReader").then((module) => ({ default: module.GravityTransformReader })));
+const GravityEquivalentWorkbench = lazy(() => import("../components/GravityEquivalentWorkbench").then((module) => ({ default: module.GravityEquivalentWorkbench })));
 
 const matrix = (v: number[], rows = 16, cols = 16) =>
   Array.from({ length: rows }, (_, i) => v.slice(i * cols, (i + 1) * cols));
@@ -1103,6 +1104,7 @@ export default function Workbench() {
       );
     }
   }
+  if (searchParams.get("instrument") === "gravity-equivalent") return <Suspense fallback={<p role="status">{t("Loading equivalent sources…", "Cargando fuentes equivalentes…")}</p>}><GravityEquivalentWorkbench es={es} onCurated={() => setSearchParams(current => { const next = new URLSearchParams(current); next.delete("instrument"); return next; }, {replace:true})}/></Suspense>;
   if (searchParams.get("instrument") === "gravity-transform") return <Suspense fallback={<p role="status">{t("Loading gravity transform…", "Cargando transformación gravimétrica…")}</p>}><GravityTransformReader es={es} onCurated={() => setSearchParams(current => { const next = new URLSearchParams(current); next.delete("instrument"); return next; }, {replace:true})}/></Suspense>;
   if (searchParams.get("instrument") === "gravity-local") return <Suspense fallback={<p role="status">{t("Loading gravity corrections…", "Cargando correcciones gravimétricas…")}</p>}><GravityLocalCorrections es={es} onCurated={() => setSearchParams(current => { const next = new URLSearchParams(current); next.delete("instrument"); return next; }, {replace:true})}/></Suspense>;
   if (searchParams.get("instrument") === "magnetic-local") return <Suspense fallback={<div className="page-body wide workbench"><p role="status">{t("Loading local magnetic processing…", "Cargando procesamiento magnético local…")}</p></div>}><MagneticLocalWorkbench es={es} onCurated={() => setSearchParams(current => { const next = new URLSearchParams(current); next.delete("instrument"); return next; }, {replace:true})}/></Suspense>;
@@ -1171,6 +1173,7 @@ export default function Workbench() {
         </div>
         {deploymentMode === "single-origin" && <button ref={projectLauncher} className="btn" onClick={() => setProjectsOpen(true)}>{t("Projects & raw data", "Proyectos y datos originales")}</button>}
         <button className="btn" onClick={() => setSearchParams(current => { const next = new URLSearchParams(current); next.set("instrument", "gravity-local"); return next; }, {replace:true})}>{t("Calculate local gravity corrections", "Calcular correcciones gravimétricas locales")}</button>
+        <button className="btn" onClick={() => setSearchParams(current => { const next = new URLSearchParams(current); next.set("instrument", "gravity-equivalent"); return next; }, {replace:true})}>{t("Calculate equivalent sources", "Calcular fuentes equivalentes")}</button>
         <button className="btn" onClick={() => setSearchParams(current => { const next = new URLSearchParams(current); next.set("instrument", "gravity-transform"); return next; }, {replace:true})}>{t("Inspect a local M01 transform", "Inspeccionar una transformación M01 local")}</button>
         <button className="btn" onClick={() => setSearchParams(current => { const next = new URLSearchParams(current); next.set("instrument", "ivrea-gravity"); return next; }, {replace:true})}>{t("Explore Ivrea gravity stations", "Explorar estaciones gravimétricas de Ivrea")}</button>
         <button className="btn" onClick={() => setSearchParams(current => { const next = new URLSearchParams(current); next.set("instrument", "velocity-local"); return next; }, {replace:true})}>{t("Open local velocity result", "Abrir resultado local de velocidad")}</button>

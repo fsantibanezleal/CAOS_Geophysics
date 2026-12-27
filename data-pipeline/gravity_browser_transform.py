@@ -25,7 +25,8 @@ def run(source: bytes, handoff: dict, output: Path) -> dict:
     correction = replay(source, handoff["correction"])
     request = prepare(correction, geometry, handoff["declarations"], handoff["config"])
     result = transform_survey(request)
-    return export_bundle(request, result, output)
+    receipt = export_bundle(request, result, output)
+    return {**receipt, "selection_status": result["selection"]["status"]}
 
 
 def main():
@@ -43,8 +44,9 @@ def main():
     try:
         handoff = json.loads(bounded(args.handoff, 32*1024*1024).decode("utf-8-sig"))
         receipt = run(bounded(args.source, 8*1024*1024), handoff, args.output_dir)
-        print(json.dumps({"result_sha256": receipt["result_sha256"], "full_method_accepted": False}))
-        return 0
+        print(json.dumps({"result_sha256": receipt["result_sha256"], "selection_status": receipt["selection_status"],
+                          "full_method_accepted": False}))
+        return 0 if receipt["selection_status"] == "passed" else 3
     except (ValueError, TypeError, KeyError, OSError) as error:
         print(f"M01 browser transform rejected: {error}", file=sys.stderr)
         return 2

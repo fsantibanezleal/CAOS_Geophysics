@@ -29,7 +29,7 @@ export function normalGravity(latitude: number, height: number): number {
 const columns = ["station_id", "latitude_deg", "longitude_deg", "receiver_height_m", "surface_height_m", "gravity_mgal", "gravity_sigma_mgal", "receiver_sigma_m", "surface_sigma_m", "latitude_sigma_deg"];
 
 /** RFC 4180 quoted fields, including embedded commas and escaped quotes. */
-function records(text: string): string[][] {
+export function csvRecords(text: string): string[][] {
   const rows: string[][] = []; let row: string[] = [], cell = "", quoted = false, closed = false;
   const pushCell = () => { row.push(cell); cell = ""; closed = false; };
   const pushRow = () => { pushCell(); rows.push(row); row = []; if (rows.length > 10001) throw new Error("Maximum 10,000 stations."); };
@@ -47,7 +47,7 @@ function records(text: string): string[][] {
 }
 
 export function parseGravityCsv(text: string, options?: Pick<GravityOptions, "heightDatum" | "target">): GravityInput[] {
-  const rows = records(text.replace(/^\uFEFF/, ""));
+  const rows = csvRecords(text.replace(/^\uFEFF/, ""));
   const header = rows.shift()?.map(s => s.trim()) ?? [];
   const expected = [...columns, ...(options?.heightDatum === "orthometric" ? ["geoid_m", "geoid_sigma_m"] : []), ...(options?.target === "terrain_adjusted_disturbance" ? ["terrain_residual_mgal", "terrain_sigma_mgal"] : [])];
   if (header.length !== expected.length || new Set(header).size !== expected.length || expected.some(c => !header.includes(c)))

@@ -2,6 +2,8 @@ import { useState } from "react";
 import { correctGravity, parseGravityCsv, type GravityOptions, type GravityRow } from "../api/gravity-local-corrections";
 import { formatNumber } from "../lib/number-format";
 import { GravityTransformHandoff } from "./GravityTransformHandoff";
+import { GravityEquivalentWorkbench } from "./GravityEquivalentWorkbench";
+import { prepareBrowserSources } from "../api/gravity-source-bridge";
 
 export function GravityLocalCorrections({ es, onCurated }: { es: boolean; onCurated: () => void }) {
   const t = (en: string, sp: string) => es ? sp : en;
@@ -17,6 +19,15 @@ export function GravityLocalCorrections({ es, onCurated }: { es: boolean; onCura
   const [instrumentCitation, setInstrumentCitation] = useState("");
   const [run, setRun] = useState<{ rows: GravityRow[]; hash: string; filename: string; options: GravityOptions; citation: string; kind: string; instrument: typeof instrument; instrumentCitation: string } | null>(null);
   const [selected, setSelected] = useState(0), [busy, setBusy] = useState(false);
+  const [geometry,setGeometry]=useState<File|null>(null), [sourceFile,setSourceFile]=useState<File|null>(null), [bridgeError,setBridgeError]=useState("");
+  async function prepareSources(){
+    setBridgeError("");
+    try {
+      if(!run||!geometry||!geometry.size||geometry.size>1024*1024)throw new Error("Provide a geometry CSV up to 1 MiB.");
+      const csv=prepareBrowserSources(run.rows,run.options,new TextDecoder("utf-8",{fatal:true}).decode(await geometry.arrayBuffer()));
+      setSourceFile(new File([csv],"corrected-metric-stations.csv",{type:"text/csv"}));
+    } catch(e){setBridgeError(e instanceof Error?e.message:String(e));}
+  }
   const format = (n: number) => formatNumber(n, es ? "es-CL" : "en-US", { maximumFractionDigits: 4 });
   async function execute() {
     if (!file || !confirmed || !citation.trim() || !kind || !instrument.calibration || !instrument.drift || !instrument.tide || !instrumentCitation.trim()) return;
@@ -47,6 +58,7 @@ export function GravityLocalCorrections({ es, onCurated }: { es: boolean; onCura
   const range = run ? [Math.min(...run.rows.map(r => r.value)), Math.max(...run.rows.map(r => r.value))] : [0,1];
   const lonRange = run ? [Math.min(...run.rows.map(r => r.longitude)), Math.max(...run.rows.map(r => r.longitude))] : [0,1];
   const latRange = run ? [Math.min(...run.rows.map(r => r.latitude)), Math.max(...run.rows.map(r => r.latitude))] : [0,1];
+  if(sourceFile&&run)return <GravityEquivalentWorkbench es={es} onCurated={()=>setSourceFile(null)} initialFile={sourceFile} initialReference={run.citation}/>;
   return <div className="page-body wide workbench processing-workbench">
     <aside className="instrument-sidebar processing-sidebar">
       <nav className="processing-actions"><button className="btn" onClick={onCurated}>{t("Return to experiments","Volver a experimentos")}</button></nav>
@@ -108,6 +120,13 @@ export function GravityLocalCorrections({ es, onCurated }: { es: boolean; onCura
         <p>{t("Source SHA-256","SHA-256 de fuente")} <code>{run.hash}</code></p>
         <button className="btn" onClick={download}>{t("Export calculation","Exportar cálculo")}</button>
         <GravityTransformHandoff es={es} correction={{schema:"gravity-browser-corrections-1", ...run}} />
+        <section><h2>{t("Calculate equivalent sources from these stations","Calcular fuentes equivalentes desde estas estaciones")}</h2>
+          <p>{t("Supply metric coordinates and a partition fixed before fitting. This browser lane requires independent errors without shared density or geoid terms. For correlated errors use the native handoff.","Proporcione coordenadas métricas y una partición fijada antes del ajuste. Esta vía requiere errores independientes sin términos compartidos de densidad o geoide. Para errores correlacionados use el flujo local.")}</p>
+          <pre>station_id,easting_m,northing_m,partition,mask_reason</pre>
+          <label className="select-control"><span>{t("Metric geometry and partition CSV","CSV de geometría métrica y partición")}</span><input className="select" type="file" accept=".csv,text/csv" onChange={e=>setGeometry(e.target.files?.[0]??null)}/></label>
+          <button className="btn" disabled={!geometry} onClick={()=>void prepareSources()}>{t("Open browser source fit","Abrir ajuste en navegador")}</button>
+          {bridgeError&&<p role="alert">{bridgeError}</p>}
+        </section>
       </section>}
     </main>
   </div>;
