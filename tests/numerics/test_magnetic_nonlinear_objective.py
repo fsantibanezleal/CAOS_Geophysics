@@ -1,0 +1,28 @@
+import numpy as np
+import pytest
+
+from magnetic_inverse import MagneticQuantity
+from magnetic_nonlinear_objective import ExactTotalObjective
+from magnetic_optimizer_adapter import MagneticRegularizer
+
+
+def test_exact_total_gradient_and_gauss_newton():
+    kernel = np.array([[400., 20.], [10., 200.], [80., -50.],
+                       [100., 90.], [-60., 70.], [40., 120.]])
+    field = np.array([20000., 1000., 40000.])
+    norm = float(np.linalg.norm(field))
+    operator = MagneticQuantity(kernel, field, field / norm, norm, "exact_total_anomaly_nT")
+    mesh = {"origin_m": np.array([0., 0., -100.]), "hx_m": np.array([100., 100.]),
+            "hy_m": np.array([100.]), "hz_m": np.array([100.]), "active": np.ones(2, dtype=bool)}
+    reg = MagneticRegularizer(mesh, np.array([.2, .3]), np.array([10., 10., 10.]))
+    objective = ExactTotalObjective(operator, reg, np.array([1., 2.]),
+        {"kind": "full_covariance", "values": np.array([[2., .3], [.3, 1.]])}, .1)
+    q = np.array([.7, .6])
+    phi, gradient, gn = objective.evaluate(q, True, True)
+    h = 1e-4
+    for i in range(2):
+        d = np.eye(2)[i] * h
+        numerical = (objective.evaluate(q + d) - objective.evaluate(q - d)) / (2 * h)
+        assert gradient[i] == pytest.approx(numerical, rel=2e-5, abs=1e-7)
+    v = np.array([.5, -.3])
+    assert phi >= 0 and v @ (gn @ v) >= 0
