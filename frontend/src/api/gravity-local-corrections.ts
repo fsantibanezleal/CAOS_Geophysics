@@ -80,7 +80,9 @@ export function correctGravity(input: GravityInput[], options: GravityOptions): 
     const low = Math.max(-90, r.latitude - 1e-4), high = Math.min(90, r.latitude + 1e-4);
     const dlat = (normalGravity(high, r.receiver) - normalGravity(low, r.receiver))/(high-low);
     const h = r.receiver;
-    const dh = h < 0.1 ? (-3*normalGravity(r.latitude,h) + 4*normalGravity(r.latitude,h+0.1) - normalGravity(r.latitude,h+0.2))/0.2 : (normalGravity(r.latitude,h+0.1) - normalGravity(r.latitude,h-0.1))/0.2;
+    const dh = h < 0.1 ? (-3*normalGravity(r.latitude,h) + 4*normalGravity(r.latitude,h+0.1) - normalGravity(r.latitude,h+0.2))/0.2
+      : h > 99999.9 ? (3*normalGravity(r.latitude,h) - 4*normalGravity(r.latitude,h-0.1) + normalGravity(r.latitude,h-0.2))/0.2
+      : (normalGravity(r.latitude,h+0.1) - normalGravity(r.latitude,h-0.1))/0.2;
     const components = { observed: r.gravitySigma, latitude: Math.abs(dlat)*r.latitudeSigma, receiver: Math.abs(dh)*r.receiverSigma, surface: bouguer ? PLATE*options.density*r.surfaceSigma : 0, density: bouguer ? PLATE*r.surface*options.densitySigma : 0 };
     const terms = Object.values(components), sigma = options.uncertainty === "independent" ? Math.hypot(...terms) : terms.reduce((a,b) => a+b, 0);
     return { ...r, normal, disturbance, plate, value: disturbance - plate, sigma, components, flagged: false };

@@ -1,11 +1,21 @@
 import { describe, expect, it } from "vitest";
 import { correctGravity, normalGravity, parseGravityCsv, PLATE } from "./gravity-local-corrections";
+import oracle from "./gravity-normal-oracle.json";
 
 const header = "station_id,latitude_deg,longitude_deg,receiver_height_m,surface_height_m,gravity_mgal,gravity_sigma_mgal,receiver_sigma_m,surface_sigma_m,latitude_sigma_deg";
 const csv = header + '\n"A,1",45,1,1234,1200,980250,0.1,0.2,0.3,0.001\nB,0,2,0,0,978033,0.1,0,0,0\n';
 const options = { target: "bouguer_disturbance" as const, density: 2670, densitySigma: 20, uncertainty: "independent" as const };
 
 describe("M01 local corrections", () => {
+  it("matches the complete pinned Boule latitude-height reference grid", () => {
+    expect(oracle.engine).toBe("boule==0.5.0");
+    for (const [lat, h, expected] of oracle.values)
+      expect(Math.abs(normalGravity(lat,h)-expected)).toBeLessThan(0.00002);
+  });
+  it("supports the upper height boundary without evaluating beyond it", () => {
+    const input = parseGravityCsv(csv.replace("1234,1200","100000,1200"));
+    expect(Number.isFinite(correctGravity(input, options)[0].sigma)).toBe(true);
+  });
   // Frozen values from unmodified Boule 0.5.0, WGS84.normal_gravity.
   it.each([[0,0,978032.533590406],[0,1234,977651.6099593572],[45,1234,980239.1246159421],
     [90,10000,980142.3350923487],[-67.3,10000,979366.4537357856]])(
