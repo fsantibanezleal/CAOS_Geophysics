@@ -6,7 +6,7 @@ import sys
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "data-pipeline"))
-from usgs_absolute_gravity import acquire, analyze, digest
+from usgs_absolute_gravity import acquire, analyze, digest, export_view
 
 
 def row(i=1, **changes):
@@ -37,6 +37,21 @@ def test_acquisition_checks_every_id_and_retains_original_bytes(tmp_path):
     manifest,result=acquire(tmp_path/"source",transport)
     assert result["measurement_count"]==2
     assert manifest["responses"][1]["sha256"]==digest((tmp_path/"source/page-0000.json").read_bytes())
+    export_view(tmp_path/"source", tmp_path/"view.json")
+    assert len(json.loads((tmp_path/"view.json").read_text())["records"]) == 2
+    analysis_path = tmp_path/"source/analysis.json"
+    altered = json.loads(analysis_path.read_bytes())
+    altered["records"][0]["gravity_mgal"] += 1
+    analysis_path.write_text(json.dumps(altered), encoding="utf-8")
+    manifest["analysis_sha256"] = digest(analysis_path.read_bytes())
+    (tmp_path/"source/manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+    with pytest.raises(ValueError, match="original response replay"):
+        export_view(tmp_path/"source", tmp_path/"altered.json")
+    assert not (tmp_path/"altered.json").exists()
+    manifest["responses"][1]["url"] += "&other=true"
+    (tmp_path/"source/manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+    with pytest.raises(ValueError, match="Response identity"):
+        export_view(tmp_path/"source", tmp_path/"wrong-source.json")
     with pytest.raises(ValueError,match="new directory"):
         acquire(tmp_path/"source",transport)
     def incomplete(url):

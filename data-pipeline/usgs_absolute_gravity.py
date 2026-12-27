@@ -114,6 +114,47 @@ def analyze(rows):
                         "Differences include possible hydrological change and correlated errors", "No absolute inversion or geological truth established"])
 
 
+def replay_acquisition(directory, manifest):
+    """Verify the complete source inventory and independently rebuild the saved analysis."""
+    directory = Path(directory)
+    if (manifest.get("schema") != "usgs-sgp-absolute-gravity-1" or manifest.get("source") != SOURCE
+            or manifest.get("service") != SERVICE or manifest.get("rights") != "CC0-1.0"
+            or manifest.get("complete") is not True):
+        raise ValueError("Invalid acquisition identity")
+    entries = manifest.get("responses")
+    if not isinstance(entries, list) or not 2 <= len(entries) <= 201:
+        raise ValueError("Invalid response inventory")
+
+    def read_entry(index, name, url):
+        entry = entries[index]
+        if entry.get("name") != name or entry.get("url") != url:
+            raise ValueError("Response identity differs from acquisition contract")
+        path = directory / name
+        if path.stat().st_size > 16 * 1024 * 1024:
+            raise ValueError("Response exceeds acquisition limit")
+        data = path.read_bytes()
+        if len(data) != entry.get("bytes") or digest(data) != entry.get("sha256"):
+            raise ValueError("Response hash differs from receipt")
+        return decode(data)
+
+    ids = read_entry(0, "ids.json", SERVICE+"/query?"+urlencode(dict(where="1=1", returnIdsOnly="true", f="json"))).get("objectIds")
+    if (not isinstance(ids, list) or not ids or len(ids)>100000 or any(type(i) is not int for i in ids)
+            or len(set(ids)) != len(ids) or len(entries) != 1+(len(ids)+499)//500):
+        raise ValueError("Invalid ArcGIS object ID inventory")
+    rows = []
+    for start in range(0, len(ids), 500):
+        batch = sorted(ids)[start:start+500]
+        url = SERVICE+"/query?"+urlencode(dict(objectIds=",".join(map(str,batch)), outFields=",".join(FIELDS), returnGeometry="false", f="json"))
+        features = read_entry(1+start//500, f"page-{start//500:04d}.json", url).get("features")
+        if not isinstance(features, list):
+            raise ValueError("Missing ArcGIS features")
+        part = [feature["attributes"] for feature in features]
+        if sorted(row.get("ObjectId") for row in part) != batch:
+            raise ValueError("Incomplete or duplicate ArcGIS page")
+        rows.extend(part)
+    return analyze(rows)
+
+
 def export_view(directory, output):
     """Export compact CC0 observations only after verifying the acquisition receipt."""
     directory, output = Path(directory), Path(output)
@@ -121,11 +162,10 @@ def export_view(directory, output):
     raw=(directory/"analysis.json").read_bytes()
     if manifest.get("complete") is not True or digest(raw)!=manifest["analysis_sha256"]:
         raise ValueError("Analysis hash differs from acquisition receipt")
-    for entry in manifest["responses"]:
-        if Path(entry["name"]).name!=entry["name"]:raise ValueError("Invalid receipt path")
-        data=(directory/entry["name"]).read_bytes()
-        if len(data)!=entry["bytes"] or digest(data)!=entry["sha256"]:raise ValueError("Response hash differs from receipt")
     analysis=json.loads(raw)
+    replayed = replay_acquisition(directory, manifest)
+    if json.dumps(analysis, sort_keys=True, allow_nan=False) != json.dumps(replayed, sort_keys=True, allow_nan=False):
+        raise ValueError("Analysis differs from original response replay")
     value=dict(schema="usgs-sgp-view-1",source=manifest["source"],service=manifest["service"],rights=manifest["rights"],
                retrieved_utc=manifest["retrieved_utc"],analysis_sha256=manifest["analysis_sha256"],
                response_hashes=[{k:r[k] for k in ("name","bytes","sha256")} for r in manifest["responses"]],
