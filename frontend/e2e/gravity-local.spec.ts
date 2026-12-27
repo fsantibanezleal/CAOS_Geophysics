@@ -21,4 +21,12 @@ for (const lang of ["en", "es"] as const) test(`local gravity corrections ${lang
   const download = page.waitForEvent("download");
   await result.getByRole("button", { name: /Export calculation|Exportar cálculo/ }).click();
   expect((await download).suggestedFilename()).toBe("stations-gravity-corrections.json");
+  await result.locator('input[type="file"]').setInputFiles({name:"geometry.csv",mimeType:"text/csv",buffer:Buffer.from("station_id,easting_m,northing_m,mask,mask_reason\nA,0,0,false,\nB,10,10,false,\n")});
+  await result.getByLabel(/Metric CRS|CRS métrico/).fill("Local metric grid");
+  await result.getByLabel(/Mapping reference|Referencia del mapeo/).fill("Authored control geometry");
+  await result.getByLabel(/Source-free region reference|Referencia de región libre de fuentes/).fill("Synthetic control");
+  await result.getByLabel(/Fixed-geometry uncertainty reference|Referencia de incertidumbre geométrica fija/).fill("Exact control coordinates");
+  const handoff = page.waitForEvent("download");
+  await result.getByRole("button", {name:/Export solver handoff|Exportar transferencia al solucionador/}).click();
+  expect((await handoff).suggestedFilename()).toBe("gravity-transform-handoff.json");
 });

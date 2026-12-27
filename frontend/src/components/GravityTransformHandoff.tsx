@@ -8,11 +8,12 @@ const template = {
 };
 
 /** Produce a handoff for the native solver. Geometry and all assumptions come from the user. */
-export function GravityTransformHandoff({es, correction}: {es:boolean; correction:unknown}) {
+export function GravityTransformHandoff({es, correction}: {es:boolean; correction:{options:{uncertainty:string}; [key:string]:unknown}}) {
   const t = (en:string,sp:string) => es ? sp : en;
   const [geometry,setGeometry] = useState<File|null>(null), [crs,setCrs] = useState("");
   const [mapping,setMapping] = useState(""), [sourceFree,setSourceFree] = useState(""), [errors,setErrors] = useState("");
-  const [config,setConfig] = useState(JSON.stringify(template,null,2)), [message,setMessage] = useState("");
+  const [config,setConfig] = useState(JSON.stringify(correction.options.uncertainty === "conservative"
+    ? {...template, error_model:"supplied_covariance", covariance_mgal2:[], covariance_citation:""} : template,null,2)), [message,setMessage] = useState("");
   async function exportHandoff() {
     setMessage("");
     try {
@@ -38,7 +39,7 @@ export function GravityTransformHandoff({es, correction}: {es:boolean; correctio
       [t("Source-free region reference","Referencia de región libre de fuentes"),sourceFree,setSourceFree],
       [t("Fixed-geometry uncertainty reference","Referencia de incertidumbre geométrica fija"),errors,setErrors]] as const).map(([label,value,set])=><label className="select-control" key={label}><span>{label}</span><input className="select" value={value} onChange={e=>set(e.target.value)}/></label>)}
     <label className="select-control"><span>{t("Solver settings JSON","Configuración JSON del solucionador")}</span><textarea className="select" rows={16} value={config} onChange={e=>setConfig(e.target.value)}/></label>
-    <p>{t("Review the example settings against your survey coordinates and noise. Heights are absolute ellipsoidal metres. The native admission checks all bounds and covariance assumptions. Save the original CSV separately.","Revise los valores iniciales según las coordenadas y el ruido. Las alturas son metros elipsoidales absolutos. La admisión local verifica límites y supuestos de covarianza. Guarde el CSV original por separado.")}</p>
+    <p>{t("Review the example settings against your survey coordinates and noise. Heights are absolute ellipsoidal metres. Conservative bounds require a cited station-ordered covariance matrix. Independent errors require independent correction uncertainties without shared density or geoid terms. The native admission checks these assumptions. Save the original CSV separately.","Revise los valores iniciales según las coordenadas y el ruido. Las alturas son metros elipsoidales absolutos. Las cotas conservadoras requieren una matriz de covarianza citada en el orden de las estaciones. Los errores independientes requieren incertidumbres independientes sin términos compartidos de densidad o geoide. La admisión local verifica estos supuestos. Guarde el CSV original por separado.")}</p>
     <button className="btn" onClick={()=>void exportHandoff()}>{t("Export solver handoff","Exportar transferencia al solucionador")}</button>
     {message && <p role="alert">{message}</p>}
     <pre>python data-pipeline/gravity_browser_transform.py --source stations.csv --handoff gravity-transform-handoff.json --output-dir E:\_Temp\gravity-result</pre>
