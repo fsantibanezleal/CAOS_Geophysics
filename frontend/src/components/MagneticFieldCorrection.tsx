@@ -8,6 +8,7 @@ export function MagneticFieldCorrection({es,onHandoff}:{es:boolean;onHandoff:(fi
   const t=(en:string,sp:string)=>es?sp:en;
   const [file,setFile]=useState<File|null>(null), [reference,setReference]=useState(""), [confirmed,setConfirmed]=useState(false);
   const [error,setError]=useState(""), [result,setResult]=useState<MagneticCorrectionHandoff|null>(null), [busy,setBusy]=useState(false);
+  const [selected,setSelected]=useState(0);
   async function calculate(){
     setError("");setResult(null);
     if(!file||!confirmed||!reference.trim())return;
@@ -16,7 +17,7 @@ export function MagneticFieldCorrection({es,onHandoff}:{es:boolean;onHandoff:(fi
       if(!file.size||file.size>16*1024*1024)throw new Error(t("Choose a CSV up to 16 MiB.","Seleccione un CSV de hasta 16 MiB."));
       const bytes=await file.arrayBuffer(), rows=correctMagneticField(new TextDecoder("utf-8",{fatal:true}).decode(bytes),true);
       const corrected=new File([magneticCorrectionHandoff(rows)],"corrected-magnetic-lines.csv",{type:"text/csv"});
-      setResult({originalFilename:file.name,originalSha256:await sha256Bytes(bytes),reference:reference.trim(),independent:true,
+      setSelected(0);setResult({originalFilename:file.name,originalSha256:await sha256Bytes(bytes),reference:reference.trim(),independent:true,
         correctedCsvSha256:await sha256Bytes(await corrected.arrayBuffer()),rows});
     }catch(e){setError(e instanceof Error?e.message:String(e));}finally{setBusy(false);}
   }
@@ -43,6 +44,11 @@ export function MagneticFieldCorrection({es,onHandoff}:{es:boolean;onHandoff:(fi
     <button className="btn" disabled={!file||!reference.trim()||!confirmed||busy} onClick={()=>void calculate()}>{t("Calculate magnetic corrections","Calcular correcciones magnéticas")}</button>
     {error&&<p role="alert">{error}</p>}
     {result&&<><p role="status">{result.rows.length} {t("corrected observations","observaciones corregidas")} · ΔT {Math.min(...result.rows.map(r=>r.anomaly_nt)).toFixed(3)}–{Math.max(...result.rows.map(r=>r.anomaly_nt)).toFixed(3)} nT</p>
+      <label className="select-control"><span>{t("Observation","Observación")}</span><select className="select" value={selected} onChange={e=>setSelected(Number(e.target.value))}>
+        {result.rows.map((r,i)=><option key={i} value={i}>{r.line_role} · {r.line_id} · {r.sample_order}</option>)}</select></label>
+      <dl>{([[t("Total field","Campo total"),result.rows[selected].total_nt],[t("Base variation","Variación base"),result.rows[selected].diurnal_nt],
+        [t("Corrected total","Total corregido"),result.rows[selected].corrected_total_nt],[t("Main field","Campo principal"),result.rows[selected].main_field_nt],
+        [t("Total-field anomaly","Anomalía de campo total"),result.rows[selected].anomaly_nt],[t("Conditional SD","Desv. estándar condicional"),result.rows[selected].sigma_nt]] as const).map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value.toLocaleString(es?"es-CL":"en-US",{maximumFractionDigits:4})} nT</dd></div>)}</dl>
       <button className="btn" onClick={download}>{t("Export correction receipt","Exportar recibo de corrección")}</button>
       <button className="btn" onClick={()=>void handoff()}>{t("Use corrected lines for QC","Usar líneas corregidas para QC")}</button></>}
   </section>;
