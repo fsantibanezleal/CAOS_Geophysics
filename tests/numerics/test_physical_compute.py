@@ -9,7 +9,7 @@ from uuid import uuid4
 
 import pytest
 
-from app.physical_compute import build_physical_request
+from app.physical_compute import build_physical_request, package_physical_outputs
 from app.physical_contract import CORRECTION, TRANSFORM, ContractError, canonical, digest, byte_sha
 from app.physical_producer import PINS
 from tests.numerics.test_physical_producer import packet_from_science
@@ -78,3 +78,33 @@ def test_real_isolated_child_executes_built_correction(tmp_path):
     assert result == json.loads(packet["result_bytes"])["scientific_result"]
     assert completion["scientific_verdict"] == "passed"
     assert completion["scientific_result_sha256"] == digest(result, scientific=True)
+    child_id = str(uuid4())
+    metrics = dict(wall_ms=1000, cpu_ms=500, peak_rss_bytes=1048576, scratch_peak_bytes=4096)
+    child, result_body = package_physical_outputs(request=built, input_bytes=packet["input_bytes"],
+        child_dataset_id=child_id, version=2, scientific_bytes=(stage / "scientific.json").read_bytes(),
+        completion=completion, metrics=metrics)
+    assert json.loads(child)["payload"] == result
+    assert json.loads(result_body)["output_dataset_sha256"] == byte_sha(child)
+    with pytest.raises(ContractError, match="physical_package_completion"):
+        package_physical_outputs(request=built, input_bytes=packet["input_bytes"], child_dataset_id=child_id,
+            version=2, scientific_bytes=(stage / "scientific.json").read_bytes(),
+            completion=dict(completion, output_sha256="0"*64), metrics=metrics)
+
+
+@pytest.mark.parametrize("non_pass", [False, True])
+def test_transform_packaging_preserves_scientific_verdict(non_pass):
+    _, packet = transform_packet(non_pass, with_parent=True)
+    request_data = json.loads(packet["request_bytes"])
+    expected = json.loads(packet["child_bytes"])
+    science = expected["payload"]
+    scientific_bytes = canonical(science, scientific=True)
+    completion = dict(schema="geophysics.physical-child-completion/v1", job_id=request_data["job_id"],
+        method_id=TRANSFORM, scientific_request_sha256=request_data["scientific_request_sha256"],
+        scientific_result_sha256=digest(science, scientific=True), output_bytes=len(scientific_bytes),
+        output_sha256=byte_sha(scientific_bytes), scientific_verdict="non_pass" if non_pass else "passed")
+    child, result = package_physical_outputs(request=request_data, input_bytes=packet["input_bytes"],
+        child_dataset_id=expected["dataset_id"], version=expected["version"], scientific_bytes=scientific_bytes,
+        completion=completion, metrics=dict(wall_ms=20, cpu_ms=10, peak_rss_bytes=1048576, scratch_peak_bytes=4096))
+    assert child == packet["child_bytes"]
+    assert json.loads(result)["scientific_verdict"] == completion["scientific_verdict"]
+    assert json.loads(result)["output_dataset_sha256"] == byte_sha(child)
