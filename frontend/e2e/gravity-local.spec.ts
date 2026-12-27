@@ -30,3 +30,28 @@ for (const lang of ["en", "es"] as const) test(`local gravity corrections ${lang
   await result.getByRole("button", {name:/Export solver handoff|Exportar transferencia al solucionador/}).click();
   expect((await handoff).suggestedFilename()).toBe("gravity-transform-handoff.json");
 });
+
+test("corrected user stations open the browser source solver",async({page})=>{
+  await page.goto("/app?instrument=gravity-local");
+  const indices=Array.from({length:144},(_,i)=>i);
+  const csv=["station_id,latitude_deg,longitude_deg,receiver_height_m,surface_height_m,gravity_mgal,gravity_sigma_mgal,receiver_sigma_m,surface_sigma_m,latitude_sigma_deg",
+    ...indices.map(i=>`s${i},0,${i/1000},0,0,${978032.533590406+Math.sin(i/10)},0.1,0,0,0`)].join("\n");
+  const geometry=["station_id,easting_m,northing_m,partition,mask_reason",
+    ...indices.map(i=>`s${i},${i%12*100},${Math.floor(i/12)*100},${i%17===0?"holdout":"train"},`)].join("\n");
+  await page.locator('input[type="file"]').setInputFiles({name:"stations.csv",mimeType:"text/csv",buffer:Buffer.from(csv)});
+  await page.getByLabel(/Source citation and rights/).fill("Authored control");
+  await page.getByLabel(/Source kind/).selectOption("synthetic_control");
+  await page.getByLabel(/^Calibration$/).selectOption("applied");
+  await page.getByLabel(/^Drift$/).selectOption("not_applicable");
+  await page.getByLabel(/^Tide$/).selectOption("not_applicable");
+  await page.getByLabel(/Instrument processing reference/).fill("Synthetic SI control");
+  await page.getByLabel(/Uncertainty model/).selectOption("independent");
+  await page.getByRole("checkbox").check();
+  await page.getByRole("button",{name:/Calculate corrections/}).click();
+  await page.getByLabel(/Metric geometry and partition CSV/).setInputFiles({name:"geometry.csv",mimeType:"text/csv",buffer:Buffer.from(geometry)});
+  await page.getByRole("button",{name:/Open browser source fit/}).click();
+  await expect(page.getByRole("heading",{name:"Equivalent-source calculation"})).toBeVisible();
+  await page.getByRole("checkbox",{name:/Coordinates are metric/}).check();
+  await page.getByRole("button",{name:/Fit equivalent sources/}).click();
+  await expect(page.getByRole("img",{name:"Metric equivalent-source grid"})).toBeVisible();
+});
