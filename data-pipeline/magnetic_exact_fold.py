@@ -1,5 +1,7 @@
 """Local exact-total development fit. Does not select or evaluate outer data."""
 from time import monotonic
+from pathlib import Path
+import hashlib
 
 import numpy as np
 
@@ -36,6 +38,12 @@ def fit_exact_total(raw, fold_index, beta, *, wall_seconds=120.):
     reg = MagneticRegularizer(calibration._mesh(metadata), vector("reference_si") / .01,
                               vector("lengths_m"))
     inventory = calibration._source_inventory(raw, plan["identity"]["seal_sha256"])
+    import magnetic_nonlinear_objective
+    import physical_nonlinear_optimizer
+    for module in (magnetic_nonlinear_objective, physical_nonlinear_optimizer):
+        path = Path(module.__file__)
+        inventory[path.name] = hashlib.sha256(path.read_bytes()).hexdigest()
+    inventory[Path(__file__).name] = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
     source_sha = magnetic_survey_json.digest(inventory)
     allocation = {"schema": "magnetic-exact-local-allocation-1", "rows": len(rows),
                   "parameters": operator.parameters, "limit_bytes": calibration.RESOURCE_LIMIT_BYTES,
