@@ -2,12 +2,43 @@ import { describe, expect, it } from "vitest";
 import { correctGravity, normalGravity, parseGravityCsv, PLATE } from "./gravity-local-corrections";
 import oracle from "./gravity-normal-oracle.json";
 import correctionOracle from "./gravity-correction-oracle.json";
+import heightTerrainOracle from "./gravity-height-terrain-oracle.json";
 
 const header = "station_id,latitude_deg,longitude_deg,receiver_height_m,surface_height_m,gravity_mgal,gravity_sigma_mgal,receiver_sigma_m,surface_sigma_m,latitude_sigma_deg";
 const csv = header + '\n"A,1",45,1,1234,1200,980250,0.1,0.2,0.3,0.001\nB,0,2,0,0,978033,0.1,0,0,0\n';
 const options = { target: "bouguer_disturbance" as const, density: 2670, densitySigma: 20, uncertainty: "independent" as const };
 
 describe("M01 local corrections", () => {
+  it("matches native orthometric conversion and signed terrain residuals", () => {
+    const input = heightTerrainOracle.stations.map(r => ({ id:r.station_id, latitude:r.latitude_deg, longitude:r.longitude_deg,
+      receiver:r.receiver_height_m, surface:r.surface_height_m, gravity:r.original_value, gravitySigma:r.gravity_sigma,
+      receiverSigma:r.receiver_sigma_m, surfaceSigma:r.surface_sigma_m, latitudeSigma:r.latitude_sigma_deg,
+      geoid:r.geoid_m, geoidSigma:r.geoid_sigma_m }));
+    for (const c of heightTerrainOracle.cases) {
+      const terrain = c.target === "terrain_adjusted_disturbance";
+      const rows = correctGravity(input.map((r,i) => ({...r, terrainAddition:heightTerrainOracle.terrain.additions_mgal[i], terrainSigma:heightTerrainOracle.terrain.sigma_mgal[i]})), {
+        target:c.target as "gravity_disturbance" | "bouguer_disturbance" | "terrain_adjusted_disturbance",
+        uncertainty:c.model === "independent_first_order" ? "independent" : "conservative", density:2670, densitySigma:20,
+        heightDatum:"orthometric", geoidModel:"Authored synthetic geoid control",
+        ...(terrain ? {terrain:{density:2670, sourceSha256:heightTerrainOracle.terrain.source_sha256, method:heightTerrainOracle.terrain.method}} : {}) });
+      rows.forEach((r,i) => {
+        expect(Math.abs(r.value-c.values[i])).toBeLessThan(0.00002);
+        expect(Math.abs(r.sigma-c.sigma[i])).toBeLessThan(0.00002);
+      });
+    }
+  });
+  it("requires explicit geoid and compatible terrain provenance", () => {
+    const text = csv.replace(header, header + ",geoid_m,geoid_sigma_m,terrain_residual_mgal,terrain_sigma_mgal")
+      .replace("0.001\n", "0.001,30,0.5,-2,0.2\n").replace("0,0,0\n", "0,0,0,0,0.5,1,0.1\n");
+    const settings = {...options, target:"terrain_adjusted_disturbance" as const, heightDatum:"orthometric" as const,
+      geoidModel:"Control", uncertainty:"conservative" as const, terrain:{density:2670, sourceSha256:"a".repeat(64), method:"Control"}};
+    const input = parseGravityCsv(text, settings);
+    expect(correctGravity(input, settings)[0].value).toBeLessThan(correctGravity(input, {...settings, target:"bouguer_disturbance"})[0].value);
+    expect(() => correctGravity(input, {...settings, geoidModel:""})).toThrow();
+    expect(() => correctGravity(input, {...settings, uncertainty:"independent"})).toThrow();
+    expect(() => correctGravity(input, {...settings, terrain:{...settings.terrain, density:2500}})).toThrow();
+    expect(() => parseGravityCsv(csv, settings)).toThrow();
+  });
   it("matches the native M01 processor for both targets and uncertainty models", () => {
     const input = correctionOracle.stations.map(r => ({
       id:r.station_id, latitude:r.latitude_deg, longitude:r.longitude_deg,

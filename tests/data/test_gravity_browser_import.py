@@ -44,3 +44,32 @@ def test_reject_altered_source_and_result():
     bundle["instrument"]["calibration"] = "not_applicable"
     with pytest.raises(ValueError, match="Instrument"):
         replay(source, bundle)
+
+
+def test_orthometric_terrain_replay():
+    oracle = json.loads((ROOT / "frontend/src/api/gravity-height-terrain-oracle.json").read_text())
+    case = next(c for c in oracle["cases"] if c["target"] == "terrain_adjusted_disturbance")
+    from import_gravity_browser import COLUMNS
+    import csv
+    import io
+    stream = io.StringIO(newline="")
+    writer = csv.writer(stream)
+    writer.writerow((*COLUMNS, "geoid_m", "geoid_sigma_m", "terrain_residual_mgal", "terrain_sigma_mgal"))
+    for i, r in enumerate(oracle["stations"]):
+        writer.writerow([r["station_id"], r["latitude_deg"], r["longitude_deg"], r["receiver_height_m"], r["surface_height_m"],
+                         r["original_value"], r["gravity_sigma"], r["receiver_sigma_m"], r["surface_sigma_m"],
+                         r["latitude_sigma_deg"], r["geoid_m"], r["geoid_sigma_m"],
+                         oracle["terrain"]["additions_mgal"][i], oracle["terrain"]["sigma_mgal"][i]])
+    source, bundle = stream.getvalue().encode(), fixture()[1]
+    bundle["hash"] = sha256(source).hexdigest()
+    bundle["options"].update(target=case["target"], uncertainty="conservative", heightDatum="orthometric",
+                             geoidModel="Authored synthetic geoid control", terrain=dict(density=2670,
+                             sourceSha256=oracle["terrain"]["source_sha256"], method=oracle["terrain"]["method"]))
+    bundle["rows"] = [dict(id=r["station_id"], value=case["values"][i], sigma=case["sigma"][i])
+                      for i, r in enumerate(oracle["stations"])]
+    result = replay(source, bundle)
+    assert result["dataset"]["metadata"]["height_datum"] == "orthometric"
+    assert result["dataset"]["state"] == "terrain_adjusted_disturbance"
+    bundle["options"]["terrain"]["density"] = 2500
+    with pytest.raises(ValueError, match="density"):
+        replay(source, bundle)

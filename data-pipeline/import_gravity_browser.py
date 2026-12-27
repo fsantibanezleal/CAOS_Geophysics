@@ -28,10 +28,15 @@ def replay(source: bytes, bundle: dict) -> dict:
         raise ValueError("Instrument processing status and reference required")
     options = bundle["options"]
     target, model = options["target"], options["uncertainty"]
-    if target not in ("gravity_disturbance", "bouguer_disturbance") or model not in ("independent", "conservative"):
+    datum = options.get("heightDatum", "ellipsoidal")
+    terrain = target == "terrain_adjusted_disturbance"
+    if target not in ("gravity_disturbance", "bouguer_disturbance", "terrain_adjusted_disturbance") or model not in ("independent", "conservative") or datum not in ("ellipsoidal", "orthometric"):
         raise ValueError("Unsupported correction options")
+    if terrain and model != "conservative":
+        raise ValueError("Terrain requires conservative uncertainty")
+    columns = set(COLUMNS) | ({"geoid_m", "geoid_sigma_m"} if datum == "orthometric" else set()) | ({"terrain_residual_mgal", "terrain_sigma_mgal"} if terrain else set())
     reader = csv.DictReader(io.StringIO(source.decode("utf-8-sig"), newline=""), strict=True)
-    if not reader.fieldnames or len(reader.fieldnames) != len(COLUMNS) or set(reader.fieldnames) != set(COLUMNS):
+    if not reader.fieldnames or len(reader.fieldnames) != len(columns) or set(reader.fieldnames) != columns:
         raise ValueError("CSV columns do not match the browser contract")
     stations = []
     for row in reader:
@@ -48,18 +53,32 @@ def replay(source: bytes, bundle: dict) -> dict:
                              surface_height_m=num("surface_height_m"), original_value=gravity, value_mgal=gravity,
                              gravity_sigma=num("gravity_sigma_mgal"), receiver_sigma_m=num("receiver_sigma_m"),
                              surface_sigma_m=num("surface_sigma_m"), latitude_sigma_deg=num("latitude_sigma_deg")))
+        if datum == "orthometric":
+            stations[-1].update(geoid_m=num("geoid_m"), geoid_sigma_m=num("geoid_sigma_m"))
+        if terrain:
+            stations[-1].update(terrain_residual_mgal=num("terrain_residual_mgal"), terrain_sigma_mgal=num("terrain_sigma_mgal"))
     dataset = dict(schema_version="gravity-stations-1", state="observed_absolute", history=[],
                    metadata=dict(source_kind=kind, source_sha256=sha256(source).hexdigest(),
                                  source_citation=citation, rights=citation, crs="EPSG:4326",
-                                 reference_ellipsoid="WGS84", height_datum="ellipsoidal", height_unit="m",
+                                 reference_ellipsoid="WGS84", height_datum=datum, height_unit="m",
                                  height_sign="upward", gravity_unit="mGal", gravity_sign="downward",
                                  gravity_quantity="absolute_gravity", gravity_datum="WGS84",
                                  tide_system="tide_free", instrument_processing={
                                      key: dict(status=instrument[key], citation=instrument_citation)
                                      for key in ("calibration", "drift", "tide")}), stations=stations)
-    result = process_survey(dataset, dict(target=target, uncertainty_model={
+    if datum == "orthometric":
+        dataset["metadata"]["geoid_model"] = options.get("geoidModel")
+    config = dict(target=target, uncertainty_model={
         "independent": "independent_first_order", "conservative": "conservative_marginals"}[model],
-        density_kg_m3=options["density"], density_sigma_kg_m3=options["densitySigma"]))
+        density_kg_m3=options["density"], density_sigma_kg_m3=options["densitySigma"])
+    if terrain:
+        reference = options.get("terrain") or {}
+        config["terrain"] = dict(kind="additive_residual_to_plate", unit="mGal", height_reference="WGS84_ellipsoid",
+                                 density_kg_m3=reference.get("density"), source_sha256=reference.get("sourceSha256"),
+                                 method=reference.get("method"), station_ids=[r["station_id"] for r in stations],
+                                 additions_mgal=[r.pop("terrain_residual_mgal") for r in stations],
+                                 sigma_mgal=[r.pop("terrain_sigma_mgal") for r in stations])
+    result = process_survey(dataset, config)
     exported = bundle.get("rows")
     if not isinstance(exported, list) or len(exported) != len(stations):
         raise ValueError("Browser result station count differs")

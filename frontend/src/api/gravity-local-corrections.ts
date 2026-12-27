@@ -1,7 +1,7 @@
-/** Bounded, client-side M01 land corrections. Heights must already be ellipsoidal. */
-export type GravityTarget = "gravity_disturbance" | "bouguer_disturbance";
-export type GravityOptions = { target: GravityTarget; density: number; densitySigma: number; uncertainty: "independent" | "conservative" };
-export type GravityInput = { id: string; latitude: number; longitude: number; receiver: number; surface: number; gravity: number; gravitySigma: number; receiverSigma: number; surfaceSigma: number; latitudeSigma: number };
+/** Client-side M01 land corrections with explicitly supplied height and terrain references. */
+export type GravityTarget = "gravity_disturbance" | "bouguer_disturbance" | "terrain_adjusted_disturbance";
+export type GravityOptions = { target: GravityTarget; density: number; densitySigma: number; uncertainty: "independent" | "conservative"; heightDatum?: "ellipsoidal" | "orthometric"; geoidModel?: string; terrain?: { density: number; sourceSha256: string; method: string } };
+export type GravityInput = { id: string; latitude: number; longitude: number; receiver: number; surface: number; gravity: number; gravitySigma: number; receiverSigma: number; surfaceSigma: number; latitudeSigma: number; geoid?: number; geoidSigma?: number; terrainAddition?: number; terrainSigma?: number };
 export type GravityRow = GravityInput & { normal: number; disturbance: number; plate: number; value: number; sigma: number; components: Record<string, number>; flagged: boolean };
 export const PLATE = 2 * Math.PI * 6.67430e-11 * 1e5;
 const A = 6378137, F = 1 / 298.257223563, B = A * (1 - F), E2 = A*A - B*B, E = Math.sqrt(E2), GM = 398600441800000, OMEGA = 7.292115e-5;
@@ -46,11 +46,12 @@ function records(text: string): string[][] {
   return rows;
 }
 
-export function parseGravityCsv(text: string): GravityInput[] {
+export function parseGravityCsv(text: string, options?: Pick<GravityOptions, "heightDatum" | "target">): GravityInput[] {
   const rows = records(text.replace(/^\uFEFF/, ""));
   const header = rows.shift()?.map(s => s.trim()) ?? [];
-  if (header.length !== columns.length || new Set(header).size !== columns.length || columns.some(c => !header.includes(c)))
-    throw new Error(`CSV columns must be ${columns.join(", ")}.`);
+  const expected = [...columns, ...(options?.heightDatum === "orthometric" ? ["geoid_m", "geoid_sigma_m"] : []), ...(options?.target === "terrain_adjusted_disturbance" ? ["terrain_residual_mgal", "terrain_sigma_mgal"] : [])];
+  if (header.length !== expected.length || new Set(header).size !== expected.length || expected.some(c => !header.includes(c)))
+    throw new Error(`CSV columns must be ${expected.join(", ")}.`);
   if (!rows.length) throw new Error("CSV contains no stations.");
   const ids = new Set<string>(), positions = new Set<string>();
   return rows.map((row, i) => {
@@ -66,26 +67,39 @@ export function parseGravityCsv(text: string): GravityInput[] {
     const position = `${latitude},${Math.abs(latitude) === 90 ? 0 : longitude === 180 ? -180 : longitude}`;
     if (!id || ids.has(id) || positions.has(position)) throw new Error(`Row ${i+2}: duplicate or missing station identity.`);
     ids.add(id); positions.add(position);
-    const receiver = num("receiver_height_m", 0, 100000), surface = num("surface_height_m", 0, receiver);
-    return { id, latitude, longitude, receiver, surface, gravity: num("gravity_mgal", 0.000001), gravitySigma: num("gravity_sigma_mgal", 0), receiverSigma: num("receiver_sigma_m", 0), surfaceSigma: num("surface_sigma_m", 0), latitudeSigma: num("latitude_sigma_deg", 0) };
+    const geoid = options?.heightDatum === "orthometric" ? num("geoid_m", -100000, 100000) : 0;
+    const receiver = num("receiver_height_m", -100000, 100000), surface = num("surface_height_m", -100000, 100000);
+    if (surface + geoid < 0 || receiver < surface || receiver + geoid > 100000) throw new Error(`Row ${i+2}: converted heights must be on or above the ellipsoid and receiver on or above surface.`);
+    return { id, latitude, longitude, receiver, surface, gravity: num("gravity_mgal", 0.000001), gravitySigma: num("gravity_sigma_mgal", 0), receiverSigma: num("receiver_sigma_m", 0), surfaceSigma: num("surface_sigma_m", 0), latitudeSigma: num("latitude_sigma_deg", 0),
+      ...(options?.heightDatum === "orthometric" ? { geoid, geoidSigma: num("geoid_sigma_m", 0) } : {}),
+      ...(options?.target === "terrain_adjusted_disturbance" ? { terrainAddition: num("terrain_residual_mgal", -Infinity), terrainSigma: num("terrain_sigma_mgal", 0) } : {}) };
   });
 }
 
 export function correctGravity(input: GravityInput[], options: GravityOptions): GravityRow[] {
   if (!Number.isFinite(options.density) || options.density < 1 || options.density > 10000 || !Number.isFinite(options.densitySigma) || options.densitySigma < 0 || options.densitySigma > 10000)
     throw new Error("Density and its standard deviation must be within the supported range.");
+  const terrain = options.target === "terrain_adjusted_disturbance";
+  if (options.heightDatum === "orthometric" && !options.geoidModel?.trim()) throw new Error("Geoid model reference required for orthometric heights.");
+  if (terrain && (options.uncertainty !== "conservative" || !options.terrain || options.terrain.density !== options.density || !/^[a-f0-9]{64}$/.test(options.terrain.sourceSha256) || !options.terrain.method.trim()))
+    throw new Error("Terrain requires a matching plate density, source SHA-256, method and conservative uncertainty.");
   const result = input.map(r => {
-    const normal = normalGravity(r.latitude, r.receiver), disturbance = r.gravity - normal;
-    const bouguer = options.target === "bouguer_disturbance", plate = bouguer ? PLATE*r.surface*options.density : 0;
+    const orthometric = options.heightDatum === "orthometric";
+    if (orthometric && (!Number.isFinite(r.geoid) || !Number.isFinite(r.geoidSigma) || r.geoidSigma! < 0)) throw new Error("Explicit geoid height and uncertainty required.");
+    if (terrain && (!Number.isFinite(r.terrainAddition) || !Number.isFinite(r.terrainSigma) || r.terrainSigma! < 0)) throw new Error("Explicit signed terrain residual and uncertainty required.");
+    const geoid = orthometric ? r.geoid! : 0, h = r.receiver + geoid, surface = r.surface + geoid;
+    if (surface < 0 || h < surface) throw new Error("Converted land and receiver heights are outside the supported range.");
+    const normal = normalGravity(r.latitude, h), disturbance = r.gravity - normal;
+    const bouguer = options.target !== "gravity_disturbance", plate = bouguer ? PLATE*surface*options.density : 0;
     const low = Math.max(-90, r.latitude - 1e-4), high = Math.min(90, r.latitude + 1e-4);
-    const dlat = (normalGravity(high, r.receiver) - normalGravity(low, r.receiver))/(high-low);
-    const h = r.receiver;
+    const dlat = (normalGravity(high, h) - normalGravity(low, h))/(high-low);
     const dh = h < 0.1 ? (-3*normalGravity(r.latitude,h) + 4*normalGravity(r.latitude,h+0.1) - normalGravity(r.latitude,h+0.2))/0.2
       : h > 99999.9 ? (3*normalGravity(r.latitude,h) - 4*normalGravity(r.latitude,h-0.1) + normalGravity(r.latitude,h-0.2))/0.2
       : (normalGravity(r.latitude,h+0.1) - normalGravity(r.latitude,h-0.1))/0.2;
-    const components = { observed: r.gravitySigma, latitude: Math.abs(dlat)*r.latitudeSigma, receiver: Math.abs(dh)*r.receiverSigma, surface: bouguer ? PLATE*options.density*r.surfaceSigma : 0, density: bouguer ? PLATE*r.surface*options.densitySigma : 0 };
+    const dSurface = bouguer ? -PLATE*options.density : 0;
+    const components = { observed: r.gravitySigma, latitude: Math.abs(dlat)*r.latitudeSigma, receiver: Math.abs(dh)*r.receiverSigma, surface: Math.abs(dSurface)*r.surfaceSigma, density: bouguer ? PLATE*surface*options.densitySigma : 0, geoid: orthometric ? Math.abs(-dh+dSurface)*r.geoidSigma! : 0, terrain: terrain ? r.terrainSigma! : 0 };
     const terms = Object.values(components), sigma = options.uncertainty === "independent" ? Math.hypot(...terms) : terms.reduce((a,b) => a+b, 0);
-    return { ...r, normal, disturbance, plate, value: disturbance - plate, sigma, components, flagged: false };
+    return { ...r, normal, disturbance, plate, value: disturbance - plate + (terrain ? r.terrainAddition! : 0), sigma, components, flagged: false };
   });
   const median = (a: number[]) => { const s = [...a].sort((x,y) => x-y), n = s.length; return n % 2 ? s[(n-1)/2] : (s[n/2-1]+s[n/2])/2; };
   if (result.length >= 5) {
