@@ -39,6 +39,11 @@ export async function readGravityTransform(resultFile: File, receiptFile: File):
   const x = vector(axes.easting_m), y = vector(axes.northing_m), size = x.length*y.length;
   if (x.length < 3 || y.length < 3 || size > 12000 || x.some((v,i) => i > 0 && v <= x[i-1]) || y.some((v,i) => i > 0 && v <= y[i-1]))
     throw new Error("Invalid grid dimensions or axis ordering.");
+  for (const axis of [x,y]) {
+    const step = axis[1]-axis[0];
+    if (axis.some((v,i) => Math.abs((v-axis[0])-i*step) > Math.max(1e-7,Math.abs(i*step)*1e-10)))
+      throw new Error("Grid axes must be uniformly spaced.");
+  }
   if (!Array.isArray(result.grids) || !result.grids.length || result.grids.length > 8) throw new Error("Invalid grid count.");
   const grids = result.grids.map(item => {
     const g = object(item);
@@ -55,8 +60,12 @@ export async function readGravityTransform(resultFile: File, receiptFile: File):
     throw new Error("Invalid station identifiers.");
   const n = ids.length, sx = vector(geometry.easting_m,n), sy = vector(geometry.northing_m,n), observed = vector(stations.observed_mgal,n);
   const predicted = nullable(stations.predicted_mgal,n), partition = object(result.split).partition;
+  const residual = nullable(stations.signed_predicted_minus_observed_mgal,n);
+  if (residual.some((v,i) => predicted[i] === null ? v !== null : v === null || Math.abs(v-(predicted[i]!-observed[i])) > 1e-8))
+    throw new Error("Station residuals disagree with observed and predicted values.");
   if (!Array.isArray(partition) || partition.length !== n || partition.some(v => !["train","holdout","masked"].includes(v)))
     throw new Error("Invalid station split.");
+  if (partition.some((v,i) => v === "masked" && predicted[i] !== null)) throw new Error("Masked stations cannot have published predictions.");
   return {x,y,grids,stations:ids.map((id,i) => ({id,x:sx[i],y:sy[i],observed:observed[i],predicted:predicted[i],partition:partition[i]})),
     holdout:object(object(result.evaluation).holdout), selection:object(result.selection),
     source:String(object(result.provenance).source_sha256), resultSha};

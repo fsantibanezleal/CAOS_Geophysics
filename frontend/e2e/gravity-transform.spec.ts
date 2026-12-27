@@ -15,3 +15,16 @@ for (const lang of ["en","es"] as const) test(`native M01 transform receipt ${la
   await page.getByLabel(/Station$|Estación$/).selectOption("3");
   await expect(page.getByText(/Holdout RMSE|RMSE retenido/)).toBeVisible();
 });
+
+test("reject a modified native result before displaying a grid", async ({page}) => {
+  const dir = process.env.GRAVITY_TRANSFORM_QA_BUNDLE;
+  if (!dir) throw new Error("Set GRAVITY_TRANSFORM_QA_BUNDLE.");
+  await page.goto("/app?instrument=gravity-transform");
+  await page.locator('input[type="file"]').nth(0).setInputFiles({
+    name:"result.json",mimeType:"application/json",buffer:Buffer.from('{"schema_version":"gravity-transform-result-1"}')
+  });
+  await page.locator('input[type="file"]').nth(1).setInputFiles(resolve(dir,"receipt.json"));
+  await page.getByRole("button",{name:/Verify and open|Verificar y abrir/}).click();
+  await expect(page.getByRole("alert")).toContainText(/hash or size differs/);
+  await expect(page.getByRole("img",{name:/Masked equivalent-source grid/})).toHaveCount(0);
+});
