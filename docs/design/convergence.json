@@ -727,7 +727,7 @@
         },
         {
           "path": "frontend/src/components/MagneticLocalWorkbench.tsx",
-          "sha256": "3919f81fe99cfcd9e62cb4c3c09dd51203c0a8a40b385e2df26d00405ff13473"
+          "sha256": "887d876e596ab520ac68cc925efdaee96a5be646a1222552ece8d5f8f2de1f47"
         },
         {
           "path": "frontend/src/test/magnetic-local-workbench.test.tsx",
