@@ -1,8 +1,9 @@
 import numpy as np
 import pytest
+from time import monotonic
 
 from magnetic_inverse import MagneticQuantity
-from magnetic_nonlinear_objective import ExactTotalObjective
+from magnetic_nonlinear_objective import ExactTotalObjective, solve_exact_total
 from magnetic_optimizer_adapter import MagneticRegularizer
 
 
@@ -16,7 +17,8 @@ def test_exact_total_gradient_and_gauss_newton():
             "hy_m": np.array([100.]), "hz_m": np.array([100.]), "active": np.ones(2, dtype=bool)}
     reg = MagneticRegularizer(mesh, np.array([.2, .3]), np.array([10., 10., 10.]))
     objective = ExactTotalObjective(operator, reg, np.array([1., 2.]),
-        {"kind": "full_covariance", "values": np.array([[2., .3], [.3, 1.]])}, .1)
+        {"kind": "full_covariance", "values": np.array([[2., .3], [.3, 1.]])}, .1,
+        "a" * 64, "b" * 64)
     q = np.array([.7, .6])
     phi, gradient, gn = objective.evaluate(q, True, True)
     h = 1e-4
@@ -30,3 +32,8 @@ def test_exact_total_gradient_and_gauss_newton():
     gm = objective.evaluate(q - h * v, return_g=True)[1]
     np.testing.assert_allclose(objective.exact_hessian(q) @ v, (gp - gm) / (2 * h),
                                rtol=2e-5, atol=1e-7)
+    result = solve_exact_total(objective, np.zeros(2), np.full(2, 10.), q,
+        deadline=float(monotonic() + 60), steps=100,
+        resource_limit_bytes=1024**3, admitted_bytes=1024**3)
+    assert result["status"] == "converged", result["reason"]
+    assert objective.evaluate(result["q"]) < phi
