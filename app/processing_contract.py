@@ -2,16 +2,14 @@
 
 from __future__ import annotations
 
-import csv
 import hashlib
-import io
 import json
-import math
 from pathlib import Path
 from uuid import UUID
 
 from app.config import Settings
 from app.errors import ApiError
+from app.gravity_csv import GravityCsvError, read_gravity_csv
 from app.models import ObservationDataset, ProcessingJob, RawAsset, SourceRecord
 
 
@@ -81,16 +79,6 @@ def verified_json(settings: Settings, key: str, expected_sha: str, expected_byte
     return parsed
 
 
-def _number(value: str, field: str) -> float:
-    try:
-        number = float(value)
-    except (TypeError, ValueError) as exc:
-        raise ApiError(422, "dataset_value_invalid", "Station table has a nonnumeric value", [field]) from exc
-    if not math.isfinite(number):
-        raise ApiError(422, "dataset_value_invalid", "Station table has a nonfinite value", [field])
-    return number
-
-
 def parse_gravity_dataset(
     raw: bytes, *, dataset_id: str, owner_id: str, project_id: str,
     asset: RawAsset, source: SourceRecord, settings: Settings,
@@ -117,49 +105,15 @@ def parse_gravity_dataset(
     )]
     if any(not isinstance(name, str) or not name for name in names) or len(set(names)) != 6:
         raise ApiError(422, "dataset_geometry_invalid", "Six distinct station columns are required", ["physical.geometry"])
+    ordinary = geometry.get("ordinary_l2")
+    group_column = ordinary.get("partition_group_column") if type(ordinary) is dict else None
+    if group_column is not None and (not isinstance(group_column, str) or not group_column or group_column in names):
+        raise ApiError(422, "dataset_geometry_invalid", "Group column must be a nonblank name", ["physical.geometry"])
     try:
-        content = raw.decode("utf-8-sig", errors="strict")
-        reader = csv.DictReader(io.StringIO(content, newline=""), strict=True)
-        ordinary = geometry.get("ordinary_l2")
-        group_column = ordinary.get("partition_group_column") if type(ordinary) is dict else None
-        expected_names = [*names, group_column] if type(group_column) is str and group_column not in names else names
-        if reader.fieldnames is None or len(reader.fieldnames) != len(expected_names) or set(reader.fieldnames) != set(expected_names):
-            raise ApiError(422, "dataset_columns_invalid", "CSV columns must exactly match the declared gravity station and optional group columns", ["physical.geometry"])
-        stations: list[str] = []
-        coordinates: list[list[float]] = []
-        values: list[float] = []
-        sigma: list[float] = []
-        group_ids: list[str] = []
-        seen_coordinates: set[tuple[float, float, float]] = set()
-        for index, row in enumerate(reader, start=1):
-            if index > settings.max_dataset_rows:
-                raise ApiError(413, "dataset_row_limit", "Gravity dataset exceeds the station cap")
-            if None in row or any(value is None for value in row.values()):
-                raise ApiError(422, "dataset_columns_invalid", "CSV row has missing or extra columns", [f"rows.{index}"])
-            station = row[names[0]].strip()
-            if not station or station in stations:
-                raise ApiError(422, "dataset_station_invalid", "Station IDs must be nonblank and unique", [f"rows.{index}.station"])
-            xyz = tuple(_number(row[name], f"rows.{index}.{name}") for name in names[1:4])
-            if xyz in seen_coordinates:
-                raise ApiError(422, "dataset_geometry_invalid", "Duplicate XYZ station coordinates", [f"rows.{index}.xyz"])
-            observed = _number(row[names[4]], f"rows.{index}.{names[4]}")
-            uncertainty = _number(row[names[5]], f"rows.{index}.{names[5]}")
-            if uncertainty <= 0:
-                raise ApiError(422, "dataset_uncertainty_invalid", "Sigma must be positive in mGal", [f"rows.{index}.{names[5]}"])
-            stations.append(station)
-            coordinates.append(list(xyz))
-            values.append(observed)
-            sigma.append(uncertainty)
-            if group_column is not None:
-                group = row[group_column].strip()
-                if not group:
-                    raise ApiError(422, "dataset_group_invalid", "Acquisition group IDs must be nonblank", [f"rows.{index}.{group_column}"])
-                group_ids.append(group)
-            seen_coordinates.add(xyz)
-    except (UnicodeError, csv.Error) as exc:
-        raise ApiError(422, "dataset_csv_invalid", "Gravity station CSV cannot be parsed", ["asset_id"]) from exc
-    if len(stations) < 4:
-        raise ApiError(422, "dataset_row_limit", "At least four stations are required", ["asset_id"])
+        table = read_gravity_csv(raw, names, group_column, settings.max_dataset_rows)
+    except GravityCsvError as error:
+        raise ApiError(error.status, error.code, str(error), error.fields) from error
+    stations, coordinates = table["station_ids"], table["xyz_m"]
     return {
         "schema": "geophysics.observation-dataset/v1", "dataset_id": dataset_id, "version": 1,
         "owner_id": owner_id, "project_id": project_id, "raw_asset_id": asset.id,
@@ -167,9 +121,9 @@ def parse_gravity_dataset(
         "parser_version": PARSER_VERSION,
         "modality": "gravity_station", "dimensions": {"station": len(stations)},
         "axis_order": ["station"], "station_ids": stations, "xyz_m": coordinates,
-        "partition_group_ids": group_ids if group_column is not None else [],
-        "raw_columns": expected_names,
-        "observed_mgal": values, "sigma_mgal": sigma, "uncertainty_kind": "per_station_standard_deviation",
+        "partition_group_ids": table["partition_group_ids"],
+        "raw_columns": table["raw_columns"],
+        "observed_mgal": table["observed_mgal"], "sigma_mgal": table["sigma_mgal"], "uncertainty_kind": "per_station_standard_deviation",
         "mask": [False] * len(stations), "missing_reasons": [None] * len(stations),
         "physical_metadata": physical, "correction_history": [],
         "source": {"source_id": source.id, "provider": source.provider, "exact_url": source.exact_url,
