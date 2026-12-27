@@ -16,10 +16,10 @@ as a local release gate (ADR-0074). It fails, naming the file and the rule, on
   index does not list;
 - **beyond the state of the art**: a ``BS-`` identifier of the SDD section ``## Beyond the state of the art`` that no level 4
   notebook covers in each language, or a notebook claiming one the SDD does not list;
-- **published method comparisons** (template 0.15.017; CAOS_MANAGE ``conventions/method-tiers-and-manuscripts.md``): a known method of tier
-  ``classical`` or ``sota`` in
+- **the method tiers** (template 0.13.000; CAOS_MANAGE ``conventions/method-tiers-and-manuscripts.md``): a method of tier ``sota`` in
   the SDD's ``## Method ladder`` table (``| id | tier | method | acceptance criterion | gate |``) that no level 3 notebook names in
-  ``caos.methods``, in each language; a level 3 notebook that names none, or a method that is no published row; ``caos.methods`` on
+  ``caos.methods``, in each language; a level 3 notebook that names none, or an unknown/proposed method rather than a known
+  published ``classical`` or ``sota`` row; ``caos.methods`` on
   another level. A tree whose SDD has no readable ladder is left to ``scripts/check_sdd.py``, which owns that table;
 - **anatomy**: the second-level sections of the tree's language, in order, as the level requires (from template 0.14.000 the
   sections of levels 3 and 4 are ``Comparison`` and ``Evidence``: the tier names never title a notebook); a first cell that is not
@@ -59,7 +59,6 @@ from __future__ import annotations
 
 import argparse
 import ast
-from html.parser import HTMLParser
 import hashlib
 import importlib.metadata
 import importlib.util
@@ -70,6 +69,7 @@ import sys
 import tokenize
 import urllib.error
 import urllib.request
+from html.parser import HTMLParser
 from pathlib import Path
 
 # the size limits of a committed notebook: the whole file (outputs included) and each embedded image, so the set stays
@@ -94,7 +94,7 @@ NO_LEVEL_3 = {"en": "No level 3:", "es": "Sin nivel 3:"}
 MIN_REASON_WORDS = 4
 NOTEBOOK_KEYS = {"kernelspec", "language_info", "caos"}
 CAOS_KEYS = ("language", "topic", "level", "title", "packages", "data", "sources", "beyond")
-OPTIONAL_KEYS = ("methods", "render_tolerance")  # methods are level-3; render tolerance is a narrow PNG reproducibility policy
+OPTIONAL_KEYS = ("methods", "render_tolerance")  # product replay policy is checked below
 LADDER_SECTION = "Method ladder"
 LADDER_HEAD = ["id", "tier", "method", "acceptance criterion", "gate"]
 RULE = "CAOS_MANAGE conventions/method-tiers-and-manuscripts.md"
@@ -546,36 +546,6 @@ def check_numbering(names: list[str], pattern: re.Pattern[str], rel: str, kind: 
         findings.append(f"{rel}: numbering: the {kind}s are numbered {nums}, not 01 up to {len(nums):02d} with no gap or repeat")
 
 
-def decoded_source_control_findings(rel: str, cells: list[dict]) -> list[str]:
-    """Reject C0 controls and DEL after JSON decoding, where a raw-text scan cannot see escaped controls."""
-    findings: list[str] = []
-    for index, cell in enumerate(cells, 1):
-        controls = sorted({ord(char) for char in text_of(cell.get("source", []))
-                           if (ord(char) < 32 and char not in "\t\n\r") or ord(char) == 127})
-        for codepoint in controls:
-            findings.append(f"{rel}: source: cell {index} contains disallowed decoded control U+{codepoint:04X}")
-    return findings
-
-
-def published_method_metadata_findings(rel: str, level: int, methods: object,
-                                        ladder: dict[str, str] | None) -> list[str]:
-    """Apply template 0.15.017 rules to the methods actually run in level-three comparisons."""
-    if not (isinstance(methods, list) and all(isinstance(method, str) for method in methods)):
-        return [f"{rel}: metadata: caos.methods is not a list of ids of the SDD's Method ladder"]
-    findings: list[str] = []
-    if methods and level != 3:
-        findings.append(f"{rel}: metadata: caos.methods lists methods but this is a level {level} notebook: "
-                        "only a level 3 notebook names the published methods it runs")
-    if level == 3 and not methods and ladder:
-        findings.append(f"{rel}: metadata: a level 3 notebook lists the published methods of the SDD's Method ladder it runs "
-                        f"in caos.methods ({RULE})")
-    for method in methods:
-        if ladder is not None and ladder.get(method) not in {"classical", "sota"}:
-            findings.append(f"{rel}: metadata: {method!r} is not a published method of the SDD's Method ladder "
-                            "(classical or sota)")
-    return findings
-
-
 def check_notebook(root: Path, lang: str, topic: str, name: str, nb: dict, pins: set[str], claims: set[str],
                    engine: set[str], listed: set[str], findings: list[str], ladder: dict[str, str] | None = None) -> None:
     rel = f"notebooks/{lang}/{topic}/{name}"
@@ -585,7 +555,12 @@ def check_notebook(root: Path, lang: str, topic: str, name: str, nb: dict, pins:
         findings.append(f"{rel}: size: {size} bytes is above the {MAX_NOTEBOOK_BYTES} byte limit of a notebook")
     meta = nb["metadata"]
     cells = nb["cells"]
-    findings.extend(decoded_source_control_findings(rel, cells))
+    # Inspect decoded cell sources: JSON escapes can hide LaTeX-corrupting C0 bytes.
+    for index, cell in enumerate(cells, 1):
+        controls = sorted({ord(char) for char in text_of(cell["source"])
+                           if (ord(char) < 32 and char not in "\t\n\r") or ord(char) == 127})
+        for codepoint in controls:
+            findings.append(f"{rel}: source: cell {index} contains disallowed decoded control U+{codepoint:04X}")
     # ---- metadata
     extra = sorted(set(meta) - NOTEBOOK_KEYS)
     if extra:
@@ -668,8 +643,6 @@ def check_notebook(root: Path, lang: str, topic: str, name: str, nb: dict, pins:
             for b in beyond:
                 if b not in claims:
                     findings.append(f"{rel}: metadata: {b!r} is not a claim of the SDD's '## {BEYOND_SECTION}' section")
-        methods = caos.get("methods", [])
-        findings.extend(published_method_metadata_findings(rel, level, methods, ladder))
         if "render_tolerance" in caos:
             tolerance = caos["render_tolerance"]
             if not isinstance(tolerance, dict) or set(tolerance) != {
@@ -685,6 +658,19 @@ def check_notebook(root: Path, lang: str, topic: str, name: str, nb: dict, pins:
                         or not isinstance(tolerance.get("reason"), str)
                         or len(tolerance["reason"].strip()) < 20):
                     findings.append(f"{rel}: metadata: caos.render_tolerance exceeds the strict PNG-only drift policy")
+        methods = caos.get("methods", [])
+        if not (isinstance(methods, list) and all(isinstance(m, str) for m in methods)):
+            findings.append(f"{rel}: metadata: caos.methods is not a list of ids of the SDD's Method ladder")
+        else:
+            if methods and level != 3:
+                findings.append(f"{rel}: metadata: caos.methods lists methods but this is a level {level} notebook: "
+                                "only a level 3 notebook names the published methods it runs")
+            if level == 3 and not methods and ladder:
+                findings.append(f"{rel}: metadata: a level 3 notebook lists the published methods of the SDD's Method ladder it runs "
+                                f"in caos.methods ({RULE})")
+            for m in methods:
+                if ladder is not None and ladder.get(m) not in {"classical", "sota"}:
+                    findings.append(f"{rel}: metadata: {m!r} is not a published method of the SDD's Method ladder (classical or sota)")
     # ---- anatomy
     if not cells or cells[0]["cell_type"] != "markdown":
         findings.append(f"{rel}: anatomy: the first cell is not a markdown cell (title, level, prerequisites, reading time)")
@@ -932,6 +918,25 @@ VERSION = re.compile(r"\b\d+\.\d+\.\d+(?:\.\d+)*\b")
 DATE = re.compile(r"\b\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2})?)?\b")
 
 
+def load_bar(path: Path | None = None) -> dict:
+    """The bar's configuration (tooling, filler, placeholder markers, floors, import names, fingerprints) from ``scripts/notebook_bar.json``."""
+    return json.loads((path or BAR_FILE).read_text(encoding="utf-8"))
+
+
+def floor_at(bar: dict, key: str, level: int):
+    value = bar["floors"][key]
+    return value.get(str(level), value.get(str(FLOOR_LEVEL_DEFAULT))) if isinstance(value, dict) else value
+
+
+def parse_code(code: str) -> ast.Module | None:
+    """A code cell as a syntax tree (IPython magics and shell lines are blanked); None when it does not parse."""
+    clean = "\n".join("" if ln.lstrip().startswith(("%", "!")) else ln for ln in code.splitlines())
+    try:
+        return ast.parse(clean)
+    except SyntaxError:
+        return None
+
+
 class _VisibleHTML(HTMLParser):
     """Static visible content; hidden HTML cannot pad the notebook's teaching prose."""
 
@@ -1035,31 +1040,11 @@ def visible_markdown(text: str) -> str:
     return result
 
 
-def load_bar(path: Path | None = None) -> dict:
-    """The bar's configuration (tooling, filler, floors, import names, fingerprints) from ``scripts/notebook_bar.json``."""
-    return json.loads((path or BAR_FILE).read_text(encoding="utf-8"))
-
-
-def floor_at(bar: dict, key: str, level: int):
-    value = bar["floors"][key]
-    return value.get(str(level), value.get(str(FLOOR_LEVEL_DEFAULT))) if isinstance(value, dict) else value
-
-
-def parse_code(code: str) -> ast.Module | None:
-    """A code cell as a syntax tree (IPython magics and shell lines are blanked); None when it does not parse."""
-    clean = "\n".join("" if ln.lstrip().startswith(("%", "!")) else ln for ln in code.splitlines())
-    try:
-        return ast.parse(clean)
-    except SyntaxError:
-        return None
-
-
 def strip_markup(text: str) -> str:
     """Markdown without what a reader does not read as prose: fenced and indented code, HTML comments, tables, display and inline math."""
-    text = visible_markdown(text)
     kept: list[str] = []
     fenced = False
-    for line in text.splitlines():
+    for line in visible_markdown(text).splitlines():
         if FENCE.match(line):
             fenced = not fenced
         elif not fenced:
@@ -1825,6 +1810,38 @@ def answer_matches(paragraph: str, outputs: str) -> tuple[bool, list[str]]:
     return False, quoted
 
 
+PLACEHOLDER_CODE = re.compile(r"^\s*raise\s+NotImplementedError\b", re.M)
+
+
+def placeholder_findings(rel: str, cells: list[dict], bar: dict) -> list[str]:
+    """NB-094: a cell that stands in for content not written. A marker token (``PLACEHOLDER``, ``TODO``, ``TBD``, ``FIXME``, whole
+    word and upper case, so the Spanish word "todo" is not one) in a markdown cell or a code comment, a placeholder phrase of the bar
+    file in a markdown cell (any case), or a code cell that raises ``NotImplementedError``. The markers are read from
+    ``scripts/notebook_bar.json`` (``placeholder``)."""
+    spec = bar["placeholder"]
+    tokens = re.compile(r"(?<![A-Za-z0-9_])(" + "|".join(re.escape(t) for t in spec["tokens"]) + r")(?![A-Za-z0-9_])")
+    out: list[str] = []
+    for i, cell in enumerate(cells):
+        text = text_of(cell.get("source", ""))
+        kind = cell.get("cell_type")
+        if kind == "markdown":
+            hit = tokens.search(text)
+            flat = " ".join(text.split()).lower()
+            phrase = next((p for p in spec["phrases"] if p.lower() in flat), None)
+            if hit or phrase:
+                out.append(f"{rel}: bar: markdown cell {i + 1} holds the placeholder {(hit.group(1) if hit else phrase)!r}: "
+                           f"a notebook ships written content only")
+        elif kind == "code":
+            comments = "\n".join(ln.split("#", 1)[1] for ln in text.splitlines() if "#" in ln)
+            hit = tokens.search(comments)
+            if hit:
+                out.append(f"{rel}: bar: code cell {i + 1} holds the placeholder {hit.group(1)!r} in a comment: "
+                           f"a notebook ships written content only")
+            if PLACEHOLDER_CODE.search(text):
+                out.append(f"{rel}: bar: code cell {i + 1} raises NotImplementedError: a notebook ships written content only")
+    return out
+
+
 def reading_findings(rel: str, r: Reading, bar: dict) -> list[str]:
     out: list[str] = []
     level = r.level or FLOOR_LEVEL_DEFAULT
@@ -1861,6 +1878,7 @@ def reading_findings(rel: str, r: Reading, bar: dict) -> list[str]:
     for sentence in bar["filler"]:
         if sentence.lower() in flat:
             out.append(f"{rel}: bar: generic filler sentence {sentence!r} (it would fit any product)")
+    out.extend(placeholder_findings(rel, r.cells, bar))
     question, answer = MARKERS[r.lang]
     if not r.question():
         out.append(f"{rel}: bar: the first cell does not state the question ({question})")

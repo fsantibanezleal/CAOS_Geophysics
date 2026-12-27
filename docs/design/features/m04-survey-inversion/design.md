@@ -43,10 +43,12 @@ trusted calibration state.
 | magnetic_survey_bundle.py | bounded arrays/manifest/hash roundtrip, local atomic generation | auth, hosted secrets, provider acquisition |
 | run_magnetic_survey.py | explicit local source/config/output commands and non-success exits | implicit HTTP, install, native controller activation |
 
-`magnetic_optimizer_adapter.py` binds the two currently supported linear
-quantities to the repository's original physical optimizer and objective
-certificates. The exact total-field-anomaly lane is explicitly refused because
-its nonlinear Gauss–Newton binding is not accepted. The current-source S2-A
+`magnetic_optimizer_adapter.py` binds the two linear quantities to the
+repository's original physical optimizer and objective certificates. The
+separate exact-total lane uses a bounded nonlinear Gauss–Newton solver with
+true-objective line search and projected KKT termination. Its local development
+and frozen outer evaluation are implemented. Its negative predictive result
+does not establish field or online acceptance. The earlier linear S2-A
 528-cell, 288-observation matrix completed all 24 beta/fold cells: 9/16
 candidates are eligible and the frozen rule selected `beta-1000-l2`. The new
 development-only refit has the same model SHA-256 as the prior frozen model.

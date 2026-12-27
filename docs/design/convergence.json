@@ -1,7 +1,7 @@
 {
   "schema": "geophysics.sdd-convergence/v1",
   "sdd_path": "docs/design/SDD.md",
-  "sdd_sha256": "ee7b244e81903cd6af05b4d6365055c523e2145a38447a70efec58f45ae760cf",
+  "sdd_sha256": "6f48f76dc134313e2dde29b60d714e0a682479e4e39560093e1f3b3c25435183",
   "assessed_revision": "f1cb37ccdc493706715e29c8fbfa4a82c91e7ddf",
   "assessed_at": "2026-12-12T20:18:57Z",
   "release": {
@@ -25,7 +25,7 @@
         },
         {
           "path": "docs/design/features/stead-source-reconciliation/validation.md",
-          "sha256": "2da6560749321c4738e0ef54ea677d67a7fec62e5287b83b86fd124f7a88d65a"
+          "sha256": "2f3b94615331d65434f802a3a33fcee7c9481ee517c9f6fd12f8f2d1570f1d98"
         }
       ],
       "receipts": []
@@ -663,7 +663,7 @@
         },
         {
           "path": "docs/design/features/m04-survey-inversion/validation.md",
-          "sha256": "8b9d4b75e27d7fc42231f2e6c9f430c2f5bb284ae1d0afb2a044462f5edabe67"
+          "sha256": "95bc87a79c7f30edf64fc0b53feaeb93a935c6f2a49e5aaaaf98532bd39e7701"
         },
         {
           "path": "docs/validation/ui-shell-gate-2026-11-21.json",
@@ -1052,9 +1052,9 @@
     },
     {
       "id": "R-015",
-      "verdict": "pass",
+      "verdict": "unresolved",
       "declared_gate": "frontend/e2e/visual-matrix.spec.ts::fit_and_pointer_navigation.",
-      "note": "At source revision f1cb37ccdc493706715e29c8fbfa4a82c91e7ddf, `npm run build` succeeded and the exact six-route browser matrix passed 16 expected states with zero skipped, unexpected or flaky cases in 42.517 s: EN/ES, light/dark, desktop/phone, and reduced-motion/no-preference. The versioned JSON report is committed; Playwright result artifacts are retained at D:\\_Datos\\CAOS_Geophysics\\validation\\r015-visual-matrix-head-f1cb37c-2026-12-12. This qualifies the named layout/pointer gate only; product aesthetic acceptance, scientific acceptance, host admission and release acceptance remain separate.",
+      "note": "At source revision f1cb37ccdc493706715e29c8fbfa4a82c91e7ddf, `npm run build` succeeded and the exact six-route browser matrix passed 16 expected states with zero skipped, unexpected or flaky cases in 42.517 s: EN/ES, light/dark, desktop/phone, and reduced-motion/no-preference. The versioned JSON report is committed; Playwright result artifacts are retained at D:\\_Datos\\CAOS_Geophysics\\validation\\r015-visual-matrix-head-f1cb37c-2026-12-12. This qualifies the named layout/pointer gate only; product aesthetic acceptance, scientific acceptance, host admission and release acceptance remain separate. This measured receipt predates the current shell and Vite upgrade; current visual acceptance must be remeasured.",
       "evidence": [
         {
           "path": "docs/validation/shell-gate-20261025.json",
@@ -1200,7 +1200,7 @@
         },
         {
           "path": "frontend/package.json",
-          "sha256": "b5f4593552464e4cf62d2c01507ba39492fb0cfe1f8fb7bb6516b4d6c8e4588b"
+          "sha256": "1d13b0432d02a4431c1ea3f68586f8d5a4e57fa8ff2f930f62544beb5f1fd1f5"
         },
         {
           "path": "notebooks/en/02-gravity/03-long-valley-time-lapse-processing.ipynb",
@@ -1347,7 +1347,7 @@
         },
         {
           "path": "frontend/package.json",
-          "sha256": "b5f4593552464e4cf62d2c01507ba39492fb0cfe1f8fb7bb6516b4d6c8e4588b"
+          "sha256": "1d13b0432d02a4431c1ea3f68586f8d5a4e57fa8ff2f930f62544beb5f1fd1f5"
         },
         {
           "path": "scripts/verify_single_vps_release.py",

@@ -6,7 +6,7 @@ Awaiting main ownership/approval after current units and MT runtime converge. No
 
 | ID | statement | gate |
 | --- | --- | --- |
-| MU-001 | WHEN an authenticated owner uploads exact gravity-stations-1 JSON, THE API SHALL preserve private immutable raw bytes and transport SHA-256 plus a separately retained scientific source identity; reject unauthorized/cross-owner access, unsafe paths, missing private-storage permission and resource overruns without leaking content. Private permission SHALL NOT imply public redistribution rights. | `tests/api/test_gravity_station_json.py::test_private_exact_bytes_and_ownership` |
+| MU-001 | WHEN an authenticated owner uploads exact gravity-stations-1 JSON, THE API SHALL preserve private immutable raw bytes and transport SHA256 plus a separately retained scientific source identity; reject unauthorized/cross-owner access, unsafe paths, missing private-storage permission and resource overruns without leaking content. Private permission SHALL NOT imply public redistribution rights. | `tests/api/test_gravity_station_json.py::test_private_exact_bytes_and_ownership` |
 
 | MU-002 | IF schema, physical units/sign/component/datum, finite numeric error/geometry, instrument status or ordered correction lineage is missing/ambiguous, THEN admission SHALL reject with typed field paths and no guessed metadata, parser coercion or computed child. | `tests/api/test_gravity_station_json.py::test_strict_physics_and_no_csv_relabelling` |
 

@@ -43,7 +43,7 @@ jobs:
           python-version: "3.12"
           cache: pip
       - name: Install lightweight contract and lint checkers
-        run: pip install ruff==0.15.18 jsonschema==4.25.1
+        run: pip install ruff==0.15.18 jsonschema==4.26.0
       - name: Lint
         run: ruff check data-pipeline tests scripts/build_api_contracts.py scripts/build_api_payload_schemas.py scripts/check_api_contracts.py
       - name: CONTRACT 2, manifests <-> artifacts consistent (no drift)
@@ -146,7 +146,7 @@ jobs:
         if: steps.frontend-inputs.outputs.changed == 'true'
         uses: actions/setup-node@v4
         with:
-          node-version: "22.12.0"
+          node-version: "24"
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - name: No template residue (instantiated products must replace the example pipeline)
