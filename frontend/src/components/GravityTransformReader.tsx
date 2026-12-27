@@ -88,17 +88,17 @@ export function GravityTransformReader({es,onCurated}: {es:boolean; onCurated:()
               {view.stations.map((s,i) => { const v=s[stationQuantity]; return <circle key={s.id} cx={px(s.x)} cy={py(s.y)} r={i===selected?7:4}
                 fill={v===null?"none":color(v,stationQuantity==="residual"?[-stationMax,stationMax]:[stationMin,stationHigh],"field")}
                 stroke="currentColor" strokeWidth={s.partition==="holdout"?1.8:0.6} onClick={()=>setSelected(i)}>
-                <title>{s.id} · {s.partition} · {v===null?"—":fmt(v)+" mGal"}</title></circle>; })}
+                <title>{s.id} · {s.partition} · {v===null?"–":fmt(v)+" mGal"}</title></circle>; })}
               <text x="370" y="441" textAnchor="middle" fill="currentColor">E [m]</text><text transform="translate(16 215) rotate(-90)" textAnchor="middle" fill="currentColor">N [m]</text>
             </svg>
             <p>{t("Outlined holdout stations are excluded from fitting. Empty markers have no supported prediction.","Las estaciones retenidas con borde se excluyen del ajuste. Los símbolos vacíos carecen de predicción soportada.")}</p>
           </figure>
           <label className="select-control"><span>{t("Station","Estación")}</span><select className="select" aria-label={t("Station","Estación")} value={selected} onChange={e=>setSelected(Number(e.target.value))}>{view.stations.map((s,i)=><option key={s.id} value={i}>{s.id}</option>)}</select></label>
           <dl><div><dt>{t("Partition","Partición")}</dt><dd>{station.partition}</dd></div><div><dt>{t("Observed","Observado")}</dt><dd>{fmt(station.observed)} mGal</dd></div>
-          <div><dt>{t("Predicted","Predicho")}</dt><dd>{station.predicted===null?"—":fmt(station.predicted)+" mGal"}</dd></div>
-          <div><dt>{t("Residual (predicted − observed)","Residuo (predicho − observado)")}</dt><dd>{station.residual===null?"—":fmt(station.residual)+" mGal"}</dd></div>
+          <div><dt>{t("Predicted","Predicho")}</dt><dd>{station.predicted===null?"–":fmt(station.predicted)+" mGal"}</dd></div>
+          <div><dt>{t("Residual (predicted − observed)","Residuo (predicho − observado)")}</dt><dd>{station.residual===null?"–":fmt(station.residual)+" mGal"}</dd></div>
           <div><dt>{t("Fit standard deviation","Desviación estándar de ajuste")}</dt><dd>{fmt(station.sigma)} mGal</dd></div>
-          <div><dt>{t("Holdout RMSE","RMSE retenido")}</dt><dd>{typeof view.holdout.rmse_mgal==="number"?fmt(view.holdout.rmse_mgal)+" mGal":"—"}</dd></div></dl>
+          <div><dt>{t("Holdout RMSE","RMSE retenido")}</dt><dd>{typeof view.holdout.rmse_mgal==="number"?fmt(view.holdout.rmse_mgal)+" mGal":"–"}</dd></div></dl>
           <p>{t("Conditional uncertainty excludes geometry, model selection and geological uncertainty. Equivalent-source coefficients do not represent density.","La incertidumbre condicional excluye geometría, selección del modelo e incertidumbre geológica. Los coeficientes no representan densidad.")}</p>
           <p>SHA-256 <code>{view.resultSha}</code></p>
         </section>

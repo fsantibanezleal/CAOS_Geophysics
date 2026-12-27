@@ -93,8 +93,8 @@ export function GravityEquivalentWorkbench({es,onCurated,initialFile,initialRefe
       </section>
       <label className="select-control"><span>{t("Station","Estación")}</span><select className="select" value={selected} onChange={e=>setSelected(Number(e.target.value))}>{fit.stations.map((s,i)=><option key={s.id} value={i}>{s.id} · {s.partition}</option>)}</select></label>
       <dl><div><dt>{t("Observed","Observado")}</dt><dd>{fmt(fit.stations[selected].value)} mGal</dd></div><div><dt>{t("Predicted","Predicho")}</dt><dd>{fit.predictions[selected].value===null?fit.predictions[selected].reason:fmt(fit.predictions[selected].value!)+" mGal"}</dd></div>
-        <div><dt>{t("Signed residual","Residual con signo")}</dt><dd>{fit.predictions[selected].value===null?"—":fmt(fit.predictions[selected].value!-fit.stations[selected].value)+" mGal"}</dd></div>
-        <div><dt>{t("Covered holdout RMSE","RMSE retenido con cobertura")}</dt><dd>{fit.rmse===null?"—":fmt(fit.rmse)+" mGal"} · {fit.coveredHoldout}</dd></div></dl>
+        <div><dt>{t("Signed residual","Residual con signo")}</dt><dd>{fit.predictions[selected].value===null?"–":fmt(fit.predictions[selected].value!-fit.stations[selected].value)+" mGal"}</dd></div>
+        <div><dt>{t("Covered holdout RMSE","RMSE retenido con cobertura")}</dt><dd>{fit.rmse===null?"–":fmt(fit.rmse)+" mGal"} · {fit.coveredHoldout}</dd></div></dl>
       <p>SHA-256 <code>{identity.current}</code></p><button className="btn" onClick={exportResult}>{t("Export result","Exportar resultado")}</button>
     </section>}
   </main></div>;

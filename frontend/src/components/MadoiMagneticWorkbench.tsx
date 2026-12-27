@@ -98,7 +98,7 @@ export function MadoiMagneticWorkbench({ es, onCurated }: { es: boolean; onCurat
         </section>
         <section className="project-note"><h2>{t("Rock observations", "Observaciones de rocas")}</h2>
           <div style={{ overflowX: "auto" }}><table><thead><tr><th>{t("Sheet row", "Fila")}</th><th>{t("Site", "Sitio")}</th><th>χ [SI]</th><th>n</th><th>{t("Inspect", "Inspección")}</th></tr></thead>
-            <tbody>{data.rocks.map(r => <tr key={r.sheet_row}><td>{r.sheet_row}</td><td>{r.site ?? r.id ?? "—"}</td>
+            <tbody>{data.rocks.map(r => <tr key={r.sheet_row}><td>{r.sheet_row}</td><td>{r.site ?? r.id ?? "–"}</td>
               <td>{fmt(r.susceptibility_si, es, 7)}</td><td>{r.measurements}</td><td><button className="btn" onClick={() => { setLayer("rocks"); setSelected(r.sheet_row); }}
                 aria-label={t(`View row ${r.sheet_row}`, `Ver fila ${r.sheet_row}`)}>{t("Inspect", "Inspeccionar")}</button></td></tr>)}</tbody></table></div></section>
         <section className="project-note"><h2>{t("Interpretation limits", "Límites de interpretación")}</h2>
