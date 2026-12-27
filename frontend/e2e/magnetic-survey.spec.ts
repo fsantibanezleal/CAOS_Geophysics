@@ -277,3 +277,13 @@ test("replays_an_exact_total_solver_export", async ({ page }) => {
   await expect(page.getByTestId("m04-local-resolution").locator("canvas")).toHaveCount(1);
   expect(writes).toEqual([]);
 });
+
+for (const lang of ["en", "es"] as const) test(`explains_the_user_survey_intake_${lang}`, async ({ page }) => {
+  await page.addInitScript(language => localStorage.setItem("caos.lang", language), lang);
+  await page.goto("/app?instrument=magnetic-survey-result");
+  const open = page.getByRole("button", { name: lang === "es" ? "Abrir archivos de resultados" : "Open result files" });
+  if (await open.isVisible()) await open.click();
+  await page.getByText(lang === "es" ? "Calcular con su levantamiento" : "Calculate with your survey", { exact: true }).click();
+  await expect(page.getByText(/run_magnetic_survey.py intake --metadata/)).toBeVisible();
+  await expect(page.getByText(lang === "es" ? /Abra result-view.json del directorio/ : /Open result-view.json from the result directory/)).toBeVisible();
+});

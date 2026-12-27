@@ -14,8 +14,8 @@ from magnetic_survey_json import parse_request
 ROOT = Path(__file__).resolve().parents[2]
 
 
-def inputs():
-    doc = json.loads((ROOT / "tests/fixtures/magnetic_survey/generated/requests/S2-A-linear_tmi_nT.json").read_bytes())
+def inputs(quantity="linear_tmi_nT", recorded=False):
+    doc = json.loads((ROOT / f"tests/fixtures/magnetic_survey/generated/requests/S2-A-{quantity}.json").read_bytes())
     def data(value):
         return value["data"]
     mesh = doc["geometry"]["mesh"]
@@ -24,8 +24,8 @@ def inputs():
         prior[key] = data(prior[key])
     metadata = dict(source={k: v for k, v in doc["source"].items() if k not in ("original_sha256", "original_bytes")},
                     frame=dict(doc["frame"], origin=data(doc["frame"]["origin"])),
-                    inducing_field=doc["inducing_field"], quantity="linear_tmi_nT",
-                    timestamp_policy="unavailable_declared", geometry_basis="Authored test geometry",
+                    inducing_field=doc["inducing_field"], quantity=quantity,
+                    timestamp_policy="recorded_utc" if recorded else "unavailable_declared", geometry_basis="Authored test geometry",
                     mesh={k: data(v) for k, v in mesh.items()},
                     partition={"block_width_m": data(doc["geometry"]["partition"]["block_width_m"]),
                                "buffer_m": doc["geometry"]["partition"]["buffer_m"]},
@@ -33,18 +33,24 @@ def inputs():
                     policy={k: doc["policy"][k] for k in ("resource_profile", "optimizer_binding")})
     stream = io.StringIO(newline="")
     writer = csv.writer(stream, lineterminator="\n")
-    writer.writerow(["row_id", "group_id", "easting_m", "northing_m", "up_m", "qc_reason", "value_nT", "sd_value_nT"])
+    components = ["E_nT", "N_nT", "U_nT"] if quantity == "secondary_enu_nT" else ["value_nT"]
+    width = len(components)
+    writer.writerow(["row_id", "group_id", "easting_m", "northing_m", "up_m", "qc_reason",
+                     *(["timestamp_utc"] if recorded else []), *components, *("sd_"+c for c in components)])
     xyz = data(doc["geometry"]["receivers_m"])
     values = data(doc["observations"]["values"])
     sd = data(doc["noise"]["values"])
     for i, row_id in enumerate(doc["acquisition"]["row_ids"]):
         writer.writerow([row_id, doc["acquisition"]["group_ids"][i], *xyz[3*i:3*i+3],
-                         doc["geometry"]["qc_reason"][i], values[i], sd[i]])
+                         doc["geometry"]["qc_reason"][i], *(["2026-01-01T00:00:00Z"] if recorded else []),
+                         *values[width*i:width*(i+1)], *sd[width*i:width*(i+1)]])
     return json.dumps(metadata).encode(), stream.getvalue().encode(), doc
 
 
-def test_intake_preserves_measurements_and_binds_both_inputs():
-    metadata, table, original_doc = inputs()
+@pytest.mark.parametrize("quantity", ["linear_tmi_nT", "exact_total_anomaly_nT", "secondary_enu_nT"])
+@pytest.mark.parametrize("recorded", [False, True])
+def test_intake_preserves_measurements_and_binds_both_inputs(quantity, recorded):
+    metadata, table, original_doc = inputs(quantity, recorded)
     request, normalized, receipt = assemble(metadata, table)
     handle = parse_request(request)
     _verify_original(handle, request, normalized)
@@ -53,6 +59,7 @@ def test_intake_preserves_measurements_and_binds_both_inputs():
     assert result["observations"] == original_doc["observations"]
     assert result["noise"] == original_doc["noise"]
     assert result["acquisition"]["row_ids"] == original_doc["acquisition"]["row_ids"]
+    assert result["acquisition"]["timestamps"] == (["2026-01-01T00:00:00Z"] * 288 if recorded else None)
     assert json.loads(receipt)["inputs"]["table_sha256"] == hashlib.sha256(table).hexdigest()
     assert json.loads(receipt)["outputs"]["observations_sha256"] == hashlib.sha256(normalized).hexdigest()
 
