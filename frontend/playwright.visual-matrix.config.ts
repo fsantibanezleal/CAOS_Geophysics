@@ -36,7 +36,7 @@ export default defineConfig({
     trace: "retain-on-failure",
   },
   webServer: {
-    command: "node node_modules/vite/bin/vite.js preview --host 127.0.0.1 --port 8897 --strictPort",
+    command: `node node_modules/vite/bin/vite.js preview --host 127.0.0.1 --port 8897 --strictPort${process.env.CAOS_VISUAL_BUILD ? ` --outDir "${process.env.CAOS_VISUAL_BUILD}"` : ""}`,
     cwd: frontend,
     url: "http://127.0.0.1:8897/",
     reuseExistingServer: false,

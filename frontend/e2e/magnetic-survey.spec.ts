@@ -201,3 +201,26 @@ test("rejects_an_oversized_view_before_parsing", async ({ page }) => {
     unlinkSync(oversizedPath);
   }
 });
+
+test("replays_the_solver_export_without_a_browser_recalculation", async ({ page }) => {
+  const viewPath = process.env.GEOPHYSICS_M04_RESULT_VIEW;
+  const originalPath = process.env.GEOPHYSICS_M04_ORIGINAL;
+  test.skip(!viewPath || !originalPath, "Set both paths to the verified local solver export and its exact acquisition.");
+  const writes: string[] = [];
+  page.on("request", request => { if (request.method() !== "GET") writes.push(request.method()); });
+  await page.goto("/app?instrument=magnetic-survey-result");
+  const openFiles = page.getByRole("button", { name: "Open result files" });
+  if (await openFiles.isVisible()) await openFiles.click();
+  await page.getByLabel("M04 result-view.json").setInputFiles(viewPath!);
+  await page.getByLabel("Exact original acquisition file").setInputFiles(originalPath!);
+  await page.getByRole("button", { name: "Verify and inspect" }).click();
+  await expect(page.getByTestId("m04-local-source-identity")).toContainText("070ff0b6fcc7e26c9d30701b871987fc841a7a0cf0fc73f58187dec93fabdd94");
+  await expect(page.getByText("Selected candidate beta-1000-l2")).toBeVisible();
+  await expect(page.getByText("Outer RMS 20.64966 nT")).toBeVisible();
+  await expect(page.getByTestId("m04-linked-observation-view").locator('svg g[role="button"]')).toHaveCount(288);
+  const model = page.getByTestId("m04-linked-model-view");
+  await expect(model.getByTestId("m04-physical-3d-volume").locator("canvas")).toHaveCount(1);
+  await model.locator('.range-control input[type=range]').first().press("End");
+  await expect(model.getByTestId("m04-physical-3d-volume")).toHaveAttribute("data-angle", "350");
+  expect(writes).toEqual([]);
+});
