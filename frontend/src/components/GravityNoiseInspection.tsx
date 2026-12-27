@@ -45,7 +45,7 @@ export function GravityNoiseInspection({ calibrationHash, es }: { calibrationHas
         <svg viewBox="0 0 500 85" role="img" aria-label={t("Density quantiles in kg/m³", "Cuantiles de densidad en kg/m³")}>
           <path d="M30 38H470" stroke="currentColor" opacity=".3" />
           <path d="M30 38H470" stroke="currentColor" strokeWidth="5" />
-          <circle cx={30 + 440 * (q.p50[cell] - q.p05[cell]) / (q.p95[cell] - q.p05[cell] || 1)} cy="38" r="7" fill="currentColor" />
+          <circle cx={q.p95[cell] === q.p05[cell] ? 250 : 30 + 440 * (q.p50[cell] - q.p05[cell]) / (q.p95[cell] - q.p05[cell])} cy="38" r="7" fill="currentColor" />
           <text x="30" y="72" fontSize="13">{fmt(q.p05[cell])}</text>
           <text x="250" y="16" textAnchor="middle" fontSize="13">{fmt(q.p50[cell])} kg/m³</text>
           <text x="470" y="72" textAnchor="end" fontSize="13">{fmt(q.p95[cell])}</text>
