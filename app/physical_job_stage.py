@@ -75,3 +75,67 @@ def complete_physical_stage(files, prepared, *, version, metrics, stdout, stderr
                  bytes=len(data), sha256=byte_sha(data))
             for kind, role, lane, data in (('dataset','dataset_copy','datasets',child),
                                            ('result','result_copy','results',result))]
+
+
+def reserve_stage_publication_transaction(connection, files, *, owner_id, project_id, job_id, intent_id, created_us):
+    """Bind the sealed copies to a durable dual-target intent before installation.
+
+    The caller commits this transaction before installing either copy. A stale
+    proposed version rolls back the allocation and leaves the sealed stage.
+    """
+    from app.physical_debt import sealed_stage
+    from app.physical_forest import reserve_child_intent_transaction
+    from app.physical_roots import _ledger
+    for value in (owner_id, project_id, job_id, intent_id):
+        uuid(value)
+    with _ledger(connection, caller_owned=True):
+        control = _row(connection, 'SELECT * FROM physical_job_controls WHERE job_id=? AND owner_id=? AND project_id=?',
+                       (job_id, owner_id, project_id))
+        _, inventory = sealed_stage(connection, control)
+        slots = {s['role']:s for s in inventory['initial_files']}
+        child_slot = slots['dataset_copy']
+        child = decode(files.read(f'.job-staging/{job_id}/dataset.json', cap=child_slot['max_bytes'],
+            expected_bytes=child_slot['actual_bytes'], expected_sha256=child_slot['actual_sha256']), child_slot['max_bytes'])
+        require(child['dataset_id'] == child_slot['artifact_id'], 'physical_stage_child_identity')
+        targets = []
+        for kind, lane in (('dataset','datasets'), ('result','results')):
+            slot = slots[kind+'_copy']
+            targets.append(dict(kind=kind, artifact_id=slot['artifact_id'],
+                storage_key=f"derived/{owner_id}/{project_id}/{lane}/{slot['artifact_id']}.json",
+                bytes=slot['actual_bytes'], sha256=slot['actual_sha256']))
+        ordinal = reserve_child_intent_transaction(connection, owner_id=owner_id, project_id=project_id,
+            parent_dataset_id=control['dataset_id'], parent_dataset_sha256=control['dataset_sha256'], job_id=job_id,
+            stage_id=job_id, child_dataset_id=child_slot['artifact_id'], intent_id=intent_id,
+            created_us=created_us, targets=targets)
+        require(child['version'] == ordinal, 'physical_stage_version_changed')
+        return targets
+
+
+def install_stage_publication(connection, files, *, owner_id, project_id, job_id, intent_id):
+    """Install a previously committed intent using independent exclusive copies.
+
+    Call with a fresh connection after the intent commit. Failures retain any
+    copied bytes and the intent for the existing recovery classification.
+    """
+    from app.physical_debt import sealed_stage
+    from app.physical_forest import _targets
+    from app.physical_roots import _ledger
+    for value in (owner_id, project_id, job_id, intent_id):
+        uuid(value)
+    with _ledger(connection, caller_owned=True):
+        intent = _row(connection, 'SELECT * FROM physical_publication_intents WHERE intent_id=? AND owner_id=? AND project_id=?',
+                      (intent_id, owner_id, project_id))
+        require(intent['kind'] == 'job' and intent['job_id'] == job_id and intent['phase'] == 'prepared',
+                'physical_stage_intent')
+        control = _row(connection, 'SELECT * FROM physical_job_controls WHERE job_id=?', (job_id,))
+        _, inventory = sealed_stage(connection, control)
+        slots = {s['role']:s for s in inventory['initial_files']}
+        rows = connection.execute('SELECT kind,artifact_id,storage_key,bytes,sha256 FROM physical_publication_targets '
+                                  'WHERE intent_id=? ORDER BY kind', (intent_id,)).fetchall()
+        targets = [dict(zip(('kind','artifact_id','storage_key','bytes','sha256'), row)) for row in rows]
+        _targets(connection, control, targets, intent['child_dataset_id'], job_id, owner_id, project_id)
+    for target in targets:
+        slot = slots[target['kind']+'_copy']
+        files.install(f'.job-staging/{job_id}/'+slot['leaf'], target['storage_key'], cap=slot['max_bytes'],
+                      expected_bytes=target['bytes'], expected_sha256=target['sha256'])
+    return targets

@@ -9,7 +9,8 @@ import pytest
 
 from app.physical_contract import CORRECTION, byte_sha, canonical, digest
 from app.physical_job_intake import reserve_physical_job_transaction, seal_physical_job_transaction
-from app.physical_job_stage import prepare_physical_stage, complete_physical_stage
+from app.physical_job_stage import (prepare_physical_stage, complete_physical_stage,
+    reserve_stage_publication_transaction, install_stage_publication)
 from tests.api.test_physical_job_intake import physical_root as physical_root
 from tests.api.test_physical_root_intake import wal
 from tests.api.test_physical_roots import root_case as root_case
@@ -38,6 +39,13 @@ class StageFiles:
 
     def verify_directory(self, key, *, expected_files):
         self.fixture.verify_directory(key, expected_files=expected_files)
+
+    def install(self, source, target, *, cap, expected_bytes, expected_sha256):
+        body = self.read(source, cap=cap, expected_bytes=expected_bytes, expected_sha256=expected_sha256)
+        path = self.root / target
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with path.open('xb') as stream:
+            stream.write(body)
 
 
 def test_reserved_stage_to_sealed_inventory(physical_root, monkeypatch):
@@ -75,7 +83,7 @@ def test_reserved_stage_to_sealed_inventory(physical_root, monkeypatch):
     (stage/'scientific.json').write_bytes(sci)
     (stage/'complete.json').write_bytes(canonical(completion))
     # Publication of real scientific payloads is exercised by the child tests.
-    child = canonical(dict(dataset_id=prepared['child_dataset_id'], payload=science))
+    child = canonical(dict(dataset_id=prepared['child_dataset_id'], version=prepared['proposed_version'], payload=science))
     result = canonical(dict(job_id=job, output_dataset_sha256=byte_sha(child), scientific_result=science))
     monkeypatch.setattr('app.physical_compute.package_physical_outputs', lambda **kwargs: (child, result))
     targets = complete_physical_stage(files, prepared, version=2, metrics={}, stdout=b'', stderr=b'')
@@ -85,3 +93,15 @@ def test_reserved_stage_to_sealed_inventory(physical_root, monkeypatch):
         assert len(inventory['initial_files']) == 8
         assert (stage/'stdout.txt').read_bytes() == (stage/'stderr.txt').read_bytes() == b''
         db.commit()
+    intent = str(uuid4())
+    with closing(wal(path)) as db:
+        reserved_targets = reserve_stage_publication_transaction(db, files, **{
+            k:v for k,v in common.items() if k != 'batch_id'}, intent_id=intent, created_us=30)
+        assert reserved_targets == targets
+        db.commit()
+    with closing(wal(path)) as db:
+        assert install_stage_publication(db, files, **{k:v for k,v in common.items() if k != 'batch_id'},
+                                         intent_id=intent) == targets
+        db.commit()
+    for target in targets:
+        assert byte_sha((fixture.root / target['storage_key']).read_bytes()) == target['sha256']
