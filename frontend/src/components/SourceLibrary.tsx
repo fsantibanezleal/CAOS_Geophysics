@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { useShellLang } from "@fasl-work/caos-app-shell";
 import ledger from "../../../data/source-ledger.json";
+import { sourceRightsEs } from "../source-rights-es";
 
 type Source = {
   source_id: string;
@@ -33,6 +34,11 @@ const rightsLabels = {
   "derivative-only": ["Reviewed derivative only", "Solo derivado revisado"],
   forbidden: ["No reuse", "Sin reutilización"],
 } as const;
+
+function spanishRights(statement: string) {
+  return statement.split(/(CC BY-NC-SA 4\.0|CC BY 4\.0|CC0 1\.0)/g).map((part, index) =>
+    index % 2 ? <span key={index} translate="no">{part}</span> : part);
+}
 
 function byteLabel(value: number, spanish: boolean) {
   const locale = spanish ? "es-CL" : "en-US";
@@ -95,7 +101,7 @@ export function SourceLibrary() {
             <strong>{item.name}</strong><br />
             <span>{item.provider} · <code>{item.source_id}</code></span>
             <p>{item.use}</p>
-            <p>{item.citation}</p>
+            <p lang="en" translate="no">{item.citation}</p>
             {item.datasets?.length ? <details><summary>{text("Published subsets, sizes and array shapes", "Subconjuntos, tamaños y formas publicadas", spanish)}</summary><ul>{item.datasets.map(dataset =>
               <li key={dataset.name}><strong>{dataset.name}</strong> · {dataset.size} · {text("train", "entrenamiento", spanish)} {dataset.training.toLocaleString(spanish ? "es-CL" : "en-US")} / {text("validation", "validación", spanish)} {dataset.validation.toLocaleString(spanish ? "es-CL" : "en-US")}<br />{text("data", "datos", spanish)} <code>{dataset.input_shape}</code> → {text("velocity model", "modelo de velocidad", spanish)} <code>{dataset.output_shape}</code></li>
             )}</ul></details> : null}
@@ -104,7 +110,10 @@ export function SourceLibrary() {
           </th>
           <td>{item.format}<br />{item.expected_bytes ? byteLabel(item.expected_bytes, spanish) : item.acquisition === "generated" ? text("Generated locally", "Generado localmente", spanish) : spanish ? item.size_summary_es ?? item.size_summary ?? text("No fixed object size", "Sin tamaño fijo de objeto", spanish) : item.size_summary ?? text("No fixed object size", "Sin tamaño fijo de objeto", spanish)}
             {item.data_size_note && <details><summary>{text("Size and retrieval notes", "Notas de tamaño y recuperación", spanish)}</summary><p>{item.data_size_note}</p></details>}</td>
-          <td><strong>{rightsLabels[item.rights_decision][spanish ? 1 : 0]}</strong><br />{item.rights_statement}</td>
+          <td><strong>{rightsLabels[item.rights_decision][spanish ? 1 : 0]}</strong><br />
+            {spanish ? spanishRights(sourceRightsEs[item.source_id] ?? "Consulte la declaración original de derechos.") : item.rights_statement}
+            {spanish && <details><summary>Declaración original</summary><p lang="en" translate="no">{item.rights_statement}</p></details>}
+          </td>
           <td>{item.sha256 ? <><span>{text("Pinned source SHA-256", "SHA-256 fijado de la fuente", spanish)}</span><br /><code>{item.sha256}</code></> : item.acquisition === "generated" ? text("No external source bytes", "Sin bytes de fuente externa", spanish) : text("No locally pinned bytes or digest", "Bytes y hash sin fijar localmente", spanish)}<br />
             {item.acquisition === "fetch"
               ? <span>{text("Local acquisition: ", "Adquisición local: ", spanish)}<code>data-pipeline/acquire.py --source-id {item.source_id}</code></span>
