@@ -48,6 +48,8 @@ export default function copyProductData({ derived, out, repo }) {
   const copied = [];
   const problems = [];
   try {
+    copied.push(pin(join(derived, 'field/usgs-sgp/browser.json'), out, 'field/usgs-sgp/browser.json',
+      774465, '7fedf6e6f3074134d2785dadc87ab8c26939acdcb2be3b569931f0da297a75d2', 1000000));
     copied.push(pin(join(derived, 'field/ivrea/browser.json'), out, 'field/ivrea/browser.json',
       13256, 'c1edc20bcfc41538c276b232f4bed2c45815b7f0fdc45fe11b414e7cc32e4ab6', 50000));
     copied.push(pin(join(derived, 'field/madoi/browser.json'), out, 'field/madoi/browser.json',
