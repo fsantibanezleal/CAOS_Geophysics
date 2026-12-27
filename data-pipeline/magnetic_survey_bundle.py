@@ -535,13 +535,39 @@ def build_verified_result_bundle(request_bytes, matrix_dir, freeze_path, outer_p
 
     if type(request_bytes) is not bytes:
         fail("type", "$/request", "Exact request bytes required")
-    matrix, selected, plan, handle = magnetic_final_refit._load_and_verify_matrix(
-        request_bytes, matrix_dir,
-    )
-    freeze = magnetic_final_refit.verify_final_refit(request_bytes, matrix_dir, freeze_path)
-    outer = magnetic_outer_evaluation.verify_outer_evaluation(
-        request_bytes, matrix_dir, freeze_path, outer_path,
-    )
+    handle = parse_request(request_bytes)
+    exact = handle.metadata()["processing"]["quantity"] == "exact_total_anomaly_nT"
+    if exact:
+        import magnetic_exact_freeze as exact_freeze
+        import magnetic_exact_outer as exact_outer
+        matrix, selected, plan = exact_freeze.verify_matrix(request_bytes, matrix_dir)
+        freeze = exact_freeze.verify_exact_freeze(request_bytes, matrix_dir, freeze_path)
+        outer = exact_outer.verify_exact_outer(request_bytes, matrix_dir, freeze_path)
+        from sources import local_data_root
+        expected = (local_data_root() / "research-runs" / "m04-exact-outer" /
+                    (hashlib.sha256(request_bytes).hexdigest() + ".result.json")).resolve()
+        if outer_path.resolve() != expected:
+            fail("dependency", "$/receipts", "Exact outer path differs from the verified ledger")
+        # Normalize the independently verified exact lane to the portable schema.
+        import magnetic_inverse
+        from time import monotonic
+        usable = tuple(i for i, flag in enumerate(plan["inventory"]["usable"]["data"]) if flag)
+        q = np.asarray(freeze["fit"]["solver"]["q"], dtype=np.float64)
+        operator = magnetic_inverse.build_operator(request_bytes, usable, deadline=monotonic()+120.)
+        predicted = operator.evaluate(q)["prediction_nT"].reshape(-1, 1)
+        from magnetic_fit_assembly import read_selected_likelihood
+        _, observed, _ = read_selected_likelihood(handle, usable, plan["identity"]["seal_sha256"])
+        observed = observed.reshape(-1, 1)
+        outer = dict(outer, selection={"candidate_id": selected["id"],
+            "selected_model_sha256": freeze["frozen_model_sha256"]},
+            prediction={"quantity": "exact_total_anomaly_nT", "components": ["scalar"], "rows": usable,
+                "values_nT": predicted, "residual_observed_minus_predicted_nT": observed-predicted},
+            claims={k: False for k in ("field_source_verified", "field_geology_known", "method_accepted", "online_admitted")})
+        freeze = dict(freeze, fit=dict(freeze["fit"], model_q=q), runtime={})
+    else:
+        matrix, selected, plan, handle = magnetic_final_refit._load_and_verify_matrix(request_bytes, matrix_dir)
+        freeze = magnetic_final_refit.verify_final_refit(request_bytes, matrix_dir, freeze_path)
+        outer = magnetic_outer_evaluation.verify_outer_evaluation(request_bytes, matrix_dir, freeze_path, outer_path)
     if (outer.get("status") != "complete"
             or outer.get("selection", {}).get("candidate_id") != selected["id"]
             or outer.get("selection", {}).get("selected_model_sha256") != freeze.get("frozen_model_sha256")
@@ -600,7 +626,28 @@ def build_verified_result_bundle(request_bytes, matrix_dir, freeze_path, outer_p
     trace = fit.get("trace")
     from magnetic_fold_score import model_q_sha256
     beta = float(selected["beta"])
-    if selected["penalty"] == "l2":
+    if exact:
+        # The nonlinear solver records scalar iteration diagnostics and the
+        # final model. Export only the actual final model hash as a history row.
+        from magnetic_fit_assembly import read_selected_likelihood
+        from magnetic_likelihood import GaussianWhitener
+        fit_exact = freeze["fit"]
+        solver = fit_exact["solver"]
+        fit_rows = np.asarray(fit_exact["fit_rows"], dtype=np.int64)
+        doc, obs, noise = read_selected_likelihood(handle, tuple(int(i) for i in fit_rows), plan["identity"]["seal_sha256"])
+        whitener = GaussianWhitener(doc["noise"]["kind"], noise, np.arange(len(obs), dtype=np.int64))
+        residual = whitener.whiten(np.asarray(fit_exact["prediction_nT"]) - obs)
+        phi_d = float(residual @ residual)
+        total = float(solver["phi_engine"])
+        epsilon = 0. if selected["penalty"] == "l2" else float(solver["stages"][-1]["epsilon_q"])
+        kkt = (solver["kkt_normalized"] if epsilon == 0. else
+               solver["history"][-1]["projected_gradient_inf"])
+        history_records.append({"candidate": selected["id"], "fold": -1,
+            "phase": "l2" if epsilon == 0. else "sparse", "outer_iteration": int(solver["iterations"]),
+            "inner_iteration": 0, "beta": beta, "epsilon_q": epsilon, "phi_d": phi_d,
+            "phi_regularizer": max(0., total-phi_d), "objective": total, "kkt_inf": float(kkt),
+            "model_sha256": model_q_sha256(freeze["fit"]["model_q"]), "status": "converged"})
+    elif selected["penalty"] == "l2":
         if type(trace) is not dict:
             fail("dependency", "$/result/history", "L2 final refit has no trace object")
         trace_names = ("models_q", "kkt_normalized", "phi_d", "phi_m", "phi_engine")
@@ -673,15 +720,18 @@ def build_verified_result_bundle(request_bytes, matrix_dir, freeze_path, outer_p
         metrics[target] = best["id"] if best else None
 
     source = request_doc["source"]
-    evidence_identity = {
+    evidence_identity = ({"final_refit_product_commit": freeze["identity"]["product_commit"],
+        "matrix_product_commit": matrix["identity"]["product_commit"],
+        "matrix_sha256": freeze["identity"]["matrix_sha256"], "freeze_receipt_sha256": freeze["receipt_sha256"],
+        "outer_receipt_sha256": outer["receipt_sha256"], "runtime": {}} if exact else {
         "final_refit_product_commit": freeze["identity"]["final_refit_product_commit"],
         "matrix_product_commit": freeze["identity"]["matrix_product_commit"],
         "matrix_sha256": freeze["identity"]["matrix_sha256"],
         "freeze_receipt_sha256": freeze["receipt_sha256"],
         "outer_receipt_sha256": outer["receipt_sha256"],
         "runtime": freeze["runtime"],
-    }
-    optimizer_source = hashlib.sha256(canonical(freeze["identity"]["sources"])).hexdigest()
+    })
+    optimizer_source = hashlib.sha256(canonical(matrix["identity"]["sources"] if exact else freeze["identity"]["sources"])).hexdigest()
     result = {
         "schema": "magnetic-survey-result-1", "status": "complete",
         "identity": {

@@ -1,5 +1,6 @@
 """One-time outer scoring for a verified, frozen exact-total model."""
 from datetime import datetime, timezone
+import json
 from pathlib import Path
 import time
 
@@ -13,6 +14,38 @@ from magnetic_fit_assembly import read_selected_likelihood
 from magnetic_survey import plan_geometry
 from magnetic_survey_json import parse_request
 from sources import local_data_root
+
+
+def verify_exact_outer(raw, directory, freeze_path):
+    """Verify a consumed result without reading or scoring outer observations again."""
+    receipt = freeze.verify_exact_freeze(raw, directory, freeze_path)
+    key = storage._hash(raw)
+    root = (local_data_root() / "research-runs" / "m04-exact-outer").resolve()
+    records = []
+    for suffix in ("intent", "result"):
+        path = storage._safe_data_path(root / f"{key}.{suffix}.json", must_exist=True)
+        record = json.loads(path.read_bytes())
+        if record.get("receipt_sha256") != storage._receipt_hash(record):
+            raise ValueError("outer receipt integrity mismatch")
+        records.append(record)
+    intent, result = records
+    identity = intent["identity"]
+    if (intent.get("schema") != "magnetic-exact-outer-intent-1"
+        or result.get("schema") != "magnetic-exact-outer-result-1"
+        or result.get("status") != "complete" or result.get("identity") != identity
+        or identity.get("request_sha256") != key
+        or identity.get("matrix_sha256") != receipt["identity"]["matrix_sha256"]
+        or identity.get("freeze_sha256") != storage._hash(freeze_path.read_bytes())
+        or identity.get("model_sha256") != receipt["frozen_model_sha256"]
+        or any(result.get(k) is not False for k in ("method_accepted", "online_admitted", "field_validation"))):
+        raise ValueError("outer receipt identity mismatch")
+    for role in ("development", "outer"):
+        metric = result["metrics"][role]
+        if (type(metric.get("n_rows")) is not int or metric["n_rows"] <= 0
+            or any(not np.isfinite(metric[name]) or metric[name] < 0.
+                   for name in ("phi_d", "rms_nT", "normalized_rms"))):
+            raise ValueError("invalid outer metric")
+    return result
 
 
 def evaluate_exact(raw, directory, freeze_path):

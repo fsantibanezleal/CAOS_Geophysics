@@ -1335,3 +1335,22 @@ Validation on the current task branch:
 
 This changes visualization only. Full solver/field/UI acceptance remains open;
 the browser fixture cannot substitute for a locally produced, accepted bundle.
+
+## Exact-total nonlinear development and sealed outer control
+
+The S2-A authored synthetic exact-total request ran the 8-beta, 2-penalty,
+3-fold development matrix with bounded physical Gauss–Newton steps. The
+quadratic subproblem uses BVLS on a Cholesky factor of the GN curvature.
+The original nonlinear objective controls Armijo acceptance and exact-bound
+projected KKT controls termination. Sparse uses the frozen eight-epsilon IRLS
+schedule with refreshed true-objective and gradient checks. Failed folds are
+ineligible. The dense workspace check is an estimate, not measured peak RSS.
+
+Ten of 16 candidates completed all folds. The selected beta-1000-l2 model
+was refitted on development rows and frozen before one-time outer scoring.
+Development RMS was 1.29865 nT and outer RMS 20.64966 nT; standardized RMS
+was 2.59729 and 41.29931 respectively. This is a negative predictive result.
+The outer result is consumed and must not be used to tune this request.
+Receipts are retained in the external data root under
+`m04-exact-s2a-f08f992` and `research-runs/m04-exact-outer`.
+These results establish neither field validity nor online admission.

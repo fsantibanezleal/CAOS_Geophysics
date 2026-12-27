@@ -364,6 +364,25 @@ def _main(argv=None) -> int:
                 raise ValueError("output-dir: existing path must be a directory for receipt resume")
             if output_dir.is_symlink():
                 raise ValueError("output-dir: symlink forbidden")
+            if handle.metadata()["processing"]["quantity"] == "exact_total_anomaly_nT":
+                import magnetic_exact_matrix
+                import magnetic_exact_freeze
+                matrix = magnetic_exact_matrix.run_exact_matrix(
+                    request_raw, output_dir / "matrix", wall_seconds=args.wall_seconds)
+                selected = matrix.get("selected")
+                if selected is None:
+                    print(_summary({"status": "failed", "stage": "candidate_matrix"}))
+                    return 3
+                freeze_path = output_dir / "matrix" / f"final-refit-{selected}.json"
+                if freeze_path.exists():
+                    frozen = magnetic_exact_freeze.verify_exact_freeze(request_raw, freeze_path.parent, freeze_path)
+                else:
+                    frozen = magnetic_exact_freeze.freeze_exact(request_raw, freeze_path.parent, freeze_path,
+                                                               wall_seconds=args.wall_seconds)
+                print(_summary({"status": "calibrated" if frozen["status"] == "converged" else "failed",
+                    "selected": selected, "freeze": str(freeze_path), "receipt_sha256": frozen["receipt_sha256"],
+                    "method_accepted": False, "online_admitted": False}))
+                return 0 if frozen["status"] == "converged" else 3
             import magnetic_candidate_matrix
             import magnetic_final_refit
 
@@ -401,6 +420,19 @@ def _main(argv=None) -> int:
         freeze_path = _data_path(args.freeze, local_data_root(), must_exist=True)
         if freeze_path.parent != matrix_dir:
             raise ValueError("freeze: immutable model receipt must be inside its matrix directory")
+        if handle.metadata()["processing"]["quantity"] == "exact_total_anomaly_nT":
+            import magnetic_exact_freeze
+            import magnetic_exact_outer
+            frozen = magnetic_exact_freeze.verify_exact_freeze(request_raw, matrix_dir, freeze_path)
+            if args.operation == "verify":
+                print(_summary({"status": "verified", "selected": frozen["identity"]["selected_candidate"],
+                    "freeze_sha256": frozen["receipt_sha256"], "method_accepted": False, "online_admitted": False}))
+                return 0
+            result = magnetic_exact_outer.evaluate_exact(request_raw, matrix_dir, freeze_path)
+            print(_summary({"status": result["status"], "receipt_sha256": result["receipt_sha256"],
+                "outer_metrics": result.get("metrics", {}).get("outer"), "method_accepted": False,
+                "online_admitted": False}))
+            return 0 if result["status"] == "complete" else 3
         import magnetic_final_refit
 
         frozen = magnetic_final_refit.verify_final_refit(request_raw, matrix_dir, freeze_path)
