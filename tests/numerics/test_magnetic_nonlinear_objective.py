@@ -1,10 +1,12 @@
 import numpy as np
 import pytest
 from time import monotonic
+from pathlib import Path
 
 from magnetic_inverse import MagneticQuantity
 from magnetic_nonlinear_objective import ExactTotalObjective, solve_exact_total
 from magnetic_optimizer_adapter import MagneticRegularizer
+from magnetic_exact_fold import fit_exact_total
 
 
 def test_exact_total_gradient_and_gauss_newton():
@@ -37,3 +39,9 @@ def test_exact_total_gradient_and_gauss_newton():
         resource_limit_bytes=1024**3, admitted_bytes=1024**3)
     assert result["status"] == "converged", result["reason"]
     assert objective.evaluate(result["q"]) < phi
+
+
+def test_exact_fold_refuses_affine_source_before_build():
+    raw = (Path(__file__).parents[1] / "fixtures/magnetic_survey/generated/requests/S2-A-linear_tmi_nT.json").read_bytes()
+    with pytest.raises(ValueError, match="eligible exact-total"):
+        fit_exact_total(raw, 0, 1.)
