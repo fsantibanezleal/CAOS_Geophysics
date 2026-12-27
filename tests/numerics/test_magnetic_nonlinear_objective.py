@@ -61,3 +61,9 @@ def test_exact_total_development_fold_reaches_original_kkt():
     assert np.isfinite(result["residual_observed_minus_predicted_nT"]).all()
     assert result["outer_evaluation_performed"] is False
     assert result["method_accepted"] is False
+    sparse = fit_exact_total(raw, 0, 1., penalty="sparse_smallness", l2_result=result)
+    assert sparse["solver"]["status"] == "converged", sparse["solver"]["reason"]
+    assert len(sparse["solver"]["stages"]) == 8
+    assert all(row["monotonicity_pass"] for row in sparse["solver"]["history"])
+    with pytest.raises(ValueError, match="same-source"):
+        fit_exact_total(raw, 1, 1., penalty="sparse_smallness", l2_result=result)
