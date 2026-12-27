@@ -72,7 +72,7 @@
       "evidence": [
         {
           "path": "docs/design/features/project-processing-jobs/tasks.md",
-          "sha256": "bf95fc9123a6ffa50b36b8ff796fc3af4710fe5022881530f181cfee136a8040"
+          "sha256": "cfad1db6c2391fdc8a11561f30cf37cc3bbada99f50dd1ecb03404a845b114dd"
         },
         {
           "path": "docs/validation/m01-transforms-independent-review-2026-10-03.md",
@@ -93,7 +93,7 @@
       "evidence": [
         {
           "path": "docs/design/features/project-processing-jobs/tasks.md",
-          "sha256": "bf95fc9123a6ffa50b36b8ff796fc3af4710fe5022881530f181cfee136a8040"
+          "sha256": "cfad1db6c2391fdc8a11561f30cf37cc3bbada99f50dd1ecb03404a845b114dd"
         },
         {
           "path": "docs/validation/convergence-refresh-2026-11-10.md",
@@ -168,7 +168,7 @@
       "evidence": [
         {
           "path": "docs/design/features/project-processing-jobs/tasks.md",
-          "sha256": "bf95fc9123a6ffa50b36b8ff796fc3af4710fe5022881530f181cfee136a8040"
+          "sha256": "cfad1db6c2391fdc8a11561f30cf37cc3bbada99f50dd1ecb03404a845b114dd"
         },
         {
           "path": "docs/validation/mt-workbench-independent-review-2026-10-03.md",
@@ -196,7 +196,7 @@
         },
         {
           "path": "app/gravity_l2_compute.py",
-          "sha256": "11c76c412eb0e87dc21be4369c92eeb2df3450a16923fe649ac3b7dab42bff7d"
+          "sha256": "e47885c608551383c8741047c9a6d6ad2386f47223e4e231ea0c18c835af66b1"
         },
         {
           "path": "requirements-api-test.txt",
@@ -337,7 +337,7 @@
       "evidence": [
         {
           "path": "docs/design/features/project-processing-jobs/tasks.md",
-          "sha256": "bf95fc9123a6ffa50b36b8ff796fc3af4710fe5022881530f181cfee136a8040"
+          "sha256": "cfad1db6c2391fdc8a11561f30cf37cc3bbada99f50dd1ecb03404a845b114dd"
         },
         {
           "path": "docs/validation/actual-host-mt-2026-10-03.md",
@@ -663,7 +663,7 @@
         },
         {
           "path": "docs/design/features/m04-survey-inversion/validation.md",
-          "sha256": "5d74e665d3a10ca57ed8c14e86c19c40d65b81d076769f55d0cead685fbdbe29"
+          "sha256": "ea8d5550633201854dee47c3c070e641bbd168b44a1fb8a6659471cfb6111922"
         },
         {
           "path": "docs/validation/ui-shell-gate-2026-11-21.json",
@@ -900,7 +900,7 @@
         },
         {
           "path": "docs/design/features/project-processing-jobs/tasks.md",
-          "sha256": "bf95fc9123a6ffa50b36b8ff796fc3af4710fe5022881530f181cfee136a8040"
+          "sha256": "cfad1db6c2391fdc8a11561f30cf37cc3bbada99f50dd1ecb03404a845b114dd"
         },
         {
           "path": "docs/validation/mt-workbench-independent-review-2026-10-03.md",
@@ -1204,7 +1204,7 @@
         },
         {
           "path": "frontend/package.json",
-          "sha256": "1d13b0432d02a4431c1ea3f68586f8d5a4e57fa8ff2f930f62544beb5f1fd1f5"
+          "sha256": "79d7fd7225f4ed8b11df467445b07a26a249ef4cb25d96e0230a7d05e771abad"
         },
         {
           "path": "notebooks/en/02-gravity/03-long-valley-time-lapse-processing.ipynb",
@@ -1351,7 +1351,7 @@
         },
         {
           "path": "frontend/package.json",
-          "sha256": "1d13b0432d02a4431c1ea3f68586f8d5a4e57fa8ff2f930f62544beb5f1fd1f5"
+          "sha256": "79d7fd7225f4ed8b11df467445b07a26a249ef4cb25d96e0230a7d05e771abad"
         },
         {
           "path": "scripts/verify_single_vps_release.py",
