@@ -115,8 +115,8 @@ def run(stage):
     correction=method=='gravity.station-corrections/v1'
     packages=PINS if correction else TRANSFORM_PINS
     need({name:version(name) for name in packages}==packages)
-    expected=dict(schema='geophysics.physical-modules/v1',parser_sha256=PARSER_SHA,
-                  wrapper_sha256=sha(Path(__file__).read_bytes()),adapter_sha256=ADAPTER_SHA if correction else None,
+    expected=dict(schema='geophysics.physical-modules/v1',parser_sha256=DECODER_SHA,
+                  wrapper_sha256=sha((ROOT/'app/physical_compute.py').read_bytes()),adapter_sha256=ADAPTER_SHA if correction else None,
                   core_sha256=CORE_SHA,transform_sha256=None if correction else TRANSFORM_SHA,
                   runtime_manifest=dict(python=platform.python_version(),python_implementation='CPython',packages=packages))
     need(canonical(request['module_manifest'])==canonical(expected) and
