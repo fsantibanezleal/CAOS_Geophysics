@@ -84,26 +84,6 @@ jobs:
       - name: Repository area index
         run: python scripts/check_readme_areas.py
 
-  guards:
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 1
-      - name: Fetch the push comparison commit when it is not in the shallow checkout
-        if: github.event_name == 'push' && github.event.before != '' && !startsWith(github.event.before, '0000000000')
-        env:
-          BEFORE: ${{ github.event.before }}
-        run: |
-          if [[ ! "$BEFORE" =~ ^[0-9a-f]{40}$ ]]; then
-            echo "::error::push comparison revision is malformed"
-            exit 1
-          fi
-          if ! git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
-            git fetch --no-tags --depth=1 origin "$BEFORE"
-          fi
-          git cat-file -e "$BEFORE^{commit}"
       - id: frontend-inputs
         name: Detect frontend build inputs
         shell: bash
@@ -139,9 +119,6 @@ jobs:
             echo "::error::leaked local machine path (D:\\_Repos) in a tracked file"; fail=1; fi
           if [ "$fail" -eq 0 ]; then echo "guards: OK"; fi
           exit $fail
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
       - name: Set up the supported frontend runtime and npm cache
         if: steps.frontend-inputs.outputs.changed == 'true'
         uses: actions/setup-node@v4

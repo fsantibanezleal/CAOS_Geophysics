@@ -76,15 +76,15 @@ def read_user_gxf(body):
     return x+dx*np.arange(int(nx)),y+dy*np.arange(int(ny)),values.reshape(int(ny),int(nx))
 
 
-def compare_user_gxf(result, body, *, reference_crs, height_reference):
+def compare_user_gxf(result, body, *, reference_crs, height_reference, quantity):
     """Compare a declared common-frame reference without datum or height conversion."""
     frame=result.get('configuration',{}).get('frame',{})
     source=result.get('source',{})
     if (result.get('schema')!='magnetic-flightline-process-result-2' or
             not reference_crs or reference_crs!=frame.get('crs') or
             not height_reference or height_reference!=source.get('sensor_height_reference') or
-            source.get('value_unit')!='nT'):
-        raise ValueError('Matching declared CRS, height reference and nT are required')
+            not quantity or quantity!=source.get('value_quantity') or source.get('value_unit')!='nT'):
+        raise ValueError('Matching declared CRS, height reference, quantity and nT are required')
     rx,ry,reference=read_user_gxf(body)
     grid=result['grid']
     x,y=np.asarray(grid['x_easting_m']),np.asarray(grid['y_northing_m'])

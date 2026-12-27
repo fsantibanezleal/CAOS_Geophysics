@@ -23,17 +23,18 @@ def main():
         parser.add_argument('--'+key,type=Path,required=True)
     parser.add_argument('--reference-crs',required=True)
     parser.add_argument('--height-reference',required=True)
+    parser.add_argument('--quantity',required=True)
     parser.add_argument('--confirm-nt',action='store_true',required=True)
     args=parser.parse_args()
     try:
         parent=bounded(args.result,256*1048576)
         reference=bounded(args.gxf,32*1048576)
         receipt=compare_user_gxf(json.loads(parent),reference,reference_crs=args.reference_crs,
-                                 height_reference=args.height_reference)
+                                 height_reference=args.height_reference,quantity=args.quantity)
         receipt.update(schema='magnetic-user-grid-comparison-1',
             parentResultSha256=hashlib.sha256(parent).hexdigest(),
             gridSha256=hashlib.sha256(reference).hexdigest(),
-            crs=args.reference_crs,heightReference=args.height_reference,
+            crs=args.reference_crs,heightReference=args.height_reference,quantity=args.quantity,
             method='local minus bilinear provider; no datum transformation')
         with args.output.open('x',encoding='utf-8',newline='\n') as stream:
             json.dump(receipt,stream,allow_nan=False)

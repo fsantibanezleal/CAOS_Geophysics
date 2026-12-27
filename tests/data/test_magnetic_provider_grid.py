@@ -17,30 +17,32 @@ def test_user_gxf_common_frame_bilinear_and_refusals():
     body=b'#POINTS\n2\n#ROWS\n2\n#PTSEPARATION\n10\n#RWSEPARATION\n10\n#TRANSFORM\n2,1,"nT"\n#GRID\n0 1\n2 3'
     result={'schema':'magnetic-flightline-process-result-2',
             'configuration':{'frame':{'crs':'metric'}},
-            'source':{'value_unit':'nT','sensor_height_reference':'AGL'},
+            'source':{'value_unit':'nT','sensor_height_reference':'AGL','value_quantity':'anomaly'},
             'grid':{'x_easting_m':[5],'y_northing_m':[5],'values':[[7]],'support_mask':[[True]]}}
-    receipt=compare_user_gxf(result,body,reference_crs='metric',height_reference='AGL')
+    receipt=compare_user_gxf(result,body,reference_crs='metric',height_reference='AGL',quantity='anomaly')
     assert receipt==dict(compared=1,excluded=0,mean=3,mae=3,rmse=3,differences=[[3]])
     with pytest.raises(ValueError,match='Matching'):
-        compare_user_gxf(result,body,reference_crs='other',height_reference='AGL')
+        compare_user_gxf(result,body,reference_crs='other',height_reference='AGL',quantity='anomaly')
     with pytest.raises(ValueError,match='compression'):
         read_user_gxf(body.replace(b'#GRID',b'#GTYPE\n3\n#GRID'))
     with pytest.raises(ValueError,match='overlapping'):
         compare_user_gxf(result,body.replace(b'#GRID',b'#DUMMY\n3\n#GRID'),
-                         reference_crs='metric',height_reference='AGL')
+                         reference_crs='metric',height_reference='AGL',quantity='anomaly')
+    with pytest.raises(ValueError,match='Matching'):
+        compare_user_gxf(result,body,reference_crs='metric',height_reference='AGL',quantity='total')
 
 
 def test_user_grid_cli_exclusive_output_and_hashes(tmp_path):
     result={'schema':'magnetic-flightline-process-result-2',
             'configuration':{'frame':{'crs':'metric'}},
-            'source':{'value_unit':'nT','sensor_height_reference':'AGL'},
+            'source':{'value_unit':'nT','sensor_height_reference':'AGL','value_quantity':'anomaly'},
             'grid':{'x_easting_m':[5],'y_northing_m':[5],'values':[[7]],'support_mask':[[True]]}}
     parent,reference,output=(tmp_path/name for name in ('result.json','reference.gxf','out.json'))
     parent.write_text(json.dumps(result),encoding='utf-8')
     reference.write_bytes(b'#POINTS\n2\n#ROWS\n2\n#PTSEPARATION\n10\n#RWSEPARATION\n10\n#TRANSFORM\n2,1,"nT"\n#GRID\n0 1\n2 3')
     command=[sys.executable,'-B',str(ROOT/'scripts/compare_magnetic_user_grid.py'),
              '--result',str(parent),'--gxf',str(reference),'--reference-crs','metric',
-             '--height-reference','AGL','--confirm-nt','--output',str(output)]
+             '--height-reference','AGL','--quantity','anomaly','--confirm-nt','--output',str(output)]
     subprocess.run(command,check=True,capture_output=True)
     receipt=json.loads(output.read_bytes())
     assert receipt['rmse']==3

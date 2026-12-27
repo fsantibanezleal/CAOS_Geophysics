@@ -22,7 +22,7 @@ test("user magnetic grid comparison runs locally and exports differences",async(
   const gxf="#POINTS\n5\n#ROWS\n3\n#XORIGIN\n0\n#YORIGIN\n0\n#PTSEPARATION\n100\n#RWSEPARATION\n50\n#TRANSFORM\n1,0,\"nT\"\n#GRID\n"+
     Array.from({length:3},(_,j)=>Array.from({length:5},(_,i)=>50000+30*i-7.5*j).join(" ")).join("\n");
   await page.getByLabel("GXF").setInputFiles({name:"reference.gxf",mimeType:"text/plain",buffer:Buffer.from(gxf)});
-  await page.getByLabel("Same CRS, height reference and nT units confirmed").check();
+  await page.getByLabel("Same quantity, CRS, height reference and nT units confirmed").check();
   await page.getByRole("button",{name:"Compare grids"}).click();
   await expect(page.getByRole("img",{name:"Local minus reference difference, north up"})).toBeVisible();
   const pending=page.waitForEvent("download");
