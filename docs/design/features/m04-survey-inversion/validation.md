@@ -1432,3 +1432,25 @@ The S2-A exact-total export was regenerated from generation
 The bundle tests, focused frontend tests, production build and a Playwright
 replay of the original source and new projection passed. The outer RMS remains
 20.64966 nT and the scientific acceptance claims remain false.
+
+## 2026-12-27 · S2-B exact-total independent control
+
+The frozen S2-B synthetic acquisition was processed with the unchanged
+16-candidate, three-fold protocol and 120-second per-fit cap. Ten candidates
+completed all folds. Across 48 fold outcomes, 35 converged, 12 failed the inner
+line search and one reached the IRLS iteration cap. The selected beta-1000 L2
+model was frozen before its one-time outer evaluation. Development RMS was
+1.73974 nT and outer RMS was 40.87949 nT, against declared noise SD 0.5 nT.
+This is a negative predictive result. The outer rows were not used to retune.
+
+The independent terminal check recomputed the objective 3431.79136 and
+projected gradient infinity norm 0.00012965 against limit 0.00129560. This
+checks local first-order conditions only. The exported bundle has generation
+SHA-256 `830bfc0154e71c45f98b1328ef09338b2bbc76f0491590d348c0834d5a8fca23`.
+The matrix, freeze and outer receipt hashes are respectively
+`4835bc5c5eafb3ff1b571b5ac730cfa5d61e0141b7af598abc646bdc1429b708`,
+`fb478cc3e1f329f687576e9b613704683060944cbef44618817530d6ca109724` and
+`8123692f78bc3cce2def183b48768ec4534ec1494a98b3e6a0850bfc3c87f7d3`.
+The report is reproducible without rescoring outer data using
+`scripts/report_m04_exact_evidence.py`; the external run is retained under
+`research-runs/m04-exact-s2b-20261227`. No field or method acceptance follows.
