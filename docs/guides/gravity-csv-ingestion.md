@@ -1,7 +1,7 @@
 # Gravity station CSV ingestion
 
 The project API and `data-pipeline/ingest_gravity_csv.py` share the bounded
-gravity CSV reader in `app/gravity_csv.py`. Both preserve source row order,
+gravity CSV reader in `app/processing_contract.py`. Both preserve source row order,
 station IDs, XYZ coordinates, observations in mGal, positive per-station
 standard deviations in mGal and optional acquisition group IDs. The API also
 requires source rights and physical metadata and enforces ownership. The local

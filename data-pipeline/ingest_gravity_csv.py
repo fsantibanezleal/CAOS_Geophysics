@@ -8,7 +8,7 @@ from pathlib import Path
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from app.gravity_csv import GravityCsvError, read_gravity_csv  # noqa: E402
+from app.processing_contract import GravityCsvError, read_gravity_csv  # noqa: E402
 
 MAX_BYTES = 2 * 1024 * 1024
 MAX_ROWS = 4096

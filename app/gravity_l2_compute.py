@@ -13,7 +13,7 @@ from typing import Any
 import numpy as np
 
 from app.gravity_l2_contract import METHOD_ID, GravityL2Parameters, implementation_hashes
-from app.gravity_csv import GravityCsvError, read_gravity_csv
+from app.processing_contract import GravityCsvError, read_gravity_csv
 from app.processing_contract import canonical_bytes, sha256
 
 PIPELINE = Path(__file__).resolve().parents[1] / "data-pipeline"
