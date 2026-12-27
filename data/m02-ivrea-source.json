@@ -1,0 +1,12 @@
+{
+  "doi": "https://doi.org/10.5281/zenodo.10075734",
+  "paper": "https://doi.org/10.1093/gji/ggaa263",
+  "attribution": "Scarponi et al. (2020)",
+  "license": "CC BY 4.0",
+  "url": "https://zenodo.org/api/records/10075734/files/Scarponi_et_al_2020_Gravity_Data.txt/content",
+  "name": "Scarponi_et_al_2020_Gravity_Data.txt",
+  "bytes": 16013,
+  "md5": "5cfd323f9372875ade7a76d53032ddd3",
+  "sha256": "bc7b962c3a177457606a7afcf9a64c5c0dd544dc467fee6ae0194dd9d44438be",
+  "projection_sha256": "c1edc20bcfc41538c276b232f4bed2c45815b7f0fdc45fe11b414e7cc32e4ab6"
+}

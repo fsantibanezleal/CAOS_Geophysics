@@ -48,6 +48,8 @@ export default function copyProductData({ derived, out, repo }) {
   const copied = [];
   const problems = [];
   try {
+    copied.push(pin(join(derived, 'field/ivrea/browser.json'), out, 'field/ivrea/browser.json',
+      13256, 'c1edc20bcfc41538c276b232f4bed2c45815b7f0fdc45fe11b414e7cc32e4ab6', 50000));
     copied.push(pin(join(derived, 'field/madoi/browser.json'), out, 'field/madoi/browser.json',
       403686, '6b820de501676a71ef7b4adf7a2ea433ba34893700dac30fa35edce528baa3b0', 500000));
     copied.push(pin(join(derived, 'field/boulder-uas/browser.json'), out, 'field/boulder-uas/browser.json',
