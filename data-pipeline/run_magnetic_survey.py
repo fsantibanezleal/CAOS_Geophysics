@@ -361,8 +361,10 @@ def _main(argv=None) -> int:
                 with contextlib.redirect_stdout(output):
                     code = _main([operation, *map(str, options)])
                 try:
-                    receipt = json.loads(output.getvalue())
-                except json.JSONDecodeError as error:
+                    # Numerical runners may emit progress before their final
+                    # machine-readable receipt. Only the last line is the receipt.
+                    receipt = json.loads(output.getvalue().splitlines()[-1])
+                except (IndexError, json.JSONDecodeError) as error:
                     raise ValueError(f"{operation}: invalid stage receipt") from error
                 if code:
                     raise ValueError(f"{operation}: {receipt.get('message', receipt.get('status', code))}")

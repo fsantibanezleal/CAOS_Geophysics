@@ -1480,3 +1480,15 @@ are `af21d33b1ef39ccae124c9f7995079a84495693d202d2495932df6fe4c58e9ea`
 and `79f1bf61f1f863f11fba4e0bd822500f8f02632ee448986bf00699dd03a7b88d3`.
 The declared field differs from the generating field. The reproducible report
 checks terminal L2 first-order conditions and never rescores sealed observations.
+
+The separate complete-geometry exact-null test converges at zero iterations
+with exactly zero model and prediction. The four-flight S2-F request is
+independently refused by the unchanged twelve-unit geometry rule. This test
+does not imply that null observations are an independent field acquisition.
+
+The production frontend build at `E:/_Temp/geophysics-sensitivity-build` passed
+the full shell gate with 1,706 measured states, zero failures and 235 verified
+captures across five viewports, two themes and two languages. The report SHA-256
+is `51afdbf175ee49af649b05d3ee7b1d4edc6131ad491f81016faf64c99ecdad94`.
+The matching-build focused solver-result browser replay also passed. This is
+visual acceptance evidence for the tested states, without field acceptance.
