@@ -399,10 +399,11 @@ class PrivateFiles:
                 os.close(descriptor)
             os.close(parent)
 
-    def write_new(self, target, body, *, cap, failure_cut=None):
+    def write_new(self, target, body, *, cap, failure_cut=None, allow_empty=False):
         """Exclusive bounded private bytes; failed writes remain charged."""
         integer(cap, 1, 1024*1048576)
-        require(type(body) is bytes and 0 < len(body) <= cap, 'physical_new_file_limit')
+        require(type(allow_empty) is bool and type(body) is bytes and
+                (0 if allow_empty else 1) <= len(body) <= cap, 'physical_new_file_limit')
         parent, name = self._parent(target)
         descriptor = None
         try:
