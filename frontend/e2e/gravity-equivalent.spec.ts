@@ -16,6 +16,16 @@ for(const lang of ["en","es"] as const) test(`user metric equivalent sources ${l
   await expect(page.getByRole("img",{name:/Metric equivalent-source grid|Grilla métrica de fuentes equivalentes/})).toBeVisible();
   await page.getByLabel(/Grid quantity|Magnitud de grilla/).selectOption("sigma");
   await page.getByLabel(/Station|Estación/).selectOption("3");
+  await page.getByTestId("gravity-grid-continuation").getByRole("spinbutton").fill("600");
+  await page.getByRole("button",{name:/Continue grid|Continuar grilla/}).click();
+  await page.getByLabel(/Easting \[m\]|Este \[m\]/).fill("250");
+  await page.getByLabel(/Northing \[m\]|Norte \[m\]/).fill("250");
+  await page.getByLabel(/Upward \[m\]|Altura \[m\]/).fill("600");
+  await page.getByRole("button",{name:/Evaluate point|Evaluar punto/}).click();
+  await expect(page.getByRole("status").filter({hasText:/mGal/})).toBeVisible();
+  await page.getByLabel(/Upward \[m\]|Altura \[m\]/).fill("0");
+  await page.getByRole("button",{name:/Evaluate point|Evaluar punto/}).click();
+  await expect(page.getByRole("status").filter({hasText:/downward_continuation/})).toBeVisible();
   const download=page.waitForEvent("download");
   await page.getByRole("button",{name:/Export result|Exportar resultado/}).click();
   expect((await download).suggestedFilename()).toBe("gravity-equivalent-result.json");

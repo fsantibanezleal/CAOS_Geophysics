@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import type { SourceFit, SourceSettings } from "../api/gravity-equivalent-sources";
+import type { SourceFit, SourceSettings, SourcePrediction } from "../api/gravity-equivalent-sources";
 import { color } from "../science";
 import { formatNumber } from "../lib/number-format";
 
@@ -9,9 +9,10 @@ export function GravityEquivalentWorkbench({es,onCurated,initialFile,initialRefe
   const [file,setFile]=useState<File|null>(initialFile??null), [settings,setSettings]=useState({depth:"160",damping:"0.01",radius:"340",spacing:"100",height:"1000"});
   const [confirmed,setConfirmed]=useState(false), [reference,setReference]=useState(initialReference), [error,setError]=useState(""), [busy,setBusy]=useState(false);
   const [fit,setFit]=useState<DisplayFit|null>(null), [quantity,setQuantity]=useState<"value"|"sigma">("value"), [selected,setSelected]=useState(0);
+  const [height,setHeight]=useState(""), [point,setPoint]=useState({x:"",y:"",z:""}), [prediction,setPrediction]=useState<SourcePrediction|null>(null);
   const worker=useRef<Worker|null>(null), identity=useRef("");
   useEffect(()=>()=>worker.current?.terminate(),[]);
-  function reset(){worker.current?.terminate();worker.current=null;setBusy(false);setFit(null);setError("");}
+  function reset(){worker.current?.terminate();worker.current=null;setBusy(false);setFit(null);setPrediction(null);setError("");}
   async function calculate(){
     reset();
     try {
@@ -22,9 +23,14 @@ export function GravityEquivalentWorkbench({es,onCurated,initialFile,initialRefe
       identity.current=[...new Uint8Array(await crypto.subtle.digest("SHA-256",bytes))].map(v=>v.toString(16).padStart(2,"0")).join("");
       const options=Object.fromEntries(Object.entries(settings).map(([k,v])=>[k,Number(v)])) as SourceSettings;
       const w=new Worker(new URL("../workers/gravity-equivalent.worker.ts",import.meta.url),{type:"module"});worker.current=w;
-      w.onmessage=(e:MessageEvent<{fit?:DisplayFit;error?:string}>)=>{setBusy(false);w.terminate();worker.current=null;if(e.data.error)setError(e.data.error);else if(e.data.fit){setFit(e.data.fit);setSelected(0);}};
+      w.onmessage=(e:MessageEvent<{kind?:string;fit?:DisplayFit;prediction?:SourcePrediction;grid?:SourcePrediction[];height?:number;error?:string}>)=>{
+        setBusy(false);if(e.data.error){setError(e.data.error);return;}
+        if(e.data.kind==="fit"&&e.data.fit){setFit(e.data.fit);setSelected(0);setHeight(String(e.data.fit.settings.height));}
+        else if(e.data.kind==="point"&&e.data.prediction)setPrediction(e.data.prediction);
+        else if(e.data.kind==="height"&&e.data.grid&&e.data.height!==undefined){const grid=e.data.grid,height=e.data.height;setFit(old=>old?{...old,grid,settings:{...old.settings,height}}:old);}
+      };
       w.onerror=()=>{setBusy(false);w.terminate();worker.current=null;setError(t("Calculation worker failed.","Falló el proceso de cálculo."));};
-      setBusy(true);w.postMessage({text,settings:options});
+      setBusy(true);w.postMessage({kind:"fit",text,settings:options});
     }catch(e){setError(e instanceof Error?e.message:String(e));}
   }
   const fmt=(n:number)=>formatNumber(n,es?"es-CL":"en-US",{maximumFractionDigits:4});
@@ -34,6 +40,13 @@ export function GravityEquivalentWorkbench({es,onCurated,initialFile,initialRefe
   const xmin=Math.min(...xs), xmax=Math.max(...xs), ymin=Math.min(...ys), ymax=Math.max(...ys);
   const scale=fit?Math.min(560/(xmax-xmin+fit.settings.spacing),340/(ymax-ymin+fit.settings.spacing)):1;
   const px=(x:number)=>360+(x-(xmin+xmax)/2)*scale, py=(y:number)=>190-(y-(ymin+ymax)/2)*scale;
+  function query(kind:"point"|"height"){
+    setError("");setPrediction(null);
+    const values=kind==="point"?Object.values(point):[height];
+    if(values.some(v=>!v.trim()||!Number.isFinite(Number(v)))){setError(t("Enter finite coordinates and height.","Ingrese coordenadas y altura finitas."));return;}
+    if(!worker.current)return;
+    setBusy(true);worker.current.postMessage(kind==="point"?{kind,x:Number(point.x),y:Number(point.y),z:Number(point.z)}:{kind,height:Number(height)});
+  }
   function exportResult(){
     if(!fit)return;
     const blob=new Blob([JSON.stringify({schema:"gravity-browser-equivalent-fixed-1",sourceSha256:identity.current,reference,assumptions:"Fixed geometry, independent station errors, fixed parameters; user-declared partition",fit},null,2)],{type:"application/json"});
@@ -63,6 +76,13 @@ export function GravityEquivalentWorkbench({es,onCurated,initialFile,initialRefe
           <text x="360" y="395" textAnchor="middle" fill="currentColor">E [m]</text><text x="20" y="20" fill="currentColor">N [m]</text>
         </svg><p>{fmt(xmin)}–{fmt(xmax)} E · {fmt(ymin)}–{fmt(ymax)} N · {fmt(range[0])}–{fmt(range[1])} mGal</p>
       </figure>
+      <div className="processing-controls" data-testid="gravity-grid-continuation"><label className="select-control"><span>{t("Continuation height [m]","Altura de continuación [m]")}</span><input className="select" type="number" step="any" value={height} onChange={e=>setHeight(e.target.value)}/></label>
+        <button className="btn" disabled={busy} onClick={()=>query("height")}>{t("Continue grid","Continuar grilla")}</button></div>
+      <section><h3>{t("Evaluate a coordinate","Evaluar una coordenada")}</h3><div className="processing-controls">
+        {([["x",t("Easting [m]","Este [m]")],["y",t("Northing [m]","Norte [m]")],["z",t("Upward [m]","Altura [m]")]] as const).map(([k,label])=><label className="select-control" key={k}><span>{label}</span><input className="select" type="number" step="any" value={point[k]} onChange={e=>{setPrediction(null);setPoint(old=>({...old,[k]:e.target.value}));}}/></label>)}
+        <button className="btn" disabled={busy} onClick={()=>query("point")}>{t("Evaluate point","Evaluar punto")}</button></div>
+        {prediction&&<p role="status">{prediction.value===null?prediction.reason:`${fmt(prediction.value)} mGal · σ ${fmt(prediction.sigma!)} mGal`} · {t("Nearest training station","Estación de entrenamiento más cercana")} {fmt(prediction.nearest)} m</p>}
+      </section>
       <label className="select-control"><span>{t("Station","Estación")}</span><select className="select" value={selected} onChange={e=>setSelected(Number(e.target.value))}>{fit.stations.map((s,i)=><option key={s.id} value={i}>{s.id} · {s.partition}</option>)}</select></label>
       <dl><div><dt>{t("Observed","Observado")}</dt><dd>{fmt(fit.stations[selected].value)} mGal</dd></div><div><dt>{t("Predicted","Predicho")}</dt><dd>{fit.predictions[selected].value===null?fit.predictions[selected].reason:fmt(fit.predictions[selected].value!)+" mGal"}</dd></div>
         <div><dt>{t("Signed residual","Residual con signo")}</dt><dd>{fit.predictions[selected].value===null?"—":fmt(fit.predictions[selected].value!-fit.stations[selected].value)+" mGal"}</dd></div>
