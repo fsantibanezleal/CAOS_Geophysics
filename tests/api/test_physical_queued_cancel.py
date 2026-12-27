@@ -13,6 +13,7 @@ from tests.api.test_physical_job_intake import physical_root as physical_root
 from tests.api.test_physical_roots import root_case as root_case
 from tests.api.test_physical_successor import successor as successor
 from tests.api.test_physical_wire import survey as survey
+from tests.api.test_physical_classifier import classify
 from tests.api.test_physical_root_intake import wal
 
 
@@ -75,3 +76,5 @@ def test_cancel_before_claim_retires_only_verified_empty_stage(physical_root, co
             assert db.execute('SELECT count(*) FROM physical_custody_files WHERE batch_id=?',(batch,)).fetchone() == (0,)
             assert db.execute('SELECT permanent_reservation_bytes FROM physical_job_controls WHERE job_id=?',(job,)).fetchone() == (0,)
             db.commit()
+            result = classify(db, files, manifests={digest(manifest):manifest})
+            assert result.classification == 'coherent_committed', result.reason
