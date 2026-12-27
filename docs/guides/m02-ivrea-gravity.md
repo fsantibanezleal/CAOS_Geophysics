@@ -24,3 +24,12 @@ not establish a per-station covariance or explicit receiver-height datum.
 Free-air and Bouguer values are already reduced. They cannot be treated as raw
 absolute gravity or as independent density truth. The explorer does not admit
 these records to a field inversion.
+
+The interactive comparison plots published FA − BA against elevation and the
+infinite-slab estimate 2πGρh, converted from m/s² to mGal. Change the comparison
+density to move the slab line. The points remain the published differences.
+At 2,670 kg/m³, the 206 differences minus the slab estimate range from
+−42.3415 to −0.9440 mGal, with mean −13.9450 mGal and RMS 16.9963 mGal.
+These descriptive differences can include different reduction conventions,
+curvature and terrain. They are not a measured terrain correction or an
+independent test of the published density model.

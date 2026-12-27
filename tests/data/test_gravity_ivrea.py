@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from gravity_ivrea import audit, NAME, SHA
+from gravity_ivrea import audit, NAME, SHA, slab_summary
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -20,6 +20,10 @@ def test_ivrea_projection_and_limits():
     assert data["rows"][7][0] == 8  # The provider's index has a gap.
     assert data["source_sha256"] == SHA == manifest["sha256"]
     assert data["field_inversion_eligible"] is False
+    summary = slab_summary(data["rows"])
+    assert summary["mean_mgal"] == pytest.approx(-13.944961652762945)
+    assert summary["rms_mgal"] == pytest.approx(16.996278797050824)
+    assert slab_summary(data["rows"], 3000)["mean_mgal"] < summary["mean_mgal"]
 
 
 def test_ivrea_original_reproduces_projection():

@@ -5,6 +5,7 @@ import json
 import math
 from pathlib import Path
 import re
+import statistics
 
 SHA = "bc7b962c3a177457606a7afcf9a64c5c0dd544dc467fee6ae0194dd9d44438be"
 NAME = "Scarponi_et_al_2020_Gravity_Data.txt"
@@ -41,6 +42,17 @@ def audit(path: Path) -> dict:
                 reported_uncertainty_mgal=1, rows=rows, field_inversion_eligible=False,
                 reasons=["height_datum_and_receiver_height_not_declared", "uncertainty_not_a_per_station_covariance",
                          "bouguer_anomaly_is_a_processed_quantity", "no_independent_density_truth"])
+
+
+def slab_summary(rows, density=2670):
+    """Descriptive comparison, using published elevation as a comparison height."""
+    if not math.isfinite(density) or density <= 0:
+        raise ValueError("positive finite comparison density required")
+    coefficient = 2 * math.pi * 6.67430e-11 * 1e5
+    differences = [r[6] - r[7] - coefficient * density * r[4] for r in rows]
+    return dict(n=len(differences), density_kg_m3=density, minimum_mgal=min(differences),
+                maximum_mgal=max(differences), mean_mgal=statistics.mean(differences),
+                rms_mgal=math.sqrt(statistics.mean(v*v for v in differences)))
 
 
 if __name__ == "__main__":
