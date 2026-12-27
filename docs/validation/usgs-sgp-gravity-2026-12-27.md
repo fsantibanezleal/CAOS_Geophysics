@@ -17,6 +17,15 @@ and uncertainty are converted from microGal to mGal by division by 1,000.
 Reported measurement uncertainty is shown separately from observed temporal
 variation. No covariance or independent error for a difference is inferred.
 
+The explorer also fits an intercept and linear time slope using inverse
+reported variance weights. It displays fitted changes, residuals, chi-square,
+residual degrees of freedom and the conditional slope standard deviation.
+Time is measured in Julian years of 365.25 days. The conditional uncertainty
+assumes independent, correctly specified measurement errors. It does not
+estimate correlated instrument errors or establish a hydrological trend.
+Two observations yield zero residual degrees of freedom. Coincident times
+cannot determine a slope.
+
 The transfer height is above the station. It is not an ellipsoidal height.
 The NAVD88 elevation and NAD83 position remain in the source frame. Repeat
 changes may include hydrology and correlated instrument or network effects.
@@ -29,3 +38,5 @@ Use `--resume` only for an interrupted acquisition in the same directory.
 To regenerate the compact derivative, use `--export-view-from` with that
 directory and `--output` with a new filename. An evolving source may produce
 different hashes, which require review before replacing the pinned view.
+Export replays the original responses and verifies the complete analysis before
+writing the derivative.
