@@ -157,13 +157,7 @@ rights decisions never imply user authentication. Quota rejection leaves the
 old successful generation intact. Replay loads an attributed bundle; a local
 tool consumes original user bytes; online execution is separately admitted.
 
-The local solver is not yet integrated into the mounted project/workbench result
-journey. Once accepted results are admitted, selection must drive linked original
-row maps, observed/predicted/residual plots, physical susceptibility volume and
-slices, coverage, objective history and any applicable spectrum. The required
-views must retain EN/ES language and shared light/dark shell tokens; no replay
-animation may be presented as solver progress. Current M04 source/build guards
-and a forward result view do not satisfy MI-417's end-to-end owner workflow.
+The local result workbench opens a verified portable result projection and its original acquisition in the browser. It links source-group selection, row maps, observed/predicted line samples, physical susceptibility volume and slices, coverage, recorded objective history and eligible horizontal-line periodograms. The workbench uses shared light/dark tokens and EN/ES labels. Camera orbit is presentation only. Local replay remains separate from the authenticated project job journey and does not establish MI-417 acceptance for an admitted result.
 
 ## Kill criteria and scope truth
 

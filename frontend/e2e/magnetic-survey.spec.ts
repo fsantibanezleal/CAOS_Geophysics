@@ -218,6 +218,8 @@ test("replays_the_solver_export_without_a_browser_recalculation", async ({ page 
   await expect(page.getByText("Selected candidate beta-1000-l2")).toBeVisible();
   await expect(page.getByText("Outer RMS 20.64966 nT")).toBeVisible();
   await expect(page.getByTestId("m04-linked-observation-view").locator('svg g[role="button"]')).toHaveCount(288);
+  await expect(page.getByTestId("m04-line-profile").locator("svg circle")).toHaveCount(48);
+  await expect(page.getByTestId("m04-residual-spectrum").locator("svg polyline")).toHaveCount(1);
   const model = page.getByTestId("m04-linked-model-view");
   await expect(model.getByTestId("m04-physical-3d-volume").locator("canvas")).toHaveCount(1);
   await model.locator('.range-control input[type=range]').first().press("End");

@@ -3,6 +3,7 @@ import type { MagneticRow } from "../api/magnetic-result";
 import { verifyMagneticLocalView, verifyOriginalBytes, type MagneticLocalView } from "../api/magnetic-local-result";
 import { color } from "../science";
 import { MagneticModelVolume } from "./MagneticModelVolume";
+import { residualSpectrum } from "../api/magnetic-spectrum";
 
 const MAX_VIEW_BYTES = 64 * 1024 ** 2;
 const number = (value: number, es: boolean) => new Intl.NumberFormat(es ? "es-CL" : "en-US", { maximumSignificantDigits: 7 }).format(value);
@@ -21,6 +22,12 @@ export function MagneticSurveyResultWorkbench({ es, onCurated }: { es: boolean; 
   const [busy, setBusy] = useState(false), [component, setComponent] = useState(0), [quantity, setQuantity] = useState<"observed" | "predicted" | "residual">("residual");
   const [layer, setLayer] = useState(0), [angle, setAngle] = useState(25), [angleStep, setAngleStep] = useState(10), [orbit, setOrbit] = useState(false);
   const [selectedRow, setSelectedRow] = useState<MagneticRow | null>(null), [mobileOpen, setMobileOpen] = useState(false);
+  const groups = useMemo(() => [...new Set(view?.rows.map(row => row.group_id) ?? [])], [view]);
+  const [spectrumGroup, setSpectrumGroup] = useState("");
+  const group = groups.includes(spectrumGroup) ? spectrumGroup : groups[0];
+  const spectrum = useMemo(() => view && group ? residualSpectrum(view.rows, group, component) : null, [view, group, component]);
+  const lineRows = useMemo(() => view?.rows.filter(row => row.group_id === group) ?? [], [view, group]);
+  const selectRow = (row: MagneticRow) => { setSelectedRow(row); setSpectrumGroup(row.group_id); };
   const epoch = useRef(0);
 
   useEffect(() => () => { epoch.current++; }, []);
@@ -112,7 +119,7 @@ export function MagneticSurveyResultWorkbench({ es, onCurated }: { es: boolean; 
               const y = 342 - 294 * (row.xyz_m[1] - yExtent[0]) / (yExtent[1] - yExtent[0]);
               const value = quantity === "observed" ? row.observed_nT[component] : quantity === "predicted" ? row.predicted_nT?.[component] : row.residual_nT?.[component];
               const fill = row.usable && typeof value === "number" ? color(value, sampleRange, "field") : "var(--color-fg-subtle)";
-              return <g key={row.row_id} onMouseEnter={() => setSelectedRow(row)} onFocus={() => setSelectedRow(row)} onClick={() => setSelectedRow(row)} onKeyDown={event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); setSelectedRow(row); } }} tabIndex={0} role="button" aria-label={`${row.row_id} · ${row.role} · ${value ?? "QC only"}`}>
+              return <g key={row.row_id} onMouseEnter={() => selectRow(row)} onFocus={() => selectRow(row)} onClick={() => selectRow(row)} onKeyDown={event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); selectRow(row); } }} tabIndex={0} role="button" aria-label={`${row.row_id} · ${row.role} · ${value ?? "QC only"}`}>
                 <circle cx={x} cy={y} r={row.role === "outer" ? 5 : 4} fill={fill} stroke={row.role === "outer" ? "var(--color-fg)" : "var(--color-surface)"} strokeWidth={row.role === "outer" ? 2 : 1}/><title>{row.row_id} · {row.group_id} · {row.role} · {value === undefined ? t("no prediction", "sin predicción") : `${number(value, es)} nT`}</title>
               </g>;
             })}
@@ -134,6 +141,39 @@ export function MagneticSurveyResultWorkbench({ es, onCurated }: { es: boolean; 
               <text x="360" y="420" textAnchor="middle">Easting [m]</text><text x="22" y="190" transform="rotate(-90 22 190)" textAnchor="middle">Northing [m]</text></svg><p className="plot-note">{t("The selected layer retains the mesh cell widths and origin. Susceptibility is shown in SI; a zero-valued model remains zero.", "La capa seleccionada conserva anchos y origen de las celdas. La susceptibilidad se muestra en SI; un modelo cero permanece en cero.")}</p></div></div>
         </section>
 
+        <section className="project-note" data-testid="m04-coverage"><h2>{t("Survey coverage by source group", "Cobertura por grupo de origen")}</h2>
+          <div style={{overflowX:"auto"}}><table className="data-table"><thead><tr><th>{t("Group", "Grupo")}</th><th>{t("Usable / original", "Utilizables / originales")}</th><th>{t("Partition", "Partición")}</th></tr></thead><tbody>
+            {groups.map(id => { const rows = view.rows.filter(row => row.group_id === id), usable = rows.filter(row => row.usable).length; return <tr key={id}><td><button className="btn" aria-pressed={group === id} onClick={() => { setSpectrumGroup(id); setSelectedRow(rows[0]); }}>{id}</button></td><td>{usable} / {rows.length}</td><td>{[...new Set(rows.map(row => row.role))].join(" / ")}</td></tr>; })}
+          </tbody></table></div>
+        </section>
+        <section className="project-note" data-testid="m04-line-profile"><h2>{t("Original line samples", "Muestras originales por línea")}</h2>
+          <label className="select-control"><span>{t("Source group", "Grupo de origen")}</span><select className="select" value={group ?? ""} onChange={event => setSpectrumGroup(event.target.value)}>{groups.map(id => <option key={id} value={id}>{id}</option>)}</select></label>
+          {(() => {
+            const values = lineRows.flatMap(row => row.usable ? [row.observed_nT[component], row.predicted_nT?.[component]].filter((v): v is number => typeof v === "number" && Number.isFinite(v)) : []);
+            if (!values.length) return <p>{t("No usable values in this group.", "No hay valores utilizables en este grupo.")}</p>;
+            const [lo, hi] = finiteRange(values), px = (i: number) => 85 + 690 * i / Math.max(1, lineRows.length - 1), py = (v: number) => 250 - 210 * (v - lo) / (hi - lo);
+            return <svg viewBox="0 0 820 300" role="img" aria-label={t("Observed and predicted values by original sample order", "Valores observados y predichos por orden original")} style={{width:"100%", background:"var(--color-surface-2)"}}>
+              <path d="M85 30 V250 H775" fill="none" stroke="var(--color-border)"/>
+              {(["observed", "predicted"] as const).map(series => <g key={series}>{lineRows.map((row,i) => { const v = series === "observed" ? row.observed_nT[component] : row.predicted_nT?.[component]; return row.usable && typeof v === "number" && Number.isFinite(v) ? <circle key={row.row_id} cx={px(i)} cy={py(v)} r={selectedRow?.row_id === row.row_id ? 6 : 3} fill={series === "observed" ? "var(--color-accent)" : "var(--color-fg-muted)"} stroke="var(--color-surface)" onMouseEnter={() => selectRow(row)}><title>{`${row.row_id} · ${series} · ${number(v,es)} nT`}</title></circle> : null; })}</g>)}
+              <text x="80" y="35" textAnchor="end">{number(hi,es)}</text><text x="80" y="250" textAnchor="end">{number(lo,es)}</text><text x="85" y="18">nT</text>
+              <text x="430" y="287" textAnchor="middle">{t("Original sample order", "Orden original de muestras")}</text>
+            </svg>;
+          })()}
+          <p className="plot-note">{t("Accent points are observed; muted points are predicted. Missing or excluded rows are left blank.", "Los puntos destacados son observados y los atenuados son predichos. Las filas faltantes o excluidas quedan en blanco.")}</p>
+        </section>
+        <section className="project-note" data-testid="m04-residual-spectrum"><h2>{t("Along-line residual spectrum", "Espectro del residuo por línea")}</h2>
+          <label className="select-control"><span>{t("Source group", "Grupo de origen")}</span><select className="select" value={group ?? ""} onChange={event => setSpectrumGroup(event.target.value)}>{groups.map(id => <option key={id} value={id}>{id}</option>)}</select></label>
+          {spectrum && "reason" in spectrum ? <p>{t("Spectrum unavailable for this group. At least four contiguous, uniformly spaced horizontal samples with valid residuals are required.", "Espectro no disponible para este grupo. Se requieren al menos cuatro muestras horizontales contiguas, equiespaciadas y con residuos válidos.")}</p> : spectrum && <>
+            <svg viewBox="0 0 820 310" role="img" aria-label={t("One-sided horizontal-distance residual power spectrum", "Espectro unilateral de potencia residual en distancia horizontal")} style={{width:"100%", background:"var(--color-surface-2)"}}>
+              {(() => { const max = Math.max(...spectrum.power, 1e-15), fmax = spectrum.frequencies.at(-1)!; return <>
+                <path d="M80 25 V255 H790" fill="none" stroke="var(--color-border)"/>
+                <polyline points={spectrum.power.map((p,i) => `${80 + 710*spectrum.frequencies[i]/fmax},${255-220*p/max}`).join(" ")} fill="none" stroke="var(--color-accent)" strokeWidth="2"/>
+                <text x="80" y="20">{number(max,es)} nT²·m</text><text x="80" y="273">0</text><text x="790" y="273" textAnchor="end">{number(fmax,es)}</text>
+                <text x="435" y="300" textAnchor="middle">{t("Horizontal frequency [cycles/m]", "Frecuencia horizontal [ciclos/m]")}</text>
+              </>; })()}
+            </svg><p className="plot-note">{t("Horizontal spacing", "Espaciado horizontal")} {number(spectrum.spacing,es)} m · {t("Hann window, mean removed, one-sided periodogram. Uses horizontal distance, not 3D arc length.", "Ventana Hann, media removida, periodograma unilateral. Usa distancia horizontal, no longitud de arco 3D.")}</p>
+          </>}
+        </section>
         <section className="project-note" data-testid="m04-objective-history"><h2>{t("Recorded objective history", "Historial de objetivo registrado")}</h2>
           {view.history.length ? <svg viewBox="0 0 820 300" role="img" aria-label={t("Recorded objective by solver evaluation", "Objetivo registrado por evaluación del solver")} style={{ width: "100%", background: "var(--color-surface-2)" }}>{(() => { const values = view.history.map(item => Number(item.objective)).filter(Number.isFinite), range = finiteRange(values), points = view.history.map((item, index) => `${80 + 720 * index / Math.max(1,view.history.length-1)},${270 - 230 * (Number(item.objective)-range[0]) / (range[1]-range[0])}`).join(" "); return <><line x1="80" y1="270" x2="800" y2="270" stroke="var(--color-border)"/><line x1="80" y1="30" x2="80" y2="270" stroke="var(--color-border)"/><polyline points={points} fill="none" stroke="var(--color-accent)" strokeWidth="2"/>{view.history.map((item,index)=><circle key={`${String(item.candidate)}-${String(item.outer_iteration)}-${String(item.inner_iteration)}`} cx={80+720*index/Math.max(1,view.history.length-1)} cy={270-230*(Number(item.objective)-range[0])/(range[1]-range[0])} r="3" fill="var(--color-accent)"><title>{`${item.candidate} · ${item.phase} · step ${item.outer_iteration} · objective ${item.objective} · KKT∞ ${item.kkt_inf}`}</title></circle>)}<text x="440" y="294" textAnchor="middle">{t("Recorded evaluation index", "Índice de evaluación registrado")}</text><text x="18" y="150" transform="rotate(-90 18 150)" textAnchor="middle">Objective · {number(range[0],es)}–{number(range[1],es)}</text></>; })()}</svg> : <p>{t("This bundle contains no optimizer history rows; no trajectory is inferred or synthesized.", "Este paquete no contiene filas del historial del optimizador; no se infiere ni sintetiza una trayectoria.")}</p>}
           <details className="processing-provenance"><summary>{t("Candidate and provenance records", "Registros de candidatos y procedencia")}</summary><p>{t("Outer metrics are retained separately from candidate selection. Failed candidates remain in the result.", "Las métricas externas se conservan separadas de la selección de candidatos. Los candidatos fallidos permanecen en el resultado.")}</p><pre>{JSON.stringify({metrics:view.metrics,candidates:view.candidates,provenance:view.provenance,diagnostics:view.diagnostics},null,2)}</pre></details>
