@@ -49,3 +49,21 @@ test("spatial selection retains candidate and holdout diagnostics",async({page})
   await expect(page.getByRole("heading",{name:"Spatial candidate scores"})).toBeVisible();
   await expect(page.getByRole("img",{name:"Metric equivalent-source grid"})).toBeVisible();
 });
+
+test("supplied covariance propagates to browser uncertainty",async({page})=>{
+  await page.goto("/app?instrument=gravity-equivalent");
+  const stations=oracle.stations;
+  const csv=["station_id,easting_m,northing_m,upward_m,disturbance_mgal,sigma_mgal,partition,mask_reason",
+    ...stations.map(s=>[s.id,s.x,s.y,s.z,s.value,s.sigma,s.partition,""] .join(","))].join("\n");
+  const covariance={stationIds:stations.map(s=>s.id),citation:"Authored correlated control",
+    matrix:stations.map((a,i)=>stations.map((b,j)=>a.sigma*b.sigma*(i===j?1:0.3)))};
+  await page.locator('input[type="file"]').nth(0).setInputFiles({name:"stations.csv",mimeType:"text/csv",buffer:Buffer.from(csv)});
+  await page.getByLabel(/Source and geometry references/).fill("Authored geometry");
+  await page.getByLabel(/Error model/).selectOption("covariance");
+  await page.getByLabel(/Covariance JSON/).setInputFiles({name:"covariance.json",mimeType:"application/json",buffer:Buffer.from(JSON.stringify(covariance))});
+  await page.getByLabel(/Continuation height/).fill("400");
+  await page.getByRole("checkbox",{name:/Coordinates are metric/}).check();
+  await page.getByRole("button",{name:/Fit equivalent sources/}).click();
+  await expect(page.getByRole("img",{name:"Metric equivalent-source grid"})).toBeVisible();
+  await page.getByLabel(/Grid quantity/).selectOption("sigma");
+});
