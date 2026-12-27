@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { MagneticRow } from "../api/magnetic-result";
-import { verifyMagneticLocalView, verifyOriginalBytes, type MagneticLocalView } from "../api/magnetic-local-result";
+import { verifyMagneticLocalView, verifyOriginalBytes, type MagneticLocalView, type MagneticResolutionArrays } from "../api/magnetic-local-result";
 import { color } from "../science";
 import { MagneticModelVolume } from "./MagneticModelVolume";
 import { residualSpectrum } from "../api/magnetic-spectrum";
@@ -22,6 +22,7 @@ export function MagneticSurveyResultWorkbench({ es, onCurated }: { es: boolean; 
   const [busy, setBusy] = useState(false), [component, setComponent] = useState(0), [quantity, setQuantity] = useState<"observed" | "predicted" | "residual">("residual");
   const [layer, setLayer] = useState(0), [angle, setAngle] = useState(25), [angleStep, setAngleStep] = useState(10), [orbit, setOrbit] = useState(false);
   const [selectedRow, setSelectedRow] = useState<MagneticRow | null>(null), [mobileOpen, setMobileOpen] = useState(false);
+  const [resolutionColumn, setResolutionColumn] = useState(0);
   const groups = useMemo(() => [...new Set(view?.rows.map(row => row.group_id) ?? [])], [view]);
   const [spectrumGroup, setSpectrumGroup] = useState("");
   const group = groups.includes(spectrumGroup) ? spectrumGroup : groups[0];
@@ -47,7 +48,7 @@ export function MagneticSurveyResultWorkbench({ es, onCurated }: { es: boolean; 
       const checked = await verifyMagneticLocalView(raw);
       await verifyOriginalBytes(originalFile, checked);
       if (epoch.current !== token) return;
-      setComponent(0); setLayer(0); setAngle(25); setView(checked);
+      setComponent(0); setLayer(0); setAngle(25); setResolutionColumn(0); setView(checked);
     } catch (reason) {
       if (epoch.current === token) setError(reason instanceof Error ? reason.message : String(reason));
     } finally { if (epoch.current === token) setBusy(false); }
@@ -67,6 +68,12 @@ export function MagneticSurveyResultWorkbench({ es, onCurated }: { es: boolean; 
     return { index, activeIndex, x, y, z, x0, y0, z0, wx, wy, wz, chi: Number(view.model.chi_si.data[activeIndex]) };
   }) : [], [view]);
   const chiRange = useMemo(() => finiteRange(cells.map(cell => cell.chi)), [cells]);
+  const resolution = view?.diagnostics.resolution_kind === "local_fixed_objective"
+    ? view.diagnostics.resolution_arrays as unknown as MagneticResolutionArrays : null;
+  const responseCells = useMemo(() => resolution ? cells.map(cell => ({ ...cell,
+    chi: Number(resolution.point_spread.data[cell.activeIndex * resolution.selected_indices.data.length + resolutionColumn])
+  })) : [], [cells, resolution, resolutionColumn]);
+  const responseRange = useMemo(() => finiteRange(responseCells.map(cell => cell.chi)), [responseCells]);
   const rows = view?.rows ?? [];
   const sampleValues = rows.filter(row => row.usable).map(row => quantity === "observed" ? row.observed_nT[component] : quantity === "predicted" ? row.predicted_nT?.[component] : row.residual_nT?.[component]).filter((value): value is number => typeof value === "number" && Number.isFinite(value));
   const sampleRange = finiteRange(sampleValues);
@@ -141,6 +148,16 @@ export function MagneticSurveyResultWorkbench({ es, onCurated }: { es: boolean; 
               <text x="360" y="420" textAnchor="middle">Easting [m]</text><text x="22" y="190" transform="rotate(-90 22 190)" textAnchor="middle">Northing [m]</text></svg><p className="plot-note">{t("The selected layer retains the mesh cell widths and origin. Susceptibility is shown in SI; a zero-valued model remains zero.", "La capa seleccionada conserva anchos y origen de las celdas. La susceptibilidad se muestra en SI; un modelo cero permanece en cero.")}</p></div></div>
         </section>
 
+        {resolution && <section className="project-note" data-testid="m04-local-resolution"><h2>{t("Local model resolution", "Resolución local del modelo")}</h2>
+          <p>{t("Each column gives the linearized recovered response to a unit change in one true active cell. Bound-locked output cells remain fixed. Sparse results use the frozen IRLS quadratic. These values do not represent posterior uncertainty.", "Cada columna da la respuesta recuperada linealizada a un cambio unitario en una celda activa verdadera. Las celdas de salida fijadas por límites permanecen fijas. Los resultados dispersos usan la cuadrática IRLS congelada. Estos valores no representan incertidumbre posterior.")}</p>
+          <label className="select-control"><span>{t("Perturbed active cell", "Celda activa perturbada")}</span><select className="select" value={resolutionColumn} onChange={event => setResolutionColumn(Number(event.target.value))}>{resolution.selected_indices.data.map((index, i) => <option key={Number(index)} value={i}>{Number(index) + 1}</option>)}</select></label>
+          <p aria-live="polite">{(() => { const cell = cells[Number(resolution.selected_indices.data[resolutionColumn])]; return cell ? `${t("Cell centre", "Centro de celda")} · E ${number(cell.x0 + cell.wx/2, es)} m · N ${number(cell.y0 + cell.wy/2, es)} m · U ${number(cell.z0 + cell.wz/2, es)} m` : ""; })()}</p>
+          <MagneticModelVolume cells={responseCells} range={responseRange} angle={angle} es={es} resolution />
+          <div className="scale-legend"><span>{number(responseRange[0], es)}</span><i style={{ background: `linear-gradient(90deg, ${color(responseRange[0], responseRange, "earth")}, ${color((responseRange[0]+responseRange[1])/2, responseRange, "earth")}, ${color(responseRange[1], responseRange, "earth")})` }}/><span>{number(responseRange[1], es)}</span></div>
+          <p className="plot-note">{t("Dimensionless local response. Orbit and zoom the physical mesh; the angle control above also applies to this volume.", "Respuesta local adimensional. Orbite y acerque la malla física. El control angular anterior también se aplica a este volumen.")}</p>
+          {resolution.diagonal && <p>{t("Diagonal response range", "Rango de respuesta diagonal")} {finiteRange(resolution.diagonal.data.map(Number)).map(value => number(value, es)).join(" – ")}</p>}
+          {resolution.singular_values && <details className="processing-provenance"><summary>{t("Whitened free-face singular values", "Valores singulares de la cara libre blanqueada")}</summary><p>{resolution.singular_values.data.map(value => number(Number(value), es)).join(" · ")}</p></details>}
+        </section>}
         <section className="project-note" data-testid="m04-coverage"><h2>{t("Survey coverage by source group", "Cobertura por grupo de origen")}</h2>
           <div style={{overflowX:"auto"}}><table className="data-table"><thead><tr><th>{t("Group", "Grupo")}</th><th>{t("Usable / original", "Utilizables / originales")}</th><th>{t("Partition", "Partición")}</th></tr></thead><tbody>
             {groups.map(id => { const rows = view.rows.filter(row => row.group_id === id), usable = rows.filter(row => row.usable).length; return <tr key={id}><td><button className="btn" aria-pressed={group === id} onClick={() => { setSpectrumGroup(id); setSelectedRow(rows[0]); }}>{id}</button></td><td>{usable} / {rows.length}</td><td>{[...new Set(rows.map(row => row.role))].join(" / ")}</td></tr>; })}

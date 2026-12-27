@@ -728,6 +728,46 @@ def build_verified_result_bundle(request_bytes, matrix_dir, freeze_path, outer_p
         best = min(complete, key=lambda candidate: (candidate["score"], -candidate["beta"], candidate["id"])) if complete else None
         metrics[target] = best["id"] if best else None
 
+    diagnostics = {"reason": None, "resolution_kind": "none",
+                   "resolution_arrays": None, "resources": None}
+    if selected["penalty"] in ("l2", "sparse_smallness"):
+        # Reconstruct the development-only objective at the frozen model.
+        # The free face is defined by the actual declared susceptibility bounds.
+        from time import monotonic
+        import magnetic_inverse
+        import magnetic_optimizer_adapter
+        from magnetic_fit_assembly import read_selected_likelihood
+        from magnetic_likelihood import GaussianWhitener
+        from magnetic_resolution import resolution
+        prior = handle.metadata()["prior"]
+        rows = tuple(plan["final_refit_rows"]["data"])
+        operator = magnetic_inverse.build_operator(request_bytes, rows, deadline=monotonic()+120.)
+        jac = operator.evaluate(np.asarray(fit["model_q"], dtype=np.float64))["jacobian_nT_per_q"]
+        components = operator.components
+        flat = tuple(i*components+c for i in rows for c in range(components))
+        doc, _, noise = read_selected_likelihood(handle, flat, plan["identity"]["seal_sha256"])
+        white = GaussianWhitener(doc["noise"]["kind"], noise, np.arange(len(flat), dtype=np.int64))
+        q = np.asarray(fit["model_q"], dtype=np.float64)
+        penalty = ({} if selected["penalty"] == "l2" else
+                   {"penalty": "sparse", "epsilon_q": .001, "weight_model": q})
+        reg = magnetic_optimizer_adapter.MagneticRegularizer(
+            magnetic_inverse.mesh_from_metadata(handle.metadata()),
+            np.asarray(prior["reference_si"]["data"], dtype=np.float64)/.01,
+            np.asarray(prior["lengths_m"]["data"], dtype=np.float64), **penalty)
+        lower = np.asarray(prior["lower_si"]["data"], dtype=np.float64)
+        upper = np.asarray(prior["upper_si"]["data"], dtype=np.float64)
+        free = np.flatnonzero((chi_si > lower) & (chi_si < upper)).astype(np.int64)
+        arrays = resolution(white.whiten(jac), reg.hessian * .5, beta, free)
+        refs = {}
+        for name, value in arrays.items():
+            if value is None or value.size == 0:
+                refs[name] = None
+            else:
+                refs[name] = add("result-resolution-" + name.replace("_", "-") + ".npy",
+                                 value, "index" if name.endswith("indices") else "1")
+        diagnostics = {"reason": None, "resolution_kind": "local_fixed_objective",
+                       "resolution_arrays": refs, "resources": None}
+
     source = request_doc["source"]
     evidence_identity = ({"final_refit_product_commit": freeze["identity"]["product_commit"],
         "matrix_product_commit": matrix["identity"]["product_commit"],
@@ -751,8 +791,7 @@ def build_verified_result_bundle(request_bytes, matrix_dir, freeze_path, outer_p
         "candidates": candidates, "selected": selected["id"],
         "model": result_model, "prediction": result_prediction, "metrics": metrics,
         "history": {"codec": "magnetic-history-table-1", **refs},
-        "diagnostics": {"reason": None, "resolution_kind": "none",
-                        "resolution_arrays": None, "resources": None},
+        "diagnostics": diagnostics,
         "claims": {"full_method_accepted": False, "field_source_verified": False,
                    "geology_truth_known": False, "online_admitted": False},
     }
@@ -1119,6 +1158,9 @@ def _validate_complete_result(result, request_raw, member_by_name, payloads):
         if (f > a or np.any(free < 0) or np.any(free >= a) or np.any(np.diff(free) <= 0)
                 or (f == 0) != (arrays["free_indices"] is None)):
             fail("type", "$/result/diagnostics/resolution_arrays/free_indices", "Free indices must be increasing original active-column indices")
+        expected_free = np.flatnonzero((chi > lower) & (chi < upper))
+        if not np.array_equal(free, expected_free):
+            fail("type", "$/result/diagnostics/resolution_arrays/free_indices", "Free face must match the physical model and declared bounds")
         point = _result_array(arrays["point_spread"], "$/result/diagnostics/resolution_arrays/point_spread",
                               member_by_name, payloads, dtype="float64", unit="1", shape=(a, k))
         for optional_name, expected_shape in (("diagonal", (a,)), ("matrix", (a, a)), ("singular_values", (f,))):
@@ -1416,6 +1458,17 @@ def _project_validated_result_view(manifest, payloads, report):
         result["candidates"],
     )
     identity = result["identity"]
+    diagnostics = dict(result["diagnostics"])
+    if diagnostics["resolution_kind"] == "local_fixed_objective":
+        projected = {}
+        for name, reference in diagnostics["resolution_arrays"].items():
+            if reference is None:
+                projected[name] = None
+            else:
+                descriptor = array(reference, "$/result/diagnostics/resolution_arrays/" + name)
+                descriptor["shape"] = [len(descriptor["data"])]
+                projected[name] = descriptor
+        diagnostics["resolution_arrays"] = projected
     return {
         "schema": "magnetic-local-result-view-1",
         "source": {"id": request["source"]["id"], "original_sha256": manifest["original"]["sha256"],
@@ -1442,7 +1495,7 @@ def _project_validated_result_view(manifest, payloads, report):
                   "mesh_sha256": result["model"]["mesh_sha256"], "sha256": result["model"]["sha256"]},
         "selected": result["selected"], "candidates": result["candidates"],
         "metrics": result["metrics"], "history": history,
-        "diagnostics": result["diagnostics"], "claims": result["claims"],
+        "diagnostics": diagnostics, "claims": result["claims"],
         "provenance": {"seal_sha256": identity["seal_sha256"],
                        "source_record_sha256": identity["source_record_sha256"],
                        "observations_sha256": identity["observations_sha256"],
@@ -1451,7 +1504,9 @@ def _project_validated_result_view(manifest, payloads, report):
                        "engine_epoch": identity["engine_epoch"]},
         "sensitivity": None,
         "sensitivity_reason": result["diagnostics"]["reason"] or "not computed in this bundle",
-        "resolution_interpretation": "No resolution result is present in the verified bundle.",
+        "resolution_interpretation": ("Local fixed-objective free-face resolution; not posterior covariance."
+            if diagnostics["resolution_kind"] == "local_fixed_objective" else
+            "No resolution result is present in the verified bundle."),
     }
 
 

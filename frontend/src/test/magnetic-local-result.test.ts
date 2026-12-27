@@ -46,6 +46,20 @@ function view() {
 }
 
 describe("portable M04 local result projection", () => {
+  it("verifies local resolution and rejects inconsistent free-face responses", async () => {
+    const document = view() as Record<string, any>;
+    document.diagnostics = { reason: null, resolution_kind: "local_fixed_objective", resources: null,
+      resolution_arrays: {
+        free_indices: descriptor([0], "int64", [1]), selected_indices: descriptor([0], "int64", [1]),
+        point_spread: descriptor([0.75], "float64", [1]), matrix: descriptor([0.75], "float64", [1]),
+        diagonal: descriptor([0.75], "float64", [1]), singular_values: descriptor([2], "float64", [1]),
+      } };
+    await expect(verifyMagneticLocalView(document)).resolves.toBeDefined();
+    document.diagnostics.resolution_arrays.point_spread = descriptor([0.5], "float64", [1]);
+    await expect(verifyMagneticLocalView(document)).rejects.toThrow(/matrix linkage/);
+    document.diagnostics.resolution_arrays.free_indices = null;
+    await expect(verifyMagneticLocalView(document)).rejects.toThrow(/locked rows/);
+  });
   it("checks physical row linkage, axes, descriptor hashes and false claims", async () => {
     const checked = await verifyMagneticLocalView(view());
     expect(checked.rows[0]).toMatchObject({ row_id: "r0", role: "outer", observed_nT: [2], predicted_nT: [1], residual_nT: [1] });

@@ -1373,3 +1373,21 @@ The exact source receipt is stored outside the checkout in
 `research-runs/m04-frenchman-inventory-original-1.json` under the local data root.
 Three focused tests cover the real tracked inventory, corruption, rights and
 original-byte refusal. MI-419's independent predictive acceptance remains open.
+
+## Local fixed-objective resolution
+
+The result exporter reconstructs the development-only Jacobian and principal
+noise covariance at the frozen model. For free indices F it solves
+`(Jw_F.T Jw_F + beta R_F.T R_F) X = Jw_F.T Jw` and embeds X in the original
+active-cell order, with zero output rows for locked bounds. Sparse fits use the
+last fixed-epsilon IRLS surrogate. The stacked-operator singular values and full
+matrix are available only for A <= 64. Larger models export eight deterministically
+spaced columns. The browser verifies array hashes, dimensions and linkage before
+rendering the selected column on the physical mesh. This is local linearized
+resolution, not posterior covariance or evidence of field accuracy.
+
+`tests/numerics/test_magnetic_resolution.py` compares the result to independent
+per-column solves and stacked SVD, including locked cells and large models.
+`tests/data/test_magnetic_bundle_generation.py` checks portable projection and
+`frontend/src/test/magnetic-local-result.test.ts` checks browser linkage and
+tampering refusal. These checks do not establish field or deployment acceptance.

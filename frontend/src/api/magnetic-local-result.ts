@@ -14,6 +14,12 @@ export interface MagneticLocalView {
   sensitivity: null; sensitivity_reason: string; resolution_interpretation: string;
 }
 
+export interface MagneticResolutionArrays {
+  free_indices: MagneticArray | null; selected_indices: MagneticArray;
+  point_spread: MagneticArray; matrix: MagneticArray | null;
+  diagonal: MagneticArray | null; singular_values: MagneticArray | null;
+}
+
 function fail(reason: string): never { throw new Error(`Local magnetic result: ${reason}`); }
 const isObject = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === "object" && !Array.isArray(value);
 const sha256Pattern = /^[0-9a-f]{64}$/;
@@ -165,6 +171,49 @@ export async function verifyMagneticLocalView(raw: unknown): Promise<MagneticLoc
   }
   const diagnostics = document.diagnostics as Record<string, unknown>;
   exactKeys(diagnostics, ["reason", "resolution_kind", "resolution_arrays", "resources"], "diagnostics");
+  if (diagnostics.reason !== null || !["none", "local_fixed_objective"].includes(String(diagnostics.resolution_kind))) fail("resolution state");
+  if (diagnostics.resolution_kind === "none") {
+    if (diagnostics.resolution_arrays !== null) fail("unexpected resolution arrays");
+  } else {
+    if (!isObject(diagnostics.resolution_arrays)) fail("resolution arrays");
+    const arrays = diagnostics.resolution_arrays as Record<string, unknown>;
+    exactKeys(arrays, ["free_indices", "selected_indices", "point_spread", "matrix", "diagonal", "singular_values"], "resolution arrays");
+    const a = indices.data.length, k = Math.min(a, 8);
+    const vector = async (value: unknown, length: number, dtype: string) => {
+      const result = await check(value, length);
+      if (result.dtype !== dtype || result.data.length !== length) fail("resolution array dtype or size");
+      return result.data.map(Number);
+    };
+    const selectedIndices = await vector(arrays.selected_indices, k, "int64");
+    if (selectedIndices.some((value, i) => value !== (a <= 8 ? i : Math.floor(i * (a - 1) / 7)))) fail("resolution selected indices");
+    let free: number[] = [];
+    if (arrays.free_indices !== null) {
+      if (!isObject(arrays.free_indices) || !Array.isArray(arrays.free_indices.data)) fail("resolution free indices");
+      const count = (arrays.free_indices as Record<string, unknown>).data as unknown[];
+      if (count.length < 1 || count.length > a) fail("resolution free count");
+      free = await vector(arrays.free_indices, count.length, "int64");
+      if (free.some((value, i) => value < 0 || value >= a || (i > 0 && value <= free[i - 1]))) fail("resolution free indices order");
+    }
+    const point = await vector(arrays.point_spread, a * k, "float64");
+    const freeSet = new Set(free);
+    if (point.some((value, i) => !freeSet.has(Math.floor(i / k)) && value !== 0)) fail("resolution locked rows");
+    if (a <= 64) {
+      const matrix = await vector(arrays.matrix, a * a, "float64");
+      const diagonal = await vector(arrays.diagonal, a, "float64");
+      if (diagonal.some((v, i) => v !== matrix[i * a + i]) || matrix.some((v, i) => !freeSet.has(Math.floor(i / a)) && v !== 0)
+          || point.some((v, i) => v !== matrix[Math.floor(i / k) * a + selectedIndices[i % k]])) fail("resolution matrix linkage");
+      if (free.length) {
+        const singular = await vector(arrays.singular_values, free.length, "float64");
+        if (singular.some((v, i) => v < 0 || (i > 0 && v > singular[i - 1]))) fail("resolution singular values");
+      } else if (arrays.singular_values !== null) fail("all-bound singular values");
+    } else if ([arrays.matrix, arrays.diagonal, arrays.singular_values].some(value => value !== null)) fail("dense resolution exceeds limit");
+  }
+  if (diagnostics.resources !== null) {
+    if (!isObject(diagnostics.resources)) fail("resolution resources");
+    const resources = diagnostics.resources as Record<string, unknown>;
+    exactKeys(resources, ["wall_s", "cpu_s", "peak_rss_bytes", "peak_private_bytes", "scratch_bytes"], "resources");
+    if (Object.values(resources).some(v => typeof v !== "number" || !Number.isFinite(v) || v < 0)) fail("resolution resources");
+  }
   const provenance = document.provenance as Record<string, unknown>;
   exactKeys(provenance, ["seal_sha256", "source_record_sha256", "observations_sha256", "noise_sha256", "optimizer_source", "engine_epoch"], "provenance");
   for (const key of ["seal_sha256", "source_record_sha256", "observations_sha256", "noise_sha256", "optimizer_source"] as const) if (!sha256Pattern.test(String(provenance[key]))) fail("provenance digest");

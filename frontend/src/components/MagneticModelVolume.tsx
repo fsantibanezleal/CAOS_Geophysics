@@ -11,11 +11,12 @@ export type MagneticVolumeCell = {
 };
 
 /** Render the exported active cells at their physical dimensions in an ENU frame. */
-export function MagneticModelVolume({ cells, range, angle, es }: {
+export function MagneticModelVolume({ cells, range, angle, es, resolution = false }: {
   cells: MagneticVolumeCell[];
   range: [number, number];
   angle: number;
   es: boolean;
+  resolution?: boolean;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const pose = useRef<{ camera: THREE.PerspectiveCamera; controls: OrbitControls; angle: number; render: () => void } | null>(null);
@@ -35,7 +36,7 @@ export function MagneticModelVolume({ cells, range, angle, es }: {
     renderer.setClearColor(0x000000, 0);
     element.replaceChildren(renderer.domElement);
     renderer.domElement.setAttribute("role", "img");
-    renderer.domElement.setAttribute("aria-label", es ? "Volumen 3D orbitable de susceptibilidad magnética" : "Orbitable 3D magnetic susceptibility volume");
+    renderer.domElement.setAttribute("aria-label", resolution ? (es ? "Volumen de respuesta local" : "Local resolution response volume") : (es ? "Volumen 3D orbitable de susceptibilidad magnética" : "Orbitable 3D magnetic susceptibility volume"));
     renderer.domElement.tabIndex = 0;
 
     const scene = new THREE.Scene();
@@ -135,7 +136,7 @@ export function MagneticModelVolume({ cells, range, angle, es }: {
       grid.geometry.dispose(); (grid.material as THREE.Material).dispose();
       renderer.dispose(); renderer.domElement.remove();
     };
-  }, [cells, range, es]);
+  }, [cells, range, es, resolution]);
 
   useEffect(() => {
     const current = pose.current;

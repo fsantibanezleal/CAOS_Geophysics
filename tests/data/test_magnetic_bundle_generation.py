@@ -84,6 +84,33 @@ def test_local_result_view_projects_exact_rows_model_mesh_and_history_without_ac
             assert row["residual_nT"] is None
 
 
+def test_local_resolution_projection_checks_free_face_and_flattens_members():
+    import numpy as np
+    from magnetic_survey_json import digest
+
+    manifest, payloads = make_complete_schema_fixture()
+    result = manifest["result"]
+    a = len(bundle.decode_array_member(
+        next(m for m in manifest["members"] if m["name"] == result["model"]["chi_si"]["member"]),
+        payloads[result["model"]["chi_si"]["member"]]))
+    selected = np.asarray([i*(a-1)//7 for i in range(8)], dtype=np.int64)
+    refs = dict(free_indices=None, matrix=None, diagonal=None, singular_values=None)
+    for name, values, unit in (("selected_indices", selected, "index"),
+                               ("point_spread", np.zeros((a, 8)), "1")):
+        descriptor, raw = bundle.encode_array_member(values, name=f"resolution-{name}.npy", unit=unit)
+        manifest["members"].append(descriptor)
+        payloads[descriptor["name"]] = raw
+        refs[name] = {"member": descriptor["name"]}
+    result["diagnostics"] = dict(reason=None, resolution_kind="local_fixed_objective",
+                                 resolution_arrays=refs, resources=None)
+    manifest.pop("generation_sha256")
+    manifest["generation_sha256"] = digest(manifest)
+    view = bundle.build_local_result_view(manifest, payloads)
+    point = view["diagnostics"]["resolution_arrays"]["point_spread"]
+    assert point["shape"] == [a * 8] and point["data"] == [0.] * (a * 8)
+    assert view["claims"]["online_admitted"] is False
+
+
 def test_rehashed_complete_result_cannot_change_residual_sign_or_prediction_rows():
     from magnetic_survey_json import digest
 
