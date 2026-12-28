@@ -30,20 +30,29 @@ def verify_exact_outer(raw, directory, freeze_path):
         records.append(record)
     intent, result = records
     identity = intent["identity"]
+    # Version-1 historical results lack a direct intent hash. New results
+    # include it; retain the original identity checks for historical receipts.
     if (intent.get("schema") != "magnetic-exact-outer-intent-1"
         or result.get("schema") != "magnetic-exact-outer-result-1"
+        or intent.get("status") != "started"
         or result.get("status") != "complete" or result.get("identity") != identity
+        or ("intent_sha256" in result and result["intent_sha256"] != intent.get("receipt_sha256"))
         or identity.get("request_sha256") != key
         or identity.get("matrix_sha256") != receipt["identity"]["matrix_sha256"]
         or identity.get("freeze_sha256") != storage._hash(freeze_path.read_bytes())
         or identity.get("model_sha256") != receipt["frozen_model_sha256"]
         or any(result.get(k) is not False for k in ("method_accepted", "online_admitted", "field_validation"))):
         raise ValueError("outer receipt identity mismatch")
+    plan = plan_geometry(parse_request(raw))
     for role in ("development", "outer"):
         metric = result["metrics"][role]
-        if (type(metric.get("n_rows")) is not int or metric["n_rows"] <= 0
+        count = len(plan["partition"][role + "_rows"]["data"])
+        if (type(metric.get("n_rows")) is not int or metric["n_rows"] != count or count <= 0
+            or type(metric.get("n_components")) is not int or metric["n_components"] != count
             or any(not np.isfinite(metric[name]) or metric[name] < 0.
-                   for name in ("phi_d", "rms_nT", "normalized_rms"))):
+                   for name in ("phi_d", "rms_nT", "normalized_rms"))
+            or not np.isclose(metric["normalized_rms"]**2 * count, metric["phi_d"],
+                              rtol=3e-12, atol=1e-12)):
             raise ValueError("invalid outer metric")
     return result
 
@@ -67,7 +76,7 @@ def evaluate_exact(raw, directory, freeze_path):
         "freeze_sha256": storage._hash(freeze_path.read_bytes()),
         "runner_sha256": storage._hash(Path(__file__).read_bytes()),
         "model_sha256": receipt["frozen_model_sha256"]}
-    storage._write_once(intent, {"schema": "magnetic-exact-outer-intent-1", "identity": identity,
+    intent_receipt = storage._write_once(intent, {"schema": "magnetic-exact-outer-intent-1", "identity": identity,
         "status": "started", "captured_at_utc": datetime.now(timezone.utc).isoformat()})
     try:
         q = np.asarray(receipt["fit"]["solver"]["q"], dtype=np.float64)
@@ -80,6 +89,7 @@ def evaluate_exact(raw, directory, freeze_path):
             doc, observed, noise = read_selected_likelihood(handle, rows, plan["identity"]["seal_sha256"])
             metrics[role] = _metric(doc, observed, predicted, noise, doc["noise"]["kind"], 1)
         body = {"schema": "magnetic-exact-outer-result-1", "status": "complete", "identity": identity,
+                "intent_sha256": intent_receipt["receipt_sha256"],
                 "metrics": metrics, "method_accepted": False, "online_admitted": False,
                 "field_validation": False}
     except (ValueError, ArithmeticError, RuntimeError, OSError) as error:

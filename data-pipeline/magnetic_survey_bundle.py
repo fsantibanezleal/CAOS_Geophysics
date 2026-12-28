@@ -545,9 +545,14 @@ def _verified_exact_receipts(request_bytes, matrix_dir, freeze_path):
     from magnetic_final_refit import _safe_data_path
 
     freeze_path = _safe_data_path(freeze_path, must_exist=True)
-    if freeze_path.stat().st_size > MAX_BUNDLE_BYTES:
-        fail("resource", "$/receipts", "Freeze exceeds the bounded receipt capacity")
-    schema = json.loads(freeze_path.read_bytes()).get("schema")
+    with freeze_path.open("rb") as stream:
+        info = os.fstat(stream.fileno())
+        if not stat.S_ISREG(info.st_mode) or not 0 < info.st_size <= MAX_BUNDLE_BYTES:
+            fail("resource", "$/receipts", "Freeze exceeds the bounded receipt capacity")
+        raw = stream.read(MAX_BUNDLE_BYTES + 1)
+    if len(raw) != info.st_size:
+        fail("resource", "$/receipts", "Freeze changed while being read")
+    schema = json.loads(raw).get("schema")
     if schema == newton_freeze.SCHEMA:
         matrix, selected, plan = newton_freeze.verify_matrix(request_bytes, matrix_dir)
         frozen = newton_freeze.verify_exact_freeze(request_bytes, matrix_dir, freeze_path)
@@ -559,6 +564,27 @@ def _verified_exact_receipts(request_bytes, matrix_dir, freeze_path):
     else:
         fail("dependency", "$/receipts", "Unsupported exact-total freeze schema")
     return matrix, selected, plan, frozen, outer
+
+
+def _replay_exact_bundle_metrics(plan, usable, observed, predicted, noise, document, metrics):
+    """Check the exported arrays against the consumed receipt without a new fit."""
+    import numpy as np
+    from magnetic_outer_evaluation import _metric
+
+    positions = {row: index for index, row in enumerate(usable)}
+    kind = document["noise"]["kind"]
+    for role in ("development", "outer"):
+        indices = [positions[row] for row in plan["partition"][role + "_rows"]["data"]]
+        selected_noise = noise[indices] if kind == "diagonal_sd" else noise[np.ix_(indices, indices)]
+        replay = _metric(document, observed[indices], predicted[indices], selected_noise, kind, 1)
+        stored = metrics.get(role, {})
+        if (any(type(stored.get(key)) is not int or stored[key] != replay[key]
+                for key in ("n_rows", "n_components"))
+                or any(not isinstance(stored.get(key), (float, int))
+                       or isinstance(stored[key], bool)
+                       or not np.isclose(stored[key], replay[key], rtol=1e-10, atol=1e-10)
+                       for key in ("phi_d", "rms_nT", "normalized_rms"))):
+            fail("dependency", "$/result/metrics", "Exact receipt metrics differ from exported arrays")
 
 
 def build_verified_result_bundle(request_bytes, matrix_dir, freeze_path, outer_path):
@@ -579,12 +605,13 @@ def build_verified_result_bundle(request_bytes, matrix_dir, freeze_path, outer_p
     handle = parse_request(request_bytes)
     exact = handle.metadata()["processing"]["quantity"] == "exact_total_anomaly_nT"
     if exact:
-        matrix, selected, plan, freeze, outer = _verified_exact_receipts(request_bytes, matrix_dir, freeze_path)
         from sources import local_data_root
+        from magnetic_final_refit import _safe_data_path
         expected = (local_data_root() / "research-runs" / "m04-exact-outer" /
                     (hashlib.sha256(request_bytes).hexdigest() + ".result.json")).resolve()
-        if outer_path.resolve() != expected:
+        if _safe_data_path(outer_path, must_exist=True) != expected or outer_path.is_symlink():
             fail("dependency", "$/receipts", "Exact outer path differs from the verified ledger")
+        matrix, selected, plan, freeze, outer = _verified_exact_receipts(request_bytes, matrix_dir, freeze_path)
         # Normalize the independently verified exact lane to the portable schema.
         import magnetic_inverse
         from time import monotonic
@@ -593,7 +620,8 @@ def build_verified_result_bundle(request_bytes, matrix_dir, freeze_path, outer_p
         operator = magnetic_inverse.build_operator(request_bytes, usable, deadline=monotonic()+120.)
         predicted = operator.evaluate(q)["prediction_nT"].reshape(-1, 1)
         from magnetic_fit_assembly import read_selected_likelihood
-        _, observed, _ = read_selected_likelihood(handle, usable, plan["identity"]["seal_sha256"])
+        document, observed, noise = read_selected_likelihood(handle, usable, plan["identity"]["seal_sha256"])
+        _replay_exact_bundle_metrics(plan, usable, observed, predicted.ravel(), noise, document, outer["metrics"])
         observed = observed.reshape(-1, 1)
         outer = dict(outer, selection={"candidate_id": selected["id"],
             "selected_model_sha256": freeze["frozen_model_sha256"]},

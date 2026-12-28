@@ -151,6 +151,13 @@ def test_evaluation_handoff_binds_intake_freeze_and_selection(tmp_path, monkeypa
     assert len(calls) == 1
     assert workflow.evaluate(request_path, original_path, intake_path, output, verify_only=True)['status'] == 'complete'
     assert len(calls) == 1
+    # A rehashed receipt still cannot select a path or an oversized identifier.
+    unsafe = dict(calibration, selected='../outside')
+    unsafe['receipt_sha256'] = field.digest({k: v for k, v in unsafe.items() if k != 'receipt_sha256'})
+    (output/'field-calibration.json').write_bytes(field.canonical(unsafe))
+    with pytest.raises(ValueError, match='calibration_mismatch'):
+        workflow.evaluate(request_path, original_path, intake_path, output)
+    (output/'field-calibration.json').write_bytes(field.canonical(calibration))
     (matrix/'final-refit-beta-1-l2.json').write_bytes(b'changed')
     with pytest.raises(ValueError, match='freeze_mismatch'):
         workflow.evaluate(request_path, original_path, intake_path, output)

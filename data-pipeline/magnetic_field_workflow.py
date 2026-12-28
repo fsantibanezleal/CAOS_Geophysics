@@ -4,6 +4,7 @@ import hashlib
 import io
 import json
 from pathlib import Path
+import re
 
 from magnetic_final_refit import _safe_data_path, _write_once, _receipt_hash
 from magnetic_survey_json import parse_request, digest
@@ -40,33 +41,35 @@ def evaluate(request_path, original_path, intake_path, output, *, verify_only=Fa
         raise ValueError('field_evaluation_intake_mismatch')
     _verify_original(handle, raw, original)
     calibration = json.loads(_read_regular(output/'field-calibration.json', 1_048_576, 'calibration'))
-    directory = output/'matrix'
+    directory = _safe_data_path(output/'matrix', must_exist=True)
+    matrix_raw = _read_regular(directory/'matrix.json', 134_217_728, 'matrix')
     selected = calibration.get('selected')
-    if (type(selected) is not str or not selected or '/' in selected or '\\' in selected
+    if (type(selected) is not str or re.fullmatch(r'[A-Za-z0-9_.-]{1,96}', selected, re.ASCII) is None
             or calibration.get('schema') != 'magnetic-field-development-calibration-1'
             or calibration.get('receipt_sha256') != _receipt_hash(calibration)
             or calibration.get('status') != 'development_frozen'
             or calibration.get('intake_sha256') != sha(intake_raw)
             or calibration.get('request_sha256') != sha(raw)
             or calibration.get('original_sha256') != sha(original)
-            or calibration.get('matrix_sha256') != sha((directory/'matrix.json').read_bytes())
+            or calibration.get('matrix_sha256') != sha(matrix_raw)
             or calibration.get('outer_evaluation_performed') is not False):
         raise ValueError('field_evaluation_calibration_mismatch')
-    path = directory/f'final-refit-{selected}.json'
-    if calibration.get('freeze_sha256') != sha(path.read_bytes()):
+    path = _safe_data_path(directory/f'final-refit-{selected}.json', must_exist=True)
+    freeze_raw = _read_regular(directory/f'final-refit-{selected}.json', 134_217_728, 'freeze')
+    if calibration.get('freeze_sha256') != sha(freeze_raw):
         raise ValueError('field_evaluation_freeze_mismatch')
-    if json.loads(path.read_bytes()).get('identity', {}).get('selected_candidate') != selected:
+    if json.loads(freeze_raw).get('identity', {}).get('selected_candidate') != selected:
         raise ValueError('field_evaluation_selection_mismatch')
     if handle.metadata()['processing']['quantity'] == 'exact_total_anomaly_nT':
         import magnetic_newton_freeze
         import magnetic_newton_outer as outer
-        if json.loads(path.read_bytes()).get('schema') == magnetic_newton_freeze.SCHEMA:
+        if json.loads(freeze_raw).get('schema') == magnetic_newton_freeze.SCHEMA:
             result = (outer.verify(raw, directory, path) if verify_only
                       else outer.evaluate(raw, directory, path))
         else:
             import magnetic_exact_freeze
             import magnetic_exact_outer
-            if json.loads(path.read_bytes()).get('schema') != magnetic_exact_freeze.SCHEMA:
+            if json.loads(freeze_raw).get('schema') != magnetic_exact_freeze.SCHEMA:
                 raise ValueError('field_evaluation_freeze_schema')
             magnetic_exact_freeze.verify_exact_freeze(raw, directory, path)
             result = (magnetic_exact_outer.verify_exact_outer(raw, directory, path) if verify_only
