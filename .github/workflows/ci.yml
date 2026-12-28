@@ -89,13 +89,15 @@ jobs:
         shell: bash
         env:
           EVENT_NAME: ${{ github.event_name }}
-          BEFORE: ${{ github.event.before }}
+          BASE: ${{ steps.contract-base.outputs.ref }}
           HEAD: ${{ github.sha }}
         run: |
           build=true
-          if [ "$EVENT_NAME" != "workflow_dispatch" ] && [ -n "$BEFORE" ] && [[ ! "$BEFORE" =~ ^0+$ ]] && git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
-            if git diff --quiet "$BEFORE" "$HEAD" -- \
-              frontend data data-pipeline product.json VERSION package.json package-lock.json \
+          if [ "$EVENT_NAME" = "push" ] && [ "$BASE" != "origin/develop" ] && git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+            if git diff --quiet "$BASE" "$HEAD" -- \
+              frontend data data-pipeline docs/wiki docs/guides docs/data-contract docs/architecture docs/es/guides \
+              docs/validation/source-content-coverage.json notebooks product.json VERSION package.json package-lock.json \
+              scripts/build_frontend_data_contract.py \
               scripts/verify-joint-pins.mjs scripts/check_phase_assets.py scripts/check_artifacts.py; then
               build=false
             fi
