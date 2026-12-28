@@ -6,6 +6,7 @@ data/derived/field/amargosa/provider-grid-comparison-v1.json -text
 data/derived/m01-scientific-course/**/*.svg -text whitespace=-blank-at-eol,cr-at-eol
 
 # Hash-bound M12 experiment receipts are raw evidence; preserve their source bytes.
+/manuscripts/geometry-normalized-traveltime-refinement-v001/data/independent-replay-receipt.json -text whitespace=cr-at-eol
 /manuscripts/geometry-normalized-traveltime-refinement-v001/data/primary-receipt.json -text whitespace=cr-at-eol
 /manuscripts/geometry-normalized-traveltime-refinement-v001/data/ablation-receipt.json -text whitespace=cr-at-eol
 

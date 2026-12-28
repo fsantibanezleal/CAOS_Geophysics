@@ -440,10 +440,10 @@ fit.
 
 \begin{figure}[!t]
 \centering
-\includegraphics[width=0.95\linewidth,height=\textheight,keepaspectratio,alt={Authored gravity processing control. Upper left: original station disturbance and blocked holdout or masked locations. Upper right: harmonic continuation to 300 m. Lower left: propagated conditional noise standard deviation, with blank cells unsupported. Lower right: signed prediction residuals at original receiver locations. The figure is synthetic and does not represent field measurements.}]{figures/m01-height-continuation.png}
+\includegraphics[width=0.95\linewidth,height=\textheight,keepaspectratio,alt={Authored gravity processing control. Upper left: original station disturbance and blocked holdout or masked locations. Upper right: harmonic continuation to ellipsoidal height 300 m. Lower left: propagated conditional noise standard deviation, with blank cells unsupported. Lower right: signed prediction residuals at original receiver locations. The figure is synthetic and does not represent field measurements.}]{figures/m01-height-continuation.pdf}
 \caption{Authored gravity processing control. Upper left: original station
 disturbance and blocked holdout or masked locations. Upper right:
-harmonic continuation to 300 m. Lower left: propagated conditional noise
+harmonic continuation to ellipsoidal height 300 m. Lower left: propagated conditional noise
 standard deviation, with blank cells unsupported. Lower right: signed
 prediction residuals at original receiver locations. The figure is
 synthetic and does not represent field measurements.}
@@ -724,7 +724,7 @@ negative result rather than a performance claim.
 \end{figure}
 \begin{figure}[!ht]
 \centering\includegraphics[width=.88\linewidth]{figures/report-gravity-variant-sensitivity.pdf}
-\caption{A single gravity intrusion case shows model error under individually named acquisition perturbations with its forward and inverse settings fixed.}
+\caption{A single gravity intrusion case shows density-contrast RMSE for the reference and separate contrast, noise, acquisition, coverage and regularization variants. Each variant retains its declared settings.}
 \label{fig:report-gravity-variant-sensitivity}
 \end{figure}
 \begin{figure}[!ht]
@@ -793,11 +793,9 @@ Reproducibility checks bind sources, arrays, environments, seeds, and
 manifests; same-checkpoint CPU/WebAssembly parity checks only runtime
 consistency on the selected traces. Independent-oracle parity, cohort
 accuracy, field transfer, and user acceptance are separate tests. The
-technical report currently passes LaTeX compilation and the method
-matrix is structurally complete, but the manuscript-depth checker still
-fails its required figures, tables, references, algorithms, and
-coverage fields. Notebook depth and the SDD convergence summary also
-remain incomplete. Consequently, none of these local checks constitutes
+technical report compiles and passes the manuscript-depth structural
+count checks on the reviewed source. These checks do not establish
+scientific correctness or the completion of notebook and SDD gates. Consequently, none of these local checks constitutes
 whole-product scientific acceptance or release approval. This section
 states the evidence layers and retains their failure states rather than
 combining them into a single validation score.

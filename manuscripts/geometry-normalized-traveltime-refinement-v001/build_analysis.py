@@ -311,14 +311,14 @@ def draw_primary_ratios(analysis: dict) -> None:
         ax.set_xlabel("Learned / regularized-ray RMSE, 95% case-bootstrap interval")
         ax.grid(axis="x", alpha=0.25, which="both")
     axes[0].set_yticks(range(len(COHORTS)), [COHORT_LABELS[c] for c in COHORTS])
-    fig.suptitle("Primary frozen checkpoint; ratios above one favor the matched inverse", fontsize=10)
+    fig.suptitle("Primary frozen checkpoint; ratios above one favor the regularized-ray inverse", fontsize=10)
     save_figure(fig, "fig04-primary-heldout-ratios")
 
 
 def draw_replay_sensitivity(analysis: dict) -> None:
     fig, axes = plt.subplots(1, 2, figsize=(10.0, 4.5), constrained_layout=True, sharey=True)
-    runs = (("primary", "Published checkpoint", "#315b72"),
-            ("independent_replay", "Independent CUDA replay", "#b56c38"))
+    runs = (("primary", "Primary checkpoint", "#315b72"),
+            ("independent_replay", "Second CUDA run, same seed", "#b56c38"))
     offsets = {"primary": -0.12, "independent_replay": 0.12}
     for ax, metric, title in zip(axes, ("velocity", "travel_time"),
                                  ("Velocity RMSE ratio", "$Q$-scored observed-pick RMSE ratio"), strict=True):
@@ -432,7 +432,7 @@ def render_tables(primary: dict, ablation: dict, analysis: dict) -> None:
         lines.append(f"{COHORT_LABELS[cohort]} & {p['count']} & {fmt(vr['ratio'])} ({fmt(vr['ci95'][0])}, {fmt(vr['ci95'][1])}) & {fmt(tr['ratio'])} ({fmt(tr['ci95'][0])}, {fmt(tr['ci95'][1])}) & {p['forward_threshold_exceedances']} \\\\")
     lines += [r"\bottomrule", r"\end{tabular}", r"\end{table}", "",
               r"\begin{table}[htbp]", r"\centering", r"\scriptsize",
-        r"\caption{Channel-ablation models evaluated on new test-cohort seeds retain larger errors than the matched inverse across every held-out synthetic cohort; the training seed is unchanged.}",
+        r"\caption{Channel-ablation models evaluated on new test-cohort seeds retain larger errors than the regularized-ray inverse across every held-out synthetic cohort; the training seed is unchanged.}",
               r"\label{tab:ablation}", r"\begin{tabular}{llrrr}", r"\toprule",
               r"Model & Cohort & Velocity ratio (95\% CI) & Time ratio (95\% CI) & Flags \\", r"\midrule"]
     for cohort in COHORTS:
