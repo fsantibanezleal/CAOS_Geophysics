@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+from contextlib import closing
 from datetime import datetime, timezone
 import hashlib
 import json
@@ -428,7 +429,7 @@ def existing_database(path: Path, uid: int, gid: int, *, expected_revision: str 
             or stat.S_IMODE(info.st_mode) != 0o600):
         raise ValueError('existing database ownership/mode differs')
     deadline = time.monotonic() + 5
-    with sqlite3.connect('file:' + path.as_posix() + '?mode=ro', uri=True, timeout=2) as connection:
+    with closing(sqlite3.connect(path.as_uri() + '?mode=ro', uri=True, timeout=2)) as connection:
         connection.set_progress_handler(lambda: int(time.monotonic() >= deadline), 1000)
         connection.execute('PRAGMA query_only=ON')
         if connection.execute('PRAGMA quick_check').fetchall() != [('ok',)]:
@@ -441,6 +442,78 @@ def existing_database(path: Path, uid: int, gid: int, *, expected_revision: str 
             raise ValueError('existing database requires an active internal account')
     return {'schema_revision': expected_revision, 'active_accounts': count,
             'uid': uid, 'gid': gid, 'mode': '0600'}
+
+
+def migration_snapshot_digest(path: Path, evidence: Path, deadline: float) -> str:
+    """Hash a consistent SQLite backup, including committed WAL frames."""
+    no_links(path)
+    no_links(evidence)
+    snapshot = evidence / 'migration-snapshot.sqlite3'
+    no_links(snapshot)
+    created = None
+    try:
+        with closing(sqlite3.connect(path.as_uri() + '?mode=ro', uri=True, timeout=2)) as source:
+            source.execute('PRAGMA query_only=ON')
+            page_size = source.execute('PRAGMA page_size').fetchone()[0]
+            size = page_size * source.execute('PRAGMA page_count').fetchone()[0]
+            if size > MAX_QUALIFICATION_STATE_BYTES or shutil.disk_usage(evidence).free < size:
+                raise ValueError('migration snapshot capacity exceeded')
+            fd = os.open(snapshot, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, 'O_NOFOLLOW', 0), 0o600)
+            try:
+                created = os.fstat(fd)
+            finally:
+                os.close(fd)
+
+            def progress(_status, _remaining, total):
+                if time.monotonic() >= deadline or total * page_size > MAX_QUALIFICATION_STATE_BYTES:
+                    raise ValueError('migration snapshot budget exceeded')
+
+            with closing(sqlite3.connect(snapshot, timeout=2)) as destination:
+                source.backup(destination, pages=256, progress=progress, sleep=0.05)
+                destination.set_progress_handler(lambda: int(time.monotonic() >= deadline), 1000)
+                if destination.execute('PRAGMA quick_check').fetchall() != [('ok',)]:
+                    raise ValueError('migration snapshot integrity failed')
+        digest, count = hashlib.sha256(), 0
+        with snapshot.open('rb') as handle:
+            while block := handle.read(65536):
+                count += len(block)
+                if count > MAX_QUALIFICATION_STATE_BYTES or time.monotonic() >= deadline:
+                    raise ValueError('migration snapshot budget exceeded')
+                digest.update(block)
+        return digest.hexdigest()
+    finally:
+        if created is not None:
+            no_links(snapshot)
+            current = snapshot.stat()
+            if (current.st_dev, current.st_ino) != (created.st_dev, created.st_ino):
+                raise ValueError('migration snapshot identity changed')
+            snapshot.unlink()
+
+
+class QualificationStageError(Exception):
+    """A fixed public code with no child output or exception text."""
+
+
+def migration_checkpoint(release: Path, state: Path, identity: tuple[int, int], evidence: Path,
+                         deadline: float, compatibility: dict, record: dict) -> dict:
+    stage = 'migration_execution_failed'
+    try:
+        runner = BootstrapRunner(*identity, state)
+        try:
+            runner.run('candidate-migration',
+                       [str(release / '.venv/bin/python'), '-I', '-B', '-m', 'alembic',
+                        '-c', 'app/alembic.ini', 'upgrade', HEAD], release / 'source')
+        finally:
+            record['migration_steps'] = runner.steps
+        stage = 'migration_database_validation_failed'
+        database = existing_database(state / 'api.sqlite3', *identity, expected_revision=HEAD)
+        stage = 'migration_snapshot_digest_failed'
+        digest = migration_snapshot_digest(state / 'api.sqlite3', evidence, deadline)
+        return {'compatibility': compatibility['migration_compatibility'], 'steps': runner.steps,
+                'database': database, 'database_sha256': digest,
+                'database_hash_scope': 'sqlite_backup_including_committed_wal'}
+    except Exception:
+        raise QualificationStageError(stage) from None
 
 
 def _copy_tree(source: Path, target: Path, uid: int, gid: int, budget: dict) -> None:
@@ -506,13 +579,13 @@ def clone_private_state(source: Path, target: Path, uid: int, gid: int) -> dict:
                 raise ValueError('private state root contains an unsupported direct file')
     destination_db = target / 'api.sqlite3'
     source_uri = 'file:' + source_db.as_posix() + '?mode=ro'
-    with sqlite3.connect(source_uri, uri=True, timeout=5) as original:
+    with closing(sqlite3.connect(source_uri, uri=True, timeout=5)) as original:
         original.execute('PRAGMA query_only=ON')
         expected_database_bytes = (original.execute('PRAGMA page_count').fetchone()[0]
                                     * original.execute('PRAGMA page_size').fetchone()[0])
         if budget['bytes'] + expected_database_bytes > MAX_QUALIFICATION_STATE_BYTES:
             raise ValueError('qualification state copy exceeds byte bound')
-        with sqlite3.connect(destination_db) as clone:
+        with closing(sqlite3.connect(destination_db)) as clone:
             original.backup(clone, pages=256, sleep=0.05)
             if clone.execute('PRAGMA integrity_check').fetchall() != [('ok',)]:
                 raise ValueError('qualification database clone integrity failed')
@@ -618,18 +691,14 @@ def _locked(release, receipt, bundle_sha, runtime_sha, evidence, current, bootst
               'transport_passed': False, 'stopped': False,
               'activated': False, 'host_admitted': False, 'full_release_accepted': False}
     started = False
+    stage = 'state_clone_failed'
     try:
         clone = clone_private_state(STATE, qualification_state, *identity)
         record['state_clone'] = clone
-        migration_runner = BootstrapRunner(*identity, qualification_state)
-        migration_runner.run('candidate-migration',
-                             [str(release / '.venv/bin/python'), '-I', '-B', '-m', 'alembic',
-                              '-c', 'app/alembic.ini', 'upgrade', HEAD], release / 'source')
-        migrated_database = existing_database(qualification_state / 'api.sqlite3', *identity,
-                                              expected_revision=HEAD)
-        record['migration'] = {'compatibility': compatibility['migration_compatibility'],
-                               'steps': migration_runner.steps, 'database': migrated_database,
-                               'database_sha256': file_digest(qualification_state / 'api.sqlite3')['sha256']}
+        stage = 'migration_execution_failed'
+        record['migration'] = migration_checkpoint(release, qualification_state, identity, evidence,
+                                                   commands.deadline, compatibility, record)
+        stage = 'qualification_environment_failed'
         api_values = dict(environment_values['api'])
         api_values['GEOPHYSICS_DATA_DIR'] = qualification_state.as_posix()
         api_values['GEOPHYSICS_DB_PATH'] = (qualification_state / 'api.sqlite3').as_posix()
@@ -639,6 +708,7 @@ def _locked(release, receipt, bundle_sha, runtime_sha, evidence, current, bootst
         name, api, sock = unit_texts(release, token, api_environment)
         owner, other = None, None
         if owner_credentials is not None:
+            stage = 'qualification_account_failed'
             owner = json.loads(credentials(bounded_private_json(owner_credentials)))
             other = qualification_account(name)
             exclusive_private_file(evidence / 'qualification-account.json', credentials(other))
@@ -649,6 +719,7 @@ def _locked(release, receipt, bundle_sha, runtime_sha, evidence, current, bootst
                            release / 'source', account=credentials(other))
             finally:
                 record['account_provisioning'] = runner.steps
+        stage = 'qualification_unit_setup_failed'
         for path, text in zip(paths, (api, sock), strict=True):
             exclusive_private_file(path, text.encode('utf-8'))
             os.chmod(path, 0o644)
@@ -659,6 +730,7 @@ def _locked(release, receipt, bundle_sha, runtime_sha, evidence, current, bootst
         # Mark before start: a partial start failure must still stop these exact units.
         started = True
         commands.run(['/usr/bin/systemctl', 'start', name + '.socket'])
+        stage = 'qualification_transport_failed'
         last_error = None
         for _attempt in range(15):
             if time.monotonic() >= commands.deadline:
@@ -682,11 +754,12 @@ def _locked(release, receipt, bundle_sha, runtime_sha, evidence, current, bootst
         record['socket'] = {'mode': '0660', 'uid': info.st_uid, 'gid': info.st_gid}
         record['transport_passed'] = True
         if owner is not None:
+            stage = 'qualification_workflows_failed'
             from qualify_api_workflows import workflows
             record['workflow_qualifier_sha256'] = file_digest(Path(__file__).with_name('qualify_api_workflows.py'))['sha256']
             workflows(str(socket_path), owner, other, commands.deadline, record)
-    except Exception:
-        record['failure'] = 'isolated_candidate_control_failed'
+    except Exception as error:
+        record['failure'] = error.args[0] if isinstance(error, QualificationStageError) else stage
         raise
     finally:
         try:
@@ -719,6 +792,9 @@ def _locked(release, receipt, bundle_sha, runtime_sha, evidence, current, bootst
                         raise ValueError('qualification state cleanup target changed')
                     shutil.rmtree(qualification_state)
                 record['qualification_state_removed'] = True
+        except Exception:
+            record.setdefault('failure', 'qualification_cleanup_failed')
+            raise
         finally:
             record['wall_seconds'] = SECONDS - (commands.deadline - time.monotonic())
             exclusive_json(evidence / 'qualification.json', record)
