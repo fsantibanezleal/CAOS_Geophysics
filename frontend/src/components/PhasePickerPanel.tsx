@@ -84,7 +84,7 @@ function PhasePlot({ kind, trace, scores, start, duration, cursor, onCursor, rec
     </figcaption>
     <svg viewBox={`0 0 ${plotWidth} ${height}`} role="img"
       aria-label={kind === "waveform" ? (es ? "Tres componentes medidas E N Z" : "Three measured E N Z components") : (es ? "Puntajes N P S calculados en navegador" : "Browser-computed N P S scores")}
-      onPointerMove={pointer} onPointerLeave={() => onCursor(null)}>
+      onPointerMove={pointer}>
       {kind === "waveform" ? names.map((name, i) => {
         const top = 19 + i * 99;
         return <g key={name}>
@@ -121,8 +121,8 @@ function PhasePlot({ kind, trace, scores, start, duration, cursor, onCursor, rec
 
 function message(error: unknown): string { return error instanceof Error ? error.message : String(error); }
 
-function ClassicalPlot({ result, start, duration, es }: {
-  result: ClassicalPhaseResult; start: number; duration: number; es: boolean;
+export function ClassicalPlot({ result, start, duration, cursor, onCursor, es }: {
+  result: ClassicalPhaseResult; start: number; duration: number; cursor: number | null; onCursor: (sample: number | null) => void; es: boolean;
 }) {
   const first = Math.round(start * PHASE_RATE_HZ), last = Math.min(PHASE_SAMPLES, first + Math.round(duration * PHASE_RATE_HZ));
   const maximum = Math.max(3, ...result.characteristic.subarray(first, last));
@@ -130,11 +130,16 @@ function ClassicalPlot({ result, start, duration, es }: {
   const y = (v: number) => 172 - v / maximum * 150;
   return <figure className="phase-plot">
     <figcaption><strong>{es ? "M08 · razón STA/LTA" : "M08 · STA/LTA ratio"}</strong>
-      <output>{es ? "Energía tricomponente · sin dimensión" : "Three-component energy · dimensionless"}</output></figcaption>
-    <svg viewBox="0 0 800 205" role="img" aria-label={es ? "Razón STA/LTA calculada" : "Computed STA/LTA ratio"}>
+      <output>{cursor !== null && cursor >= first && cursor < last
+        ? `${formatTime(cursor, es)} · STA/LTA ${formatNumber(result.characteristic[cursor], es ? "es-CL" : "en-US", { maximumFractionDigits: 5 })}`
+        : es ? "Razón de energía tricomponente · sin dimensión" : "Three-component energy ratio · dimensionless"}</output></figcaption>
+    <svg viewBox="0 0 800 205" role="img" aria-label={es ? "Razón STA/LTA calculada" : "Computed STA/LTA ratio"}
+      onPointerMove={event=>{const rect=event.currentTarget.getBoundingClientRect();const px=(event.clientX-rect.left)/rect.width*800;
+        onCursor(Math.max(first,Math.min(last-1,first+Math.round((px-44)/740*Math.max(1,last-first-1)))));}}>
       {[0, 2.5, maximum].map((v, i) => <g key={i}><line x1="44" x2="784" y1={y(v)} y2={y(v)} className={i === 1 ? "phase-threshold" : "chart-grid"} />
         <text x="42" y={y(v) + 4} textAnchor="end">{formatNumber(v, es ? "es-CL" : "en-US", { maximumFractionDigits: 1 })}</text></g>)}
       <path d={envelope(Float32Array.from(result.characteristic), first, last, 800, 22, 150, 0, maximum)} fill="none" stroke={COLORS[0]} strokeWidth="1.5" />
+      {cursor !== null && cursor >= first && cursor < last && <line x1={x(cursor)} x2={x(cursor)} y1="22" y2="172" className="cursor-line" />}
       {(["P", "S"] as const).map(phase => {
         const time = result.picks[phase], i = time === null ? -1 : Math.round(time * PHASE_RATE_HZ);
         return i >= first && i < last ? <g key={phase}><line x1={x(i)} x2={x(i)} y1="22" y2="172" stroke={COLORS[phase === "P" ? 1 : 2]} strokeWidth="2" />
@@ -168,6 +173,7 @@ export function PhasePickerPanel() {
   const [windowSeconds, setWindowSeconds] = useState(60);
   const [windowStart, setWindowStart] = useState(0);
   const [cursor, setCursor] = useState<number | null>(null);
+  useEffect(() => { setCursor(Math.round(windowStart * PHASE_RATE_HZ)); }, [trace, windowStart, windowSeconds]);
   const record = manifest && traceChoice !== "local" ? manifest.records[Number(traceChoice)] ?? null : null;
   useEffect(() => () => { operation.current++; void session.current?.release(); }, []);
 
@@ -334,6 +340,11 @@ export function PhasePickerPanel() {
         <div><span>{t("Browser inference", "Inferencia web")}</span><strong>{elapsedMs == null ? "" : formatNumber(elapsedMs, es ? "es-CL" : "en-US", { maximumFractionDigits: 0 })} ms</strong></div>
       </div>
       <div className="phase-window-controls">
+        <label className="select-control"><span>{t("Linked time sample", "Muestra temporal vinculada")}</span>
+          <input type="range" min={Math.round(windowStart * PHASE_RATE_HZ)}
+            max={Math.min(PHASE_SAMPLES - 1, Math.round((windowStart + windowSeconds) * PHASE_RATE_HZ) - 1)} step="1"
+            value={cursor ?? Math.round(windowStart * PHASE_RATE_HZ)} onChange={e=>setCursor(Number(e.target.value))} />
+          <output>{formatTime(cursor ?? Math.round(windowStart * PHASE_RATE_HZ), es)}</output></label>
         <label className="select-control"><span>{t("Display span", "Duración visible")}</span><select className="select" value={windowSeconds} onChange={e => { setWindowSeconds(Number(e.target.value)); setWindowStart(0); }}>
           {[60, 20, 10, 5].map(seconds => <option key={seconds} value={seconds}>{seconds} s</option>)}</select></label>
         <label className="select-control"><span>{t("Display start", "Inicio visible")} · {formatNumber(windowStart, es ? "es-CL" : "en-US", { maximumFractionDigits: 1 })} s</span>
@@ -342,7 +353,7 @@ export function PhasePickerPanel() {
       <div className="phase-plots">
         <PhasePlot kind="waveform" trace={trace} scores={scores} start={windowStart} duration={windowSeconds} cursor={cursor} onCursor={setCursor} record={record} es={es} />
         <PhasePlot kind="scores" trace={trace} scores={scores} start={windowStart} duration={windowSeconds} cursor={cursor} onCursor={setCursor} record={record} es={es} />
-        {classical && <ClassicalPlot result={classical} start={windowStart} duration={windowSeconds} es={es} />}
+        {classical && <ClassicalPlot result={classical} start={windowStart} duration={windowSeconds} cursor={cursor} onCursor={setCursor} es={es} />}
       </div>
       {classical && <div className="table-scroll"><table className="cmp-table"><thead><tr>
         <th>{t("Method", "Método")}</th><th>P</th><th>S</th>
