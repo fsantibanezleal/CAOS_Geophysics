@@ -53,6 +53,9 @@ test("v3.1 runs its pinned model, comparator and projection entirely in the brow
   await page.getByRole("button", { name: "Next ray" }).click();
   await expect(page.getByRole("combobox", { name: "Selected ray" })).toHaveValue("1");
   await page.getByRole("combobox", { name: "Scientific view" }).selectOption("times");
+  await page.getByRole("combobox", { name: "Scientific view" }).selectOption("resolution");
+  await page.locator('canvas[aria-label="Linearized resolution response"]').click({ position: { x: 5, y: 5 } });
+  await expect(page.getByText(/Target cell 0 · Resolution diagonal/)).toBeVisible();
   const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Export browser result JSON" }).click()]);
   const stream = await download.createReadStream();
   const chunks: Buffer[] = [];
@@ -61,7 +64,7 @@ test("v3.1 runs its pinned model, comparator and projection entirely in the brow
   expect(result.residual_v31.onnx_sha256).toBe("4a88b3f10969fc4e783f08f03ccabb3e7790cf7c6bb322225b673fa212ac2e69");
   expect(result.residual_v31_baseline.lambda).toBe(100);
   expect(result.residual_v31_projected.diagnostics.max_ray_change_s).toBeLessThan(1e-6);
-  expect(result.point_spread.target_cell).toBe(136);
+  expect(result.point_spread.target_cell).toBe(0);
   expect(result.point_spread.response).toHaveLength(16);
   result.residual_v31_projected.predicted_s.forEach((v: number, i: number) => expect(Math.abs(v - result.residual_v31_baseline.predicted_s[i])).toBeLessThan(1e-6));
   expect(apiRequests).toEqual([]); expect(errors).toEqual([]);
