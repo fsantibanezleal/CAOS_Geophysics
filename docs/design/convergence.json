@@ -1557,7 +1557,7 @@
         },
         {
           "path": "frontend/e2e/phase-picker-live.spec.ts",
-          "sha256": "ede5ad78df6e6631e5b3571de96921d62a87728d2739527703ebd42d3979e735"
+          "sha256": "cbc1601d3b43bee0a069b0f0da88aec526c335995455bcd434cdd729d8ce4abf"
         },
         {
           "path": "frontend/playwright.phase-picker.config.ts",
@@ -1577,7 +1577,7 @@
         },
         {
           "path": "frontend/e2e/phase-picker-live.spec.ts",
-          "sha256": "ede5ad78df6e6631e5b3571de96921d62a87728d2739527703ebd42d3979e735"
+          "sha256": "cbc1601d3b43bee0a069b0f0da88aec526c335995455bcd434cdd729d8ce4abf"
         },
         {
           "path": "docs/validation/m13-browser-publicdir-parity-2026-11-05.json",
