@@ -40,7 +40,11 @@ export type ProfileDatasetReceipt = Omit<DatasetReceipt, "modality" | "parser_ve
 export type MagneticFlightlineDatasetReceipt = Omit<DatasetReceipt, "modality" | "parser_version" | "qc_verdict"> & {
   modality: "magnetic_flightline"; parser_version: "magnetic-flightline-original/v1"; qc_verdict: "source_bound_not_numerically_processed";
 };
-export type ProjectDatasetReceipt = DatasetReceipt | EdiDatasetReceipt | ProfileDatasetReceipt | WaveformReceipt | MagneticFlightlineDatasetReceipt;
+export type PhysicalDatasetReceipt = Omit<DatasetReceipt, "modality" | "parser_version" | "qc_verdict" | "version"> & {
+  version: number; modality: "gravity_physical_station" | "gravity_equivalent_source_transform";
+  parser_version: "gravity-stations-json/v1"; qc_verdict: "structural_only_not_scientifically_admitted";
+};
+export type ProjectDatasetReceipt = DatasetReceipt | EdiDatasetReceipt | ProfileDatasetReceipt | WaveformReceipt | MagneticFlightlineDatasetReceipt | PhysicalDatasetReceipt;
 export const isGravityReceipt = (receipt: ProjectDatasetReceipt): receipt is DatasetReceipt => receipt.modality === "gravity_station";
 export const isEdiReceipt = (receipt: ProjectDatasetReceipt): receipt is EdiDatasetReceipt => receipt.modality === "edi_transfer_function";
 export const isProfileReceipt = (receipt: ProjectDatasetReceipt): receipt is ProfileDatasetReceipt => ["ert_profile","traveltime_profile"].includes(receipt.modality);
@@ -97,7 +101,17 @@ export type ProfileProcessingJob = Omit<ProcessingJob, "method_id" | "request" |
   };
   preflight: ProcessingJob["preflight"] & {estimated_scratch_bytes:number};
 };
-export type ProjectProcessingJob = ProcessingJob | MtProcessingJob | ProfileProcessingJob | WaveformJob | GravityL2Job;
+export const PHYSICAL_CORRECTION = "gravity.station-corrections/v1" as const;
+export const PHYSICAL_TRANSFORM = "gravity.equivalent-source-transform/v1" as const;
+export type PhysicalJob = Omit<ProcessingJob, "method_id" | "request" | "preflight"> & {
+  method_id: typeof PHYSICAL_CORRECTION | typeof PHYSICAL_TRANSFORM;
+  request: { schema: "geophysics.physical-request/v2"; job_id: string; project_id: string; owner_id: string;
+    dataset_id: string; dataset_sha256: string; root_dataset_id: string; raw_asset_id: string;
+    raw_sha256: string; raw_bytes: number; method_id: typeof PHYSICAL_CORRECTION | typeof PHYSICAL_TRANSFORM };
+  preflight: { schema: string; admission_receipt_sha256: string; stage_bytes: number; permanent_bytes: number; fingerprint: string };
+};
+export type ProjectProcessingJob = ProcessingJob | MtProcessingJob | ProfileProcessingJob | WaveformJob | GravityL2Job | PhysicalJob;
+export const isPhysicalJob = (job: ProjectProcessingJob): job is PhysicalJob => job.method_id === PHYSICAL_CORRECTION || job.method_id === PHYSICAL_TRANSFORM;
 export const isFlagJob = (job: ProjectProcessingJob): job is ProcessingJob => job.method_id === FLAG_METHOD;
 export const isMtJob = (job: ProjectProcessingJob): job is MtProcessingJob => job.method_id === M05_METHOD || job.method_id === M06_METHOD;
 export const isProfileJob = (job: ProjectProcessingJob): job is ProfileProcessingJob => job.method_id === M07_METHOD || job.method_id === M09_METHOD;
@@ -191,7 +205,15 @@ export function parseProjectDatasetReceipt(value: unknown): ProjectDatasetReceip
   const data = processingObject(value, "dataset receipt");
   keys(data, ["dataset_id", "project_id", "raw_asset_id", "version", "schema", "modality", "row_count", "parser_version", "raw_sha256", "sha256", "created_at", "qc_verdict"], "dataset receipt");
   for (const key of ["dataset_id", "project_id", "raw_asset_id"]) processingId(data[key]);
-  if (data.schema !== "geophysics.observation-dataset/v1" || data.version !== 1) fail("dataset receipt schema/version");
+  if (data.schema !== "geophysics.observation-dataset/v1") fail("dataset receipt schema/version");
+  if (data.parser_version === "gravity-stations-json/v1" &&
+      ["gravity_physical_station", "gravity_equivalent_source_transform"].includes(String(data.modality)) &&
+      data.qc_verdict === "structural_only_not_scientifically_admitted") {
+    integer(data.version, 1); integer(data.row_count, 1, 400);
+    hash(data.raw_sha256); hash(data.sha256); timestamp(data.created_at);
+    return value as PhysicalDatasetReceipt;
+  }
+  if (data.version !== 1) fail("dataset receipt version");
   if (data.modality === "gravity_station" && data.parser_version === "gravity-station-csv/v1" && data.qc_verdict === "parsed_for_flag_qc_only") integer(data.row_count, 4, 4096);
   else if (data.modality === "edi_transfer_function" && data.parser_version === "edi-strict-envelope/v1" && data.qc_verdict === "awaiting_full_tensor_qc") integer(data.row_count, 2, 512);
   else if (["ert_profile","traveltime_profile"].includes(String(data.modality)) && data.parser_version === "supplied-profile-original/v1" && data.qc_verdict === "parsed_not_numerically_inverted") integer(data.row_count,4,4096);
@@ -276,6 +298,30 @@ export function parseEligibility(value: unknown): MethodEligibility {
 }
 export function parseProjectProcessingJob(value: unknown): ProjectProcessingJob {
   const data = processingObject(value, "job");
+  if (data.method_id === PHYSICAL_CORRECTION || data.method_id === PHYSICAL_TRANSFORM) {
+    keys(data, ["job_id", "project_id", "dataset_id", "dataset_sha256", "method_id", "request", "request_sha256", "preflight", "state", "cancel_requested", "created_at", "started_at", "finished_at", "wall_ms", "peak_rss_bytes", "scratch_bytes", "result_sha256", "error", "result_url"], "physical job");
+    for (const key of ["job_id", "project_id", "dataset_id"]) processingId(data[key]);
+    hash(data.dataset_sha256); hash(data.request_sha256);
+    const request = processingObject(data.request, "physical request");
+    if (request.schema !== "geophysics.physical-request/v2") fail("physical request schema");
+    for (const key of ["job_id", "project_id", "dataset_id", "dataset_sha256", "method_id"]) same(request[key], data[key], key);
+    for (const key of ["owner_id", "root_dataset_id", "raw_asset_id"]) processingId(request[key]);
+    hash(request.raw_sha256); integer(request.raw_bytes, 1, 16 * 1048576);
+    const preflight = processingObject(data.preflight, "physical preflight");
+    keys(preflight, ["schema", "admission_receipt_sha256", "stage_bytes", "permanent_bytes", "fingerprint"], "physical preflight");
+    if (preflight.schema !== "geophysics.physical-preflight/v1") fail("physical preflight schema");
+    hash(preflight.admission_receipt_sha256); hash(preflight.fingerprint);
+    integer(preflight.stage_bytes, 1); integer(preflight.permanent_bytes, 1);
+    if (!["queued", "running", "succeeded", "failed", "cancelled"].includes(String(data.state)) || typeof data.cancel_requested !== "boolean") fail("physical job state");
+    timestamp(data.created_at);
+    for (const key of ["started_at", "finished_at"]) if (data[key] !== null) timestamp(data[key]);
+    for (const key of ["wall_ms", "peak_rss_bytes", "scratch_bytes"]) if (data[key] !== null) integer(data[key]);
+    if (data.state === "succeeded") {
+      hash(data.result_sha256);
+      if (!data.started_at || !data.finished_at || data.error !== null || data.result_url !== `/api/projects/${data.project_id}/jobs/${data.job_id}/result`) fail("physical result identity");
+    } else if (data.result_sha256 !== null || data.result_url !== null) fail("unexpected physical result");
+    return value as PhysicalJob;
+  }
   if (data.method_id === GRAVITY_L2_METHOD) return parseGravityL2Job(value);
   keys(data, ["job_id", "project_id", "dataset_id", "dataset_sha256", "method_id", "request", "request_sha256", "preflight", "state", "cancel_requested", "created_at", "started_at", "finished_at", "wall_ms", "peak_rss_bytes", "scratch_bytes", "result_sha256", "error", "result_url"], "job");
   for (const key of ["job_id", "project_id", "dataset_id"]) processingId(data[key]);

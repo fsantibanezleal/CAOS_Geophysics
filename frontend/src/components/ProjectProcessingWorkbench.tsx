@@ -5,7 +5,8 @@ import type { RawAsset } from "../api/contracts";
 import { GravityL2ProcessingApi } from "../api/gravity-l2-processing";
 import { GRAVITY_L2_METHOD, isGravityL2Job, validateGravityL2Parameters, type GravityL2Parameters, type GravityL2Result } from "../api/gravity-l2-contracts";
 import { gravityL2Starter, resizeGravityL2Mesh, type GravityMeshResolution } from "../api/gravity-l2-mesh";
-import { FLAG_METHOD, M05_METHOD, isFlagJob, isGravityReceipt, isEdiReceipt, isMtJob, type ProjectDatasetReceipt, type ProjectProcessingJob, type FlagResult, type GravityDataset, type MethodEligibility, type ProcessingState } from "../api/processing-contracts";
+import { FLAG_METHOD, M05_METHOD, isFlagJob, isGravityReceipt, isEdiReceipt, isMtJob, isPhysicalJob, type ProjectDatasetReceipt, type ProjectProcessingJob, type FlagResult, type GravityDataset, type MethodEligibility, type ProcessingState } from "../api/processing-contracts";
+import { PhysicalLineageExport } from "./PhysicalLineageExport";
 import { GravityStationInstrument } from "./GravityStationInstrument";
 import { GravityL2ResultInstrument } from "./GravityL2ResultInstrument";
 import { MtProjectWorkbench } from "./MtProjectWorkbench";
@@ -80,7 +81,7 @@ function GravityProjectWorkbench({ projectId, es, onManage, onCurated, onMt, onP
 }) {
   const locale = es ? "es-CL" : "en-US";
   const t = (en: string, sp: string) => es ? sp : en;
-  const clients = useMemo(() => { const client = new ApiClient(window.location.origin); return { lifecycle: new LifecycleApi(client), processing: new GravityL2ProcessingApi(client) }; }, []);
+  const clients = useMemo(() => { const client = new ApiClient(window.location.origin); return { lifecycle: new LifecycleApi(client), processing: new GravityL2ProcessingApi(client), api: client }; }, []);
   const [session, setSession] = useState<"checking" | "ready" | "signedout" | "expired" | "unavailable">("checking");
   const [project, setProject] = useState<ProjectView | null>(null), [assets, setAssets] = useState<RawAsset[]>([]);
   const [datasets, setDatasets] = useState<ProjectDatasetReceipt[]>([]), [jobs, setJobs] = useState<ProjectProcessingJob[]>([]);
@@ -273,6 +274,7 @@ function GravityProjectWorkbench({ projectId, es, onManage, onCurated, onMt, onP
     </aside>
     <section className="instrument-main processing-main" aria-label={t("Selected project processing", "Procesamiento del proyecto seleccionado")}>
       {session !== "ready" ? <div className="load-state" role="status"><p>{session === "checking" ? t("Checking project ownership…", "Comprobando titular del proyecto…") : session === "signedout" || session === "expired" ? t("Sign in through Projects to load this private project.", "Inicie sesión en Proyectos para cargar este proyecto privado.") : t("Project service or data unavailable.", "Servicio o datos del proyecto no disponibles.")}</p>{session !== "checking" && <button className="btn" onClick={() => setRevision(n => n + 1)}>{t("Retry project load", "Reintentar carga del proyecto")}</button>}</div> : <>
+        <PhysicalLineageExport key={`${projectId}:${ownerId.current}`} projectId={projectId} ownerId={ownerId.current} jobs={jobs.filter(isPhysicalJob)} api={clients.api} es={es} onError={failure} />
         <div className="processing-status"><strong>{gravityL2Job ? t("Gravity ordinary weighted L2", "L2 ordinario ponderado de gravedad") : t("Gravity station flag QC", "QC de marcas gravimétricas")}</strong><span role="status" data-testid="job-status">{gravityL2Job ? `${labels[gravityL2Job.state]}${gravityL2Job.cancel_requested && active(gravityL2Job) ? ` · ${t("cancellation requested", "cancelación solicitada")}` : ""}` : job ? `${labels[job.state]}${job.cancel_requested && active(job) ? ` · ${t("cancellation requested", "cancelación solicitada")}` : ""}` : t("Observations · no job selected", "Observaciones · sin trabajo seleccionado")}</span></div>
         {job?.error && <p className="project-error" role="alert">{labels[job.state]} · {job.error.code}: {job.error.message}</p>}
         {gravityL2Job?.error && <p className="project-error" role="alert">{labels[gravityL2Job.state]} · {gravityL2Job.error.code}: {gravityL2Job.error.message}</p>}
