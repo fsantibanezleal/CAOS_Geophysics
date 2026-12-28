@@ -58,9 +58,19 @@ def evaluate(request_path, original_path, intake_path, output, *, verify_only=Fa
     if json.loads(path.read_bytes()).get('identity', {}).get('selected_candidate') != selected:
         raise ValueError('field_evaluation_selection_mismatch')
     if handle.metadata()['processing']['quantity'] == 'exact_total_anomaly_nT':
+        import magnetic_newton_freeze
         import magnetic_newton_outer as outer
-        result = (outer.verify(raw, directory, path) if verify_only
-                  else outer.evaluate(raw, directory, path))
+        if json.loads(path.read_bytes()).get('schema') == magnetic_newton_freeze.SCHEMA:
+            result = (outer.verify(raw, directory, path) if verify_only
+                      else outer.evaluate(raw, directory, path))
+        else:
+            import magnetic_exact_freeze
+            import magnetic_exact_outer
+            if json.loads(path.read_bytes()).get('schema') != magnetic_exact_freeze.SCHEMA:
+                raise ValueError('field_evaluation_freeze_schema')
+            magnetic_exact_freeze.verify_exact_freeze(raw, directory, path)
+            result = (magnetic_exact_outer.verify_exact_outer(raw, directory, path) if verify_only
+                      else magnetic_exact_outer.evaluate_exact(raw, directory, path))
     else:
         import magnetic_outer_evaluation as outer
         from magnetic_final_refit import verify_final_refit

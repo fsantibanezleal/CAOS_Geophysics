@@ -131,7 +131,8 @@ def test_evaluation_handoff_binds_intake_freeze_and_selection(tmp_path, monkeypa
     matrix = output/'matrix'
     matrix.mkdir(parents=True)
     (matrix/'matrix.json').write_bytes(b'matrix')
-    freeze = field.canonical({'identity': {'selected_candidate': 'beta-1-l2'}})
+    freeze = field.canonical({'schema': 'magnetic-newton-final-refit-freeze-1',
+                              'identity': {'selected_candidate': 'beta-1-l2'}})
     (matrix/'final-refit-beta-1-l2.json').write_bytes(freeze)
     calibration = dict(schema='magnetic-field-development-calibration-1', status='development_frozen',
         intake_sha256=field.sha(intake), request_sha256=field.sha(request), original_sha256=field.sha(original),
