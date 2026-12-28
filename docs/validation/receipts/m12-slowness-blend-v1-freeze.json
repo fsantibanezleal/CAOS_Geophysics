@@ -1,0 +1,33 @@
+{
+  "calibration_manifest_sha256": "2813bf1ecbd3716e1ccf23b9e3ded8152dac4e0a4c8ceb7d433790090318a329",
+  "identity": {
+    "artifacts": {
+      "freeze.json": "70851cdb4c66c7ae6133e4a16d1274e92e767e353f94a5ecb28c01633728328e",
+      "intent.json": "09d5963a97f6c49ca356dd56a3d4fb64f82f11a3283efdf58952208c0efa0270",
+      "model.npz": "59a984b0556e40265f50e92b529332acce669b8736d1fc9742a3eda9b9063c16"
+    },
+    "diagnostic": "fd610195368674b977b239d3c2e0d822defb1a84e9ea1dbbfa030a80293f1274",
+    "protocol": "7483ec5f3a8bf0ba81760590c25ea1e6f839f10dabbd9c41bffb6fefbabf17ab",
+    "script": "88256c2404eeaa4801f28db26b22d2196f87370db56c793cc2324f95569acc8f",
+    "sources": {
+      "run_m12_bounded_projection.py": "0a45078ee9349340976b04746881acb57996104933b7c160b0b5ab411055324a",
+      "run_m12_matched_training.py": "4f448c70d1580c7541870df945457b4ee5f4f911e5a3a03153ce8b776272727b",
+      "run_m12_operator_matched.py": "76bebd9a36e7c9b1fa8b29c5ecfb294cc241b8bf0c9e6dd14f631e689aba75eb",
+      "velocity_bounded_nullspace.py": "19a09c21cef2d5eaaba2fc01c42cda4163869c713ae267b3859dbfc6b158fb90",
+      "velocity_learned_prior.py": "d98e26c818e09d894303c4659747e3b7926f967a648735b324ee4727311ec04c",
+      "velocity_nullspace_refinement_v11.py": "e9486a3c823e47ef462970cf06a28fcfbb5acc7418fc9f686df0c2b1fe6283f9",
+      "velocity_operator_matched.py": "10beb30abc4e2d82fb6718389ff3eb30a16174957f7c17373f1a137092222f72",
+      "velocity_physics_refinement.py": "aa85618783b014df20612e72ca0451f68e658e5dc12ebb4336d1f54259cf4b3e",
+      "velocity_residual_learning.py": "d85b8bcea8218d7381fab20ad6ec0f66d127ddbaab74a8edc19d288e6d6d2681",
+      "velocity_validation.py": "2b9ed95d3ba7b1b0f9f80167fa610640dc75c8a142dafb9f7f09791b96a1fd44"
+    }
+  },
+  "schema": "geophysics.m12-slowness-blend-freeze/v1",
+  "selection": {
+    "alpha": 0.9034551422423553,
+    "candidate_velocity_rmse_m_s": 12.597209978489456,
+    "classical_velocity_rmse_m_s": 14.326169144252125,
+    "clipped_alpha": 0.9034551422423553,
+    "unconstrained_alpha": 0.9034551422423553
+  }
+}
