@@ -37,7 +37,10 @@ PRELAUNCH_REASONS = frozenset(("unknown_host_stage","held_identity","leaf","reco
                               "custody_member_hash","custody_authority_record","custody_receipt_cap",
                               "custody_unknown_name","custody_changed_owner","custody_directory_type",
                               "custody_record_type","unit_already_present","cancelled_before_launch",
-                              "cancel_frame","guardian_not_ready","guardian_scope_present"))
+                              "cancel_frame","guardian_not_ready","guardian_scope_present","guardian_privilege",
+                              "guardian_transport_input","manager_library_changed","guardian_bus_call",
+                              "guardian_bus_reply","guardian_scope","guardian_scope_limits","guardian_manager_response",
+                              "guardian_scope_readback","guardian_scope_membership","guardian_died_during_enrollment"))
 
 
 def prelaunch_failure(phase,error):
@@ -233,6 +236,8 @@ def installation(*,candidate=False,diagnostic=False):
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     module.validate_configuration(configuration)
+    require(sha(root_regular(Path(configuration["systemd_library"]),8*1024**2)) ==
+            configuration["systemd_library_sha256"],"manager_library_changed")
     if candidate or diagnostic:
         active = decode(root_regular(CONFIG,65536),65536)
         module.validate_candidate_isolation(configuration,active)

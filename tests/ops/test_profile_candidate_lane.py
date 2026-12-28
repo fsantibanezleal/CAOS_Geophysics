@@ -90,6 +90,7 @@ def test_installer_rule_only_matches_exact_candidate_invocation():
 
 @pytest.mark.parametrize("phase,error,expected",[
     ("custody_persist",ValueError("recovery_member_owner"),"prelaunch_custody_persist_recovery_member_owner"),
+    ("guardian_start",ValueError("manager_library_changed"),"prelaunch_guardian_start_manager_library_changed"),
     ("input_copy",ValueError("private /tmp/secret"),"prelaunch_input_copy_invalid_value"),
     ("unit_check",OSError("private /srv/secret"),"prelaunch_unit_check_os_error"),
     ("private path",RuntimeError("secret"),"prelaunch_unknown_phase_unexpected_error"),
