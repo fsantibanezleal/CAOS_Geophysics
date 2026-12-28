@@ -2,8 +2,8 @@
   "schema": "geophysics.sdd-convergence/v1",
   "sdd_path": "docs/design/SDD.md",
   "sdd_sha256": "81020621cf1d0937938ee7773e003cf404d79dedd22d4fbb93bf4977bb5a4163",
-  "assessed_revision": "2e16caee7cb1856ff1c080d9163b0d1613ac9c4f",
-  "assessed_at": "2026-12-28T09:02:09.298814+00:00",
+  "assessed_revision": "6ae2ce34d77810963c0f8b539cfe3b7a83d33073",
+  "assessed_at": "2026-12-28T10:17:41.116818+00:00",
   "release": {
     "replacement_accepted": false,
     "class": "legacy-static",
@@ -1577,7 +1577,7 @@
       "id": "R-019",
       "verdict": "unresolved",
       "declared_gate": "frontend/e2e/phase-picker-live.spec.ts and tests/learning/test_phase_evaluation.py::test_matched_inputs_and_failed_picks and frontend/scripts/verify-phase-browser-parity.mjs.",
-      "note": "The browser now computes M08 on the selected waveform alongside M13. Native Python reference parity passed on all 23 QC-valid display traces, and two focused browser tests passed. See docs/validation/m08-browser-matched-input-2026-12-30.md. Existing PyTorch execution and full held-out benchmark evidence remain bounded by checkpoint provenance and deployment limitations. Full product acceptance remains unresolved. Historical receipts retain their original revisions. Desktop and emulated-phone resource measurements cover the 23 valid display traces only; sampled summed process RSS is reported, and physical-phone performance remains unmeasured. Current linked-cursor component controls passed 2 focused tests. Existing population and browser receipts remain bound to their original source revisions; no new population accuracy claim. Scoped follow-up source: aa9d50170ddb17ccd09431662656a93d689bb3b7.",
+      "note": "The browser now computes M08 on the selected waveform alongside M13. Native Python reference parity passed on all 23 QC-valid display traces, and two focused browser tests passed. See docs/validation/m08-browser-matched-input-2026-12-30.md. Existing PyTorch execution and full held-out benchmark evidence remain bounded by checkpoint provenance and deployment limitations. Full product acceptance remains unresolved. Historical receipts retain their original revisions. Desktop and emulated-phone resource measurements cover the 23 valid display traces only; sampled summed process RSS is reported, and physical-phone performance remains unmeasured. Current linked-cursor component controls passed 2 focused tests. Existing population and browser receipts remain bound to their original source revisions; no new population accuracy claim. Scoped follow-up source: aa9d50170ddb17ccd09431662656a93d689bb3b7. Evidence bindings refreshed without changing the verdict.",
       "evidence": [
         {
           "path": "docs/validation/m13-browser-population-parity-2026-10-30.json",
@@ -1641,7 +1641,7 @@
         },
         {
           "path": "frontend/scripts/verify-phase-browser-parity.mjs",
-          "sha256": "5058b2bb1f2159ba63fa4e619b1f213a5299a287329ed4067bb0780f45a6633b"
+          "sha256": "eabe3f2031ad57912fea569e97f11f669616dc3225784684e32091d7105fb0e4"
         },
         {
           "path": "docs/validation/convergence-refresh-2026-11-10.md",
