@@ -52,6 +52,14 @@ the outer receipt SHA-256 is
 The failed-unit CPU recording change is source-level only and was not
 present in these historical scientific receipts.
 
+The `dd8211f2` supervisor was separately exercised on a small isolated
+DynamicUser process that exited with status 2 after parent and child CPU work.
+The retained failed-unit counter was 428,519,000 ns, and 18 scratch samples
+observed 65,536 bytes. The supervisor SHA-256 was
+`9475c9d0b621850961da8c8ca73a0c0a8162a70b37567fdb79fd5539845012f3`.
+The transient unit and private mount were removed. The 82 focused accounting
+tests passed. This probe does not establish scientific CPU or scratch p95.
+
 Both upper-dimensional resource gates remain failed. The existing byte-only
 preflight estimate does not bound native solver allocations. Further work
 requires a dimension/geometry-aware native memory model or a scientifically
