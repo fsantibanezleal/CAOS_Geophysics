@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { appBase, color } from "../science";
 import { loadTruxtonQc, plotExtent, TRUXTON_QC_PATH, type TruxtonQc } from "../api/truxton-gravity-qc";
+import { stationMeanSigma } from "../lib/truxton-uncertainty";
 
 type Quantity = "cba_mgal" | "station_gravity_sd_mgal" | "navd88_height_m" | "cba_closure_mgal";
 type Point = { x: number; y: number; value: number; name: string };
@@ -44,6 +45,7 @@ export function TruxtonGravityQcWorkbench({ es, onCurated }: { es: boolean; onCu
   const [error, setError] = useState(false);
   const [selected, setSelected] = useState(0);
   const [quantity, setQuantity] = useState<Quantity>("cba_mgal");
+  const [rho, setRho] = useState(0.1);
   useEffect(() => {
     const abort = new AbortController();
     void loadTruxtonQc(appBase + TRUXTON_QC_PATH, abort.signal)
@@ -114,6 +116,22 @@ export function TruxtonGravityQcWorkbench({ es, onCurated }: { es: boolean; onCu
             label={t("Station gravity SD by source index", "Desviación de gravedad por índice original")}
             xLabel={t("Source index [1]", "Índice original [1]")} yLabel={names.station_gravity_sd_mgal} />
           <p>{t("SD describes adjusted station gravity. CBA uncertainty and network covariance are unavailable.", "La desviación describe la gravedad ajustada de estación. No se dispone de incertidumbre CBA ni covarianza de red.")}</p>
+        </section>
+        <section className="project-note">
+          <h2>{t("Sensitivity to shared station errors", "Sensibilidad a errores compartidos")}</h2>
+          <p>{t("Assume a common correlation between standardized station-gravity errors. The result is the standard deviation of their unweighted mean, under this assumption.",
+            "Suponga una correlación común entre los errores estandarizados de gravedad de estación. El resultado es la desviación estándar de su media sin ponderar bajo este supuesto.")}</p>
+          <label className="select-control">
+            <span>{t("Assumed correlation ρ", "Correlación supuesta ρ")} · {fmt(rho, 2)}</span>
+            <input type="range" min="0" max="1" step="0.01" value={rho} onChange={e => setRho(Number(e.target.value))} />
+          </label>
+          <dl aria-live="polite">
+            <div><dt>{t("Independent errors", "Errores independientes")}</dt><dd>{fmt(stationMeanSigma(data.stations.map(r => r.station_gravity_sd_mgal), 0), 6)} mGal</dd></div>
+            <div><dt>{t("Selected correlation", "Correlación seleccionada")}</dt><dd>{fmt(stationMeanSigma(data.stations.map(r => r.station_gravity_sd_mgal), rho), 6)} mGal</dd></div>
+            <div><dt>{t("Fully correlated errors", "Errores totalmente correlacionados")}</dt><dd>{fmt(stationMeanSigma(data.stations.map(r => r.station_gravity_sd_mgal), 1), 6)} mGal</dd></div>
+          </dl>
+          <p>{t("Correlation is a scenario, not a measured estimate. These values exclude correction errors and cannot qualify CBA inversion.",
+            "La correlación es un escenario, no una estimación medida. Estos valores excluyen errores de corrección y no habilitan la inversión CBA.")}</p>
         </section>
         <section className="project-note"><h2>{t("References and limits", "Referencias y límites")}</h2>
           <p>{t("ENU uses GRS80 ellipsoidal heights at the mean geographic origin. NAVD88 heights remain separate. Reprojecting rounded NAD83(2011) coordinates (EPSG:6318 to 6341) differs from published UTM by a mean of",
