@@ -5,6 +5,7 @@ import { Heatmap, Plot } from "./ScientificPlots";
 import { downloadInspection } from "./result-view-data";
 import { formatForCurrentLocale as format } from "../lib/number-format";
 import { fwiTraceSpectrum } from "../api/fwi-trace-spectrum";
+import { fwiScheduleComparison } from "../api/fwi-schedule-comparison";
 
 function matrix(values:Float32Array, rows:number, cols:number, offset=0){
   return Array.from({length:rows},(_,row)=>Array.from(values.subarray(offset+row*cols,offset+(row+1)*cols)));
@@ -46,8 +47,9 @@ export function FwiLocalInstrument({admitted,es}:{admitted:FwiAdmission;es:boole
   useEffect(()=>{if(!playing)return;const timer=setInterval(()=>setFrame(value=>{const next=(value<0?frames-1:value)+1;if(next>=frames){setPlaying(false);return frames-1;}return next;}),500);return()=>clearInterval(timer);},[playing,frames]);
   const model=useMemo(()=>matrix(arrays[method+"-frames"],96,128,selectedFrame*96*128),[arrays,method,selectedFrame]);
   const initial=useMemo(()=>matrix(arrays.initial,96,128),[arrays]);
-  const scheduleDifference=useMemo(()=>matrix(Float32Array.from(arrays["fwi-multiscale-model"],(v,i)=>v-arrays["fwi-l2-model"][i]),96,128),[arrays]);
-  const differenceLimit=useMemo(()=>Math.max(1e-12,...scheduleDifference.flat().map(Math.abs)),[scheduleDifference]);
+  const comparison=useMemo(()=>fwiScheduleComparison(arrays["fwi-multiscale-model"],arrays["fwi-l2-model"]),[arrays]);
+  const scheduleDifference=useMemo(()=>Array.from({length:96},(_,z)=>Array.from(comparison.difference.subarray(z*128,(z+1)*128))),[comparison]);
+  const differenceLimit=Math.max(1e-12,comparison.maxAbsolute);
   const returnedRange=useMemo<[number,number]>(()=>{let low=Infinity,high=-Infinity;for(const name of ["initial",method+"-frames"])for(const value of arrays[name]){low=Math.min(low,value);high=Math.max(high,value);}const pad=Math.max(1,(high-low)*.02);return [low-pad,high+pad];},[arrays,method]);
   const velocityRange:[number,number]=velocityScale==="returned"?returnedRange:[1400,4400];
   const time=useMemo(()=>Array.from({length:samples},(_,index)=>index*q.acquisition.dt_s),[samples,q.acquisition.dt_s]);
@@ -92,6 +94,8 @@ export function FwiLocalInstrument({admitted,es}:{admitted:FwiAdmission;es:boole
       <Heatmap data={scheduleDifference} title={t("Terminal velocity difference: continuation minus full-band","Diferencia de velocidad terminal: continuación menos banda completa")}
         unit="m/s" palette="field" range={[-differenceLimit,differenceLimit]} aspectRatio={128/96} xLabel="x [m]" yLabel="z [m]"
         xRange={[-6.25,1593.75]} yRange={[-6.25,1193.75]} onPick={(x,z)=>setCell(z*128+x)}/>
+      <p className="plot-note">{t("Unweighted cell RMS difference","Diferencia RMS de celdas sin ponderar")} {format(comparison.rms)} m/s · {t("Mean signed difference","Diferencia media con signo")} {format(comparison.mean)} m/s.</p>
+      <button className="btn" onClick={()=>setCell(comparison.maxIndex)}>{t("Inspect largest absolute difference","Inspeccionar mayor diferencia absoluta")}</button>
       <p className="plot-note">x={(cell%128)*12.5} m · z={Math.floor(cell/128)*12.5} m · {t("Continuation minus full-band","Continuación menos banda completa")} {format(scheduleDifference[Math.floor(cell/128)][cell%128])} m/s. {t("Both terminal models use the same supplied observations. Difference does not measure recovery accuracy.","Ambos modelos terminales usan las mismas observaciones. La diferencia no mide precisión de recuperación.")}</p>
     </>}
     {view==="gathers"&&<div className="three-plots">{["observed",method+"-predicted",method+"-residual"].map(name=><Heatmap key={name} data={gather(name)} title={name==="observed"?t("Original observed shot gather","Registro de disparo observado original"):name.endsWith("-predicted")?t("Terminal-model prediction","Predicción del modelo terminal"):t("Signed observed-minus-predicted residual","Residual con signo observado menos predicho")} unit="point-source-amplitude" palette="field" range={[-amplitude,amplitude]} aspectRatio={1.45} xLabel={t("receiver x [m]","receptor x [m]")} yLabel={timeExtentLabel} xRange={receiverRange} yRange={[0,time[samples-1]]} xCoordinates={receiverCoordinates} yCoordinates={time} cursorY={sample/(samples-1)} onPick={(r,s)=>{setReceiver(r);setSample(s);}}/>)}</div>}
