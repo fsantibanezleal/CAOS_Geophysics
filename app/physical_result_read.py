@@ -64,7 +64,7 @@ def physical_bundle_response(members, job_id):
         'Cache-Control':'no-store', 'Content-Disposition':f'attachment; filename="physical-{job_id}.zip"'})
 
 
-async def owned_physical_result(session, physical, job, *, bundle=False):
+async def owned_physical_result(session, physical, job, *, bundle=False, lineage=False):
     from sqlalchemy import text
     from app.physical_assembly import PhysicalAssembly
     from app.physical_async_sql import run_native_transaction
@@ -77,7 +77,9 @@ async def owned_physical_result(session, physical, job, *, bundle=False):
     try:
         await session.rollback()
         await session.execute(text('BEGIN'))
-        operation = 'read_physical_bundle_transaction' if bundle else 'read_physical_result_transaction'
+        require(not (bundle and lineage), 'physical_read_operation')
+        operation = ('read_lineage_members' if lineage else
+                     'read_physical_bundle_transaction' if bundle else 'read_physical_result_transaction')
         body = await run_native_transaction(session, operation, files=physical.leases.files,
             owner_id=owner, project_id=project, job_id=identifier,
             approved_manifests=physical.participant.arguments()['approved_manifests'])

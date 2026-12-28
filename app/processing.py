@@ -893,6 +893,27 @@ def install_processing_routes(app, settings: Settings, current_user, get_session
         finally:
             gravity_inspection_lock.release()
 
+    @router.get("/jobs/{job_id}/export/lineage")
+    async def export_physical_lineage(
+        project_id: str, job_id: str, user: User = Depends(current_user),
+        session: AsyncSession = Depends(get_session),
+    ):
+        job = await _owned_job(session, project_id, job_id, user)
+        from app.physical_contract import CORRECTION, TRANSFORM
+        if job.method_id not in (CORRECTION, TRANSFORM):
+            raise ApiError(409, 'lineage_unavailable', 'Lineage export requires a physical child result')
+        if job.state != 'succeeded':
+            raise ApiError(409, 'result_not_ready', 'Processing result is not available')
+        from app.physical_result_read import owned_physical_result
+        from app.physical_lineage_bundle import lineage_zip
+        members = await owned_physical_result(session, getattr(app.state, 'physical_assembly', None), job, lineage=True)
+        try:
+            body = lineage_zip(members)
+        except ValueError as error:
+            raise ApiError(409, 'derived_integrity_failed', 'Physical lineage export could not be verified') from error
+        return Response(body, media_type='application/zip', headers={
+            'Cache-Control':'no-store', 'Content-Disposition':f'attachment; filename="physical-lineage-{job_id}.zip"'})
+
     @router.get("/jobs/{job_id}/export")
     async def export_result(
         project_id: str, job_id: str, user: User = Depends(current_user),
