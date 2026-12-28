@@ -59,13 +59,14 @@ function PhasePlot({ kind, trace, scores, start, duration, cursor, onCursor, rec
     scores.probabilities.subarray(2 * PHASE_SAMPLES),
   ] : null;
   const names = kind === "waveform" ? ["E", "N", "Z"] : ["N", "P", "S"];
+  const analyst = record ? { P: record.analyst_p_s, S: record.analyst_s_s } : trace.analystReference;
   const visible = (sample: number | null) => sample !== null && sample >= beginning && sample < end;
   const x = (sample: number) => left + ((sample - beginning) / Math.max(1, end - beginning - 1)) * inner;
   const markers = scores && kind === "scores" ? [
     { label: "P", sample: scores.picks.P, color: COLORS[1], dashed: false },
     { label: "S", sample: scores.picks.S, color: COLORS[2], dashed: false },
-    { label: es ? "P analista" : "analyst P", sample: record?.analyst_p_s == null ? null : Math.round(record.analyst_p_s * 100), color: COLORS[1], dashed: true },
-    { label: es ? "S analista" : "analyst S", sample: record?.analyst_s_s == null ? null : Math.round(record.analyst_s_s * 100), color: COLORS[2], dashed: true },
+    { label: es ? "P analista" : "analyst P", sample: analyst?.P == null ? null : Math.round(analyst.P * 100), color: COLORS[1], dashed: true },
+    { label: es ? "S analista" : "analyst S", sample: analyst?.S == null ? null : Math.round(analyst.S * 100), color: COLORS[2], dashed: true },
   ] : [];
   const height = kind === "waveform" ? 320 : 250;
   const pointer = (event: PointerEvent<SVGSVGElement>) => {
@@ -268,7 +269,7 @@ export function PhasePickerPanel() {
     if (!scores || !trace || !classical || !modelSource) return;
     try {
       const result = await phaseComparisonExport(trace, scores, classical, { sha256: modelHash, source: modelSource },
-        record ? { P: record.analyst_p_s, S: record.analyst_s_s } : null,
+        record ? { P: record.analyst_p_s, S: record.analyst_s_s } : trace.analystReference ?? null,
         record?.waveform_file && record.waveform_sha256
           ? { filename: record.waveform_file, bytes: record.waveform_bytes!, sha256: record.waveform_sha256 }
           : localIdentity);
@@ -356,11 +357,12 @@ export function PhasePickerPanel() {
       <p className="plot-note">{t("Arrival selection used all 6,000 raw ONNX output samples before display reduction. Solid markers are accepted model picks; dashed markers are STEAD analyst references, not ground truth. A missing marker is an abstention or a missing reference.",
         "Las llegadas se eligieron con las 6.000 muestras originales de ONNX antes de reducir la visualización. Marcas continuas: predicciones aceptadas; discontinuas: referencias de analista STEAD, no verdad física. Marca ausente: abstención o referencia inexistente.")}</p>
       {record && <p className="plot-note">{t("STEAD analyst reference", "Referencia de analista STEAD")}: P {record.analyst_p_s == null ? t("not recorded", "sin registro") : `${formatNumber(record.analyst_p_s, es ? "es-CL" : "en-US", { maximumFractionDigits: 2 })} s`} · S {record.analyst_s_s == null ? t("not recorded", "sin registro") : `${formatNumber(record.analyst_s_s, es ? "es-CL" : "en-US", { maximumFractionDigits: 2 })} s`}.</p>}
-      {record && classical && <div className="table-scroll"><table className="cmp-table"><thead><tr>
+      {trace.analystReference && <p className="plot-note">{t("Supplied analyst reference", "Referencia de analista suministrada")}: {trace.analystReference.source} · P {trace.analystReference.P ?? "—"} s · S {trace.analystReference.S ?? "—"} s. {t("Relative to window start; not ground truth.", "Relativa al inicio de ventana, no es verdad física.")}</p>}
+      {(record || trace.analystReference) && classical && <div className="table-scroll"><table className="cmp-table"><thead><tr>
         <th>{t("Pick minus analyst [s]", "Marca menos analista [s]")}</th><th>P</th><th>S</th>
       </tr></thead><tbody>{(["M08", "M13"] as const).map(method => <tr key={method}><td>{method}</td>
         {(["P", "S"] as const).map(phase => {
-          const reference = phase === "P" ? record.analyst_p_s : record.analyst_s_s;
+          const reference = record ? (phase === "P" ? record.analyst_p_s : record.analyst_s_s) : trace.analystReference?.[phase] ?? null;
           const sample = scores.picks[phase];
           const pick = method === "M08" ? classical.picks[phase] : sample === null ? null : sample / PHASE_RATE_HZ;
           return <td key={phase}>{reference === null || pick === null ? t("Not evaluable", "No evaluable") :

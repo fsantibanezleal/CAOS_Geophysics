@@ -19,4 +19,9 @@ it("binds paired picks to the normalized input and preserves abstentions", async
   expect(result.M13.picks_s).toEqual({ P: null, S: null });
   expect(result.analyst_reference_s).toBeNull();
   expect(result.analyst_reference_is_ground_truth).toBe(false);
+  trace.analystReference = { P: 7, S: 12, source: "Analyst log" };
+  const compared = await phaseComparisonExport(trace, validateProbabilities(probabilities, [1, 3, PHASE_SAMPLES]),
+    runClassicalPhase(trace), { sha256: "a".repeat(64), source: "local" }, null);
+  expect(compared.analyst_reference_s).toEqual({ P: 7, S: 12 });
+  expect(compared.analyst_reference_source).toBe("Analyst log");
 });

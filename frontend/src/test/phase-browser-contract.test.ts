@@ -48,6 +48,13 @@ const manifest = () => ({
 });
 
 describe("M13 browser input and frozen asset boundary", () => {
+  it("preserves optional local analyst references and rejects inconsistent times", () => {
+    const reference = { P: 7.25, S: 12.5, source: "Independent analyst log" };
+    expect(parseLocalTrace({ ...local(), analyst_reference: reference }).analystReference).toEqual(reference);
+    for (const invalid of [{ ...reference, S: 6 }, { ...reference, P: -1 }, { ...reference, S: 60 },
+      { ...reference, P: null, S: null }, { ...reference, source: "" }])
+      expect(() => parseLocalTrace({ ...local(), analyst_reference: invalid })).toThrow();
+  });
   it("matches raw-count float32 centering and does not normalize curated input twice", () => {
     const parsed = parseLocalTrace(local());
     expect(parsed.input.length).toBe(18000);

@@ -15,6 +15,7 @@ export interface PhaseTrace {
   channels: Channels;
   input: Float32Array;
   startUtc?: string;
+  analystReference?: { P: number | null; S: number | null; source: string };
 }
 export interface PhaseScores {
   probabilities: Float32Array;
@@ -167,8 +168,17 @@ export function parseLocalTrace(value: unknown): PhaseTrace {
   const qc = object(data.qc, "qc");
   if (qc.components_measured !== true || qc.gaps !== false || qc.clipped !== false || qc.response_corrected !== false)
     throw new Error("Unsupported channel QC: require three measured, gap-free, unclipped, unrestituted channels");
-  return makeTrace(string(data.trace_id, "trace_id"), string(data.source, "source"), representation,
+  const trace = makeTrace(string(data.trace_id, "trace_id"), string(data.source, "source"), representation,
     checkedChannels(data.channels, "channels"), utc(data.start_utc));
+  if (data.analyst_reference !== undefined && data.analyst_reference !== null) {
+    const reference = object(data.analyst_reference, "analyst_reference");
+    const P = optionalArrival(reference.P, "analyst_reference.P");
+    const S = optionalArrival(reference.S, "analyst_reference.S");
+    if ((P === null && S === null) || (P !== null && S !== null && S <= P))
+      throw new Error("Analyst references require at least one arrival and P before S");
+    trace.analystReference = { P, S, source: string(reference.source, "analyst_reference.source") };
+  }
+  return trace;
 }
 
 export function parsePhaseManifest(value: unknown): PhaseManifest {
