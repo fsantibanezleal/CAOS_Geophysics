@@ -1,0 +1,225 @@
+"""Root-controlled, exact-process loss probes for the existing isolated control lane."""
+import argparse
+import hashlib
+import importlib.util
+import json
+import os
+from pathlib import Path
+import re
+import select
+import signal
+import subprocess
+import sys
+import time
+import uuid
+
+BASE = Path('/opt/fasl-admission/geophysics/control-5029b2fc')
+CONFIG = Path('/etc/fasl/geophysics-profile-host-control-v1.json')
+CONFIG_SHA = '51743035ff63a6ff02c8c67676f8cb9009dd38016a9ffe762de63f8d9c502c71'
+BINDING_SHA = 'cbb6337d13f283afb2e253da0fab8a3ce709e3f895e3ee31a023ca6bcd9eefb0'
+CUSTODY = Path('/srv/fasl-data/geophysics-profile-control-custody-control-5029b2fc')
+EVIDENCE = Path('/var/lib/geophysics-deploy')
+
+
+def require(value):
+    if not value:
+        raise ValueError('loss_probe_refused')
+
+
+def sha(raw):
+    return hashlib.sha256(raw).hexdigest()
+
+
+def valid_id(value):
+    try:
+        return isinstance(value, str) and str(uuid.UUID(value)) == value
+    except ValueError:
+        return False
+
+
+def module_at(name, path):
+    spec = importlib.util.spec_from_file_location(name, path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def show(unit):
+    p = subprocess.run(['/usr/bin/systemctl', 'show', unit, '--no-pager',
+                        '-p', 'MainPID', '-p', 'ActiveState', '-p', 'ControlGroup'],
+                       capture_output=True, timeout=4)
+    require(p.returncode == 0 and len(p.stdout) < 4096)
+    return dict(line.split('=', 1) for line in p.stdout.decode('ascii').splitlines())
+
+
+def process_identity(pid, job):
+    """Validate the root supervisor argv before signaling its held pidfd."""
+    require(type(pid) is int and pid > 1 and valid_id(job))
+    fd = os.pidfd_open(pid)
+    try:
+        status = Path(f'/proc/{pid}/status').read_text()
+        args = Path(f'/proc/{pid}/cmdline').read_bytes().rstrip(b'\0').split(b'\0')
+        expected = [str(BASE/'science-source/scripts/profile_linux_supervisor.py').encode(),
+                    b'--host-control-v1', job.encode()]
+        require(re.search(r'^Uid:\s+0\s+0\s+0\s+0$', status, re.M) and args[-3:] == expected)
+        require(not select.select([fd], [], [], 0)[0])
+        parent = int(re.search(r'^PPid:\s+(\d+)$', status, re.M).group(1))
+        return fd, parent
+    except BaseException:
+        os.close(fd)
+        raise
+
+
+def intervene(job, mode):
+    require(valid_id(job) and mode in ('guardian', 'launcher'))
+    service = 'geophysics-profile-' + job + '.service'
+    scope = 'geophysics-profile-guardian-' + job + '.scope'
+    deadline = time.monotonic() + 90
+    while time.monotonic() < deadline:
+        science, guardian = show(service), show(scope)
+        group = '/system.slice/' + scope
+        if science.get('MainPID', '0') != '0' and guardian.get('ActiveState') == 'active' and guardian.get('ControlGroup') == group:
+            try:
+                pid = int(science['MainPID'])
+                if os.readlink(f'/proc/{pid}/cwd') != str(CUSTODY/job/'scratch'):
+                    time.sleep(.1)
+                    continue
+                members = (Path('/sys/fs/cgroup'+group)/'cgroup.procs').read_text().split()
+                require(len(members) == 1 and members[0].isdigit())
+                guardian_fd, parent = process_identity(int(members[0]), job)
+                try:
+                    launcher_fd, _ = process_identity(parent, job)
+                    try:
+                        require(show(service)['MainPID'] == str(pid) and show(scope)['ControlGroup'] == group)
+                        signal.pidfd_send_signal(guardian_fd if mode == 'guardian' else launcher_fd, signal.SIGKILL)
+                    finally:
+                        os.close(launcher_fd)
+                finally:
+                    os.close(guardian_fd)
+                return
+            except FileNotFoundError:
+                pass
+        time.sleep(.2)
+    raise ValueError('science_not_observed')
+
+
+def worker(overlay):
+    require(sha(Path(__file__).read_bytes()) == overlay and os.geteuid() != 0)
+    sys.path[:0] = [str(BASE/'source'), str(BASE/'source/tests/api')]
+    driver = module_at('control_driver', BASE/'source/scripts/profile_host_controls_driver.py')
+    driver.BASE, driver.EXPECTED = BASE, CONFIG_SHA
+    config = driver.bind()
+    os.environ['GEOPHYSICS_DB_PATH'] = str(Path(config['data_root'])/'api.sqlite3')
+    import asyncio
+    from fastapi.testclient import TestClient
+    from app.server import create_app
+    from tests.api.conftest import ApiHarness
+    from tests.api.test_local_auth import login
+    from app.worker import run_one
+    from app.database import make_engine
+    from app.models import ProcessingJob
+    from sqlalchemy import select
+    from sqlalchemy.ext.asyncio import async_sessionmaker
+    settings = driver.settings_for(config)
+
+    async def snapshot():
+        engine = make_engine(settings)
+        try:
+            async with async_sessionmaker(engine, expire_on_commit=False)() as session:
+                busy = (await session.execute(select(ProcessingJob.id).where(ProcessingJob.state.in_(['queued','running'])))).scalars().all()
+                original = await session.get(ProcessingJob, '2bb77db2-0665-4940-9971-4b97e4622583')
+                return busy, original.project_id, original.dataset_id, original.method_id
+        finally:
+            await engine.dispose()
+
+    busy, project, dataset, method = asyncio.run(snapshot())
+    require(not busy)
+    async def capture(*_):
+        raise ValueError('unexpected_message')
+    app = create_app(settings, capture)
+    with TestClient(app) as client:
+        harness = ApiHarness(client, app, settings, [])
+        require(login(harness, username='profile-control-owner@example.org').status_code == 204)
+        path = '/api/projects/' + project + '/jobs'
+        response = harness.request('POST', path, json=dict(dataset_id=dataset, method_id=method, parameters={}))
+        require(response.status_code == 202)
+        job = response.json()['job_id']
+        require(valid_id(job))
+        print(json.dumps(dict(event='job', job_id=job)), flush=True)
+        require(asyncio.run(run_one(settings)) == job)
+        state = client.get(path+'/'+job).json()
+        require(state['state'] == 'failed' and client.get(path+'/'+job+'/result').status_code == 409)
+        stage = Path(config['data_root'])/'.job-staging'/job
+        recovered = False
+        if (stage/'linux-execution.json').exists():
+            driver.recover(settings, config, job)
+            recovered = True
+        print(json.dumps(dict(event='done', job_id=job, error_code=state['error']['code'], recovered=recovered)), flush=True)
+
+
+def root(overlay):
+    require(os.geteuid() == 0 and sys.flags.isolated and sys.dont_write_bytecode)
+    require(sha(Path(__file__).read_bytes()) == overlay)
+    old = BASE.parent/'ha05-b0f6cf91-r3'
+    manifest = Path('/etc/fasl/geophysics-profile-host-ha05-b0f6cf91-r3.json').read_bytes()
+    require(sha(manifest) == 'bd44f4a955496cba35313ae560d009c92f06d56f3452d9c3b6f9f7240cd50ba0')
+    runner = old/'source/scripts/profile_host_admission.py'
+    require(sha(runner.read_bytes()) == json.loads(manifest)['files']['scripts/profile_host_admission.py'])
+    mod = module_at('bound_runner', runner)
+    _, _, _, _, python = mod.bind(old.name)
+    binding = mod.sealed(EVIDENCE/'control-5029b2fc-binding.json', 2*1024**2)
+    require(sha(binding) == BINDING_SHA)
+    mod.verify_source(BASE/'source', json.loads(binding)['files'])
+    require(sha(mod.sealed(CONFIG, 65536)) == CONFIG_SHA)
+    import pwd
+    account = pwd.getpwnam('geophysics-control-v1')
+    config = json.loads(CONFIG.read_bytes())
+    for name, digest in config['source_hashes'].items():
+        require(json.loads(binding)['files'].get(name) == digest and
+                sha(mod.sealed(BASE/'science-source'/name, 8*1024**2)) == digest)
+    records = []
+    for mode in ('guardian', 'launcher'):
+        cmd = mod.worker_command(BASE, BASE.name, config, account, python, Path('/proc/1/ns/net').stat().st_ino)
+        cmd[1] = '--unit=geophysics-profile-loss-' + overlay[:12] + '-' + mode
+        cmd = ['--property=RuntimeMaxSec=300' if x == '--property=RuntimeMaxSec=40000' else x for x in cmd]
+        cmd[-2:] = [str(Path(__file__).resolve()), 'worker', overlay]
+        child = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        try:
+            require(select.select([child.stdout], [], [], 60)[0])
+            first = json.loads(child.stdout.readline())
+            require(first['event'] == 'job' and valid_id(first['job_id']))
+            job = first['job_id']
+            intervene(job, mode)
+            out, err = child.communicate(timeout=90)
+            require(child.returncode == 0 and len(out) < 4096 and len(err) < 8192)
+            done = json.loads(out)
+            require(done['event'] == 'done' and done['job_id'] == job)
+            state = mod.sealed(CUSTODY/(job+'.receipt.json'), 65536) if (CUSTODY/(job+'.receipt.json')).exists() else None
+            records.append(dict(mode=mode, job_id=job, error_code=done['error_code'], recovered=done['recovered'],
+                                receipt_sha256=sha(state) if state else None))
+            if not done['recovered']:
+                break  # Preserve unknown custody; do not start a second job.
+        finally:
+            if child.poll() is None:
+                subprocess.run(['/usr/bin/systemctl','stop',cmd[1].split('=',1)[1]+'.service'], timeout=30, check=False)
+                child.wait(timeout=30)
+    raw = json.dumps(dict(schema='geophysics.profile-loss/v1', overlay_sha256=overlay, binding_sha256=BINDING_SHA,
+                          controls=records, host_admission=False, production_activated=False), sort_keys=True, separators=(',', ':')).encode()
+    path = EVIDENCE/('control-5029b2fc-loss-'+overlay[:12]+'.json')
+    fd = os.open(path, os.O_CREAT|os.O_EXCL|os.O_WRONLY|os.O_NOFOLLOW, 0o400)
+    with os.fdopen(fd, 'wb') as f:
+        f.write(raw); f.flush(); os.fsync(f.fileno())
+    print(json.dumps(dict(receipt=str(path), sha256=sha(raw))), flush=True)
+
+
+if __name__ == '__main__':
+    try:
+        parser = argparse.ArgumentParser()
+        parser.add_argument('mode', choices=('root','worker'))
+        parser.add_argument('overlay')
+        args = parser.parse_args()
+        require(re.fullmatch('[0-9a-f]{64}', args.overlay))
+        root(args.overlay) if args.mode == 'root' else worker(args.overlay)
+    except Exception:
+        print('profile_loss_probe_refused', file=sys.stderr, flush=True)
+        raise SystemExit(2) from None
