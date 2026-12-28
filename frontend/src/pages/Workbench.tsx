@@ -8,7 +8,7 @@ import {
   ChevronRight,
   ChevronLeft,
 } from "lucide-react";
-import { CaseWorkbench, usePausedViz, useShellLang, type CaseDef } from "@fasl-work/caos-app-shell";
+import { CaseWorkbench, useShellLang, type CaseDef } from "@fasl-work/caos-app-shell";
 import { M11ScientificCourse } from "../components/M11ScientificCourse";
 import { MtFrequencyPicker, MtSelectedCaseResponse } from "../components/MtSelectedCaseResponse";
 import {
@@ -144,7 +144,9 @@ export default function Workbench() {
   const [frame, setFrame] = useState(0);
   const [modelState, setModelState] = useState<ModelState>("final");
   const [playing, setPlaying] = useState(false);
-  const [blend, setBlend] = useState(0);
+  const [reducedMotion, setReducedMotion] = useState(() => window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  const [pageHidden, setPageHidden] = useState(() => document.hidden);
+  const blend = 0; // Only stored wavefield frames are displayed during playback.
   const [shot, setShot] = useState(1);
   const [receiver, setReceiver] = useState(20);
   const [sample, setSample] = useState(0);
@@ -207,11 +209,20 @@ export default function Workbench() {
   }, []);
   const lastScientificView = useRef(scientificView);
   useEffect(() => {
+    const media = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const motion = () => { setReducedMotion(media.matches); if (media.matches) setPlaying(false); };
+    const visibility = () => { setPageHidden(document.hidden); if (document.hidden) setPlaying(false); };
+    media.addEventListener("change", motion);
+    document.addEventListener("visibilitychange", visibility);
+    return () => { media.removeEventListener("change", motion); document.removeEventListener("visibilitychange", visibility); };
+  }, []);
+  useEffect(() => {
     if (lastScientificView.current !== scientificView) setRailOpen(false);
   }, [scientificView]);
   useEffect(() => {
     if (lastScientificView.current === scientificView) return;
     lastScientificView.current = scientificView;
+    setPlaying(false);
     // Keep a newly selected scientific panel anchored at its own tab row.
     // Long case views can otherwise retain the previous panel's scroll
     // offset and open halfway through the next panel, hiding its first data
@@ -267,31 +278,18 @@ export default function Workbench() {
     run?.family === "seismic" && playbackKind === "wave"
       ? (run.wavefields?.length ?? 0)
       : (method?.frames.length ?? 0);
-  const wavePlayback = useRef({ initial: 0, count: 0 });
-  const waveVizRef = useRef<ReturnType<typeof usePausedViz> | null>(null);
-  const waveViz = usePausedViz((_dt, elapsed) => {
-    const playback = wavePlayback.current;
-    if (playback.count < 2) return false;
-    const progress = playback.initial + elapsed / 120;
-    const current = Math.floor(progress) % playback.count;
-    setFrame(current);
-    setBlend(current === playback.count - 1 ? 0 : progress % 1);
-    return true;
-  }, { autoStart: false });
-  waveVizRef.current = waveViz;
   useEffect(() => {
-    if (!playing || count < 2) {
-      setBlend(0);
+    if (!playing) return;
+    if (reducedMotion || pageHidden || count < 2 || frame >= count - 1) {
+      setPlaying(false);
       return;
     }
-    if (run?.family === "seismic" && playbackKind === "wave") {
-      wavePlayback.current = { initial: frame, count };
-      waveVizRef.current?.restart();
-      return () => waveVizRef.current?.pause();
-    }
-    const id = setInterval(() => setFrame((f) => (f + 1) % count), 120);
-    return () => clearInterval(id);
-  }, [playing, count, run?.family, playbackKind]);
+    const timer = window.setTimeout(() => {
+      setFrame(frame + 1);
+      if (frame + 1 === count - 1) setPlaying(false);
+    }, 120);
+    return () => window.clearTimeout(timer);
+  }, [playing, count, frame, reducedMotion, pageHidden]);
   const waveRange = useMemo(
     () =>
       run?.wavefields
@@ -781,16 +779,7 @@ export default function Workbench() {
         playbackKind === "wave"
           ? run.wavefields![Math.min(frame, count - 1)]
           : (displayedModel as number[][]);
-      const wave =
-        playbackKind === "wave" && playing && blend > 0
-          ? savedWave.map((row, y) =>
-              row.map(
-                (v, x) =>
-                  v * (1 - blend) +
-                  run.wavefields![Math.min(frame + 1, count - 1)][y][x] * blend,
-              ),
-            )
-          : savedWave;
+      const wave = savedWave;
       const fullWaveRange = waveRange;
       const wr: [number, number] = [
         fullWaveRange[0] / gain,
@@ -874,7 +863,7 @@ export default function Workbench() {
             <div className="wave-clock">
               <strong>
                 {playbackKind === "wave"
-                  ? formatForCurrentLocale((frame + blend) * run.wavefield_dt!, { minimumFractionDigits: 3, maximumFractionDigits: 3 })
+                  ? formatForCurrentLocale(frame * run.wavefield_dt!, { minimumFractionDigits: 3, maximumFractionDigits: 3 })
                   : modelState === "final" ? method.state_identity?.selected_iteration ?? t("final", "final") : method.frame_history_indices?.[frame] ?? method.frame_indices?.[frame] ?? frame + 1}{" "}
                 <small>
                   {playbackKind === "wave" ? "s" : t("update", "paso")}
@@ -883,8 +872,8 @@ export default function Workbench() {
               <span>
                 {playbackKind === "wave"
                   ? t(
-                      "Computed pressure · interpolated playback",
-                      "Presión calculada · reproducción interpolada",
+                      "Computed pressure · stored frames",
+                      "Presión calculada · cuadros guardados",
                     )
                   : t(
                       "Outlines: known interfaces",
@@ -1342,11 +1331,12 @@ export default function Workbench() {
           <div className="playback-row">
             <button
               className="btn play-button"
-              disabled={count < 2 || loading}
+              disabled={count < 2 || loading || reducedMotion || pageHidden}
               aria-label={
                 playing ? t("Pause", "Pausar") : t("Play", "Reproducir")
               }
               onClick={() => {
+                if (!playing && frame >= count - 1) setFrame(0);
                 setPlaying((v) => !v);
                 if (playbackKind !== "wave") setModelState("replay");
                 setMode("recovered");
@@ -1374,6 +1364,7 @@ export default function Workbench() {
               {modelState === "final" && playbackKind !== "wave" ? t("final", "final") : count ? `${frame + 1}/${count}` : t("final", "final")}
             </output>
           </div>
+          {reducedMotion && <small>{t("Reduced motion: use the frame slider to inspect stored states.", "Movimiento reducido: use el control de cuadros para inspeccionar estados guardados.")}</small>}
           <small>
             {count === 0
               ? t(
