@@ -1,0 +1,72 @@
+\subsection{Exploratory simultaneous ray reconstruction}
+\label{sec:sirt}
+
+The original comparison used a quadratic regularized ray inverse. To examine
+the dependence on that choice, we additionally apply a simultaneous algebraic
+reconstruction update, motivated by Gilbert's iterative projection method
+\cite{Gilbert1972}. This is a bounded, row- and column-normalized adaptation
+to our fixed straight-ray slowness problem, rather than a reproduction of
+the original electron-microscopy experiment. It uses the same observations,
+reference profile and acquisition as the frozen network. It does not bend
+rays, and the bilinear operator remains the data generator and scoring
+operator. The analysis was added after the primary results were known.
+It cannot change the preregistered outcome or establish an independent test.
+
+Let \(D_\ell=\operatorname{diag}(A\mathbf 1)\) and
+\(D_c=\operatorname{diag}(A^\mathsf T\mathbf 1)\). On supported cells the
+iteration is
+\begin{equation}
+ \mathbf s^{(n+1)}=\Pi_{[1/4000,1/1400]}
+ \left(\mathbf s^{(n)}+
+ D_c^{-1}A^\mathsf T D_\ell^{-1}
+ (\mathbf y-A\mathbf s^{(n)})\right).
+ \label{eq:sirt-update}
+\end{equation}
+The projection bounds slowness in s/m. We initialize at \(\mathbf s_0\) and
+leave unsupported cells at that value. The row normalization converts time
+residuals to path-average slowness, and the column normalization averages
+the contributions to each cell. This is a simultaneous update: every
+residual in a step is computed from the same preceding model. In the
+unprojected supported problem the update is a preconditioned gradient step
+for \(\tfrac12\|D_\ell^{-1/2}(A\mathbf s-\mathbf y)\|_2^2\).
+The normalized matrix
+\begin{equation}
+ H=D_c^{-1/2}A^\mathsf T D_\ell^{-1}A D_c^{-1/2}
+ \label{eq:sirt-kernel}
+\end{equation}
+is positive semidefinite. For any vector \(u\), Cauchy--Schwarz gives
+\((\sum_j A_{ij}u_j)^2\leq \ell_i\sum_j A_{ij}u_j^2\).
+Summing after division by \(\ell_i\) shows
+\(u^\mathsf TA^\mathsf TD_\ell^{-1}Au\leq u^\mathsf TD_cu\).
+Thus the eigenvalues of \(H\) lie in \([0,1]\); null-space components
+need not be recovered. This bound concerns the linear unprojected map.
+Clipping changes the iteration and does not prove recovery of the true model.
+
+For each candidate iteration count \(1,5,20,50,100\), we computed mean
+per-case velocity RMSE on the 160 validation cases. The values were
+133.455, 104.816, 104.435, 104.884 and 105.310 m/s, respectively.
+The minimum selected 20 steps before scoring the four test cohorts.
+Each dense step costs \(O(MN)\) arithmetic per case, with the ray matrix
+requiring \(O(MN)\) storage. The implementation checks the source and
+primary record hashes and the regenerated case manifests before scoring.
+The network metrics come from the frozen primary record, so no new network
+was trained. The paired bootstrap uses 20,000 resamples with PCG64 seeds
+6120326 through 6120333, one seed per cohort and metric.
+
+\input{generated/sirt-table.tex}
+
+Table~\ref{tab:sirt} shows that the joint-shift velocity ratio is 0.927
+with interval 0.895--0.957, while the observed-pick time ratio is 4.109
+with interval 4.054--4.165. The learned estimate has lower velocity error
+than this particular SIRT adaptation on that cohort, but a substantially
+larger time residual. The regularized-ray comparison remains the primary
+result and favors its reference on both metrics. The differing rankings
+illustrate why model error and data fit must be reported separately.
+The intervals condition on these fixed cases and selected methods and do
+not include training-seed or geological-population uncertainty.
+
+Run \url{run_sirt_comparison.py} with \texttt{--output} and \texttt{--table}
+pointing to scratch files. The committed
+\url{generated/sirt-comparison.json} contains the case metrics and selection
+values. The table is generated from the same run. This experiment provides
+no field validation and does not reproduce a modern nonlinear eikonal method.

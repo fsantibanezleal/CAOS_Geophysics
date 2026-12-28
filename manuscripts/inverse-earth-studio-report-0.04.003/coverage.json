@@ -21,11 +21,11 @@
     "BS-1": "method-geometry-normalized"
   },
   "contracts": {
-    "experiment-catalog": "contract-catalog",
-    "data-readiness": "contract-readiness",
-    "private-api": "contract-private-api",
-    "api-payloads": "contract-api-payloads",
-    "browser-model-assets": "contract-browser-assets"
+    "experiment-catalog": "sec:contract-catalog-detail",
+    "data-readiness": "sec:contract-readiness-detail",
+    "private-api": "sec:contract-api-detail",
+    "api-payloads": "sec:contract-payload-detail",
+    "browser-model-assets": "sec:contract-model-detail"
   },
   "claims": {}
 }

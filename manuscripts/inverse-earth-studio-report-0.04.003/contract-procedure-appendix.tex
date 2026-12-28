@@ -1,0 +1,303 @@
+\appendix
+\section{Contract reference}
+\label{sec:contract-reference}
+
+The five catalogued boundaries below have different owners and lifetimes.
+The schema and runtime validators remain authoritative for nested values.
+The catalog describes baked cases, whereas the authenticated API manages
+private resources. The readiness record describes presence, and the model
+manifest describes bytes. Neither is a scientific acceptance certificate.
+See \url{docs/contracts/catalog.md} for the version history and the complete
+OpenAPI export. The field types below describe the outer boundary and
+identify where stricter modality-specific checks apply.
+
+\subsection{Experiment catalogue}
+\label{sec:contract-catalog-detail}
+The catalog is produced by \url{data-pipeline/catalog.py} and consumed by the
+public case selector and artifact checker. The required \texttt{schema}
+is the string \texttt{inverse-earth.catalog/v2}. The \texttt{version}
+string follows the three-part product version pattern and may differ from
+the running product version during a candidate bake. The boolean
+\texttt{complete} describes catalog closure, not the scientific status of
+each method. The nonempty \texttt{cases} array contains identifiers,
+physical families, English and Spanish names, geometry, seeds and variants.
+Variant records point to result files and carry byte counts and hashes.
+The nested result schema is described in \url{docs/data-contract/data-contract.md}.
+An absent file cannot supply a case for selection. A complete index alone
+does not prove that the file bytes match, so
+\url{scripts/check_artifacts.py} checks closure separately. Consumers must
+retain unresolved solver statuses rather than interpreting a present file
+as a recovered model.
+The family enumeration is gravity, magnetics, MT, seismic, joint or learned.
+Each variant requires a relative JSON path, a positive byte count, a
+64-character lowercase hexadecimal digest and a nonempty method object.
+The integer seed identifies the authored case. A path containing a parent
+directory traversal is rejected by the schema.
+
+\subsection{Data readiness}
+\label{sec:contract-readiness-detail}
+\url{scripts/check_readiness.py} produces the readiness summary for the
+frontend foundation view. The schema identifier is
+\texttt{inverse-earth.readiness/v1}; \texttt{product\_version} is a version
+string. The \texttt{catalog} object identifies the catalog schema, version,
+SHA-256 and completeness flag. The \texttt{counts} object contains
+nonnegative integer counts of cases, variants and method results. The
+\texttt{artifacts} object records nonnegative present and declared-byte
+counts and a list of missing paths. The \texttt{state} enumeration is
+\texttt{available}, \texttt{partial} or \texttt{missing}. The frontend must
+show an unavailable state if the record cannot be read. Presence does not
+establish data rights, physical correctness or a successful inverse. The
+readiness checker and artifact checker answer different questions, so a
+reader must inspect the result status and provenance before using a case
+for a scientific comparison.
+The available state requires a complete catalog, at least one present
+artifact and an empty missing-path list. The missing state requires zero
+present artifacts. The declared byte count is an inventory quantity, not
+a substitute for hashing the bytes of every result.
+
+\subsection{Private API}
+\label{sec:contract-api-detail}
+The API inventory in \url{docs/contracts/api.openapi.json}, revision 1.2.0,
+is generated from the FastAPI route assembly. It describes paths, operations,
+request and response media, authentication modes, CSRF requirements and
+structured errors. Project resources carry owner scope. A missing or
+inaccessible resource produces an explicit error rather than a synthetic
+project. Binary upload bytes are distinct from the JSON metadata in
+\texttt{X-Asset-Metadata}. Raw downloads and ZIP exports are binary
+responses whose member contracts are documented separately. The inventory
+includes conditional email-mode operations and marks their registration
+condition. The browser client consumes the route-specific responses under
+\url{frontend/src/api/}. The contract checker compares route and schema
+coverage, while API tests exercise access and payload rejection. An
+OpenAPI shape alone cannot establish that a particular deployment has
+working authentication or that a scientific operation is eligible.
+The operation inventory distinguishes an unauthenticated request from a
+resource outside the current owner's scope. The route definition specifies
+the allowed request and response media, including binary responses for
+downloads. Clients must preserve the error state when a resource is absent
+or access is denied.
+
+\subsection{Scientific API payloads}
+\label{sec:contract-payload-detail}
+The 1.3.0 export \url{docs/contracts/schemas/api-payloads.schema.json}
+contains named Pydantic-derived definitions for project creation and update,
+source and physical metadata, uploads, dataset creation and method-specific
+job parameters. The result envelope identifies the method and source
+dataset. Fields describing units, orientation and errors determine whether
+a transfer function can enter a layered inversion. The M05 screen can
+return QC without an inverse, and the M06 result must not invent a truth
+model for a field sounding. The producer is the authenticated processing
+service under \url{app/processing.py}; the client validates the response
+before rendering. Exported schemas do not encode every cross-field physical
+condition. Runtime validators in \url{app/mt_contract.py} and the other
+modality adapters enforce those conditions. Invalid arrays or unknown
+conventions are rejected or retained as QC-only with reasons.
+The M06 parameter object requires a QC job UUID. Its thickness array has
+at most one numeric entry, while the initial resistivity array has one or
+two entries in ohm metres. The exported beta range is zero to one.
+Bootstrap sample counts range from 20 to 40. These shape constraints do
+not establish physical eligibility of the referenced QC result.
+
+\subsection{Browser model assets}
+\label{sec:contract-model-detail}
+The \texttt{browser-model-assets/v1} catalog entry describes model bytes
+and their manifest, while the phase manifest carries its own
+\texttt{caos.phase-browser-assets.v1} schema identity. The manifest names
+the compressed source, its byte count and hash, and the decompressed
+runtime file, byte count and hash. The phase input contract declares
+component order, sample count, floating-point representation and
+normalization. The output declares the noise, P and S channels and tensor
+shape. The exporter and product copy hook verify the named assets before
+the browser consumes them. The separate exploratory velocity checkpoint
+has its own identity and failed held-out comparison. Neither checkpoint
+may silently replace the other. If a named asset is absent or has a
+different hash, inference is unavailable. Runtime parity checks concern
+the specified checkpoint and inputs and do not establish field accuracy.
+For the phase model the output shape is one batch by three classes by
+6,000 samples. Input components are ordered east, north and vertical,
+stored as little-endian float32 values in component-major order.
+The manifest records the normalization policy and the benchmark identity
+so a consumer can distinguish preprocessing from model inference.
+
+\section{Complete frozen case inventory}
+\label{sec:case-inventory}
+The following tables enumerate each catalogued method for each case and
+variant. The primary metric is \texttt{baseline\_ratio} for potential-field
+and most learned estimates, \texttt{independent\_baseline\_ratio} for
+coupled joint estimates, \texttt{log\_model\_rmse} for layered MT,
+\texttt{model\_rmse\_ratio} for acoustic FWI, and
+\texttt{reconstruction\_mse} for the autoencoder. Ratios below one indicate
+less error than the relevant baseline. Log-resistivity error and
+reconstruction MSE have different scales and cannot be ranked across families.
+Fit WRMS uses the active split when supplied and otherwise the catalogued
+overall WRMS. A dash indicates that the method has no such metric. Each
+status is copied from the result evaluation, including unresolved cases.
+The catalog does not supply a sampling interval for every row. The tables
+therefore retain point estimates and do not manufacture confidence bounds.
+
+Tables~\ref{tab:inventory-gravity} and~\ref{tab:inventory-magnetics}
+separate density and susceptibility estimates. Table~\ref{tab:inventory-mt}
+reports the layered model error alongside active fit.
+Table~\ref{tab:inventory-seismic} shows the FWI model ratio and active fit.
+Tables~\ref{tab:inventory-joint} and~\ref{tab:inventory-learned} retain
+the different coupling and learning outcomes. Their rows are not independent
+replicates. The generator \url{build_case_inventory.py} checks the catalog
+hash before rendering this inventory.
+\input{generated/case-inventory.tex}
+
+\section{Procedure and cost reference}
+\label{sec:procedure-reference}
+The following procedures supplement the EDI, layered MT and acoustic FWI
+algorithms in the methods text. The labels connect each procedure to its
+mathematical formulation. Costs refer to the indicated operations, not
+measured wall time. Here \(M\) denotes observations, \(N\) model cells,
+\(T\) time samples, \(F\) frequencies and \(L\) layers. Operator construction,
+external library overhead and I/O can dominate these estimates.
+
+\begin{algorithm}[htbp]\caption{Station gravity corrections and uncertainty}
+\label{alg:station}\begin{algorithmic}[1]
+\Require Source rows, declared correction states and units
+\State Validate identity, coordinates, elevation convention and correction flags
+\State Reject duplicate or unsupported correction operations
+\State Convert to declared units and apply signed supported corrections
+\State Propagate declared uncertainty under the available covariance assumptions
+\State Export original and derived values with lineage and missing reasons
+\end{algorithmic}\end{algorithm}
+The station operation in the gravity correction formulation is linear in
+the declared correction values after unit conversion. Its arithmetic
+cost is proportional to the number of rows and corrections. A full
+cross-station covariance requires more storage than marginal variances.
+
+\begin{algorithm}[htbp]\caption{Bounded gravity prism inversion}
+\label{alg:grav}\begin{algorithmic}[1]
+\Require Survey geometry, prism mesh, errors, bounds and reference model
+\State Assemble the vertical gravity sensitivity for each active prism
+\State Form weighted data residual and model penalty
+\State Solve the bounded L2 problem or the declared robust reweighting variant
+\State Recompute predictions and evaluate stopping and bounds
+\State Score synthetic truth when available and retain unresolved status
+\end{algorithmic}\end{algorithm}
+The dense sensitivity contains \(MN\) entries. A forward or transpose
+multiply costs \(O(MN)\). The robust variant changes weights during
+iteration, so the L2 reference and robust solve have different objectives.
+
+\begin{algorithm}[htbp]\caption{Aeromagnetic processing and harmonic continuation}
+\label{alg:aeromag}\begin{algorithmic}[1]
+\Require Line identities, coordinates, elevations, corrections and masks
+\State Preserve source values and validate declared correction states
+\State Form the permitted derived field and retain flight and tie identities
+\State Check grid support and apply the declared harmonic continuation
+\State Propagate conditional noise and evaluate blocked predictions
+\State Export support, residuals, selection and provenance
+\end{algorithmic}\end{algorithm}
+The Fourier continuation multiplies each grid coefficient by a
+wavenumber-dependent factor. A two-dimensional FFT on \(N\) grid cells
+costs \(O(N\log N)\); masks and interpolation add separate work and
+uncertainty.
+
+\begin{algorithm}[htbp]\caption{Induced magnetic prism modelling}
+\label{alg:mag}\begin{algorithmic}[1]
+\Require Eligible survey, prism geometry, inducing field and susceptibility
+\State Validate field units, orientation and coordinate convention
+\State Assemble the prism response and project onto the inducing direction
+\State Predict the total-field anomaly from the declared susceptibility
+\State Compare independent forward values and record residuals
+\State Retain eligibility and provenance with the result
+\end{algorithmic}\end{algorithm}
+The dense prism response has \(MN\) entries. Projection is conditional
+on the induced-magnetization assumption. A successful synthetic fold
+does not establish a field inversion.
+
+\begin{algorithm}[htbp]\caption{Electrical resistivity inversion with topography}
+\label{alg:ert}\begin{algorithmic}[1]
+\Require Electrode coordinates, resistance, errors and admissible mesh
+\State Validate electrode indices, units and geometric factors
+\State Freeze spatial and within-span holdouts before fitting
+\State Construct the topographic mesh and fit the declared resistivity model
+\State Evaluate held-out log-resistance against the training-only baseline
+\State Preserve failure when geometry or acceptance criteria are unmet
+\end{algorithmic}\end{algorithm}
+The forward solve depends on the discretized conductivity operator and
+mesh sparsity. Repeated Jacobian construction and linear solves dominate
+the inverse. A fixed iteration ceiling limits work but does not guarantee
+that a held-out criterion passes.
+
+\begin{algorithm}[htbp]\caption{Waveform processing and STA/LTA picking}
+\label{alg:wave}\begin{algorithmic}[1]
+\Require Trace, sample interval, response and declared filter settings
+\State Validate gaps, units and response metadata
+\State Remove the declared response and apply the selected filter
+\State Compute short- and long-window energy averages
+\State Apply trigger and close thresholds to valid samples
+\State Export picks with times, processing lineage and masks
+\end{algorithmic}\end{algorithm}
+Running sums permit \(O(T)\) window evaluation per trace. Response
+removal and filtering have additional costs. A threshold crossing
+depends on the noise window and does not identify a phase by itself.
+
+\begin{algorithm}[htbp]\caption{First-arrival travel-time inversion}
+\label{alg:tt}\begin{algorithmic}[1]
+\Require Source and receiver coordinates, picks, errors and holdout split
+\State Construct the declared ray or forward operator
+\State Initialize the background and form active travel-time residuals
+\State Solve the regularized slowness update using active observations
+\State Apply bounds and recompute held-out predictions
+\State Compare with the training-only homogeneous baseline
+\end{algorithmic}\end{algorithm}
+For a dense fixed-ray matrix each forward product costs \(O(MN)\).
+The refraction workflow and the straight-ray experiment have different
+forward assumptions. A fit from one does not validate the other.
+
+\begin{algorithm}[htbp]\caption{Joint potential-field inversion}
+\label{alg:joint}\begin{algorithmic}[1]
+\Require Gravity and magnetic observations, errors, shared grid and bounds
+\State Fit the uncoupled property baselines on the declared observations
+\State Form the selected structural or petrophysical coupling term
+\State Optimize the joint objective with the declared coupling weight
+\State Recompute both physical predictions and property errors if truth exists
+\State Compare against the uncoupled baselines and preserve conflicting cases
+\end{algorithmic}\end{algorithm}
+The two forward matrices and coupling derivatives contribute separate
+costs. A structural term couples spatial gradients, while a mixture prior
+encodes a relationship between properties. Neither assumption follows
+from data fit alone.
+
+\begin{algorithm}[htbp]\caption{Learned first-arrival velocity estimation}
+\label{alg:learnvel}\begin{algorithmic}[1]
+\Require Picks, acquisition and frozen model identity
+\State Construct path-normalized residual and coverage channels
+\State Evaluate the bounded network around the reference velocity
+\State Integrate predicted slowness with the declared scoring operator
+\State Report observed-pick residuals and truth errors only for synthetic cases
+\State Retain the failed comparison outcome with the model identity
+\end{algorithmic}\end{algorithm}
+Inference combines dense feature products with fixed-width convolutions.
+Training cost additionally depends on batch size, epochs and device
+execution. The separate traveltime paper gives the complete comparison.
+
+\begin{algorithm}[htbp]\caption{Learned P and S phase picking}
+\label{alg:phase}\begin{algorithmic}[1]
+\Require Three-component waveform, sample interval and pinned checkpoint
+\State Validate component order, finite samples and normalization
+\State Evaluate the noise, P and S probability sequences
+\State Apply the declared peak and timing rules
+\State Compare with analyst picks only when annotations exist
+\State Export picks, probabilities, masks and checkpoint identity
+\end{algorithmic}\end{algorithm}
+The output has a probability sequence per class and sample. Runtime
+depends on the network and execution backend. Benchmark annotations
+measure agreement with picks, not subsurface truth.
+
+\begin{algorithm}[htbp]\caption{Geometry-normalized residual refinement}
+\label{alg:refine}\begin{algorithmic}[1]
+\Require Fixed ray matrix, observed picks and bounded reference profile
+\State Divide reference residuals by ray lengths
+\State Accumulate weighted cell means and normalize coverage
+\State Evaluate the bounded residual network
+\State Score velocity and observed-pick time on the frozen cohorts
+\State Retain the negative primary comparison and separate exploratory results
+\end{algorithmic}\end{algorithm}
+The dense feature calculation costs \(O(MN)\) per case. The auxiliary
+simultaneous ray comparison has the same order per iteration. Its
+validation-selected stopping count and conditional intervals are given
+in the traveltime paper.

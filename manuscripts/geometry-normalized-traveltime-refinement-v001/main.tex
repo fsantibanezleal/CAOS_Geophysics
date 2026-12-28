@@ -435,6 +435,8 @@ The channel masks do not test alternative feature definitions, richer acquisitio
 
 Since the ablation was initiated after the primary negative result, it should be read as a follow-up diagnostic. New test-cohort seed bases reduce reuse of the original test records, but they do not erase the fact that choices about which channels to remove were informed by the observed outcome. The direction of its result is useful for planning a new preregistered study; its p-values, if any, would not convert it into a confirmatory experiment. No variant supports a method-superiority statement. The original failed comparison remains the primary result and is not replaced by the more favorable or less unfavorable metric of a selected subgroup.
 
+\input{sirt-comparison.tex}
+
 \section{Discussion}
 \label{sec:discussion}
 The direct conclusion is that this geometry-normalized two-channel CNN does not improve on the regularized ray reference under the tested generator and frozen protocol. Both error ratios substantially exceed one on all held-out cohort definitions. The $Q$-scored residual is especially unfavorable. Because $Q$ generates the synthetic observations and scores the predictions while $A$ defines the CNN features and reference inversion, the experiment does not separate operator mismatch from the other causes of error. It measures performance under this declared cross-operator setup, not validation against a distinct physical data generator. A follow-up control should generate, invert, and score matched $A$ observations and separately matched $Q$ observations on newly frozen splits, with identical cases and multiple training seeds; until that control is run, causal attribution to the mismatch is unresolved. At the same time, the test is small in spatial resolution, uses known families, and contains synthetic Gaussian pick errors. Its negative result should update confidence in this specific implementation, not serve as a universal ranking of machine learning and regularized inversion.
@@ -524,5 +526,6 @@ The experiment supports a narrow negative result for a known synthetic generator
 \bibitem{AdlerOktem2018} J. Adler and O. \"Oktem, ``Learned primal-dual reconstruction,'' \emph{IEEE Transactions on Medical Imaging}, 37, 1322--1332, 2018. \href{https://doi.org/10.1109/TMI.2018.2798647}{doi:10.1109/TMI.2018.2798647}.
 \bibitem{Ongie2020} G. Ongie et al., ``Deep learning techniques for inverse problems in imaging,'' \emph{IEEE Journal on Selected Areas in Information Theory}, 1, 39--56, 2020. \href{https://doi.org/10.1109/JSAIT.2020.2991563}{doi:10.1109/JSAIT.2020.2991563}.
 \bibitem{Arridge2019} S. Arridge et al., ``Solving inverse problems using data-driven models,'' \emph{Acta Numerica}, 28, 1--174, 2019. \href{https://doi.org/10.1017/S0962492919000059}{doi:10.1017/S0962492919000059}.
+\bibitem{Gilbert1972} P. Gilbert, "Iterative methods for the three-dimensional reconstruction of an object from projections," \emph{Journal of Theoretical Biology}, 36, 105--117, 1972. \href{https://doi.org/10.1016/0022-5193(72)90180-4}{doi:10.1016/0022-5193(72)90180-4}.
 \end{thebibliography}
 \end{document}
