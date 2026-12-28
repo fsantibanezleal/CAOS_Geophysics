@@ -2,7 +2,7 @@ import {createHash} from "node:crypto";
 import {zipSync,strToU8} from "fflate";
 import {describe,expect,it,vi} from "vitest";
 import {ApiClient} from "../api/client";
-import {GravityL2ProcessingApi} from "../api/gravity-l2-processing";
+import {GravityL2ProcessingApi,verifyGravityL2Bundle} from "../api/gravity-l2-processing";
 import {bindGravityL2Result,GRAVITY_L2_METHOD,parseGravityL2Job,parseGravityL2Result,type GravityL2Parameters} from "../api/gravity-l2-contracts";
 import {fixture,id} from "./fixtures/processing";
 
@@ -22,6 +22,18 @@ function m02Fixture(){
 }
 
 describe("uploaded gravity M02 ordinary-L2 contracts",()=>{
+ it("reopens only the selected successful M02 job's intact saved ZIP",async()=>{
+  const f=m02Fixture();
+  await expect(verifyGravityL2Bundle(f.bundle,f.job,f.dataset,f.receipt)).resolves.toEqual(f.result);
+  await expect(verifyGravityL2Bundle(f.bundle,{...f.job,job_id:id(99)},f.dataset,f.receipt)).rejects.toThrow();
+  await expect(verifyGravityL2Bundle(f.bundle,{...f.job,state:"failed"},f.dataset,f.receipt)).rejects.toThrow();
+  await expect(verifyGravityL2Bundle(f.bundle,f.job,f.dataset,{...f.receipt,project_id:id(99)})).rejects.toThrow();
+  const members=await import("fflate");
+  const files=members.unzipSync(new Uint8Array(await f.bundle.arrayBuffer()));
+  files["result.json"]=strToU8(canonical({...f.result,engine_sha256:"f".repeat(64)}));
+  const altered=new Blob([Uint8Array.from(zipSync(files,{level:0})).buffer]);
+  await expect(verifyGravityL2Bundle(altered,f.job,f.dataset,f.receipt)).rejects.toThrow();
+ });
  it("parses an admitted job and rejects parameter, source, identity, shape and hash drift",async()=>{
   const f=m02Fixture();expect(parseGravityL2Job(f.job).method_id).toBe(GRAVITY_L2_METHOD);expect((await parseGravityL2Result(f.result)).gravity_l2.outer_evaluation.wrms).toBe(2);
   expect(()=>parseGravityL2Job({...f.job,request:{...f.job.request,raw_sha256:"x"}})).toThrow();expect(()=>parseGravityL2Job({...f.job,request:{...f.job.request,parameters:{...f.parameters,split:{...f.parameters.split,seed:4}}}})).toThrow();expect(()=>parseGravityL2Job({...f.job,request:{...f.job.request,parameters:{...f.parameters,prior:{...f.parameters.prior,basis:"x".repeat(1025)}}}})).toThrow();

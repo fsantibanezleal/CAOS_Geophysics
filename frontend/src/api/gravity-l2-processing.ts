@@ -31,11 +31,19 @@ export class GravityL2ProcessingApi extends ProcessingApi {
  }
  async gravityL2Export(project:string,job:GravityL2Job,dataset:GravityDataset,receipt:DatasetReceipt,signal?:AbortSignal){
   same(job.project_id,project,"job project");same(job.dataset_sha256,receipt.sha256,"dataset SHA");if(job.state!=="succeeded")throw new Error("A non-success M02 job has no export");
-  const blob=await this.client.requestBlob(`${this.path(project,job.job_id)}/export`,{signal});if(blob.size<22||blob.size>130*1048576)throw new Error("M02 ZIP is outside the permitted size");
+  const blob=await this.client.requestBlob(`${this.path(project,job.job_id)}/export`,{signal});await verifyGravityL2Bundle(blob,job,dataset,receipt);return blob;
+ }
+}
+
+export async function verifyGravityL2Bundle(blob:Blob,job:GravityL2Job,dataset:GravityDataset,receipt:DatasetReceipt) {
+  if(job.state!=="succeeded")throw new Error("A successful selected M02 job is required");
+  same(job.project_id,dataset.project_id,"dataset project");same(job.project_id,receipt.project_id,"receipt project");
+  same(job.dataset_id,dataset.dataset_id,"job dataset");same(job.dataset_id,receipt.dataset_id,"receipt dataset");
+  same(job.dataset_sha256,receipt.sha256,"dataset SHA");
+  if(blob.size<22||blob.size>130*1048576)throw new Error("M02 ZIP is outside the permitted size");
   const names=new Set<string>();const files=unzipSync(new Uint8Array(await blob.arrayBuffer()),{filter:f=>{if(!["manifest.json","dataset.json","result.json"].includes(f.name)||names.has(f.name)||f.compression!==0||f.size!==f.originalSize||f.originalSize>64*1048576)throw new Error("Unexpected M02 export member");names.add(f.name);return true;}});if(names.size!==3)throw new Error("M02 ZIP must contain exactly three members");
   const decode=(name:string)=>JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(files[name])) as unknown;const manifest=processingObject(decode("manifest.json"),"manifest"),savedData=parseGravityDataset(decode("dataset.json")),savedResult=await parseGravityL2Result(decode("result.json"));same(savedData,dataset,"exported dataset");bindGravityL2Result(savedResult,job,dataset,receipt);
   const members=processingObject(manifest.members,"members");if(Object.keys(members).sort().join(",")!=="dataset.json,result.json")throw new Error("M02 bundle member set mismatch");for(const [name,value] of [["dataset.json",files["dataset.json"]],["result.json",files["result.json"]]] as const){const row=processingObject(members[name],"member");if(Object.keys(row).sort().join(",")!=="bytes,sha256")throw new Error("M02 bundle member schema mismatch");same(row.sha256,await sha(value),`${name} digest`);same(row.bytes,value.byteLength,`${name} size`);}same(processingObject(members["dataset.json"],"dataset member").sha256,receipt.sha256,"export dataset receipt");same(processingObject(members["result.json"],"result member").sha256,job.result_sha256,"export result receipt");
   const expected={schema:"geophysics.processing-bundle/v1",dataset_id:dataset.dataset_id,job_id:job.job_id,method_id:GRAVITY_L2_METHOD,parameters:job.request.parameters,rights_decision:dataset.rights_decision,rights_statement:dataset.rights_statement,axes:dataset.axis_order,dimensions:dataset.dimensions,units:{model:"kg/m3",observation:"mGal",coordinates:"m"},provenance:{raw_sha256:dataset.parent_raw_sha256,dataset_sha256:receipt.sha256,request_sha256:job.request_sha256,engine_sha256:savedResult.engine_sha256},members,raw_bytes_included:false};same(manifest,expected,"M02 export manifest");
-  return blob;
- }
+  return savedResult;
 }

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } 
 import { ApiClient, ApiHttpError } from "../api/client";
 import { LifecycleApi, type ProjectView } from "../api/lifecycle";
 import type { RawAsset } from "../api/contracts";
-import { GravityL2ProcessingApi } from "../api/gravity-l2-processing";
+import { GravityL2ProcessingApi, verifyGravityL2Bundle } from "../api/gravity-l2-processing";
 import { GRAVITY_L2_METHOD, isGravityL2Job, validateGravityL2Parameters, type GravityL2Parameters, type GravityL2Result } from "../api/gravity-l2-contracts";
 import { gravityL2Starter, resizeGravityL2Mesh, type GravityMeshResolution } from "../api/gravity-l2-mesh";
 import { FLAG_METHOD, M05_METHOD, isFlagJob, isGravityReceipt, isEdiReceipt, isMtJob, isPhysicalJob, type ProjectDatasetReceipt, type ProjectProcessingJob, type FlagResult, type GravityDataset, type MethodEligibility, type ProcessingState } from "../api/processing-contracts";
@@ -269,7 +269,26 @@ function GravityProjectWorkbench({ projectId, es, onManage, onCurated, onMt, onP
             </>}
           <button className="btn" disabled={busy} onClick={() => setRevision(n => n + 1)}>{t("Refresh history", "Actualizar historial")}</button>
         </>}
-        {section === "open" && (job?.state === "succeeded" && dataset ? <><p className="project-note">{t("Selected job", "Trabajo seleccionado")}: {job.job_id} · {t("Select another job in History before opening its ZIP.", "Seleccione otro trabajo en Historial antes de abrir su ZIP.")}</p><ResultBundleInput key={`${dataset.dataset_id}:${job.job_id}:${job.result_sha256}`} es={es} verify={file => readSavedResult(file, { kind: "gravity", job, dataset })} onOpened={setResult}/></> : <p className="project-note">{t("Select a successful job in History first. Saved files do not admit or execute jobs.", "Seleccione primero un trabajo exitoso en Historial. Los archivos no admiten ni ejecutan trabajos.")}</p>)}
+        {section === "open" && <>
+          <label className="select-control"><span>{t("Successful job for saved ZIP", "Trabajo exitoso para ZIP guardado")}</span>
+            <select className="select" value={gravityL2Job?.state === "succeeded" ? `l2:${gravityL2Job.job_id}` : job?.state === "succeeded" ? `flag:${job.job_id}` : ""}
+              onChange={event => {
+                const [kind, id] = event.target.value.split(":");
+                setResult(null); setGravityL2Result(null);
+                setJobId(kind === "flag" ? id : ""); setGravityL2JobId(kind === "l2" ? id : "");
+              }}>
+              <option value="">{t("Select a successful job", "Seleccione un trabajo exitoso")}</option>
+              {history.filter(item => item.state === "succeeded").map(item => <option key={item.job_id} value={`flag:${item.job_id}`}>{t("Flag QC", "QC de marcas")} · {item.job_id}</option>)}
+              {gravityL2History.filter(item => item.state === "succeeded").map(item => <option key={item.job_id} value={`l2:${item.job_id}`}>M02 L2 · {item.job_id}</option>)}
+            </select></label>
+          {gravityL2Job?.state === "succeeded" && dataset && receipt
+            ? <ResultBundleInput key={`${dataset.dataset_id}:${gravityL2Job.job_id}:${gravityL2Job.result_sha256}`} es={es}
+                verify={file => verifyGravityL2Bundle(file, gravityL2Job, dataset, receipt)} onOpened={setGravityL2Result}/>
+            : job?.state === "succeeded" && dataset
+              ? <ResultBundleInput key={`${dataset.dataset_id}:${job.job_id}:${job.result_sha256}`} es={es}
+                  verify={file => readSavedResult(file, { kind: "gravity", job, dataset })} onOpened={setResult}/>
+              : <p className="project-note">{t("Select a successful job. Saved files do not admit or execute jobs.", "Seleccione un trabajo exitoso. Los archivos no admiten ni ejecutan trabajos.")}</p>}
+        </>}
       </div>}
     </aside>
     <section className="instrument-main processing-main" aria-label={t("Selected project processing", "Procesamiento del proyecto seleccionado")}>

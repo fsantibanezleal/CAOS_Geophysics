@@ -226,6 +226,14 @@ test("authored prism upload runs the isolated M02 solver and renders its returne
   await expect(nativeInspection.locator("tbody tr")).toHaveCount(24);
   await expect(nativeInspection.locator("[data-testid=gravity-density-volume] canvas")).toBeVisible();
   await page.screenshot({path:resolve(evidence,"m02-native-fit-inspection.png"),fullPage:true});
+  await section("open");
+  await combo("Successful job for saved ZIP").selectOption(`l2:${jobId}`);
+  await page.getByLabel("Open saved ZIP for selected job").setInputFiles(zip);
+  await expect(page.getByText(/Saved ZIP verified against this selected job/)).toBeVisible();
+  await expect(instrument).toBeVisible();
+  await page.getByLabel("Open saved ZIP for selected job").setInputFiles({name:"corrupt.zip",mimeType:"application/zip",buffer:Buffer.from("invalid saved archive bytes for rejection")});
+  await expect(page.getByRole("alert").filter({hasText:"Saved file rejected"})).toBeVisible();
+  await expect(instrument).toBeVisible();
 });
 
 test("linked station controls and viewport fit", async () => {
