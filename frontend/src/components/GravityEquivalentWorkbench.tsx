@@ -6,10 +6,10 @@ import { formatNumber } from "../lib/number-format";
 import { sha256Bytes, type GravitySourceProvenance } from "../api/gravity-source-bridge";
 
 type DisplayFit = Omit<SourceFit,"predict">;
-export function GravityEquivalentWorkbench({es,onCurated,initialFile,initialReference="",handoff,initialHeight}:{es:boolean;onCurated:()=>void;initialFile?:File;initialReference?:string;handoff?:GravitySourceProvenance;initialHeight?:number}) {
+export function GravityEquivalentWorkbench({es,onCurated,initialFile,initialReference="",handoff,initialHeight,initialCovariance}:{es:boolean;onCurated:()=>void;initialFile?:File;initialReference?:string;handoff?:GravitySourceProvenance;initialHeight?:number;initialCovariance?:SourceCovariance}) {
   const t=(en:string,sp:string)=>es?sp:en;
   const [file,setFile]=useState<File|null>(initialFile??null), [settings,setSettings]=useState({depth:"160",damping:"0.01",radius:"340",spacing:"100",height:String(initialHeight??1000)});
-  const [errorModel,setErrorModel]=useState<"independent"|"covariance">("independent"), [covarianceFile,setCovarianceFile]=useState<File|null>(null);
+  const [errorModel,setErrorModel]=useState<"independent"|"covariance">(initialCovariance?"covariance":"independent"), [covarianceFile,setCovarianceFile]=useState<File|null>(null);
   const [confirmed,setConfirmed]=useState(false), [reference,setReference]=useState(initialReference), [error,setError]=useState(""), [busy,setBusy]=useState(false);
   const [fit,setFit]=useState<DisplayFit|null>(null), [quantity,setQuantity]=useState<"value"|"sigma">("value"), [selected,setSelected]=useState(0);
   const [height,setHeight]=useState(""), [point,setPoint]=useState({x:"",y:"",z:""}), [prediction,setPrediction]=useState<SourcePrediction|null>(null);
@@ -28,8 +28,14 @@ export function GravityEquivalentWorkbench({es,onCurated,initialFile,initialRefe
       const text=new TextDecoder("utf-8",{fatal:true}).decode(bytes);
       let covariance:SourceCovariance|undefined;
       if(errorModel==="covariance"){
-        if(!covarianceFile||!covarianceFile.size||covarianceFile.size>2*1024*1024)throw new Error(t("Provide a covariance JSON file up to 2 MiB.","Proporcione un JSON de covarianza de hasta 2 MiB."));
-        covariance=JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(await covarianceFile.arrayBuffer())) as SourceCovariance;
+        if(file===initialFile&&initialCovariance){
+          covariance=initialCovariance;
+          if(!handoff?.covariance||await sha256Bytes(new TextEncoder().encode(JSON.stringify(covariance)).buffer)!==handoff.covariance.sha256)
+            throw new Error(t("Propagated covariance identity changed.","Cambió la identidad de la covarianza propagada."));
+        } else {
+          if(!covarianceFile||!covarianceFile.size||covarianceFile.size>2*1024*1024)throw new Error(t("Provide a covariance JSON file up to 2 MiB.","Proporcione un JSON de covarianza de hasta 2 MiB."));
+          covariance=JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(await covarianceFile.arrayBuffer())) as SourceCovariance;
+        }
       }
       covarianceSnapshot.current=covariance??null;
       identity.current=await sha256Bytes(bytes);
@@ -64,23 +70,23 @@ export function GravityEquivalentWorkbench({es,onCurated,initialFile,initialRefe
   }
   function exportResult(){
     if(!fit)return;
-    const blob=new Blob([JSON.stringify({schema:"gravity-browser-equivalent-1",sourceSha256:identity.current,sourceHandoff:file===initialFile?handoff??null:null,reference,assumptions:"Fixed geometry, diagonal-weight fit; user-declared outer partition",errorModel,covariance: errorModel==="covariance"?covarianceSnapshot.current:null,selection:select?selection:null,scores,fit},null,2)],{type:"application/json"});
+    const blob=new Blob([JSON.stringify({schema:"gravity-browser-equivalent-1",sourceSha256:identity.current,sourceHandoff:file===initialFile?handoff??null:null,reference,assumptions:"Fixed geometry, diagonal-weight fit; covariance used for conditional propagation; user-declared outer partition",errorModel,covariance: errorModel==="covariance"?covarianceSnapshot.current:null,selection:select?selection:null,scores,fit},null,2)],{type:"application/json"});
     const url=URL.createObjectURL(blob), a=document.createElement("a");a.href=url;a.download="gravity-equivalent-result.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);
   }
   return <div className="page-body wide workbench processing-workbench"><aside className="instrument-sidebar processing-sidebar">
     <nav className="processing-actions"><button className="btn" onClick={onCurated}>{t("Return to experiments","Volver a experimentos")}</button></nav>
     <div className="instrument-brand"><span className="instrument-kicker">M01 · GRAVITY</span><h1>{t("Equivalent-source calculation","Cálculo de fuentes equivalentes")}</h1></div>
     <div className="processing-controls">
-      <label className="select-control"><span>{t("Metric station CSV","CSV de estaciones métricas")}</span><input className="select" type="file" accept=".csv,text/csv" onChange={e=>{reset();setFile(e.target.files?.[0]??null);}}/></label>
+      <label className="select-control"><span>{t("Metric station CSV","CSV de estaciones métricas")}</span><input className="select" type="file" accept=".csv,text/csv" onChange={e=>{reset();setFile(e.target.files?.[0]??null);setErrorModel("independent");setConfirmed(false);}}/></label>
       {file&&<p>{file.name}</p>}
     {handoff&&file===initialFile&&<details><summary>{t("Correction and geometry provenance","Procedencia de corrección y geometría")}</summary>
       <p>{handoff.correctionSource.filename} · <code>{handoff.correctionSource.sha256}</code></p>
       <p>{handoff.correctionSource.citation} · {handoff.correctionSource.instrumentCitation}</p>
       <p>{handoff.geometrySource.filename} · {handoff.geometrySource.metricCrs} · <code>{handoff.geometrySource.sha256}</code></p>
-      <p>{handoff.geometrySource.mappingCitation}</p></details>}
+      <p>{handoff.geometrySource.mappingCitation}</p>{handoff.covariance&&<p>{handoff.covariance.citation} · <code>{handoff.covariance.sha256}</code></p>}</details>}
       <label className="select-control"><span>{t("Source and geometry references","Referencias de fuente y geometría")}</span><input className="select" value={reference} onChange={e=>{reset();setReference(e.target.value);}}/></label>
-      <label className="select-control"><span>{t("Error model","Modelo de error")}</span><select className="select" value={errorModel} onChange={e=>{reset();setErrorModel(e.target.value as typeof errorModel);}}><option value="independent">{t("Independent station SDs","Desviaciones independientes")}</option><option value="covariance">{t("Supplied covariance","Covarianza suministrada")}</option></select></label>
-      {errorModel==="covariance"&&<><label className="select-control"><span>{t("Covariance JSON","JSON de covarianza")}</span><input className="select" type="file" accept=".json,application/json" onChange={e=>{reset();setCovarianceFile(e.target.files?.[0]??null);}}/></label>
+      <label className="select-control"><span>{t("Error model","Modelo de error")}</span><select className="select" value={errorModel} disabled={file===initialFile&&!!initialCovariance} onChange={e=>{reset();setErrorModel(e.target.value as typeof errorModel);}}><option value="independent">{t("Independent station SDs","Desviaciones independientes")}</option><option value="covariance">{t("Supplied covariance","Covarianza suministrada")}</option></select></label>
+      {errorModel==="covariance"&&file===initialFile&&initialCovariance?<p>{t("Common plate-density covariance propagated from corrections.","Covarianza de densidad común propagada desde las correcciones.")}</p>:errorModel==="covariance"&&<><label className="select-control"><span>{t("Covariance JSON","JSON de covarianza")}</span><input className="select" type="file" accept=".json,application/json" onChange={e=>{reset();setCovarianceFile(e.target.files?.[0]??null);}}/></label>
         <p>{t("Provide stationIds in CSV order, matrix in mGal² and citation. Marginal variances must match sigma_mgal². Fit weights remain diagonal; the full covariance is used for propagation.","Proporcione stationIds en el orden del CSV, matrix en mGal² y citation. Las varianzas deben coincidir con sigma_mgal². Los pesos del ajuste siguen siendo diagonales y la propagación usa la covarianza completa.")}</p></>}
       {([["depth",t("Source depth [m]","Profundidad de fuente [m]")],["damping",t("Ridge damping","Amortiguamiento ridge")],["radius",t("Coverage radius [m]","Radio de cobertura [m]")],["spacing",t("Grid spacing [m]","Paso de grilla [m]")],["height",t("Continuation height [m]","Altura de continuación [m]")]] as const).map(([key,label])=><label className="select-control" key={key}><span>{label}</span><input className="select" type="number" step="any" value={settings[key]} onChange={e=>{reset();setSettings(s=>({...s,[key]:e.target.value}));}}/></label>)}
       <label><input type="checkbox" checked={select} onChange={e=>{reset();setSelect(e.target.checked);}}/> {t("Select depth and damping by spatial validation","Seleccionar profundidad y amortiguamiento por validación espacial")}</label>
@@ -90,7 +96,7 @@ export function GravityEquivalentWorkbench({es,onCurated,initialFile,initialRefe
     </div></aside><main>
     <p>{t("Required station columns","Columnas requeridas")}</p><pre>station_id,easting_m,northing_m,upward_m,disturbance_mgal,sigma_mgal,partition,mask_reason</pre>
     <p className="project-note">{t("Use train, holdout or masked for partition. Only masked rows require a reason. The ridge fit uses training observations only. Optional spatial selection groups training stations into blocks and scores candidates on inner folds. Outer holdout values never select parameters. The native workflow provides additional diagnostics.","Use train, holdout o masked para la partición. Solo las filas enmascaradas requieren motivo. El ajuste ridge usa solo entrenamiento. La selección espacial agrupa estaciones en bloques y evalúa candidatos en particiones internas. Los valores retenidos externos nunca seleccionan parámetros. El flujo local proporciona diagnósticos adicionales.")}</p>
-    <details><summary>{t("Equations and assumptions","Ecuaciones y supuestos")}</summary><p>Jᵢⱼ = 1 / ‖rᵢ − rⱼ‖ · A = JS⁻¹ · Q = AᵀWA + λI</p><p>c = S⁻¹Q⁻¹AᵀWd · L = JₜS⁻¹Q⁻¹AᵀW · σ² = diag(LCLᵀ)</p><p>{t("S contains column standard deviations. C is diagonal from the supplied station variances. Coverage requires the training hull and distance radius. Coefficients are not density.","S contiene desviaciones de columnas. C es diagonal con las varianzas suministradas. La cobertura requiere envolvente y radio del entrenamiento. Los coeficientes no representan densidad.")}</p></details>
+    <details><summary>{t("Equations and assumptions","Ecuaciones y supuestos")}</summary><p>Jᵢⱼ = 1 / ‖rᵢ − rⱼ‖ · A = JS⁻¹ · Q = AᵀWA + λI</p><p>c = S⁻¹Q⁻¹AᵀWd · L = JₜS⁻¹Q⁻¹AᵀW · σ² = diag(LCLᵀ)</p><p>{t("S contains column standard deviations. W uses inverse marginal variances; C uses the supplied covariance or independent station variances. Coverage requires the training hull and distance radius. Coefficients are not density.","S contiene desviaciones de columnas. W usa varianzas marginales inversas; C usa la covarianza suministrada o varianzas independientes. La cobertura requiere envolvente y radio del entrenamiento. Los coeficientes no representan densidad.")}</p></details>
     {error&&<p role="alert">{error}</p>}{busy&&<p role="status">{t("Fitting sources…","Ajustando fuentes…")} <button className="btn" onClick={reset}>{t("Cancel","Cancelar")}</button></p>}
     {scores.length>0&&<section><h2>{t("Spatial candidate scores","Puntuaciones de candidatos espaciales")}</h2><table><thead><tr><th>{t("Depth [m]","Profundidad [m]")}</th><th>λ</th><th>RMSE/σ</th><th>{t("Covered per fold","Cobertura por partición")}</th></tr></thead><tbody>{scores.map((s,i)=><tr key={i}><td>{fmt(s.depth)}</td><td>{fmt(s.damping)}</td><td>{s.score===null?s.reason:fmt(s.score)}</td><td>{s.folds.map(f=>`${f.covered}/${f.total}`).join(" · ")}</td></tr>)}</tbody></table></section>}
     {fit&&<section><h2>{t("Continuation grid","Grilla de continuación")}</h2>

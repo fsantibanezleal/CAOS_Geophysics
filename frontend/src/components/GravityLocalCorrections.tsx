@@ -4,7 +4,8 @@ import { formatNumber } from "../lib/number-format";
 import { GravityTransformHandoff } from "./GravityTransformHandoff";
 import { GravityEquivalentWorkbench } from "./GravityEquivalentWorkbench";
 import { GravityCorrectionComparison } from "./GravityCorrectionComparison";
-import { prepareBrowserSources, sha256Bytes, type GravitySourceProvenance } from "../api/gravity-source-bridge";
+import { commonDensityCovariance, prepareBrowserSources, sha256Bytes, type GravitySourceProvenance } from "../api/gravity-source-bridge";
+import type { SourceCovariance } from "../api/gravity-equivalent-sources";
 
 export function GravityLocalCorrections({ es, onCurated }: { es: boolean; onCurated: () => void }) {
   const t = (en: string, sp: string) => es ? sp : en;
@@ -23,25 +24,30 @@ export function GravityLocalCorrections({ es, onCurated }: { es: boolean; onCura
   const [geometry,setGeometry]=useState<File|null>(null), [sourceFile,setSourceFile]=useState<File|null>(null), [bridgeError,setBridgeError]=useState("");
   const [metricCrs,setMetricCrs]=useState(""), [mappingCitation,setMappingCitation]=useState("");
   const [handoff,setHandoff]=useState<GravitySourceProvenance|null>(null);
+  const [commonDensity,setCommonDensity]=useState(false), [densityReference,setDensityReference]=useState("");
+  const [sourceCovariance,setSourceCovariance]=useState<SourceCovariance|undefined>();
   async function prepareSources(){
     setBridgeError("");
     try {
       if(!run||!geometry||!geometry.size||geometry.size>1024*1024||!metricCrs.trim()||!mappingCitation.trim())throw new Error(t("Provide a geometry CSV, metric CRS and mapping reference.","Proporcione CSV de geometría, CRS métrico y referencia de transformación."));
       if(["EPSG:4326","EPSG:4267","EPSG:4979"].includes(metricCrs.trim().toUpperCase()))throw new Error(t("Use a projected metric CRS.","Use un CRS proyectado en metros."));
       const bytes=await geometry.arrayBuffer();
-      const csv=prepareBrowserSources(run.rows,run.options,new TextDecoder("utf-8",{fatal:true}).decode(bytes));
+      const covariance=commonDensity?commonDensityCovariance(run.rows,run.options,densityReference):undefined;
+      const csv=prepareBrowserSources(run.rows,run.options,new TextDecoder("utf-8",{fatal:true}).decode(bytes),covariance);
       const output=new File([csv],"corrected-metric-stations.csv",{type:"text/csv"});
       const provenance:GravitySourceProvenance={schema:"gravity-browser-source-handoff-1",
         correctionSource:{filename:run.filename,sha256:run.hash,citation:run.citation,kind:run.kind,instrument:run.instrument,instrumentCitation:run.instrumentCitation,options:run.options},
         geometrySource:{filename:geometry.name,sha256:await sha256Bytes(bytes),metricCrs:metricCrs.trim(),mappingCitation:mappingCitation.trim()},
-        correctedCsvSha256:await sha256Bytes(await output.arrayBuffer())};
-      setHandoff(provenance);setSourceFile(output);
+        correctedCsvSha256:await sha256Bytes(await output.arrayBuffer()),
+        ...(covariance?{covariance:{model:"common_plate_density" as const,citation:covariance.citation,
+          sha256:await sha256Bytes(new TextEncoder().encode(JSON.stringify(covariance)).buffer)}}:{})};
+      setHandoff(provenance);setSourceCovariance(covariance);setSourceFile(output);
     } catch(e){setBridgeError(e instanceof Error?e.message:String(e));}
   }
   const format = (n: number) => formatNumber(n, es ? "es-CL" : "en-US", { maximumFractionDigits: 4 });
   async function execute() {
     if (!file || !confirmed || !citation.trim() || !kind || !instrument.calibration || !instrument.drift || !instrument.tide || !instrumentCitation.trim()) return;
-    setBusy(true); setError(""); setRun(null);
+    setBusy(true); setError(""); setRun(null); setCommonDensity(false); setDensityReference("");
     try {
       if (file.size > 8*1024*1024 || !file.size) throw new Error("CSV must be between 1 byte and 8 MiB.");
       if (!density.trim() || !densitySigma.trim()) throw new Error("Enter density and its standard deviation.");
@@ -68,7 +74,7 @@ export function GravityLocalCorrections({ es, onCurated }: { es: boolean; onCura
   const range = run ? [Math.min(...run.rows.map(r => r.value)), Math.max(...run.rows.map(r => r.value))] : [0,1];
   const lonRange = run ? [Math.min(...run.rows.map(r => r.longitude)), Math.max(...run.rows.map(r => r.longitude))] : [0,1];
   const latRange = run ? [Math.min(...run.rows.map(r => r.latitude)), Math.max(...run.rows.map(r => r.latitude))] : [0,1];
-  if(sourceFile&&run&&handoff)return <GravityEquivalentWorkbench es={es} onCurated={()=>setSourceFile(null)} initialFile={sourceFile} initialReference={run.citation} handoff={handoff} initialHeight={Math.max(...run.rows.map(r=>r.receiver+(run.options.heightDatum==="orthometric"?r.geoid!:0)))+100}/>;
+  if(sourceFile&&run&&handoff)return <GravityEquivalentWorkbench es={es} onCurated={()=>setSourceFile(null)} initialFile={sourceFile} initialReference={run.citation} handoff={handoff} initialCovariance={sourceCovariance} initialHeight={Math.max(...run.rows.map(r=>r.receiver+(run.options.heightDatum==="orthometric"?r.geoid!:0)))+100}/>;
   return <div className="page-body wide workbench processing-workbench">
     <aside className="instrument-sidebar processing-sidebar">
       <nav className="processing-actions"><button className="btn" onClick={onCurated}>{t("Return to experiments","Volver a experimentos")}</button></nav>
@@ -134,11 +140,15 @@ export function GravityLocalCorrections({ es, onCurated }: { es: boolean; onCura
             instrument:run.instrument,instrumentCitation:run.instrumentCitation}} />
         <GravityTransformHandoff es={es} correction={{schema:"gravity-browser-corrections-1", ...run}} />
         <section><h2>{t("Calculate equivalent sources from these stations","Calcular fuentes equivalentes desde estas estaciones")}</h2>
-          <p>{t("Supply metric coordinates and a partition fixed before fitting. This browser lane requires independent errors without shared density or geoid terms. For correlated errors use the native handoff.","Proporcione coordenadas métricas y una partición fijada antes del ajuste. Esta vía requiere errores independientes sin términos compartidos de densidad o geoide. Para errores correlacionados use el flujo local.")}</p>
+          <p>{t("Supply metric coordinates and a partition fixed before fitting. The browser supports independent errors or an explicitly shared plate-density error. Other correlations require the native handoff.","Proporcione coordenadas métricas y una partición fijada antes del ajuste. El navegador admite errores independientes o un error común explícito de densidad. Otras correlaciones requieren el flujo local.")}</p>
           <pre>station_id,easting_m,northing_m,partition,mask_reason</pre>
           <label className="select-control"><span>{t("Metric geometry and partition CSV","CSV de geometría métrica y partición")}</span><input className="select" type="file" accept=".csv,text/csv" onChange={e=>setGeometry(e.target.files?.[0]??null)}/></label>
           <label className="select-control"><span>{t("Projected metric CRS","CRS proyectado en metros")}</span><input className="select" value={metricCrs} onChange={e=>setMetricCrs(e.target.value)} placeholder="EPSG:…"/></label>
           <label className="select-control"><span>{t("Coordinate mapping reference","Referencia de transformación de coordenadas")}</span><input className="select" value={mappingCitation} onChange={e=>setMappingCitation(e.target.value)}/></label>
+          {run.options.target==="bouguer_disturbance"&&run.options.uncertainty==="independent"&&run.options.densitySigma>0&&run.rows.every(r=>(r.geoidSigma??0)===0&&r.components.geoid===0)&&<>
+            <label><input type="checkbox" checked={commonDensity} onChange={e=>setCommonDensity(e.target.checked)}/> {t("Plate density has one shared error; other primitive errors are independent across stations","La densidad tiene un error común; los demás errores primitivos son independientes entre estaciones")}</label>
+            {commonDensity&&<label className="select-control"><span>{t("Shared density uncertainty reference","Referencia de incertidumbre de densidad común")}</span><input className="select" value={densityReference} onChange={e=>setDensityReference(e.target.value)}/></label>}
+          </>}
           <button className="btn" disabled={!geometry||!metricCrs.trim()||!mappingCitation.trim()} onClick={()=>void prepareSources()}>{t("Open browser source fit","Abrir ajuste en navegador")}</button>
           {bridgeError&&<p role="alert">{bridgeError}</p>}
         </section>

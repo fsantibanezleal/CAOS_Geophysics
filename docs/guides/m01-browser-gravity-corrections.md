@@ -38,6 +38,23 @@ python data-pipeline/import_gravity_browser.py --source E:\_Datos\stations.csv -
 Source kind and instrument correction status are explicit declarations. They
 require independent provenance verification before field acceptance.
 
+## Continue to the bounded equivalent-source workbench
+
+After calculating corrections, provide a metric geometry CSV with station IDs,
+easting, northing, partition and mask reason, plus the projected CRS and mapping
+reference. Set the partition before fitting. For a simple Bouguer correction
+with independent primitive errors and a nonzero density SD, declare a shared
+plate-density error and cite its source if that assumption is justified. The
+handoff propagates this single common error as C = diag(v) + u uᵀ, where v is the
+sum of the other squared contributions and uᵢ = −2πG Hᵢ σρ × 10⁵. H is the
+ellipsoidal surface height. The diagonal matches the correction variance.
+The source fit uses inverse marginal variances for weighting; the full covariance
+is used for conditional prediction uncertainty. The export records the covariance,
+its citation and hash, and the source and geometry hashes. This browser path
+accepts 20 to 160 stations and requires zero geoid uncertainty. Other correlated
+terms require an independently specified covariance or the native workflow.
+The propagated uncertainty excludes geological and geometry model error.
+
 ## Correcciones gravimétricas terrestres locales
 
 Abra Experimentos → Calcular correcciones gravimétricas locales. Seleccione un
@@ -56,3 +73,19 @@ estaciones. La exportación incluye el hash de la fuente, los parámetros y las
 contribuciones. No se convierten alturas ortométricas ni se calcula terreno.
 Conserve el CSV y la exportación JSON. El comando anterior verifica el hash y
 reproduce las correcciones y sus incertidumbres en el procesador nativo.
+
+## Continuar al ajuste de fuentes equivalentes
+
+Después del cálculo, entregue el CSV de geometría métrica con identificadores,
+coordenadas este y norte, partición y motivo de máscara, junto con el CRS y la
+referencia de transformación. Fije la partición antes del ajuste. Para Bouguer
+simple con errores primitivos independientes y desviación de densidad no nula,
+declare el error común de densidad si corresponde y cite su fuente. La covarianza
+es C = diag(v) + u uᵀ, con v igual a la suma de las demás contribuciones al
+cuadrado y uᵢ = −2πG Hᵢ σρ × 10⁵. H es la altura elipsoidal superficial.
+El ajuste pondera por varianzas marginales inversas y propaga la covarianza
+completa a la incertidumbre condicional. La exportación conserva la matriz, su
+cita y hash, y los hashes de fuente y geometría. Se admiten 20 a 160 estaciones
+con incertidumbre de geoide cero. Otras correlaciones requieren una covarianza
+especificada independientemente o el flujo nativo. No se estima el error del
+modelo geológico ni de la geometría.

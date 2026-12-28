@@ -59,3 +59,35 @@ test("corrected user stations open the browser source solver",async({page})=>{
   await page.getByRole("button",{name:/Fit equivalent sources/}).click();
   await expect(page.getByRole("img",{name:"Metric equivalent-source grid"})).toBeVisible();
 });
+
+test("shared plate density reaches the source solver with provenance",async({page})=>{
+  await page.goto("/app?instrument=gravity-local");
+  const ids=Array.from({length:36},(_,i)=>i);
+  const csv=["station_id,latitude_deg,longitude_deg,receiver_height_m,surface_height_m,gravity_mgal,gravity_sigma_mgal,receiver_sigma_m,surface_sigma_m,latitude_sigma_deg",
+    ...ids.map(i=>`s${i},${Math.floor(i/6)/1000},${i%6/1000},1100,1000,${978032.533590406+Math.sin(i)},0.1,0,0,0`)].join("\n");
+  const geometry=["station_id,easting_m,northing_m,partition,mask_reason",
+    ...ids.map(i=>`s${i},${i%6*100},${Math.floor(i/6)*100},${i%11===0?"holdout":"train"},`)].join("\n");
+  await page.locator('input[type="file"]').first().setInputFiles({name:"stations.csv",mimeType:"text/csv",buffer:Buffer.from(csv)});
+  await page.getByLabel(/Source citation and rights/).fill("Authored control");
+  await page.getByLabel(/Source kind/).selectOption("synthetic_control");
+  await page.getByLabel(/^Calibration$/).selectOption("applied");
+  await page.getByLabel(/^Drift$/).selectOption("not_applicable");
+  await page.getByLabel(/^Tide$/).selectOption("not_applicable");
+  await page.getByLabel(/Instrument processing reference/).fill("Control");
+  await page.getByLabel(/Density SD/).fill("25");
+  await page.getByLabel(/Uncertainty model/).selectOption("independent");
+  await page.getByRole("checkbox").check();
+  await page.getByRole("button",{name:/Calculate corrections/}).click();
+  await page.getByLabel(/Metric geometry and partition CSV/).setInputFiles({name:"geometry.csv",mimeType:"text/csv",buffer:Buffer.from(geometry)});
+  await page.getByLabel(/Projected metric CRS/).fill("EPSG:32631");
+  await page.getByLabel(/Coordinate mapping reference/).fill("Control mapping");
+  await page.getByRole("checkbox",{name:/Plate density has one shared error/}).check();
+  await page.getByLabel(/Shared density uncertainty reference/).fill("Density control");
+  await page.getByRole("button",{name:/Open browser source fit/}).click();
+  await expect(page.getByText(/Common plate-density covariance propagated/)).toBeVisible();
+  await page.getByText(/Correction and geometry provenance/).click();
+  await expect(page.getByText(/Density control/)).toBeVisible();
+  await page.getByRole("checkbox",{name:/Coordinates are metric/}).check();
+  await page.getByRole("button",{name:/Fit equivalent sources/}).click();
+  await expect(page.getByRole("img",{name:"Metric equivalent-source grid"})).toBeVisible();
+});
