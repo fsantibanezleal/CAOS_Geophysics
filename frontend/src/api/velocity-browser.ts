@@ -40,6 +40,11 @@ export type BrowserVelocityResult = {
   };
   residual_v31?: NonNullable<BrowserVelocityResult["learned"]>;
   residual_v31_projected?: NonNullable<BrowserVelocityResult["projected"]>;
+  point_spread?: {
+    method: "Fixed-active-set linearized slowness resolution column";
+    target_cell: number; response: number[][]; diagonal: number;
+    free_cells: number; active_cells: number; units: "1";
+  };
   execution: { location: "browser"; uploaded: false; field_truth_known: false; field_validated: false; heldout_advantage: false };
 };
 
@@ -253,7 +258,9 @@ function bilinearRow(ray: number[]): Float64Array {
 }
 
 /** Client-only port of the product's fixed straight-ray weighted slowness solve. */
-export function calculateVelocityInBrowser(request: VelocityRequest): BrowserVelocityResult {
+export function calculateVelocityInBrowser(request: VelocityRequest, targetCell?: number): BrowserVelocityResult {
+  if (targetCell !== undefined && (!Number.isInteger(targetCell) || targetCell < 0 || targetCell >= CELLS))
+    throw new Error("Resolution target must be a cell index from 0 to 255");
   const n=request.ray_ids.length, rows=request.rays_m.map(crossingRow), qrows=request.rays_m.map(bilinearRow);
   const reference=Float64Array.from({length:CELLS},(_,i)=>2000+0.35*((Math.floor(i/GRID)+0.5)*DX));
   const s0=Float64Array.from(reference,v=>1/v), normal=Array.from({length:CELLS},(_,i)=>{const r=new Float64Array(CELLS);r[i]=0.01;return r;}), rhs=new Float64Array(CELLS), coverage=new Float64Array(CELLS);
@@ -285,12 +292,33 @@ export function calculateVelocityInBrowser(request: VelocityRequest): BrowserVel
   const alternate=qrows.map(row=>row.reduce((sum,len,j)=>sum+len/velocity[j],0));
   const residual=predicted.map((v,i)=>request.times_s[i]-v), normalized=residual.map((v,i)=>v/request.sigma_s[i]);
   const chi=normalized.reduce((s,v)=>s+v*v,0), diff=predicted.reduce((s,v,i)=>s+(v-alternate[i])**2,0);
-  return {schema:"geophysics.velocity-browser-result/v2",method:"fixed-straight-ray weighted slowness inversion",solver:"Deterministic primal active-set box-QP with projected KKT gate",request,
+  const result: BrowserVelocityResult = {schema:"geophysics.velocity-browser-result/v2",method:"fixed-straight-ray weighted slowness inversion",solver:"Deterministic primal active-set box-QP with projected KKT gate",request,
     velocity_m_s:Array.from({length:GRID},(_,z)=>velocity.slice(z*GRID,(z+1)*GRID)),predicted_s:predicted,residual_s:residual,normalized_residual:normalized,
     bilinear_predicted_s:alternate,coverage_m:Array.from({length:GRID},(_,z)=>Array.from(coverage.slice(z*GRID,(z+1)*GRID))),
     metrics:{data_wrms:Math.sqrt(chi/n),data_chi_square:chi,cell_vs_bilinear_rmse_s:Math.sqrt(diff/n),active_bound_cells:activeBoundCells,
       regularizer,kkt_inf_norm:exportedKktInf,kkt_relative:exportedKktRelative,kkt_relative_tolerance:KKT_RELATIVE_TOLERANCE,solver_iterations:solved.iterations},
     execution:{location:"browser",uploaded:false,field_truth_known:false,field_validated:false,heldout_advantage:false}};
+  if (targetCell !== undefined) {
+    // R_fj = H_ff^-1 G_fj, with H = G + regularization and fixed active bounds.
+    // A unit perturbation of true scaled slowness in cell j is propagated
+    // through the same data operator and the linearized free-face inverse.
+    const free = Array.from({ length: CELLS }, (_, i) => i).filter(i =>
+      exportedQ[i] > lower[i] + 1e-10 && exportedQ[i] < upper[i] - 1e-10);
+    const column = new Float64Array(CELLS);
+    for (let r = 0; r < n; r++) {
+      const pairs = rows[r].pairs, targetLength = pairs.find(([i]) => i === targetCell)?.[1] ?? 0;
+      const weightSquared = 1 / (1000 * request.sigma_s[r]) ** 2;
+      for (const [i, len] of pairs) column[i] += len * targetLength * weightSquared;
+    }
+    const face = free.map(i => Float64Array.from(free, j => normal[i][j]));
+    const values = choleskySolve(face, Float64Array.from(free, i => column[i]));
+    const response = new Float64Array(CELLS);
+    free.forEach((i, j) => { response[i] = values[j]; });
+    result.point_spread = { method: "Fixed-active-set linearized slowness resolution column", target_cell: targetCell,
+      response: Array.from({ length: GRID }, (_, z) => Array.from(response.slice(z * GRID, (z + 1) * GRID))),
+      diagonal: response[targetCell], free_cells: free.length, active_cells: CELLS - free.length, units: "1" };
+  }
+  return result;
 }
 
 /** Build the exact dimensionless/physical input channels used by physics-v2. */
@@ -464,4 +492,4 @@ export function calculateBoundedProjection(result: BrowserVelocityResult): NonNu
     metrics: { data_wrms: Math.sqrt(chi / residual.length), data_chi_square: chi }, diagnostics };
 }
 
-export function parseAndCalculateVelocity(bytes: Uint8Array) { const request=parseVelocityRequest(bytes); return calculateVelocityInBrowser(request); }
+export function parseAndCalculateVelocity(bytes: Uint8Array, targetCell?: number) { const request=parseVelocityRequest(bytes); return calculateVelocityInBrowser(request, targetCell); }

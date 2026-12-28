@@ -55,12 +55,12 @@ async function loadM12Model() {
   return { session: await createM12VelocitySession(modelBytes), digest };
 }
 
-self.onmessage = async (event: MessageEvent<{ sourceBytes: ArrayBuffer; originalBytes?: ArrayBuffer; lambda: number; includeM12?: boolean; includeV31?: boolean }>) => {
+self.onmessage = async (event: MessageEvent<{ sourceBytes: ArrayBuffer; originalBytes?: ArrayBuffer; lambda: number; includeM12?: boolean; includeV31?: boolean; targetCell?: number }>) => {
   try {
     const sourceBytes = new Uint8Array(event.data.sourceBytes);
     const originalBytes = new Uint8Array(event.data.originalBytes ?? event.data.sourceBytes);
     const requestBytes = velocityRequestWithLambda(sourceBytes, event.data.lambda);
-    const result = parseAndCalculateVelocity(requestBytes);
+    const result = parseAndCalculateVelocity(requestBytes, event.data.targetCell);
     if (event.data.includeM12) {
       const { session, digest } = await loadM12Model();
       try {
