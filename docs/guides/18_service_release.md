@@ -133,13 +133,35 @@ through the API after success; failures retain their IDs and files. No scientifi
 job, production activation or external HTTPS verification is implied.
 
 The initial bootstrap receipt remains historical after a new source revision.
-For later candidates, provide `--original-bootstrap-bundle` and
-`--original-bootstrap-bundle-sha256` naming its exact original immutable bundle.
-The qualifier rehashes that original bundle, verifies its initial-source identity,
-requires identical committed migration inventories and checks the actual existing
-database in read-only mode. Plural active accounts are valid. Do not rerun initial
-bootstrap or replace the database to make a later candidate qualify. A migration
-inventory change requires a separately reviewed schema compatibility contract.
+For later candidates, supply either the original immutable bundle and its pinned
+digest using `--original-bootstrap-bundle` and
+`--original-bootstrap-bundle-sha256`, or a Git object proof using
+`--migration-git-proof`. The options are mutually exclusive. Generate the proof
+from a repository containing the exact full commit SHA in the authenticated
+bootstrap receipt. For example, for the historical bootstrap:
+
+```powershell
+python scripts/migration_git_proof.py --repository . --revision 837c154274fd9a441821515c5cb63323f482da19 --output E:\_Temp\migration-837c154.json
+```
+
+The generator writes a new file exclusively. Transfer it to the host as a
+root-owned regular file with mode 0600 in a protected directory and pass its
+absolute path to the qualifier. The qualifier first checks the bootstrap receipt
+against `--bootstrap-sha256`. It then verifies the Git commit object against that
+receipt's `source_revision`, follows the authenticated trees to
+`app/migrations/versions` and verifies every blob in the complete subtree.
+The proof contains base64 encoded raw Git objects keyed by their Git SHA-1 IDs.
+It rejects missing, extra, malformed or unsupported objects and derives the
+file sizes and SHA-256 hashes from the verified blob bytes. The qualification
+receipt records the SHA-256 of the canonical proof JSON. No Git installation or
+original release bundle is needed on the host for proof verification.
+
+The existing migration policy still applies. Historical files must match the
+candidate byte inventory. The legacy schema may advance only through the pinned
+0004 migration, while the current schema requires an identical inventory.
+Other changes require a separately reviewed compatibility contract. The actual
+database is checked in read-only mode before qualification. Plural active
+accounts are valid. Preserve the original bootstrap receipt and database.
 Current service configuration hashes must still match the original bootstrap.
 
 Use an isolated candidate with the exact bundle/runtime bytes to execute

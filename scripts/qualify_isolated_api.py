@@ -24,6 +24,7 @@ from bootstrap_service_state import (  # noqa: E402
     physical_binding,
 )
 from prepare_service_release import file_digest, no_links, verify_bundle  # noqa: E402
+from migration_git_proof import MAX_BYTES as PROOF_BYTES, verify as verify_migration_proof  # noqa: E402
 from stage_service_runtime import EVIDENCE, RELEASES, exclusive_json  # noqa: E402
 from verify_local_service import verify  # noqa: E402
 
@@ -354,7 +355,7 @@ def migration_digest(manifest: dict) -> str:
 
 
 def state_compatibility(bootstrap: dict, candidate: dict, original_bundle: Path | None = None,
-                        original_sha: str | None = None) -> dict:
+                        original_sha: str | None = None, migration_proof: dict | None = None) -> dict:
     previous_revision = bootstrap.get('database', {}).get('schema_revision')
     if (bootstrap.get('schema') != 'geophysics.service-bootstrap/v1'
             or bootstrap.get('bootstrapped') is not True
@@ -363,7 +364,12 @@ def state_compatibility(bootstrap: dict, candidate: dict, original_bundle: Path 
     original = candidate
     if (original_bundle is None) != (original_sha is None):
         raise ValueError('explicit original bundle and digest required together')
-    if original_bundle is not None:
+    if migration_proof is not None:
+        if original_bundle is not None:
+            raise ValueError('choose original bundle or migration Git proof')
+        revision = bootstrap.get('source_revision')
+        original = {'source_revision': revision, 'source': verify_migration_proof(migration_proof, revision)}
+    elif original_bundle is not None:
         if (original_bundle.parent != RELEASES or not re.fullmatch(r'[A-Za-z0-9_-]{1,80}', original_bundle.name)
                 or not re.fullmatch(r'[0-9a-f]{64}', original_sha)
                 or file_digest(original_bundle / 'release.json')['sha256'] != original_sha):
@@ -375,7 +381,7 @@ def state_compatibility(bootstrap: dict, candidate: dict, original_bundle: Path 
                 root_owned_tree(original_bundle / path)
         original = verify_bundle(original_bundle)
     elif bootstrap.get('source_revision') != candidate['source_revision']:
-        raise ValueError('later candidate requires explicit original bundle')
+        raise ValueError('later candidate requires original bundle or migration Git proof')
     if original['source_revision'] != bootstrap.get('source_revision'):
         raise ValueError('historical initial source revision differs')
     old_migrations = {key: value for key, value in original['source'].items()
@@ -409,6 +415,9 @@ def state_compatibility(bootstrap: dict, candidate: dict, original_bundle: Path 
               'migration_compatibility': contract}
     if original_sha is not None:
         result['original_bundle_sha256'] = original_sha
+    if migration_proof is not None:
+        result['migration_git_proof_sha256'] = hashlib.sha256(json.dumps(
+            migration_proof, sort_keys=True, separators=(',', ':'), allow_nan=False).encode('ascii')).hexdigest()
     return result
 
 
@@ -524,7 +533,8 @@ def clone_private_state(source: Path, target: Path, uid: int, gid: int) -> dict:
 
 def run(release: Path, receipt: Path, bundle_sha: str, runtime_sha: str, evidence: Path,
         bootstrap_receipt: Path, bootstrap_sha: str, owner_credentials: Path | None = None,
-        original_bundle: Path | None = None, original_sha: str | None = None) -> dict:
+        original_bundle: Path | None = None, original_sha: str | None = None,
+        migration_proof_path: Path | None = None) -> dict:
     if sys.platform != 'linux' or os.geteuid() != 0:
         raise ValueError('Linux operator required')
     if release.parent != RELEASES or evidence.parent != EVIDENCE:
@@ -545,18 +555,21 @@ def run(release: Path, receipt: Path, bundle_sha: str, runtime_sha: str, evidenc
             raise ValueError('unexpected deployment lock')
         fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
         return _locked(release, receipt, bundle_sha, runtime_sha, evidence, current,
-                       bootstrap_receipt, bootstrap_sha, owner_credentials, original_bundle, original_sha)
+                       bootstrap_receipt, bootstrap_sha, owner_credentials, original_bundle, original_sha,
+                       migration_proof_path)
 
 
 def _locked(release, receipt, bundle_sha, runtime_sha, evidence, current, bootstrap_receipt, bootstrap_sha,
-            owner_credentials, original_bundle, original_sha):
+            owner_credentials, original_bundle, original_sha, migration_proof_path):
     commands = Commands()
     initial_current = os.readlink(current)
     manifest = verify_candidate(release, receipt, bundle_sha, runtime_sha)
     if not re.fullmatch(r'[0-9a-f]{64}', bootstrap_sha) or file_digest(bootstrap_receipt)['sha256'] != bootstrap_sha:
         raise ValueError('bootstrap receipt changed')
     bootstrap = bounded_private_json(bootstrap_receipt)
-    compatibility = state_compatibility(bootstrap, manifest, original_bundle, original_sha)
+    proof = bounded_private_json(migration_proof_path, limit=4 * ((PROOF_BYTES + 2) // 3) + 65536) \
+        if migration_proof_path is not None else None
+    compatibility = state_compatibility(bootstrap, manifest, original_bundle, original_sha, proof)
     identity = dedicated_identity()
     no_links(STATE)
     state = STATE.stat()
@@ -723,6 +736,7 @@ def main() -> int:
     parser.add_argument('--bootstrap-sha256')
     parser.add_argument('--original-bootstrap-bundle', type=Path)
     parser.add_argument('--original-bootstrap-bundle-sha256')
+    parser.add_argument('--migration-git-proof', type=Path)
     parser.add_argument('--authenticated', action='store_true')
     parser.add_argument('--credentials', type=Path)
     parser.add_argument('--evidence', type=Path)
@@ -745,7 +759,7 @@ def main() -> int:
             raise ValueError('authenticated qualification requires an explicit private owner file')
         result = run(args.release, args.runtime_receipt, args.bundle_sha256, args.runtime_sha256, args.evidence,
                      args.bootstrap_receipt, args.bootstrap_sha256, args.credentials,
-                     args.original_bootstrap_bundle, args.original_bootstrap_bundle_sha256)
+                     args.original_bootstrap_bundle, args.original_bootstrap_bundle_sha256, args.migration_git_proof)
     except Exception:
         print('Isolated API qualification failed; retained evidence, no activation.', file=sys.stderr)
         return 2
