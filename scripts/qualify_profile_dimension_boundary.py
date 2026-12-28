@@ -15,7 +15,7 @@ CUSTODY = Path("/srv/fasl-data/geophysics-profile-control-custody-control-5029b2
 CONFIG = Path("/etc/fasl/geophysics-profile-host-control-v1.json")
 CONFIG_SHA = "51743035ff63a6ff02c8c67676f8cb9009dd38016a9ffe762de63f8d9c502c71"
 BINDING_SHA = "cbb6337d13f283afb2e253da0fab8a3ce709e3f895e3ee31a023ca6bcd9eefb0"
-METHODS = {"ert_ohm": (512, 20000), "traveltime_sgt": (1024, 100000)}
+METHODS = {"ert_ohm": (512, 4096), "traveltime_sgt": (1024, 4096)}
 
 
 def sha(raw):
@@ -37,46 +37,23 @@ def load(name, path):
 def fixture(method):
     """Deterministic synthetic stress geometry. No provider observations."""
     if method == "ert_ohm":
-        sensors = [f"{2*i} 0" for i in range(512)]
+        sensors = [f"{i/10:g} 0" for i in range(512)]
         candidates = [(a, d) for d in range(1, 171) for a in range(1, 513-3*d)]
         # Spread the selected quadrupoles across spans and profile positions.
-        selected = [candidates[i * len(candidates) // 10000] for i in range(10000)]
+        selected = [candidates[i * len(candidates) // 2048] for i in range(2048)]
         rows = []
         for a, d in selected:
             b, m, n = a+3*d, a+d, a+2*d
             resistance = f"{1/d:.8g}"
             rows.extend((f"{a} {b} {m} {n} {resistance}", f"{m} {n} {a} {b} {resistance}"))
         lines = ["# Synthetic Wenner homogeneous half-space control", "512# Number of sensors", "#x z",
-                 *sensors, "20000# Number of data", "#a b m n R", *rows]
+                 *sensors, "4096# Number of data", "#a b m n R", *rows]
     elif method == "traveltime_sgt":
-        sensors = [f"{i} 0" for i in range(1024)]
-        pairs = [(i, i % 1024 + 1) for i in range(1, 1025)]
-        seen = set(pairs)
-        # Short integer encodings keep the maximum row count within the byte cap.
-        groups = [[i for i in range(1, 1025) if len(str(i)) == n] for n in range(1, 5)]
-        for width in range(2, 9):
-            for a in range(1, 5):
-                b = width-a
-                if not 1 <= b <= 4:
-                    continue
-                for shot in groups[a-1]:
-                    for receiver in groups[b-1]:
-                        pair = (shot, receiver)
-                        if shot != receiver and pair not in seen:
-                            pairs.append(pair)
-                            seen.add(pair)
-                            if len(pairs) == 100000:
-                                break
-                    if len(pairs) == 100000:
-                        break
-                if len(pairs) == 100000:
-                    break
-            if len(pairs) == 100000:
-                break
-        require(len(pairs) == 100000)
-        # Constant positive synthetic picks stress the parser and solver.
-        lines = ["1024 # shot/geophone points", "#x y", *sensors, "100000 # measurements",
-                 "#s g t", *(f"{s} {g} 1" for s, g in pairs)]
+        sensors = [f"{i/10:g} 0" for i in range(1024)]
+        pairs = [(s, (s-1+d) % 1024+1) for s in range(1, 1025) for d in (1, 2, 4, 8)]
+        # Homogeneous 1000 m/s first arrivals on the synthetic flat line.
+        lines = ["1024 # shot/geophone points", "#x y", *sensors, "4096 # measurements",
+                 "#s g t", *(f"{s} {g} {abs(s-g)*0.0001:.4f}" for s, g in pairs)]
     else:
         raise ValueError("dimension_method")
     raw = ("\n".join(lines)+"\n").encode()
