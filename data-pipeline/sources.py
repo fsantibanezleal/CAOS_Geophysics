@@ -23,7 +23,7 @@ FORMATS = {"simpeg-obs-tar-gz", "edi-transfer-function", "pygimli-ert-ohm", "res
            "usgs-taos-airborne-lines",
            "usgs-frenchman-flat-lines",
            "pygimli-traveltime-sgt", "stead-metadata-csv", "generated-case",
-           "scedc-fdsn-service", "openfwi-dataset-suite"}
+           "scedc-fdsn-service", "openfwi-dataset-suite", "usgs-truxton-gravity-csv"}
 RIGHTS = {"mirror", "provider-link-only", "derivative-only", "forbidden"}
 FETCH_HOSTS = {"storage.googleapis.com", "raw.githubusercontent.com", "data.earthscope.org", "data.usgs.gov",
                "pubs.usgs.gov", "ramadda.data.bas.ac.uk", "zenodo.org"}

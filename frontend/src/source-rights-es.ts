@@ -1,5 +1,7 @@
 /** Spanish explanations of the ledger decisions. The original statements remain available. */
 export const sourceRightsEs: Record<string, string> = {
+  "usgs-truxton-gravity": "USGS identifica la publicación como CC0 1.0. Cite la fuente y conserve sus metadatos. La desviación de gravedad no representa la incertidumbre CBA.",
+  "usgs-truxton-gravity-metadata": "USGS identifica la publicación como CC0 1.0. Los metadatos describen las columnas físicas y la desviación estándar de gravedad.",
   "simpeg-gravity": "Solo comparación local. No se ha establecido permiso para redistribuir las observaciones originales o derivadas.",
   "simpeg-magnetics": "Solo comparación local. No se ha establecido permiso para redistribuir las observaciones magnéticas originales o derivadas.",
   "original-synthetic": "Contenido sintético original bajo CC BY 4.0. Cada resultado conserva su procedencia de generación.",

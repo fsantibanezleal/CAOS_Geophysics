@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 
 import truxton_gravity_qc as qc
+from sources import load_ledger
 
 ROOT = Path(__file__).resolve().parents[2]
 ASSET = ROOT / "data/derived/field/truxton/browser.json"
@@ -17,6 +18,16 @@ def test_enu_reference_and_height_axis():
     assert qc.enu(35, -113, 1300, (35, -113, 1300)) == pytest.approx((0, 0, 0))
     assert qc.enu(0, 0, 12, (0, 0, 0)) == pytest.approx((0, 0, 12), abs=1e-8)
     assert qc.enu(0, 90, 0, (0, 0, 0)) == pytest.approx((qc.A, 0, -qc.A), abs=1e-8)
+
+
+def test_catalogue_binds_both_originals():
+    ledger = load_ledger()
+    for key, size, digest in (("usgs-truxton-gravity", 20903, qc.source.CSV_SHA),
+                              ("usgs-truxton-gravity-metadata", 19150, qc.source.XML_SHA)):
+        record = ledger[key]
+        assert record["expected_bytes"] == size and record["sha256"] == digest
+        assert record["rights_decision"] == "mirror" and "CC0" in record["rights_statement"]
+        assert record["acquisition"] == "manual"
 
 
 def test_public_asset_identity_and_contract():
