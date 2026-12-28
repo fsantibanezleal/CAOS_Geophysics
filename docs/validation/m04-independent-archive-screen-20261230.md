@@ -39,3 +39,15 @@ Set `GEOPHYSICS_LOCAL_DATA_ROOT` to the external data root and run
 The screen never downloads, extracts or fits. Qualification requires the
 missing original evidence and independent review before invoking field intake.
 The [intake guide](../guides/m04-field-intake.md) specifies the unchanged contract.
+
+## Additional source screened without accessing reserved measurements
+
+The [Heldburg dike ground survey](https://doi.org/10.3389/feart.2020.592986)
+reports two campaigns, sensor heights, point-mode repeatability of ±1 nT,
+base-station correction and levelling. These are useful acquisition details.
+The authors also report strong remanent magnetization and an additional regional
+trend correction on the modeled profile. The article's repeatability figure is
+not a per-row noise covariance or evidence of independent partition errors.
+The published material does not establish a complete source-bound induced-only
+likelihood or a prospectively sealed independent holdout. It is therefore
+excluded from MI-419. No predictive score was computed.
