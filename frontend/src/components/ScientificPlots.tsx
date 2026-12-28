@@ -58,6 +58,8 @@ export function Heatmap({
   markers = [],
   boundaries,
   cursorY,
+  cursorX,
+  physicalX = false,
   aspectRatio,
   interpolation = false,
   showSampleNodes = false,
@@ -78,6 +80,9 @@ export function Heatmap({
   markers?: { x: number; y: number; label: string }[];
   boundaries?: number[][];
   cursorY?: number;
+  cursorX?: number;
+  /** Place columns at their physical sample centres when spacing is irregular. */
+  physicalX?: boolean;
   aspectRatio?: number;
   /** Display-only interpolation between exported samples; never changes sampled values. */
   interpolation?: boolean;
@@ -96,6 +101,14 @@ export function Heatmap({
   const isResidual = /residual|residuo/i.test(title);
   const residualLimit = Math.max(1e-20, ...data.flat().filter(Number.isFinite).map(Math.abs));
   const bounds = isResidual ? [-residualLimit, residualLimit] as [number, number] : range ?? extent(data.flat());
+  const edges = physicalX && xCoordinates?.length === cols && xRange && cols > 1
+    ? [xRange[0], ...xCoordinates.slice(1).map((v, i) => (v + xCoordinates[i]) / 2), xRange[1]] : null;
+  const columnAt = (fraction: number) => {
+    if (!edges || !xRange) return Math.min(cols - 1, Math.max(0, Math.floor(fraction * cols)));
+    const coordinate = xRange[0] + fraction * (xRange[1] - xRange[0]);
+    const next = edges.findIndex((edge, i) => i > 0 && coordinate < edge);
+    return next < 0 ? cols - 1 : next - 1;
+  };
   useEffect(() => {
     const c = canvas.current;
     if (!c || !rows || !cols) return;
@@ -112,15 +125,18 @@ export function Heatmap({
     );
     c.width = cols * rasterScale;
     c.height = rows * rasterScale;
+    if (edges) source.width = c.width;
     for (let y = 0; y < rows; y++)
       for (let x = 0; x < cols; x++) {
         pixels.fillStyle = color(data[y][x], bounds, palette);
-        pixels.fillRect(x, y, 1, 1);
+        const left = edges && xRange ? (edges[x] - xRange[0]) / (xRange[1] - xRange[0]) * source.width : x;
+        const right = edges && xRange ? (edges[x + 1] - xRange[0]) / (xRange[1] - xRange[0]) * source.width : x + 1;
+        pixels.fillRect(Math.floor(left), y, Math.ceil(right) - Math.floor(left), 1);
       }
     ctx.imageSmoothingEnabled = interpolated;
     ctx.imageSmoothingQuality = "high";
     ctx.drawImage(source, 0, 0, c.width, c.height);
-  }, [data, palette, bounds[0], bounds[1], rows, cols, interpolated]);
+  }, [data, palette, bounds[0], bounds[1], rows, cols, interpolated, physicalX, xCoordinates, xRange]);
   const xv = hover
     ? (xCoordinates?.[hover.x] ??
       (xRange?.[0] ?? 0) +
@@ -156,13 +172,7 @@ export function Heatmap({
           onPointerMove={(e) => {
             const r = e.currentTarget.getBoundingClientRect();
             setHover({
-              x: Math.min(
-                cols - 1,
-                Math.max(
-                  0,
-                  Math.floor(((e.clientX - r.left) / r.width) * cols),
-                ),
-              ),
+              x: columnAt((e.clientX - r.left) / r.width),
               y: Math.min(
                 rows - 1,
                 Math.max(
@@ -173,8 +183,12 @@ export function Heatmap({
             });
           }}
           onPointerLeave={() => setHover(null)}
-          onClick={() => {
-            if (hover) onPick?.(hover.x, hover.y);
+          onClick={(event) => {
+            if (!onPick || !rows || !cols) return;
+            const bounds = event.currentTarget.getBoundingClientRect();
+            const x = columnAt((event.clientX - bounds.left) / bounds.width);
+            const y = Math.min(rows - 1, Math.max(0, Math.floor((event.clientY - bounds.top) / bounds.height * rows)));
+            onPick(x, y);
           }}
         >
           <canvas ref={canvas} aria-label={title} style={{ position: "absolute", inset: 0, imageRendering: interpolated ? "auto" : "pixelated" }} />
@@ -254,6 +268,7 @@ export function Heatmap({
               style={{ top: `${Math.min(1, cursorY) * 100}%` }}
             />
           )}
+          {cursorX !== undefined && <i className="crosshair-v" style={{ left: `${Math.min(1, Math.max(0, cursorX)) * 100}%` }} />}
           {hover && (
             <>
               <i

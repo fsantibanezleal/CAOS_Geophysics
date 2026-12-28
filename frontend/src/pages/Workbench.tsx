@@ -145,6 +145,8 @@ export default function Workbench() {
   const [playing, setPlaying] = useState(false);
   const [blend, setBlend] = useState(0);
   const [shot, setShot] = useState(1);
+  const [receiver, setReceiver] = useState(20);
+  const [sample, setSample] = useState(0);
   const [mtFrequency, setMtFrequency] = useState(0);
   const [controlsOpen, setControlsOpen] = useState(false);
   const [scientificView, setScientificView] = useState(() => searchParams.get("view") ?? "model");
@@ -229,6 +231,9 @@ export default function Workbench() {
     setError("");
     setPlaying(false);
     setFrame(0);
+    setShot(1);
+    setReceiver(20);
+    setSample(0);
     setMtFrequency(0);
     loadArtifact<Run>(artifact.path, controller.signal)
       .then((r) => {
@@ -765,6 +770,12 @@ export default function Workbench() {
       const gather = obs[Math.min(shot, obs.length - 1)];
       const nt = gather[0].length;
       const time = indices(nt).map((i) => i * run.dt!);
+      const selectedReceiver = Math.min(receiver, gather.length - 1);
+      const selectedSample = Math.min(sample, nt - 1);
+      const gatherRange = signed([...gather.flat(), ...pred[shot].flat()]).map(v => v / gain) as [number, number];
+      const receiverPositions = run.receivers!;
+      const receiverExtent: [number, number] = [receiverPositions[0] - (receiverPositions[1] - receiverPositions[0]) / 2,
+        receiverPositions.at(-1)! + (receiverPositions.at(-1)! - receiverPositions.at(-2)!) / 2];
       const savedWave =
         playbackKind === "wave"
           ? run.wavefields![Math.min(frame, count - 1)]
@@ -804,16 +815,19 @@ export default function Workbench() {
           data={transpose(data)}
           title={title}
           unit={t("relative amplitude", "amplitud relativa")}
-          range={signed(gather.flat()).map((v) => v / gain) as [number, number]}
+          range={gatherRange}
           cursorY={
             playbackKind === "wave"
               ? ((frame + blend) * run.wavefield_dt! + run.dt! / 2) /
                 (nt * run.dt!)
-              : undefined
+              : (selectedSample + 0.5) / nt
           }
+          physicalX
+          cursorX={(receiverPositions[selectedReceiver] - receiverExtent[0]) / (receiverExtent[1] - receiverExtent[0])}
+          onPick={(x, y) => { setReceiver(x); setSample(y); setPlaying(false); }}
           xLabel={t("Receiver position · m", "Posición receptor · m")}
           yLabel={t("Time · s", "Tiempo · s")}
-          xRange={[75, 1500]}
+          xRange={receiverExtent}
           yRange={[-run.dt! / 2, (nt - 0.5) * run.dt!]}
           xCoordinates={run.receivers}
           yCoordinates={time}
@@ -850,9 +864,9 @@ export default function Workbench() {
               yRange={seismicY}
               markers={[
                 {
-                  x: (run.sources![1][0] + dx / 2) / (nx * dx),
-                  y: (run.sources![1][1] + dx / 2) / (nz * dx),
-                  label: "S₂",
+                  x: (run.sources![playbackKind === "wave" ? 1 : shot][0] + dx / 2) / (nx * dx),
+                  y: (run.sources![playbackKind === "wave" ? 1 : shot][1] + dx / 2) / (nz * dx),
+                  label: `S${(playbackKind === "wave" ? 1 : shot) + 1}`,
                 },
               ]}
             />
@@ -892,28 +906,42 @@ export default function Workbench() {
         </div>
       );
       measurements = (
-        <div className="evidence-layout">
+        <div className="evidence-layout" data-testid="seismic-linked-gathers">
+          <div className="processing-view-controls">
+            <label className="select-control"><span>{t("Selected receiver", "Receptor seleccionado")}</span>
+              <select className="select" value={selectedReceiver} onChange={event => setReceiver(Number(event.target.value))}>
+                {receiverPositions.map((position, i) => <option key={i} value={i}>R{i + 1} · {formatForCurrentLocale(position)} m</option>)}
+              </select>
+            </label>
+            <label className="select-control"><span>{t("Selected time sample", "Muestra temporal seleccionada")}</span>
+              <input className="range" type="range" min={0} max={nt - 1} step={1} value={selectedSample}
+                aria-valuetext={`${formatForCurrentLocale(time[selectedSample])} s`}
+                onChange={event => setSample(Number(event.target.value))} />
+            </label>
+            <p role="status" data-testid="seismic-sample-readout">
+              {t("Source", "Fuente")} S{shot + 1} · R{selectedReceiver + 1} · {formatForCurrentLocale(receiverPositions[selectedReceiver])} m · {formatForCurrentLocale(time[selectedSample])} s
+              {" · "}{t("Observed", "Observado")} {formatForCurrentLocale(gather[selectedReceiver][selectedSample])}
+              {" · "}{t("Predicted", "Predicho")} {formatForCurrentLocale(pred[shot][selectedReceiver][selectedSample])}
+              {" · "}{t("Residual", "Residuo")} {formatForCurrentLocale(res[shot][selectedReceiver][selectedSample])}
+              {" · "}{t("relative amplitude", "amplitud relativa")}
+            </p>
+          </div>
           <div className="three-plots">
             {gatherPlot(gather, t("Observed", "Observado"))}
             {gatherPlot(pred[shot], t("Predicted", "Predicho"))}
             {gatherPlot(res[shot], t("Residual", "Residuo"))}
           </div>
           <Plot
-            title={t("Central receiver trace", "Traza del receptor central")}
-            x={time}
+            title={t("Selected receiver trace", "Traza del receptor seleccionado")}
+            x={time} interactive selectedIndex={selectedSample} onSelect={setSample}
             series={[
-              {
-                name: t("Observed", "Observado"),
-                values: gather[Math.floor(gather.length / 2)],
-              },
-              {
-                name: t("Predicted", "Predicho"),
-                values: pred[shot][Math.floor(gather.length / 2)],
-              },
+              { name: t("Observed", "Observado"), values: gather[selectedReceiver] },
+              { name: t("Predicted", "Predicho"), values: pred[shot][selectedReceiver] },
+              { name: t("Residual", "Residuo"), values: res[shot][selectedReceiver] },
             ]}
-            xLabel={t("Time · s", "Tiempo · s")}
-            yLabel={t("Amplitude", "Amplitud")}
+            xLabel={t("Time · s", "Tiempo · s")} yLabel={t("Relative amplitude", "Amplitud relativa")}
           />
+          <p className="plot-note">{t("Select a gather cell or trace sample to link the receiver and time across all three gathers. Observed and predicted gathers share a scale; residuals use a symmetric signed scale.", "Seleccione una celda o muestra para vincular receptor y tiempo en los tres registros. Observado y predicho comparten escala; los residuos usan escala firmada simétrica.")}</p>
         </div>
       );
       recovery = (

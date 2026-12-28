@@ -1,6 +1,42 @@
 import { createHash } from "node:crypto";
 import { expect, test } from "@playwright/test";
 
+test("selected seismic receiver and time link gathers, trace and case", async ({ page, request }) => {
+  const response = await request.get("/data/v2/FWI_LAYERED/reference.json");
+  expect(response.ok()).toBe(true);
+  const run = await response.json();
+  const format = (v: number) => new Intl.NumberFormat("en-US", { useGrouping: false, maximumSignificantDigits: 8 }).format(v);
+  await page.goto("/app?case=FWI_LAYERED&view=observations");
+  const source = page.getByLabel("Source position");
+  const receiver = page.getByRole("combobox", { name: /Selected receiver/ });
+  const time = page.getByLabel("Selected time sample");
+  await expect(receiver).toBeVisible();
+  await source.selectOption("2");
+  await receiver.selectOption("8");
+  await time.fill("120");
+  const readout = page.getByTestId("seismic-sample-readout");
+  await expect(readout).toContainText("S3 · R9");
+  await expect(readout).toContainText(`${format(120 * run.dt)} s`);
+  await expect(readout).toContainText(`Observed ${format(run.observed[2][8][120])}`);
+  await expect(readout).toContainText(`Predicted ${format(run.methods["fwi-multiscale"].predicted[2][8][120])}`);
+  await expect(readout).toContainText(`Residual ${format(run.methods["fwi-multiscale"].residual[2][8][120])}`);
+  const gathers = page.getByTestId("seismic-linked-gathers").locator("figure.heatmap");
+  await expect(gathers).toHaveCount(3);
+  await expect(gathers.locator(".crosshair-v")).toHaveCount(3);
+  const area = gathers.first().locator(".heatmap-area");
+  await area.click({ position: { x: 12, y: 20 } });
+  await expect(receiver).not.toHaveValue("8");
+  await expect(time).not.toHaveValue("120");
+  await page.getByRole("tab", { name: "Model", exact: true }).click();
+  await page.getByRole("tab", { name: "Data", exact: true }).click();
+  await expect(readout).toContainText("S3");
+  await page.locator('select[data-control="case"]:visible').first().selectOption("FWI_NOISY");
+  await page.getByRole("tab", { name: "Data", exact: true }).click();
+  await expect(receiver).toHaveValue("20");
+  await expect(time).toHaveValue("0");
+  await expect(page.getByLabel("Source position")).toHaveValue("1");
+});
+
 test("selected MT frequency links response, signed residual and model views", async ({ page, request }) => {
   const response = await request.get("/data/v2/MT_CONDUCTIVE/reference.json");
   expect(response.ok()).toBe(true);
