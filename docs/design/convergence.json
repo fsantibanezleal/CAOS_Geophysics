@@ -1597,7 +1597,7 @@
         },
         {
           "path": "frontend/scripts/verify-phase-browser-parity.mjs",
-          "sha256": "eabe3f2031ad57912fea569e97f11f669616dc3225784684e32091d7105fb0e4"
+          "sha256": "5058b2bb1f2159ba63fa4e619b1f213a5299a287329ed4067bb0780f45a6633b"
         },
         {
           "path": "docs/validation/convergence-refresh-2026-11-10.md",
@@ -1610,6 +1610,10 @@
         {
           "path": "docs/validation/m13-torch-browser-recovered-2026-12-27.md",
           "sha256": "93260692bcd600aaa04edbdc1ec380a1a1f99643463a17129835801635b138ef"
+        },
+        {
+          "path": "docs/validation/m13-torch-wasm-parity-2026-12-30.json",
+          "sha256": "fe7c687e7823d8ca76ca6ec953c9c3097704c75f8319f9341c689a9d14d2bf69"
         }
       ],
       "receipts": []
