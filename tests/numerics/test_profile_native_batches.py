@@ -107,6 +107,38 @@ class GeometricFactorBatches(unittest.TestCase):
         np.testing.assert_allclose(np.asarray(bounded.fop.response(model)), expected,
                                    rtol=3e-6, atol=1e-8)
 
+    def test_topographic_sr_forward_and_jacobian_match_native(self):
+        import numpy as np
+        import pygimli as pg
+        from pygimli.physics import ert as native
+
+        pg.utils.noCache(True)
+        pg.setThreadCount(1)
+        data = pg.DataContainerERT()
+        for i in range(12):
+            data.createSensor([float(i), 0., 0.4 * math.sin(i / 3)])
+        rows = [(a, a+3*d, a+d, a+2*d)
+                for d in (1, 2, 3) for a in range(12-3*d)]
+        data.resize(len(rows))
+        for column, values in zip("abmn", zip(*rows)):
+            data[column] = list(values)
+        data["k"] = ert.numerical_geometric_factors_batched(pg, native, data, batch_rows=4)
+        data["rhoa"] = np.linspace(90., 110., len(rows))
+        data["err"] = np.full(len(rows), 0.03)
+        mesh = native.createInversionMesh(data)
+        reference = native.ERTManager(data.copy(), sr=True)
+        bounded = native.ERTManager(data.copy(), fop=ert._bounded_ert_fop(batch_rows=4))
+        for manager in (reference, bounded):
+            manager.fop._core.setThreadCount(1)
+            manager.invert(data.copy(), mesh=pg.Mesh(mesh), maxIter=1, verbose=False)
+        model = reference.inv.model
+        np.testing.assert_allclose(np.asarray(bounded.fop.response(model)),
+                                   np.asarray(reference.fop.response(model)), rtol=3e-6, atol=1e-8)
+        reference.fop.createJacobian(model)
+        bounded.fop.createJacobian(model)
+        np.testing.assert_allclose(np.asarray(bounded.fop.jacobian()),
+                                   np.asarray(reference.fop.jacobian()), rtol=3e-6, atol=1e-9)
+
 
 if __name__ == "__main__":
     unittest.main()
