@@ -61,3 +61,41 @@ export function segyTraceSamples(buffer: ArrayBuffer, qc: SegyQc, index: number)
   const start = 3600 + index * (240 + ns * width) + 240, view = new DataView(buffer);
   return Array.from({ length: ns }, (_, i) => sample(view, start + i * width, qc.sample_format_code));
 }
+
+/** Exact trace identities for a source gather, ordered by horizontal offset. */
+export function segySourceGathers(qc: SegyQc) {
+  const groups = new Map<string, { source: number[]; traces: { index: number; offset: number }[] }>();
+  for (const trace of qc.traces) {
+    const key = JSON.stringify(trace.source_xy_m);
+    let group = groups.get(key);
+    if (!group) { group = { source: trace.source_xy_m, traces: [] }; groups.set(key, group); }
+    group.traces.push({ index: trace.index, offset: Math.hypot(
+      trace.receiver_xy_m[0] - trace.source_xy_m[0], trace.receiver_xy_m[1] - trace.source_xy_m[1]) });
+  }
+  return [...groups.values()].map(group => ({ ...group,
+    traces: group.traces.sort((a, b) => a.offset - b.offset || a.index - b.index) }));
+}
+
+/** Signed peak per time bin preserves short arrivals when the display is decimated.
+ * Columns are recorded traces in offset order, never interpolated receiver positions. */
+export function segyGatherRaster(buffer: ArrayBuffer, qc: SegyQc, indices: readonly number[], maxRows = 320) {
+  if (!Number.isInteger(maxRows) || maxRows < 1 || maxRows > 1024 || !indices.length ||
+      indices.length > Math.min(256, qc.trace_count) || new Set(indices).size !== indices.length) return reject();
+  const rows = Math.min(maxRows, qc.samples_per_trace), view = new DataView(buffer);
+  const width = formats[qc.sample_format_code];
+  if (!width) return reject();
+  const values = new Float32Array(rows * indices.length);
+  let peak = 0;
+  indices.forEach((index, column) => {
+    if (!Number.isInteger(index) || index < 0 || index >= qc.trace_count) return reject();
+    const start = 3600 + index * (240 + qc.samples_per_trace * width) + 240;
+    for (let i = 0; i < qc.samples_per_trace; i++) {
+      const value = sample(view, start + i * width, qc.sample_format_code);
+      const row = Math.min(rows - 1, Math.floor(i * rows / qc.samples_per_trace));
+      const at = row * indices.length + column;
+      if (Math.abs(value) > Math.abs(values[at])) values[at] = value;
+      peak = Math.max(peak, Math.abs(value));
+    }
+  });
+  return { values, rows, columns: indices.length, peak, samples: qc.samples_per_trace };
+}

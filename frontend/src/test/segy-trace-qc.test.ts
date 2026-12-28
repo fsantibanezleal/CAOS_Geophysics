@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { parseSegyTraceQc, segyTraceSamples, type SegyDeclaration } from "../api/segy-trace-qc";
+import { parseSegyTraceQc, segyTraceSamples, segySourceGathers, segyGatherRaster, type SegyDeclaration } from "../api/segy-trace-qc";
 import fixtures from "./fixtures/segy-rev1-qc.json";
 
 const hash = (bytes: ArrayBuffer) => createHash("sha256").update(new Uint8Array(bytes)).digest("hex");
@@ -8,6 +8,27 @@ const bytes = (base64: string): ArrayBuffer => Uint8Array.from(Buffer.from(base6
 const declaration = (sha256: string): SegyDeclaration => ({ sha256, sources: 2, receivers: 2, intervalUs: 1000, samples: 4, scalar: -100 });
 
 describe("SEG-Y rev1 Python reader parity", () => {
+  it.each(fixtures)("links measured gathers to original trace samples for format $qc.sample_format_code", fixture => {
+    const buffer = bytes(fixture.base64), digest = hash(buffer);
+    const qc = parseSegyTraceQc(buffer, declaration(digest), digest), groups = segySourceGathers(qc);
+    expect(groups).toHaveLength(2);
+    expect(groups.flatMap(group => group.traces.map(trace => trace.index)).sort((a,b)=>a-b)).toEqual([0,1,2,3]);
+    for (const group of groups) {
+      const indices = group.traces.map(trace => trace.index);
+      const raster = segyGatherRaster(buffer, qc, indices, 2);
+      expect(raster.rows).toBe(2);
+      for (let col = 0; col < indices.length; col++) {
+        const samples = fixture.samples[indices[col]];
+        for (let row = 0; row < 2; row++) {
+          const bin = samples.slice(row * 2, row * 2 + 2);
+          const peak = bin.reduce((best, value) => Math.abs(value) > Math.abs(best) ? value : best, 0);
+          expect(raster.values[row * indices.length + col]).toBeCloseTo(peak, 5);
+        }
+      }
+    }
+    expect(() => segyGatherRaster(buffer, qc, [0, 0])).toThrow();
+    expect(() => segyGatherRaster(buffer, qc, [qc.trace_count])).toThrow();
+  });
   it.each(fixtures)("matches format $qc.sample_format_code and original samples", fixture => {
     const buffer = bytes(fixture.base64), digest = hash(buffer);
     const qc = parseSegyTraceQc(buffer, declaration(digest), digest);

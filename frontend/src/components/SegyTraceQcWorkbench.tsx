@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import "./SegyTraceQcWorkbench.css";
-import { SEGY_MAX_BYTES, segyTraceSamples, type SegyDeclaration, type SegyQc } from "../api/segy-trace-qc";
+import { SEGY_MAX_BYTES, segyTraceSamples, segySourceGathers, segyGatherRaster, type SegyDeclaration, type SegyQc } from "../api/segy-trace-qc";
 
 // Canvas does not resolve CSS variables itself. Read the shell tokens on each
 // draw and redraw when the shell changes its theme.
@@ -110,6 +110,74 @@ function TracePlot({ values, interval, sample, onSample, es }: { values: number[
       }}/></figure>;
 }
 
+function GatherPlot({ buffer, qc, trace, sample, onTrace, onSample, es }: {
+  buffer: ArrayBuffer; qc: SegyQc; trace: number; sample: number; onTrace: (n: number) => void; onSample: (n: number) => void; es: boolean;
+}) {
+  const ref = useRef<HTMLCanvasElement>(null), theme = useCanvasTheme(), width = usePlotWidth(ref);
+  const groups = useMemo(() => segySourceGathers(qc), [qc]);
+  const byTrace = useMemo(() => {
+    const lookup = new Map<number, typeof groups[number]>();
+    for (const group of groups) for (const item of group.traces) lookup.set(item.index, group);
+    return lookup;
+  }, [groups]);
+  const selected = byTrace.get(trace)!;
+  const position = selected.traces.findIndex(item => item.index === trace);
+  const first = Math.floor(position / 256) * 256;
+  const visible = useMemo(() => selected.traces.slice(first, first + 256), [selected, first]);
+  const raster = useMemo(() => segyGatherRaster(buffer, qc, visible.map(item => item.index)), [buffer, qc, visible]);
+  const height = width < 520 ? 330 : 440;
+  const left = 66, top = 22, bottom = height - 57, right = width - 15;
+  const column = position - first;
+  useEffect(() => {
+    const canvas = ref.current, ctx = canvas?.getContext("2d"); if (!canvas || !ctx) return;
+    const colors = canvasTheme(canvas);
+    ctx.fillStyle = colors.surface; ctx.fillRect(0, 0, width, height);
+    const scratch = document.createElement("canvas"); scratch.width = raster.columns; scratch.height = raster.rows;
+    const paint = scratch.getContext("2d", { willReadFrequently: true })!;
+    const rgb = (color: string) => {
+      paint.fillStyle = color; paint.fillRect(0, 0, 1, 1);
+      return Array.from(paint.getImageData(0, 0, 1, 1).data.slice(0, 3));
+    };
+    const base = rgb(colors.surface), negative = rgb(colors.secondary), positive = rgb(colors.primary);
+    const image = ctx.createImageData(raster.columns, raster.rows);
+    for (let i = 0; i < raster.values.length; i++) {
+      const v = raster.peak ? raster.values[i] / raster.peak : 0;
+      const amount = Math.abs(v), endpoint = v < 0 ? negative : positive;
+      for (let c = 0; c < 3; c++) image.data[4 * i + c] = base[c] + (endpoint[c] - base[c]) * amount;
+      image.data[4 * i + 3] = 255;
+    }
+    paint.putImageData(image, 0, 0);
+    ctx.imageSmoothingEnabled = false; ctx.drawImage(scratch, left, top, right - left, bottom - top);
+    ctx.strokeStyle = colors.text; ctx.lineWidth = 1; ctx.font = colors.font; ctx.fillStyle = colors.text;
+    ctx.strokeRect(left, top, right - left, bottom - top);
+    const x = left + (column + .5) * (right - left) / raster.columns;
+    const y = top + (sample + .5) * (bottom - top) / raster.samples;
+    ctx.beginPath(); ctx.moveTo(x, top); ctx.lineTo(x, bottom); ctx.moveTo(left, y); ctx.lineTo(right, y); ctx.stroke();
+    ctx.fillText("0 s", 4, top + 5, left - 7);
+    ctx.fillText(`${((raster.samples - 1) * qc.interval_us / 1e6).toPrecision(4)} s`, 4, bottom, left - 7);
+    ctx.textAlign = "center"; ctx.fillText(es ? "Traza en orden de distancia" : "Trace in offset order", (left + right) / 2, height - 13);
+    ctx.textAlign = "left";
+  }, [raster, sample, column, width, height, theme, qc.interval_us, es]);
+  return <figure><figcaption>{es ? "Registro de fuente · amplitud firmada, acento secundario negativo y principal positivo" : "Source gather · signed amplitude, secondary accent negative and primary accent positive"}</figcaption>
+    <canvas ref={ref} width={width} height={height} className="segy-qc-canvas" role="img"
+      aria-label={es ? "Registro de fuente por tiempo y distancia" : "Source gather by time and offset"}
+      onPointerDown={e => {
+        const rect = e.currentTarget.getBoundingClientRect();
+        const x = (e.clientX - rect.left) / rect.width * width, y = (e.clientY - rect.top) / rect.height * height;
+        if (x < left || x >= right || y < top || y >= bottom) return;
+        const index = Math.min(raster.columns - 1, Math.floor((x - left) / (right - left) * raster.columns));
+        onTrace(visible[index].index);
+        onSample(Math.min(raster.samples - 1, Math.floor((y - top) / (bottom - top) * raster.samples)));
+      }}/>
+    <p className="plot-note">{es ? "Cada columna es una traza medida. Se conserva el pico firmado por intervalo visual; la escala usa el máximo absoluto del intervalo de trazas." : "Each column is a measured trace. Display bins retain the signed peak; the scale uses the maximum absolute amplitude of the trace window."} ±{raster.peak.toPrecision(4)}</p>
+    {selected.traces.length > 256 && <nav aria-label={es ? "Ventanas de trazas" : "Trace windows"}>
+      <button className="btn" disabled={first === 0} onClick={() => onTrace(selected.traces[first - 256].index)}>{es ? "Anterior" : "Previous"}</button>{" "}
+      <span>{first + 1}–{first + visible.length} / {selected.traces.length}</span>{" "}
+      <button className="btn" disabled={first + 256 >= selected.traces.length} onClick={() => onTrace(selected.traces[first + 256].index)}>{es ? "Siguiente" : "Next"}</button>
+    </nav>}
+  </figure>;
+}
+
 export function SegyTraceQcWorkbench({ es, onCurated }: { es: boolean; onCurated: () => void }) {
   const t = (en: string, sp: string) => es ? sp : en;
   const worker = useRef<Worker | null>(null);
@@ -168,6 +236,7 @@ export function SegyTraceQcWorkbench({ es, onCurated }: { es: boolean; onCurated
       <p>{t("Field record", "Registro de campo")} {selected.field_record} · {t("Trace in record", "Traza en registro")} {selected.trace_in_record} · S ({selected.source_xy_m.join(", ")}) m · R ({selected.receiver_xy_m.join(", ")}) m</p>
       <p>{t("Minimum / maximum / RMS", "Mínimo / máximo / RMS")}: {selected.minimum} / {selected.maximum} / {selected.rms}</p>
       <GeometryPlot qc={result.qc} selected={trace} es={es}/>
+      <GatherPlot buffer={result.buffer} qc={result.qc} trace={trace} sample={sample} onTrace={setTrace} onSample={setSample} es={es}/>
       <TracePlot values={values} interval={result.qc.interval_us} sample={sample} onSample={setSample} es={es}/>
       <label>{t("Sample index", "Índice de muestra")} <input type="range" min={0} max={values.length - 1} step={1} value={sample} onChange={e => setSample(Number(e.target.value))}/></label>
       <output role="status">{t("Sample", "Muestra")} {sample} · t={sample * result.qc.interval_us / 1e6} s · {t("amplitude", "amplitud")} {values[sample]}</output>
