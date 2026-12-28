@@ -1,4 +1,5 @@
 import { Fragment, useState } from "react";
+import { useSearchParams } from "react-router";
 import { Equation, InlineMath, useShellLang } from "@fasl-work/caos-app-shell";
 import a from "../../../docs/wiki/methods/m01-m06.md?raw";
 import b from "../../../docs/wiki/methods/m07-m13.md?raw";
@@ -60,12 +61,29 @@ function WikiBody({ body, chapter, es }: { body: string; chapter: string; es: bo
 export function MethodsWiki() {
   const es = useShellLang() === "es";
   const sections = wikiSections(es ? aEs : a, es ? bEs : b);
-  const [selected, setSelected] = useState("M01");
+  const [params, setParams] = useSearchParams();
+  const [query, setQuery] = useState("");
+  const selected = params.get("method") ?? "M01";
   const current = sections.find(section => section.id === selected) ?? sections[0];
+  const normalize = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const matches = sections.filter(section => normalize(section.title + " " + section.body).includes(normalize(query.trim())));
+  const select = (id: string) => {
+    const next = new URLSearchParams(params);
+    next.set("method", id);
+    setParams(next, { replace: true });
+  };
   return <section aria-labelledby="method-wiki-heading" className="method-article">
     <h2 id="method-wiki-heading">{es ? "Wiki de métodos M01–M13" : "M01–M13 methods wiki"}</h2>
+    <label className="select-control"><span>{es ? "Buscar en la wiki" : "Search the wiki"}</span>
+      <input className="select" type="search" value={query} onChange={event => setQuery(event.target.value)} />
+    </label>
+    {query.trim() && <div aria-live="polite">
+      {matches.length ? <ul>{matches.map(section => <li key={section.id}>
+        <button className="btn" type="button" onClick={() => { select(section.id); setQuery(""); }}>{section.title}</button>
+      </li>)}</ul> : <p>{es ? "No hay métodos coincidentes." : "No matching methods."}</p>}
+    </div>}
     <label className="select-control"><span>{es ? "Método" : "Method"}</span>
-      <select className="select" value={current.id} onChange={event => setSelected(event.target.value)}>
+      <select className="select" value={current.id} onChange={event => select(event.target.value)}>
         {sections.map(section => <option key={section.id} value={section.id}>{section.title}</option>)}
       </select>
     </label>

@@ -13,5 +13,14 @@ for (const language of ["en", "es"] as const) {
       await expect(wiki.locator("article h2")).toContainText(id);
       await expect(wiki.locator("article h3").first()).toBeVisible();
     }
+    await expect(page).toHaveURL(/method=M13/);
+    await page.reload();
+    await expect(select).toHaveValue("M13");
+    const search = wiki.getByRole("searchbox", { name: language === "es" ? "Buscar en la wiki" : "Search the wiki" });
+    await search.fill("M07");
+    await wiki.getByRole("button", { name: /^M07\./ }).click();
+    await expect(select).toHaveValue("M07");
+    await search.fill("no-such-method-xyz");
+    await expect(wiki.getByText(language === "es" ? "No hay métodos coincidentes." : "No matching methods.")).toBeVisible();
   });
 }
