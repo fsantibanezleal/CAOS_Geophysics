@@ -19,3 +19,9 @@ verdict. Offline hashes establish internal consistency only. The authenticated
 server custody audit supplies the online trust boundary. Workbench consumers can
 use the new route for a distinct full-lineage download while retaining the
 existing export action.
+
+The metadata projection is available at authenticated
+`GET /api/projects/{project_id}/datasets/{dataset_id}/lineage`. It uses the
+same custody audit and a single SQL snapshot, including for root datasets.
+Nonphysical datasets are refused. The projection carries no raw asset bytes
+and retains non-passing scientific verdicts.

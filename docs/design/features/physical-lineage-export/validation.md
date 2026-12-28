@@ -9,3 +9,11 @@ authentication and nonphysical rejection.
 
 These tests do not establish native host admission, external scientific
 validation, or deployment. The existing host and release gates remain in force.
+
+`tests/api/test_physical_transform_lineage_http.py` additionally publishes
+actual scientific fixture bytes through the caller-owned transform transaction
+and reads the root, correction, transform and export through authenticated HTTP.
+Both passing and non-passing transform cases, foreign ownership and changed
+stored bytes are checked. Its portable isolated ledger does not contain the
+complete root custody history, so the fixture explicitly bypasses startup
+reconciliation. It does not exercise native worker launch or host admission.

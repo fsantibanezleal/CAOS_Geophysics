@@ -397,6 +397,19 @@ def install_processing_routes(app, settings: Settings, current_user, get_session
             return JSONResponse(value, headers={'Cache-Control': 'no-store'})
         return JSONResponse(_dataset_payload(settings, dataset), headers={"Cache-Control": "no-store"})
 
+    @router.get("/datasets/{dataset_id}/lineage")
+    async def get_physical_lineage(
+        project_id: str, dataset_id: str, user: User = Depends(current_user),
+        session: AsyncSession = Depends(get_session),
+    ):
+        dataset = await _owned_dataset(session, project_id, dataset_id, user)
+        if dataset.parser_version != 'gravity-stations-json/v1':
+            raise ApiError(409, 'lineage_unavailable', 'Physical lineage requires a physical dataset')
+        from app.physical_catalog import catalog_response, owned_catalog
+        value = await owned_catalog(session, getattr(app.state, 'physical_assembly', None),
+            operation='lineage_transaction', owner_id=str(user.id), project_id=project_id, dataset_id=dataset_id)
+        return catalog_response(value)
+
     @router.get("/datasets/{dataset_id}/methods")
     async def methods(
         project_id: str, dataset_id: str, user: User = Depends(current_user),
