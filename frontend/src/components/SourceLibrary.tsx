@@ -3,6 +3,7 @@ import { useShellLang } from "@fasl-work/caos-app-shell";
 import ledger from "../../../data/source-ledger.json";
 import linkAudit from "../../../docs/validation/source-link-reachability.json";
 import { sourceRightsEs } from "../source-rights-es";
+import { sourceContentEs } from "../source-content-es";
 import { BROWSER_SOURCE_LIMIT, verifyLocalSource, type SourceVerification } from "../lib/source-verification";
 import { VerifiedSourceDownload } from "./VerifiedSourceDownload";
 
@@ -50,7 +51,8 @@ export function filterSources(query: string, right: string, quantity: string, fo
         format !== "all" && item.format !== format || acquisition !== "all" && item.acquisition !== acquisition) return false;
     const original = [item.name, item.provider, item.source_id, item.format, item.quantity, item.value_unit,
       item.coordinate_convention, item.use, item.rights_statement, item.citation, item.data_size_note,
-      sourceRightsEs[item.source_id], JSON.stringify(item.datasets ?? [])].join(" ");
+      sourceRightsEs[item.source_id], sourceContentEs[item.source_id]?.name, sourceContentEs[item.source_id]?.use,
+      JSON.stringify(item.datasets ?? [])].join(" ");
     const translated = spanish ? searchTermsEs.filter(([pattern]) => { pattern.lastIndex = 0; return pattern.test(original); })
       .map(([, words]) => words).join(" ") : "";
     const haystack = normalize(`${original} ${translated}`);
@@ -171,10 +173,10 @@ export function SourceLibrary() {
         </tr></thead>
         <tbody>{filtered.map((item) => <tr key={item.source_id} data-source-id={item.source_id}>
           <th scope="row">
-            <strong>{item.name}</strong><br />
+            <strong>{spanish ? sourceContentEs[item.source_id]?.name ?? item.name : item.name}</strong><br />
             <span>{item.provider} · <code>{item.source_id}</code></span>
             {item.quantity && <p>{item.quantity}{item.value_unit ? ` · ${item.value_unit}` : ""}</p>}
-            <p>{item.use}</p>
+            <p>{spanish ? sourceContentEs[item.source_id]?.use ?? item.use : item.use}</p>
             <p lang="en" translate="no">{item.citation}</p>
             {item.datasets?.length ? <details><summary>{text("Published subsets, sizes and array shapes", "Subconjuntos, tamaños y formas publicadas", spanish)}</summary><ul>{item.datasets.map(dataset =>
               <li key={dataset.name}><strong>{dataset.name}</strong> · {dataset.size} · {text("train", "entrenamiento", spanish)} {dataset.training.toLocaleString(spanish ? "es-CL" : "en-US")} / {text("validation", "validación", spanish)} {dataset.validation.toLocaleString(spanish ? "es-CL" : "en-US")}<br />{text("data", "datos", spanish)} <code>{dataset.input_shape}</code> → {text("velocity model", "modelo de velocidad", spanish)} <code>{dataset.output_shape}</code></li>

@@ -5,6 +5,7 @@ import { useLangStore } from "@fasl-work/caos-app-shell";
 import { SourceLibrary } from "../components/SourceLibrary";
 import ledger from "../../../data/source-ledger.json";
 import { sourceRightsEs } from "../source-rights-es";
+import { sourceContentEs } from "../source-content-es";
 
 vi.mock("@fasl-work/caos-app-shell", async importOriginal => {
   const shell = await importOriginal<typeof import("@fasl-work/caos-app-shell")>();
@@ -15,7 +16,11 @@ afterEach(() => { useLangStore.setState({ lang: "en" }); });
 
 describe("rights-aware source library", () => {
   it("provides a Spanish rights explanation for every source", () => {
-    for (const source of ledger.sources) expect(sourceRightsEs[source.source_id]?.length).toBeGreaterThan(30);
+    for (const source of ledger.sources) {
+      expect(sourceRightsEs[source.source_id]?.length).toBeGreaterThan(30);
+      expect(sourceContentEs[source.source_id]?.name.length).toBeGreaterThan(10);
+      expect(sourceContentEs[source.source_id]?.use.length).toBeGreaterThan(25);
+    }
   });
 
   it.each(["en", "es"] as const)("renders the ledger records, permissions and provenance in %s", lang => {
@@ -42,6 +47,7 @@ describe("rights-aware source library", () => {
       expect(html).toContain('translate="no"');
       expect(html).toContain("Declaración original");
       expect(html).toContain("Los registros de AusMT");
+      expect(html).toContain("Estaciones de gravedad ajustada de Truxton");
     }
     expect(html).toContain(lang === "es" ? "Bytes y hash sin fijar localmente" : "No locally pinned bytes or digest");
     expect(html).toContain(lang === "es" ? "12.196 B · 12,2 kB" : "12,196 B · 12.2 kB");
