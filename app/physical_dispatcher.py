@@ -44,6 +44,7 @@ class PhysicalScientificSupervisor(ABC):
     child's original outputs. It must drain on exceptions and cancellation too.
     Neither a module hash nor a user assertion constitutes host admission.
     """
+    local_only = False
 
     @abstractmethod
     def authorize(self, method_id, approved_manifests) -> ScientificBinding | None:

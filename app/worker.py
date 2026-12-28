@@ -87,7 +87,9 @@ async def _claim(sessions: async_sessionmaker, worker_id: str, *,
                  exclude_method_ids: tuple[str, ...] = ()) -> ProcessingJob | None:
     async with sessions() as session:
         await session.execute(text("BEGIN IMMEDIATE"))
-        query = select(ProcessingJob).where(ProcessingJob.state == "queued")
+        from app.physical_contract import CORRECTION, TRANSFORM
+        query = select(ProcessingJob).where(ProcessingJob.state == "queued",
+            ProcessingJob.method_id.not_in((CORRECTION, TRANSFORM)))
         if exclude_method_id is not None:
             query = query.where(ProcessingJob.method_id != exclude_method_id)
         if exclude_method_ids:

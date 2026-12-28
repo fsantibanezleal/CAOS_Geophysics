@@ -17,10 +17,14 @@ from app.physical_startup import audit_startup_participating
 
 class PhysicalAssembly:
     def __init__(self, leases, worker_exclusion, *, source_policy_sha256,
-                 approved_manifests, approved_installations, native_metadata, scientific_supervisor=None):
+                 approved_manifests, approved_installations, native_metadata, scientific_supervisor=None,
+                 allow_local_science=False):
         from app.physical_dispatcher import PhysicalScientificSupervisor
         require(scientific_supervisor is None or isinstance(scientific_supervisor, PhysicalScientificSupervisor),
                 'physical_scientific_supervisor_binding')
+        require(type(allow_local_science) is bool and
+                (scientific_supervisor is None or not scientific_supervisor.local_only or allow_local_science),
+                'physical_local_science_not_enabled')
         self.scientific_supervisor = scientific_supervisor
         self.participant = PhysicalProjectDeletion(leases, worker_exclusion,
             source_policy_sha256=source_policy_sha256, approved_manifests=approved_manifests,
@@ -154,8 +158,8 @@ async def run_forever_participating(settings, physical, *, poll_interval=0.5):
 
     Idle workers hold no singleton lock, permitting the one original DELETE.
     Each cycle owns the initialized original lock before claiming any SQL row.
-    Cancellation drains the bounded executor before either lock unwinds. This
-    does not substitute its future distinct physical scientific dispatcher.
+    Cancellation drains the bounded executor before either lock unwinds.
+    M01 and M11 use separate custody dispatchers under the same guards.
     """
     import os
     from uuid import uuid4

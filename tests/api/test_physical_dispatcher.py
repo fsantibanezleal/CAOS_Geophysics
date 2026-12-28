@@ -12,6 +12,7 @@ import os
 from pathlib import Path
 import sqlite3
 import subprocess
+import sys
 import time
 
 import pytest
@@ -20,6 +21,7 @@ from app.physical_contract import CORRECTION, TRANSFORM, byte_sha, canonical, di
 from app.physical_dispatcher import (
     PhysicalScientificSupervisor, ScientificBinding, ScientificExecution, dispatch_m01_once,
 )
+from app.physical_linux_local import LinuxLocalScientificSupervisor, PinnedLocalScientificAuthority
 from tests.api.test_physical_root_route import http_root, root_case, survey
 from tests.api.test_physical_successor import successor
 from tests.api.test_physical_transform_publication import actual_transforms
@@ -66,7 +68,9 @@ class TestSupervisor(PhysicalScientificSupervisor):
 
 
 @pytest.mark.parametrize('http_root', ['0005_physical_forest'], indirect=True)
-def test_authenticated_correction_then_transform_dispatch(http_root, actual_transforms):
+@pytest.mark.parametrize('backend', ['portable', pytest.param('linux', marks=pytest.mark.skipif(
+    sys.platform != 'linux', reason='Linux x86-64 native local execution'))])
+def test_authenticated_correction_then_transform_dispatch(http_root, actual_transforms, backend, tmp_path):
     settings, physical, client, headers, project, _, _, foreign, password = http_root
     files = physical.leases.files
     original_read = files.read
@@ -102,7 +106,30 @@ def test_authenticated_correction_then_transform_dispatch(http_root, actual_tran
     registry = json.loads(physical.participant.registration)
     registry['approved_manifests'] = {digest(m): m for m in manifests.values()}
     physical.participant.registration = canonical(registry)
-    supervisor = TestSupervisor(manifests)
+    if backend == 'linux':
+        files.root_path = files.root
+        python = Path(os.environ['GEOPHYSICS_SCIENCE_TEST_PYTHON'])
+        descriptor = canonical(dict(schema='geophysics.local-scientific-runtime/v1',
+            purpose='local_scientific_only', python=str(python),
+            python_sha256=sha256(python.read_bytes()).hexdigest(),
+            launcher_sha256=source_hash('scripts/physical_local_child.py'),
+            child_sha256=source_hash('scripts/process_physical_job.py'),
+            methods={method: digest(manifest) for method, manifest in manifests.items()}))
+        path = tmp_path/'local-runtime.json'
+        path.write_bytes(descriptor)
+        path.chmod(0o600)
+        class RecordingLinuxSupervisor(LinuxLocalScientificSupervisor):
+            def __init__(self, authority):
+                super().__init__(authority)
+                self.calls = []
+
+            async def execute(self, prepared, files, cancelled):
+                self.calls.append(prepared['request']['method_id'])
+                return await super().execute(prepared, files, cancelled)
+
+        supervisor = RecordingLinuxSupervisor(PinnedLocalScientificAuthority(path, byte_sha(descriptor)))
+    else:
+        supervisor = TestSupervisor(manifests)
     physical.scientific_supervisor = supervisor
 
     # Upload the exact authored scientific input, then create its root by HTTP.
@@ -172,3 +199,24 @@ def test_no_supervisor_keeps_physical_lane_closed(http_root):
         parameters={'target': 'gravity_disturbance', 'uncertainty_model': 'independent_first_order'}), headers=headers)
     assert response.status_code == 409
     assert response.json()['code'] == 'physical_admission_closed'
+
+
+def test_local_backend_refuses_unrecognized_platform(monkeypatch, tmp_path):
+    monkeypatch.setattr('app.physical_linux_local._platform', lambda: False)
+    authority = PinnedLocalScientificAuthority(tmp_path/'absent.json', '0'*64)
+    assert LinuxLocalScientificSupervisor(authority).authorize(CORRECTION, {}) is None
+
+
+@pytest.mark.skipif(sys.platform != 'linux', reason='Linux descriptor permissions')
+def test_local_descriptor_rejects_changed_bytes(tmp_path):
+    path = tmp_path/'local.json'
+    body = canonical(dict(schema='geophysics.local-scientific-runtime/v1', purpose='local_scientific_only',
+        python='/usr/bin/python3', python_sha256='0'*64, launcher_sha256='0'*64,
+        child_sha256='0'*64, methods={}))
+    path.write_bytes(body)
+    path.chmod(0o600)
+    authority = PinnedLocalScientificAuthority(path, byte_sha(body))
+    assert authority.authorize(CORRECTION, {}) is None
+    path.write_bytes(body+b' ')
+    with pytest.raises(ValueError, match='physical_local_descriptor_pin'):
+        authority.authorize(CORRECTION, {})
