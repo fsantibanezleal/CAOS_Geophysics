@@ -265,6 +265,8 @@ def load_physical_assembly(settings, registry_path, expected_sha256) -> Physical
         os.close(release_fd)
         os.close(release_parent)
     source_policy, manifests, installations = _check_registry(registry, release_raw)
+    from app.m01_release_evidence import m01_release_evidence
+    m01_evidence = m01_release_evidence(release_raw, registry['release_manifest_sha256'])
 
     root = Path(settings.data_dir)
     files = PrivateFiles(root)
@@ -277,6 +279,9 @@ def load_physical_assembly(settings, registry_path, expected_sha256) -> Physical
         assembly = PhysicalAssembly(leases, worker, source_policy_sha256=source_policy,
             approved_manifests=manifests, approved_installations=installations,
             native_metadata=metadata)
+        # Evidence is informational. No scientific supervisor or host authority
+        # is installed by the operator registry or the qualification release.
+        assembly.m01_release_evidence = m01_evidence
         files.close()
         return assembly
     except BaseException:
