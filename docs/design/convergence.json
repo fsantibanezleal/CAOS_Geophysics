@@ -3,7 +3,7 @@
   "sdd_path": "docs/design/SDD.md",
   "sdd_sha256": "35564c64d65affef57ce79f55c4fedef5b71e03ee3e75fd64cb773f0d0055869",
   "assessed_revision": "693582fa8ec4c4057610e4343d2a9c2e30c21c59",
-  "assessed_at": "2026-12-28T02:57:39.226330+00:00",
+  "assessed_at": "2026-12-28T03:05:48.362654+00:00",
   "release": {
     "replacement_accepted": false,
     "class": "legacy-static",
@@ -189,7 +189,7 @@
       "id": "R-006",
       "verdict": "unresolved",
       "declared_gate": "tests/api/test_gravity_l2_upload.py::test_admission_memory_preflight_does_not_import_solver_engines, tests/api/test_gravity_l2_upload.py::test_uploaded_user_survey_runs_isolated_inverse_and_parameter_changes_predictions, and tests/api/test_online_mt.py::test_inverse_parameter_effect_and_independent_oracle.",
-      "note": "Current source reference refreshed after scoped profile bundle or eligibility UI changes; historical execution receipts retain their original revision. At source revision f1cb37ccdc493706715e29c8fbfa4a82c91e7ddf, all three declared current-source API gates passed in one fresh run (3 passed, zero failures/skips; 100.760 s). The JUnit output is bound as a measured receipt. The gates cover authored gravity execution and an independent Choclo response plus parameter-dependent MT predictions; synthetic/local evidence only. Actual-host admission remains R-017, method/data coverage remains R-008, and no field-geology acceptance follows. The current gravity API test source changed after the measured revision. The old receipts remain historical and current-source acceptance requires a fresh run.",
+      "note": "All named local tests passed in one shared invocation at a569d53c. This establishes the specified scoped tests, not full host or field acceptance. Current source reference refreshed after scoped profile bundle or eligibility UI changes; historical execution receipts retain their original revision. At source revision f1cb37ccdc493706715e29c8fbfa4a82c91e7ddf, all three declared current-source API gates passed in one fresh run (3 passed, zero failures/skips; 100.760 s). The JUnit output is bound as a measured receipt. The gates cover authored gravity execution and an independent Choclo response plus parameter-dependent MT predictions; synthetic/local evidence only. Actual-host admission remains R-017, method/data coverage remains R-008, and no field-geology acceptance follows. The current gravity API test source changed after the measured revision. The old receipts remain historical and current-source acceptance requires a fresh run.",
       "evidence": [
         {
           "path": "docs/design/features/project-processing-jobs/tasks.md",
@@ -308,7 +308,20 @@
           "sha256": "7af7bb97a8be3201b1f9a5f884b2bb8ef6f4878b731e370d2b23c1c111d97289"
         }
       ],
-      "receipts": [],
+      "receipts": [
+        {
+          "path": "docs/validation/gates/r-006-a569d53c-1-receipt.json",
+          "sha256": "e73f4a682c23218c809ec2b376667fd4ee6ef4bad123785a3005139785534419"
+        },
+        {
+          "path": "docs/validation/gates/r-006-a569d53c-2-receipt.json",
+          "sha256": "14f23a98ebef37da731d23d189f1684b962903e9273584629bf672a36ec9931f"
+        },
+        {
+          "path": "docs/validation/gates/r-006-a569d53c-3-receipt.json",
+          "sha256": "e6878adfb740d8779eca08daf42f76ad29820de6e3ad0728db49ce99a88fb530"
+        }
+      ],
       "historical_evidence": [
         {
           "path": "tests/api/test_gravity_l2_upload.py",
@@ -827,7 +840,7 @@
       "id": "R-009",
       "verdict": "unresolved",
       "declared_gate": "tests/data/test_fwi_user_data.py::test_lineage_and_no_truth; tests/api/test_gravity_l2_upload.py::test_uploaded_user_survey_runs_isolated_inverse_and_parameter_changes_predictions.",
-      "note": "USGS custody replay verifies 2,226 field measurements and 256 repeat groups, maximum discrepancy 2.04e-10 mGal; field truth and accuracy remain null. This is custody evidence, not field inversion acceptance. The corrected canonical container preserves producer identities and known synthetic truths separately from the QC-only truth-null cl061 field screen. Complete replacement user-data artifact acceptance across all methods remains incomplete. The uploaded M02 integration explicitly asserts `field_truth=null` and `model_accuracy=null` for the held-out result. It does not establish product-wide artifact truth semantics for every method. On 2026-11-02, FWI lineage/no-truth passed, and the uploaded gravity integration passed with field_truth and model_accuracy remaining null while the synthetic input was evaluated only against its independent forward oracle. These modality-specific checks do not establish product-wide truth semantics.",
+      "note": "All named local tests passed in one shared invocation at a569d53c. This establishes the specified scoped tests, not full host or field acceptance. USGS custody replay verifies 2,226 field measurements and 256 repeat groups, maximum discrepancy 2.04e-10 mGal; field truth and accuracy remain null. This is custody evidence, not field inversion acceptance. The corrected canonical container preserves producer identities and known synthetic truths separately from the QC-only truth-null cl061 field screen. Complete replacement user-data artifact acceptance across all methods remains incomplete. The uploaded M02 integration explicitly asserts `field_truth=null` and `model_accuracy=null` for the held-out result. It does not establish product-wide artifact truth semantics for every method. On 2026-11-02, FWI lineage/no-truth passed, and the uploaded gravity integration passed with field_truth and model_accuracy remaining null while the synthetic input was evaluated only against its independent forward oracle. These modality-specific checks do not establish product-wide truth semantics.",
       "evidence": [
         {
           "path": "docs/validation/fwi-canonical-import-20261003.json",
@@ -846,7 +859,16 @@
           "sha256": "36fe19546b8e70b137764485c8df981a43674ece02b35e6f6c9487e1d2fa2f0f"
         }
       ],
-      "receipts": [],
+      "receipts": [
+        {
+          "path": "docs/validation/gates/r-009-a569d53c-1-receipt.json",
+          "sha256": "268ff0160dfc1fad3f2466f693ce494102363ec4b6e9270c37780912429cfc2d"
+        },
+        {
+          "path": "docs/validation/gates/r-009-a569d53c-2-receipt.json",
+          "sha256": "7e5453112e9156b620767ef2e223ed8a3ff6bb285c0be6ef3843967a1088bf14"
+        }
+      ],
       "historical_evidence": [
         {
           "path": "tests/api/test_gravity_l2_upload.py",
@@ -1060,7 +1082,7 @@
       "id": "R-014",
       "verdict": "unresolved",
       "declared_gate": "frontend/e2e/scientific-views.spec.ts and frontend/e2e/animation-controls.spec.ts.",
-      "note": "Current source reference refreshed after scoped profile bundle or eligibility UI changes; historical execution receipts retain their original revision. Named scientific-view and animation browser tests passed for FWI axes, signed scales, recorded playback and 3D-only angle controls. Full modality and supplied-result coverage remains open.",
+      "note": "Historical scientific-views receipt retained as evidence at its original source; current test changed with the linked MT response view. Its current full gate remains unresolved. Current source reference refreshed after scoped profile bundle or eligibility UI changes; historical execution receipts retain their original revision. Named scientific-view and animation browser tests passed for FWI axes, signed scales, recorded playback and 3D-only angle controls. Full modality and supplied-result coverage remains open.",
       "evidence": [
         {
           "path": "frontend/src/api/gravity-l2-contracts.ts",
@@ -1085,13 +1107,13 @@
         {
           "path": "docs/validation/convergence-refresh-2026-11-10.md",
           "sha256": "3d7cfc9916e4b139a90f70cbbc791f83ff1225bd3b3b11dd0cae9909407f3d4a"
-        }
-      ],
-      "receipts": [
+        },
         {
           "path": "docs/validation/gates/scientific-693582fa.json",
           "sha256": "7f6be5e74da3c9436d405bb6f67fda2bf321bac26fa447ed399cce7885b24f3b"
-        },
+        }
+      ],
+      "receipts": [
         {
           "path": "docs/validation/gates/animation-693582fa.json",
           "sha256": "ef0c642ee9ef8dafc3d00c652dcc644c3d1bb4343a62ea383df37c16b5f41484"

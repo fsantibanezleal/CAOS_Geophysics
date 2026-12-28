@@ -1,0 +1,22 @@
+{
+  "schema": "geophysics.pytest-result/v1",
+  "source_revision": "a569d53c3de9489960c2e37302b6105d9f2eb222",
+  "gate": "tests/api/test_gravity_l2_upload.py::test_admission_memory_preflight_does_not_import_solver_engines",
+  "passed": 1,
+  "failed": 0,
+  "skipped": 0,
+  "measured_at": "2026-12-28T03:04:58.395810+00:00",
+  "shared_invocation": [
+    "python",
+    "-B",
+    "-m",
+    "pytest",
+    "-p",
+    "no:cacheprovider",
+    "tests/api/test_gravity_l2_upload.py::test_admission_memory_preflight_does_not_import_solver_engines",
+    "tests/api/test_gravity_l2_upload.py::test_uploaded_user_survey_runs_isolated_inverse_and_parameter_changes_predictions",
+    "tests/api/test_online_mt.py::test_inverse_parameter_effect_and_independent_oracle",
+    "tests/data/test_fwi_user_data.py::test_lineage_and_no_truth",
+    "-q"
+  ]
+}
