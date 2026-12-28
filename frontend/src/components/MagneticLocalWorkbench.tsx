@@ -65,8 +65,19 @@ export function MagneticLocalWorkbench({ es, onCurated }: { es: boolean; onCurat
   const [problem, setProblem] = useState("");
   const [controlsOpen, setControlsOpen] = useState(false);
   const controller = useRef<AbortController | null>(null);
+  const generation = useRef(0);
 
-  useEffect(() => () => controller.current?.abort(), []);
+  useEffect(() => () => { generation.current++; controller.current?.abort(); }, []);
+  // A result belongs to the exact file, declarations and controls used to run it.
+  // Editing any of them invalidates both the displayed result and in-flight work.
+  useEffect(() => {
+    generation.current++;
+    controller.current?.abort();
+    controller.current = null;
+    setProgress(null);
+    setRun(null);
+    setProblem("");
+  }, [file, mapping, source, crs, projected, spacing, holdout, seed, correction, leveling, lagReceipt]);
   const updateSource = (key: keyof typeof source, value: string) => setSource(previous => ({ ...previous, [key]: value }));
   const execute = async () => {
     if (!file || !projected) return;
@@ -79,16 +90,19 @@ export function MagneticLocalWorkbench({ es, onCurated }: { es: boolean; onCurat
     };
     controller.current?.abort();
     const next = new AbortController(); controller.current = next;
+    const current = ++generation.current;
     setProblem(""); setRun(null); setProgress({ stage: "starting" });
     try {
-      const completed = await runMagneticLocal(file, options, { signal: next.signal, onProgress: setProgress });
+      const completed = await runMagneticLocal(file, options, { signal: next.signal,
+        onProgress: value => { if (generation.current === current) setProgress(value); } });
+      if (generation.current !== current || next.signal.aborted) return;
       if(correction && completed.execution.original_csv_sha256!==correction.correctedCsvSha256) throw new Error("Corrected CSV identity mismatch.");
       if(leveling && completed.execution.original_csv_sha256!==leveling.leveledCsvSha256) throw new Error("Leveled CSV identity mismatch.");
       if(lagReceipt && !leveling && !correction && completed.execution.original_csv_sha256!==lagReceipt.alignedCsvSha256) throw new Error("Aligned CSV identity mismatch.");
       setRun(completed); setRunCorrection(correction); setRunLeveling(leveling); setRunLag(lagReceipt); setProgress(null);
     } catch (error) {
-      if (!next.signal.aborted) setProblem(error instanceof Error ? error.message : String(error));
-      setProgress(null);
+      if (generation.current === current && !next.signal.aborted) setProblem(error instanceof Error ? error.message : String(error));
+      if (generation.current === current) setProgress(null);
     } finally { if (controller.current === next) controller.current = null; }
   };
   const busy = progress !== null;
