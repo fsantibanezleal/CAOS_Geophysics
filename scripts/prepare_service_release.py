@@ -237,7 +237,13 @@ def release_bytes(root: Path) -> int:
     no_links(root)
     if not root.is_dir():
         raise ValueError("release directory absent")
-    allowed_env_links = {".venv/bin/python", ".venv/bin/python3", ".venv/bin/python3.12", ".venv/lib64"}
+    # Runtime staging permits spaces in wheel assets and installs two venvs.
+    # Keep source and web member validation strict. A measurement never follows
+    # a link and does not replace the separately required runtime inventory.
+    from stage_service_runtime import runtime_relative
+    from stage_python_runtime import NAME as runtime_name, RUNTIMES
+    interpreter = (RUNTIMES / runtime_name / "python/bin/python3.12").as_posix()
+    envs = {".venv", ".venv-gravity"}
     pending, total, entries = [root], 0, 0
     while pending:
         with os.scandir(pending.pop()) as scan:
@@ -246,9 +252,16 @@ def release_bytes(root: Path) -> int:
                 if entries > 262144:
                     raise ValueError("release measurement entry bound exceeded")
                 path = Path(item.path)
-                name = safe_relative(path.relative_to(root).as_posix())
+                name = path.relative_to(root).as_posix()
+                env, _, member = name.partition("/")
+                if env in envs and member:
+                    runtime_relative(member)
+                else:
+                    safe_relative(name)
                 if item.is_symlink():
-                    if name not in allowed_env_links:
+                    expected = {"bin/python": "python3.12", "bin/python3": "python3.12",
+                                "bin/python3.12": interpreter, "lib64": "lib"}
+                    if env not in envs or member not in expected or os.readlink(path) != expected[member]:
                         raise ValueError("unexpected release measurement link")
                     continue  # Not followed or hashed; this is not runtime/dependency acceptance.
                 no_links(path)

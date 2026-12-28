@@ -205,6 +205,37 @@ def test_capacity_and_retention(tmp_path):
         service.mem_available("MemTotal: 8000 kB\n")
 
 
+def test_release_measurement_accepts_runtime_assets_only(tmp_path):
+    service = module()
+    root = tmp_path / "release"
+    asset = root / ".venv-gravity/lib/site-packages/scipy/Transparent Busy.ani"
+    asset.parent.mkdir(parents=True)
+    asset.write_bytes(b"12345")
+    assert service.release_bytes(root) == 5
+    (root / "web").mkdir()
+    (root / "web/unsafe name").write_bytes(b"x")
+    with pytest.raises(ValueError, match="unsafe relative member"):
+        service.release_bytes(root)
+
+
+def test_release_measurement_does_not_follow_runtime_links(tmp_path):
+    service = module()
+    root = tmp_path / "release"
+    env = root / ".venv-gravity"
+    (env / "bin").mkdir(parents=True)
+    (env / "lib").mkdir()
+    (env / "bin/python3.12").write_bytes(b"123")
+    try:
+        (env / "bin/python").symlink_to("python3.12")
+        (env / "lib64").symlink_to("lib", target_is_directory=True)
+    except OSError:
+        pytest.skip("symlink creation unavailable")
+    assert service.release_bytes(root) == 3
+    (env / "bin/escape").symlink_to(tmp_path / "outside")
+    with pytest.raises(ValueError, match="unexpected release measurement link"):
+        service.release_bytes(root)
+
+
 def test_activation_and_rollback():
     # Ordering is tested against the real committed installer, not called on this workstation.
     text = (ROOT / "deploy/activate-service.sh").read_text(encoding="utf-8")

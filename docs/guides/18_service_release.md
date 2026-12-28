@@ -182,6 +182,10 @@ filesystem; do not subtract them twice. Reserve the actual incoming/extracted
 release, measured API environment installation, job scratch and API/worker/
 controller memory. A percentage of the whole host is not the admission rule.
 Measurement does not delete releases or claim their scientific qualification.
+Logical release bytes include regular files in both runtime environments.
+The collector accepts runtime asset names used by the staged wheels and skips
+only the registered virtual-environment links without traversing them. The
+separate runtime inventory still verifies the installed files and interpreter.
 
 Systemd limits apply to the whole API or worker service, not to a scientifically
 unqualified method or an imaginary per-job disk sandbox. The Unix socket is
