@@ -40,3 +40,11 @@ or `python data-pipeline/ingest.py --source-id pygimli-koenigsee`. To import a p
 copy, add `--file <local-original>` to the corresponding command. The receipt reports
 the derivative path and SHA-256. Provider links and rights are in `data/source-ledger.json`.
 The source-specific inverse workflows have separate validation requirements.
+
+## Bounded SEG-Y trace QC
+
+The [local trace reader](../../../guides/seg-y-trace-qc.md) checks the
+revision, fixed-length flag, metre units, binary and per-trace sampling,
+coordinate scalar, finite amplitudes, source/receiver counts and exact
+source digest. It supports only the declared subset and returns no inversion
+or field-truth claim. The HTTP raw envelope remains a separate custody step.
