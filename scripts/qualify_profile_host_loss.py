@@ -22,7 +22,7 @@ EVIDENCE = Path('/var/lib/geophysics-deploy')
 LOSS_RECEIPT = EVIDENCE/'control-5029b2fc-loss-6fcb77f609f9.json'
 LOSS_SHA = '722ef80af2488b706795419eaaab805363c80dda476d799eec16c49d02a74e50'
 LOST_JOB = 'c65ba95a-0b90-4f2a-9178-47731d9a09d7'
-INTERRUPTED_JOB = '8b6ba167-4501-468b-b433-b6091be0cc81'
+INTERRUPTED_JOB = 'e06380a1-c083-4792-9daf-17cf707c4d9e'
 PHASE = 'startup'
 
 
@@ -100,9 +100,18 @@ def intervene(job, mode):
                     try:
                         args = Path(f'/proc/{pid}/cmdline').read_bytes().rstrip(b'\0').split(b'\0')
                         status = Path(f'/proc/{pid}/status').read_text()
-                        uid = json.loads(CONFIG.read_bytes())['uid']
-                        require(str(BASE/'science-source/scripts/profile_linux_child.py').encode() in args and
-                                args[-1] == str(CUSTODY/job/'inputs/launch.json').encode() and
+                        config = json.loads(CONFIG.read_bytes())
+                        uid = config['uid']
+                        launch = CUSTODY/job/'inputs/launch.json'
+                        launch_fd = os.open(launch, os.O_RDONLY|os.O_NOFOLLOW)
+                        with os.fdopen(launch_fd, 'rb') as stream:
+                            info = os.fstat(stream.fileno())
+                            require(info.st_uid == 0 and not info.st_mode & 0o022 and 0 < info.st_size <= 65536)
+                            spec = json.loads(stream.read(65537))
+                        command = spec['command']
+                        require(command[0] == config['python'] and
+                                command[3] == str(BASE/'science-source/scripts/process_profile_job.py') and
+                                command[command.index('--job-id')+1] == job and args == [s.encode() for s in command] and
                                 re.search(rf'^Uid:\s+{uid}\s+{uid}\s+{uid}\s+{uid}$', status, re.M) and
                                 re.search(r'^NoNewPrivs:\s+1$', status, re.M) and
                                 not select.select([fd], [], [], 0)[0] and show(service)['MainPID'] == str(pid))
