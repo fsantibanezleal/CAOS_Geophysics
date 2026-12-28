@@ -432,8 +432,10 @@ def final_unit_cpu(unit):
                             capture_output=True,timeout=3,check=True)
     require(len(result.stdout) <= 8192,"cpu_manager_response")
     fields = dict(line.split("=",1) for line in result.stdout.decode("ascii").splitlines())
-    require(fields.get("MainPID") == "0" and fields.get("SubState") == "exited" and
-            fields.get("Result") == "success","cpu_not_final")
+    state, result = fields.get("SubState"), fields.get("Result")
+    require(fields.get("MainPID") == "0" and
+            ((state == "exited" and result == "success") or
+             (state == "failed" and result not in (None,"","success"))),"cpu_not_final")
     usage = fields.get("CPUUsageNSec","")
     require(re.fullmatch(r"[0-9]{1,19}",usage) and 0 < int(usage) < 2**63,"cpu_unavailable")
     return dict(schema="geophysics.profile-unit-cpu/v1",unit=unit,source="systemd-CPUUsageNSec",
@@ -1098,6 +1100,13 @@ def execute(configuration,module,identifier):
         require(mounted_fd is not None and samples > 0 and memory_reads > 0,"resource_observation_missing")
         if stopped is None and terminal.get("Result") == "success" and terminal.get("ExecMainStatus") == "0":
             unit_cpu = final_unit_cpu(unit)
+        elif terminal.get("SubState") == "failed":
+            # Preserve a failed unit's final CPU when retained by systemd.
+            # Missing telemetry must not replace the original failure outcome.
+            try:
+                unit_cpu = final_unit_cpu(unit)
+            except (ValueError,OSError,subprocess.SubprocessError,UnicodeError):
+                pass
         require(set(os.listdir(mounted_fd)) <= {"result.json","stderr.txt",".pygimli-config",".matplotlib"},"unknown_mounted_stage")
         # Re-read under the nonroot identity; root must never open uploaded files.
         # Cancellation or changed relations leave copies as explicit retained debt.

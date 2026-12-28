@@ -40,7 +40,19 @@ receipts have SHA-256 `923701fd397ec8b51e175ff99bd332ffce708976c5c82eb7812b25747
 worker lock using `recover_job`, with its state unchanged. The revised
 driver records fixed stages and archives failed jobs before returning.
 
-The ERT upper-dimensional resource gate remains failed. The existing byte-only
+After the exact ERT archive was recovered, the traveltime control ran.
+Job `f6c09590-b558-4d9d-abf0-9c1940521fbc` failed after 23.578 seconds.
+Its kernel memory peak was 2,147,483,648 bytes with `oom_kill=1` and
+8,192 bytes sampled scratch. Extinction and guardian completion were proved.
+The failed job was archived under the worker lock without changing its state.
+The custody receipt SHA-256 is
+`017783f0c95c08cb6e45105a7246db4a38c06cf7d94a03f8638cee16f71ba63e`;
+the outer receipt SHA-256 is
+`e90c3fdf1881e56fb24884e13d91975d66360328939df1476c4e5df2484408fb`.
+The failed-unit CPU recording change is source-level only and was not
+present in these historical scientific receipts.
+
+Both upper-dimensional resource gates remain failed. The existing byte-only
 preflight estimate does not bound native solver allocations. Further work
 requires a dimension/geometry-aware native memory model or a scientifically
 equivalent bounded solver, with actual-host evidence. No production

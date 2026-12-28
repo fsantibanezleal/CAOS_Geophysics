@@ -53,6 +53,8 @@ in that unit, including native work, and excludes the API, worker, root
 supervisor and guardian. It does not separate native method CPU from wrapper
 CPU or imply nanosecond measurement precision. An unavailable counter fails
 the new successful execution. The final read occurs before stopping the unit.
+Failed units also retain the final counter when systemd exposes it. An
+unavailable failed-unit counter remains absent and never overrides the failure.
 
 Scratch samples measure allocated bytes on the bounded private tmpfs, excluding
 separately held inputs. Sampling can miss short-lived allocations and is not

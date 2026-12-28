@@ -16,6 +16,8 @@ spec.loader.exec_module(supervisor)
     ("exited","123456","success",True), ("running","123456","success",False),
     ("exited","[not set]","success",False), ("exited","0","success",False),
     ("exited","123456","exit-code",False), ("exited","-1","success",False),
+    ("failed","123456","oom-kill",True), ("failed","123456","success",False),
+    ("failed","[not set]","oom-kill",False),
 ])
 def test_final_counter_requires_successful_exited_unit(monkeypatch,state,usage,result,valid):
     unit = "geophysics-profile-"+str(uuid4())+".service"
