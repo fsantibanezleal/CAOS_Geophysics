@@ -26,3 +26,16 @@ export function fwiTraceSpectrum(samples: ArrayLike<number>, dt: number) {
   const power = frequencies.map((_,i)=>(real[i]**2+imag[i]**2)*dt/windowEnergy*(i===0||i===size/2?1:2));
   return { frequencies, power, fft_size: size, sample_count: n, frequency_step_hz: 1/(size*dt) };
 }
+
+/** Locate the first maximum absolute observed sample in an original trace. */
+export function fwiTracePeak(values: ArrayLike<number>, offset: number, count: number) {
+  if (!Number.isSafeInteger(offset) || !Number.isSafeInteger(count) || offset < 0 || count < 1 || offset + count > values.length)
+    throw new Error("Invalid trace bounds");
+  let index = 0, magnitude = -1;
+  for (let i = 0; i < count; i++) {
+    const value = values[offset + i];
+    if (!Number.isFinite(value)) throw new Error("Nonfinite trace");
+    if (Math.abs(value) > magnitude) { magnitude = Math.abs(value); index = i; }
+  }
+  return index;
+}

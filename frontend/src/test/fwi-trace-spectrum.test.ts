@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fwiTraceSpectrum } from "../api/fwi-trace-spectrum";
+import { fwiTraceSpectrum, fwiTracePeak } from "../api/fwi-trace-spectrum";
 
 describe("FWI trace spectrum", () => {
   it("matches a direct DFT and integrated Hann-window power", () => {
@@ -20,5 +20,16 @@ describe("FWI trace spectrum", () => {
     expect(()=>fwiTraceSpectrum([1,2,NaN,3],.001)).toThrow();
     expect(()=>fwiTraceSpectrum([1,2,3,4],0)).toThrow();
     expect(fwiTraceSpectrum(Array(16).fill(2),.001).power.every(v=>v===0)).toBe(true);
+  });
+});
+
+describe("observed trace peak", () => {
+  it("uses absolute amplitude, original offset and first tie", () => {
+    expect(fwiTracePeak([100,-4,4,1,200],1,3)).toBe(0);
+    expect(fwiTracePeak([0,1,-9,2],1,3)).toBe(1);
+  });
+  it("rejects invalid or nonfinite traces", () => {
+    expect(()=>fwiTracePeak([1],0,2)).toThrow();
+    expect(()=>fwiTracePeak([NaN],0,1)).toThrow();
   });
 });

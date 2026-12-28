@@ -4,7 +4,7 @@ import { FWI_METHODS, readFwiFiles, type FwiAdmission, type FwiMethod, type FwiS
 import { Heatmap, Plot } from "./ScientificPlots";
 import { downloadInspection } from "./result-view-data";
 import { formatForCurrentLocale as format } from "../lib/number-format";
-import { fwiTraceSpectrum } from "../api/fwi-trace-spectrum";
+import { fwiTraceSpectrum, fwiTracePeak } from "../api/fwi-trace-spectrum";
 import { FwiReceiverFitReview } from "./FwiReceiverFitReview";
 import { fwiScheduleComparison } from "../api/fwi-schedule-comparison";
 
@@ -57,6 +57,8 @@ export function FwiLocalInstrument({admitted,es}:{admitted:FwiAdmission;es:boole
   const receiverCoordinates=q.acquisition.receivers_m.map(point=>point[0]);
   const receiverRange:[number,number]=[receiverCoordinates[0]-(receiverCoordinates[1]-receiverCoordinates[0])/2,receiverCoordinates[receivers-1]+(receiverCoordinates[receivers-1]-receiverCoordinates[receivers-2])/2];
   const timeExtentLabel=`t [s] · 0 → ${formatForCurrentLocale(time[samples-1], { minimumFractionDigits: 4, maximumFractionDigits: 4 })}`;
+  const peak=useMemo(()=>fwiTracePeak(arrays.observed,(shot*receivers+receiver)*samples,samples),[arrays,shot,receiver,receivers,samples]);
+  useEffect(()=>{setSample(peak);},[peak,shot,receiver]);
   const datum=(shot*receivers+receiver)*samples+sample;
   const historySelection=fwiHistorySelection(state,historyIndex??iteration);
   const slice=(name:string)=>Array.from(arrays[name].subarray((shot*receivers+receiver)*samples,(shot*receivers+receiver+1)*samples));
@@ -78,6 +80,7 @@ export function FwiLocalInstrument({admitted,es}:{admitted:FwiAdmission;es:boole
       {numeric(t("Source shot index","Índice de disparo"),shot,0,shots-1,setShot)}
       {numeric(t("Original receiver index","Índice original de receptor"),receiver,0,receivers-1,setReceiver)}
       {numeric(t("Original time-sample index","Índice original de muestra temporal"),sample,0,samples-1,setSample)}
+      <button className="btn" onClick={()=>setSample(peak)}>{t("Inspect peak observed amplitude","Inspeccionar amplitud observada máxima")}</button>
     </div>
     <output className="processing-value-readout" data-testid="fwi-exact-sample">S={shot} R={receiver} x={q.acquisition.receivers_m[receiver][0]} m · t={formatForCurrentLocale(time[sample], { minimumFractionDigits: 4, maximumFractionDigits: 4 })} s · {t("observed","observado")}={format(arrays.observed[datum])} · {t("predicted","predicho")}={format(arrays[method+"-predicted"][datum])} · Δ={format(arrays[method+"-residual"][datum])} [point-source-amplitude] · {m.active_receivers[receiver]?t("fitted receiver","receptor ajustado"):t("withheld receiver","receptor reservado")}</output>
     <details className="processing-provenance"><summary>{t("Inspect terminal fit by receiver","Inspeccionar ajuste terminal por receptor")}</summary>
