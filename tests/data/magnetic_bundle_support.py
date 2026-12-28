@@ -13,11 +13,11 @@ def make_candidates():
                 (value, penalty) for value in betas for penalty in ("l2", "sparse_smallness"))]
 
 
-def make_manifest(intent="local_calibrate", status="failed"):
+def make_manifest(intent="local_calibrate", status="failed", *, request_document=None):
     candidates = make_candidates()
     history_members, history_payloads = bundle.encode_history_table([], candidates)
     request_metadata, request_members, request_payloads = bundle.encode_request_metadata(
-        encode(protocol_request()))
+        encode(protocol_request() if request_document is None else request_document))
     payloads = {**history_payloads, **request_payloads}
     members = history_members + request_members
     names = [member["name"] for member in history_members]
@@ -46,30 +46,40 @@ def make_manifest(intent="local_calibrate", status="failed"):
     return manifest, payloads
 
 
-def make_complete_schema_fixture():
+def make_complete_schema_fixture(*, sparse_selected=False, small_mesh=False):
     """Build a consistency fixture, not solver output or scientific evidence."""
     import numpy as np
     import magnetic_survey_bundle as bundle
     from magnetic_survey import plan_geometry
     from magnetic_survey_json import canonical, parse_request
+    from magnetic_survey_support import descriptor
 
     request_doc = protocol_request()
+    if small_mesh:
+        mesh = request_doc["geometry"]["mesh"]
+        for axis, widths in (("x", [200, 200]), ("y", [600, 600]), ("z", [150, 250])):
+            mesh[f"widths_{axis}_m"] = descriptor("float64", [2], widths)
+        mesh["active"] = descriptor("bool", [8], [True] * 8)
+        for key, value in (("lower_si", 0.), ("upper_si", .1), ("start_si", 0.), ("reference_si", 0.)):
+            request_doc["prior"][key] = descriptor("float64", [8], [value] * 8)
     request_raw = encode(request_doc)
     plan = plan_geometry(parse_request(request_raw))
-    manifest, payloads = make_manifest("local_calibrate", "complete")
+    manifest, payloads = make_manifest("local_calibrate", "complete", request_document=request_doc)
     result = manifest["result"]
     candidates = make_candidates()
     for candidate in candidates:
-        if candidate["id"] == "candidate-00":
+        if candidate["id"] == "candidate-00" or (sparse_selected and candidate["id"] == "candidate-01"):
             candidate["status"] = "complete"
             candidate["folds"] = [{
                 "fold": fold, "status": "converged", "reason": None,
                 "n_rows": len(plan["partition"]["folds"][fold]["validation_rows"]["data"]),
                 "n_components": 3 * len(plan["partition"]["folds"][fold]["validation_rows"]["data"]),
-                "phi_d": 0., "rms_nT": 0., "normalized_rms": 0.,
+                "phi_d": (3. * len(plan["partition"]["folds"][fold]["validation_rows"]["data"])
+                          if sparse_selected and candidate["id"] == "candidate-00" else 0.),
+                "rms_nT": 0., "normalized_rms": 0.,
                 "kkt_inf": 0., "model_sha256": "b" * 64,
             } for fold in range(3)]
-            candidate["score"] = 0.
+            candidate["score"] = 1. if sparse_selected and candidate["id"] == "candidate-00" else 0.
         else:
             candidate["folds"] = [{
                 "fold": fold, "status": "failed", "reason": "not_selected_in_schema_fixture",
@@ -109,7 +119,7 @@ def make_complete_schema_fixture():
         "sha256": partition["sha256"],
     }
     result["candidates"] = candidates
-    result["selected"] = "candidate-00"
+    result["selected"] = "candidate-01" if sparse_selected else "candidate-00"
     a = plan["preflight"]["active_cells"]
     chi = np.zeros(a, dtype=np.float64)
     mesh_sha = bundle.hashlib.sha256(canonical(request_doc["geometry"]["mesh"])).hexdigest()
@@ -134,7 +144,7 @@ def make_complete_schema_fixture():
     result["metrics"] = {
         "development": metric(partition["development_rows"]["data"]),
         "outer": metric(partition["outer_rows"]["data"]),
-        "l2_baseline": "candidate-00", "sparse_comparison": None,
+        "l2_baseline": "candidate-00", "sparse_comparison": "candidate-01" if sparse_selected else None,
     }
     result["history"] = {"codec": "magnetic-history-table-1",
                          "index": {"member": "history-index.npy"},
@@ -144,7 +154,12 @@ def make_complete_schema_fixture():
                              "resolution_arrays": None, "resources": None}
     result["claims"] = {"full_method_accepted": False, "field_source_verified": False,
                          "geology_truth_known": False, "online_admitted": False}
-    history_members, history_payloads = bundle.encode_history_table([], candidates)
+    history = ([{"candidate": "candidate-01", "fold": -1, "phase": "irls_fixed",
+                 "outer_iteration": 1, "inner_iteration": 1, "beta": candidates[1]["beta"],
+                 "epsilon_q": .001, "phi_d": 0., "phi_regularizer": 0., "objective": 0.,
+                 "kkt_inf": 0., "model_sha256": model_sha, "status": "converged"}]
+               if sparse_selected else [])
+    history_members, history_payloads = bundle.encode_history_table(history, candidates)
     members = [member for member in members if member["name"] not in {
         "history-index.npy", "history-numeric.npy", "history-model-hash-words.npy"}]
     members.extend(history_members)

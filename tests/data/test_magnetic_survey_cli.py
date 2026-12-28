@@ -12,6 +12,8 @@ from pathlib import Path
 import subprocess
 import sys
 
+import pytest
+
 from magnetic_survey_support import encode, request, rehash
 
 
@@ -157,6 +159,165 @@ def test_hash_bound_source_cannot_be_paired_with_different_observations(tmp_path
     assert result.returncode == 2
     assert "do not match the sealed observations" in json.loads(result.stdout)["message"]
     assert not output.exists()
+
+
+@pytest.mark.parametrize("bad_csv", [
+    lambda raw: b"\xef\xbb\xbf" + raw,
+    lambda raw: raw.replace(b"\n", b"\r\n"),
+    lambda raw: raw[:-1],
+    lambda raw: raw.replace(b",0.0,", b",NaN,", 1),
+    lambda raw: raw + b"extra,0,0,0\n",
+    lambda raw: raw.replace(b"row_id,E_nT,N_nT,U_nT", b"row_id,N_nT,E_nT,U_nT", 1),
+])
+def test_owner_csv_rejection_never_publishes_prepared_request(tmp_path, monkeypatch, capsys, bad_csv):
+    import run_magnetic_survey as cli
+
+    root = tmp_path / "data"
+    root.mkdir()
+    monkeypatch.setenv("GEOPHYSICS_LOCAL_DATA_ROOT", str(root))
+    template = request()
+    template_path, original = tmp_path / "template.json", tmp_path / "owner.csv"
+    template_path.write_bytes(encode(template))
+    raw = _source_csv(template)
+    original.write_bytes(bad_csv(raw))
+    output = root / "prepared.json"
+    code = cli.main(["prepare", "--template", str(template_path), "--original", str(original), "--output", str(output)])
+    error = json.loads(capsys.readouterr().out)
+    assert code == 2 and error["schema"] == "magnetic-local-error-1"
+    assert not output.exists() and original.read_bytes() == bad_csv(raw)
+
+
+@pytest.mark.parametrize("wall", ["0", "-1", "120.01", "nan", "inf"])
+def test_calibration_rejects_invalid_wall_cap_before_solver(tmp_path, monkeypatch, capsys, wall):
+    import run_magnetic_survey as cli
+
+    root = tmp_path / "data"
+    root.mkdir()
+    monkeypatch.setenv("GEOPHYSICS_LOCAL_DATA_ROOT", str(root))
+    doc = request()
+    original = _source_csv(doc)
+    source, config = tmp_path / "owner.csv", tmp_path / "request.json"
+    source.write_bytes(original)
+    config.write_bytes(_request_for_original(original, doc))
+    original_import = builtins.__import__
+
+    def guard(name, *args, **kwargs):
+        if name in {"magnetic_candidate_matrix", "magnetic_exact_matrix", "magnetic_final_refit"}:
+            raise AssertionError(f"solver imported for invalid cap: {name}")
+        return original_import(name, *args, **kwargs)
+
+    monkeypatch.setattr(builtins, "__import__", guard)
+    output = root / "calibration"
+    code = cli.main(["calibrate", "--request", str(config), "--original", str(source),
+                     "--output-dir", str(output), "--wall-seconds", wall])
+    error = json.loads(capsys.readouterr().out)
+    assert code == 2 and "wall-seconds" in error["message"]
+    assert not output.exists() and source.read_bytes() == original
+
+
+def test_owner_unresolved_rights_and_oversized_request_fail_closed(tmp_path, monkeypatch, capsys):
+    import run_magnetic_survey as cli
+
+    root = tmp_path / "data"
+    root.mkdir()
+    monkeypatch.setenv("GEOPHYSICS_LOCAL_DATA_ROOT", str(root))
+    doc = request()
+    doc["source"]["rights"] = "unresolved"
+    original = _source_csv(doc)
+    source, config = tmp_path / "owner.csv", tmp_path / "request.json"
+    source.write_bytes(original)
+    config.write_bytes(_request_for_original(original, doc))
+    output = root / "run"
+    args = ["run", "--request", str(config), "--original", str(source), "--output-dir", str(output)]
+    assert cli.main(args) == 2
+    assert "rights" in json.loads(capsys.readouterr().out)["message"]
+    assert not output.exists()
+    with config.open("wb") as stream:
+        stream.truncate(cli.MAX_REQUEST_BYTES + 1)
+    assert cli.main(args) == 2
+    assert "byte count" in json.loads(capsys.readouterr().out)["message"]
+    assert not output.exists() and source.read_bytes() == original
+
+
+def test_independently_authored_owner_csv_prepare_validate(tmp_path):
+    root = tmp_path / "data"
+    root.mkdir()
+    template = request()
+    template["source"].update(id="owner-control", citation="Authored owner CSV control")
+    template_path = tmp_path / "template.json"
+    template_path.write_bytes(encode(template))
+    # Construct measurements independently of the template observation array.
+    lines = ["row_id,E_nT,N_nT,U_nT"]
+    expected = []
+    for i, row_id in enumerate(template["acquisition"]["row_ids"]):
+        values = (i * .125, -i * .25, 2.5 + i * .0625)
+        expected.extend(values)
+        lines.append(",".join([row_id, *(str(v) for v in values)]))
+    original = ("\n".join(lines) + "\n").encode("utf-8")
+    source, prepared = tmp_path / "owner.csv", root / "request.json"
+    source.write_bytes(original)
+    result = _run(["prepare", "--template", template_path, "--original", source, "--output", prepared], root)
+    assert result.returncode == 0, result.stdout + result.stderr
+    bound = json.loads(prepared.read_bytes())
+    assert bound["observations"]["values"]["data"] == expected
+    assert bound["source"]["original_sha256"] == hashlib.sha256(original).hexdigest()
+    result = _run(["validate", "--request", prepared, "--original", source, "--output", root / "geometry.json"], root)
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert json.loads(result.stdout)["claims"]["full_method_accepted"] is False
+    assert source.read_bytes() == original
+
+
+@pytest.mark.parametrize("stage", ["candidate_matrix", "final_refit"])
+def test_calibration_failure_exit_never_reports_success(tmp_path, monkeypatch, capsys, stage):
+    import magnetic_candidate_matrix
+    import magnetic_final_refit
+    import run_magnetic_survey as cli
+
+    root = tmp_path / "data"
+    root.mkdir()
+    monkeypatch.setenv("GEOPHYSICS_LOCAL_DATA_ROOT", str(root))
+    doc = request()
+    original = _source_csv(doc)
+    source, config = tmp_path / "owner.csv", tmp_path / "request.json"
+    source.write_bytes(original)
+    config.write_bytes(_request_for_original(original, doc))
+    def matrix(*_a, **kw):
+        assert kw["wall_seconds"] == 120.
+        return {"selected": None if stage == "candidate_matrix" else "candidate-01",
+                "claims": {"candidate_matrix_complete": stage != "candidate_matrix"}}
+    monkeypatch.setattr(magnetic_candidate_matrix, "run_matrix", matrix)
+    def failed_refit(*_a, **_kw):
+        assert stage == "final_refit"
+        return {"status": "failed", "receipt_sha256": "a" * 64, "claims": {"method_accepted": False}}
+    monkeypatch.setattr(magnetic_final_refit, "run_final_refit", failed_refit)
+    code = cli.main(["calibrate", "--request", str(config), "--original", str(source),
+                     "--output-dir", str(root / "run"), "--wall-seconds", "120"])
+    receipt = json.loads(capsys.readouterr().out)
+    assert code == 3 and receipt["status"] == "failed" and receipt["stage"] == stage
+    assert not list(root.rglob("CURRENT.json"))
+
+
+def test_sparse_selected_bundle_import_and_view(tmp_path):
+    from magnetic_bundle_support import make_complete_schema_fixture
+    import magnetic_survey_bundle as bundle
+
+    root = tmp_path / "data"
+    root.mkdir()
+    manifest, payloads = make_complete_schema_fixture(sparse_selected=True, small_mesh=True)
+    source, destination = root / "source", root / "imported"
+    bundle.write_bundle_generation(source, manifest, payloads)
+    imported = _run(["import", "--bundle-dir", source, "--output-dir", destination], root)
+    assert imported.returncode == 0, imported.stdout + imported.stderr
+    assert json.loads(imported.stdout)["selected"] == "candidate-01"
+    reopened, arrays = bundle.read_bundle_generation(destination)
+    assert reopened == manifest and arrays == payloads
+    output = root / "view.json"
+    view = _run(["view", "--bundle-dir", destination, "--output", output], root)
+    assert view.returncode == 0, view.stdout + view.stderr
+    projected = json.loads(output.read_bytes())
+    assert projected["selected"] == "candidate-01"
+    assert projected["history"][0]["phase"] == "irls_fixed"
+    assert projected["claims"]["full_method_accepted"] is False
 
 
 def test_calibration_orchestration_records_unaccepted_science(monkeypatch, tmp_path, capsys):

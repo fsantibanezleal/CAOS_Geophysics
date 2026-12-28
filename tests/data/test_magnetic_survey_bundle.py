@@ -51,6 +51,64 @@ def test_roundtrip_and_interrupted_generation(tmp_path, monkeypatch):
     assert still_current["generation_sha256"] == first["generation_sha256"]
 
 
+@pytest.mark.parametrize("failure", ["member_fsync", "pointer_fsync", "cross_volume"])
+def test_generation_failure_preserves_selected_pointer(tmp_path, monkeypatch, failure):
+    import errno
+
+    first, payloads = make_manifest("local_calibrate", "failed")
+    replacement, replacement_payloads = make_manifest("local_evaluate", "ineligible")
+    root = tmp_path / "store"
+    bundle.write_bundle_generation(root, first, payloads)
+    pointer = (root / "CURRENT.json").read_bytes()
+    real_fsync = bundle.os.fsync
+    calls = 0
+
+    def interrupted_fsync(fd):
+        nonlocal calls
+        calls += 1
+        # One fsync per member, then manifest, then the temporary pointer.
+        target = 1 if failure == "member_fsync" else len(replacement_payloads) + 2
+        if failure != "cross_volume" and calls == target:
+            raise OSError(errno.ENOSPC, "injected disk full")
+        return real_fsync(fd)
+
+    def cross_volume(*_args):
+        raise OSError(errno.EXDEV, "injected cross-volume replacement")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(bundle.os, "fsync", interrupted_fsync)
+        if failure == "cross_volume":
+            patch.setattr(bundle.os, "replace", cross_volume)
+        with pytest.raises(OSError):
+            bundle.write_bundle_generation(root, replacement, replacement_payloads)
+    assert (root / "CURRENT.json").read_bytes() == pointer
+    restored, restored_payloads = bundle.read_bundle_generation(root)
+    assert restored == first and restored_payloads == payloads
+
+
+@pytest.mark.parametrize("attack", ["traversal", "missing_generation", "wrong_hash", "truncated_member"])
+def test_corrupt_generation_never_reads_as_success(tmp_path, attack):
+    manifest, payloads = make_manifest()
+    root = tmp_path / "store"
+    receipt = bundle.write_bundle_generation(root, manifest, payloads)
+    pointer_path = root / "CURRENT.json"
+    pointer = json.loads(pointer_path.read_bytes())
+    if attack == "truncated_member":
+        name = next(iter(payloads))
+        member = root / "generations" / receipt["generation"] / name
+        member.write_bytes(member.read_bytes()[:-1])
+    else:
+        if attack == "traversal":
+            pointer["generation"] = "../outside"
+        elif attack == "missing_generation":
+            pointer["generation"] = "g-" + "0" * 32
+        else:
+            pointer["generation_sha256"] = "0" * 64
+        pointer_path.write_text(json.dumps(pointer), encoding="utf-8")
+    with pytest.raises(InputError):
+        bundle.read_bundle_generation(root)
+
+
 @pytest.mark.parametrize("attack", ["extra", "hash", "plan", "request", "oversized", "truncated"])
 def test_export_closure_rejects_tampering(attack):
     blob = export_geometry(parse_request(encode(request())))
