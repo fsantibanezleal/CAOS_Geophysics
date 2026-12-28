@@ -1,0 +1,23 @@
+{
+  "schema": "geophysics.gate-receipt/v1",
+  "requirement": "R-014",
+  "gate": "frontend/e2e/animation-controls.spec.ts",
+  "verdict": "pass",
+  "source_revision": "7a69fe89ab63bfaeae248cdb058415b8380445b1",
+  "measured_at": "2026-12-28T04:33:06.840480+00:00",
+  "command": [
+    "node",
+    "node_modules/@playwright/test/cli.js",
+    "test",
+    "-c",
+    "playwright.r014-r015.config.ts",
+    "animation-controls.spec.ts"
+  ],
+  "gate_sha256": "b33f72e9e99f69bd799a101e2d899cddbb806a38f49f0ce2159ee2be8a8d29b9",
+  "outputs": [
+    {
+      "path": "docs/validation/gates/animation-7a69fe89-results.json",
+      "sha256": "aabdccd448c7ff5a3114038ab85ad7eeff2e777bc081c4eaeae75069d78a5600"
+    }
+  ]
+}

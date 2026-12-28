@@ -1,0 +1,24 @@
+{
+  "schema": "geophysics.browser-result/v1",
+  "source_revision": "7a69fe89ab63bfaeae248cdb058415b8380445b1",
+  "measured_at": "2026-12-28T04:33:06.840480+00:00",
+  "gate": "frontend/e2e/animation-controls.spec.ts",
+  "stats": {
+    "startTime": "2026-12-28T04:32:11.106Z",
+    "duration": 11100.812000000002,
+    "expected": 2,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  },
+  "tests": [
+    {
+      "title": "stored wave time links the central-shot gathers and exact data selection exits wave playback",
+      "ok": true
+    },
+    {
+      "title": "FWI playback displays distinct recorded wave and inversion states with physical time",
+      "ok": true
+    }
+  ]
+}
