@@ -31,6 +31,16 @@ def test_gravity_runtime_source_audit_pins_are_in_bundle_inventory():
     assert "runtime-pins-linux-cp312.json" in audit
 
 
+def test_physical_native_bundle_requires_exact_source_inventory():
+    service = module()
+    tracked = {p.relative_to(ROOT).as_posix() for p in (ROOT / "scripts/native").iterdir() if p.is_file()}
+    selected = service.physical_native_sources(tracked)
+    assert "scripts/native/physical_launch_linux.c" in selected
+    assert "scripts/native/physical_drain_linux.h" in selected
+    with pytest.raises(ValueError, match="native source inventory missing"):
+        service.physical_native_sources(tracked - {"scripts/native/physical_launch_linux.c"})
+
+
 def fixture(tmp_path):
     source = tmp_path / "source"
     build = source / "frontend/dist"

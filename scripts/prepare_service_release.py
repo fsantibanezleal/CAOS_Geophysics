@@ -286,6 +286,15 @@ def collect_capacity(root: Path, current: str, rollbacks: list[str], *, addition
             "worker_memory_bytes": worker, "api_memory_bytes": api, "controller_memory_bytes": controller}
 
 
+def physical_native_sources(tracked: set[str]) -> set[str]:
+    """Select only the pinned source files required by the Linux build recipe."""
+    from build_physical_linux_native import SOURCE_HASHES
+    paths = {"scripts/native/" + name for name in SOURCE_HASHES}
+    if not paths <= tracked:
+        raise ValueError("physical native source inventory missing")
+    return paths
+
+
 def prepare(source: Path, output: Path, *, build: Path | None = None) -> dict:
     source = no_links(source)
     build = no_links(build if build is not None else source / 'frontend/dist')
@@ -308,6 +317,9 @@ def prepare(source: Path, output: Path, *, build: Path | None = None) -> dict:
     tracked = set(git("ls-files", "-z").decode("utf-8").split("\0")) - {""}
     paths = {p for p in tracked if p.startswith(("app/", "deploy/")) or
              p.startswith(("scripts/", "data-pipeline/")) and p.endswith(".py")}
+    # The physical-worker runtime is built from these pinned C sources on the
+    # Linux host. Include the exact recipe inventory, never arbitrary binaries.
+    paths.update(physical_native_sources(tracked))
     paths.update({"requirements-api.txt", "requirements-gravity-runtime.txt",
                   "docs/design/SDD.md", "docs/design/convergence.json",
                   "docs/design/features/m02-prism-operator/runtime-pins-linux-cp312.json"})
