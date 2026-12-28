@@ -74,7 +74,7 @@ def process_identity(pid, job):
 
 
 def intervene(job, mode):
-    require(valid_id(job) and mode in ('guardian', 'launcher'))
+    require(valid_id(job) and mode in ('guardian', 'launcher', 'child'))
     service = 'geophysics-profile-' + job + '.service'
     scope = 'geophysics-profile-guardian-' + job + '.scope'
     deadline = time.monotonic() + 90
@@ -87,6 +87,21 @@ def intervene(job, mode):
                 if os.readlink(f'/proc/{pid}/cwd') != str(CUSTODY/job/'scratch'):
                     time.sleep(.1)
                     continue
+                if mode == 'child':
+                    fd = os.pidfd_open(pid)
+                    try:
+                        args = Path(f'/proc/{pid}/cmdline').read_bytes().rstrip(b'\0').split(b'\0')
+                        status = Path(f'/proc/{pid}/status').read_text()
+                        uid = json.loads(CONFIG.read_bytes())['uid']
+                        require(str(BASE/'science-source/scripts/profile_linux_child.py').encode() in args and
+                                args[-1] == str(CUSTODY/job/'inputs/launch.json').encode() and
+                                re.search(rf'^Uid:\s+{uid}\s+{uid}\s+{uid}\s+{uid}$', status, re.M) and
+                                re.search(r'^NoNewPrivs:\s+1$', status, re.M) and
+                                not select.select([fd], [], [], 0)[0] and show(service)['MainPID'] == str(pid))
+                        signal.pidfd_send_signal(fd, signal.SIGKILL)
+                    finally:
+                        os.close(fd)
+                    return
                 members = (Path('/sys/fs/cgroup'+group)/'cgroup.procs').read_text().split()
                 require(len(members) == 1 and members[0].isdigit())
                 guardian_fd, parent = process_identity(int(members[0]), job)
@@ -177,7 +192,7 @@ def recover_worker(overlay):
     print(json.dumps(dict(job_id=LOST_JOB, archived=True, science_admitted=False)), flush=True)
 
 
-def root(overlay, recovery_only=False):
+def root(overlay, recovery_only=False, child_only=False):
     require(os.geteuid() == 0 and sys.flags.isolated and sys.dont_write_bytecode)
     require(sha(Path(__file__).read_bytes()) == overlay)
     old = BASE.parent/'ha05-b0f6cf91-r3'
@@ -204,7 +219,7 @@ def root(overlay, recovery_only=False):
         require(any(r['mode'] == 'launcher' and r['job_id'] == LOST_JOB and not r['recovered']
                     for r in json.loads(prior)['controls']))
         require(not (CUSTODY/(LOST_JOB+'.receipt.json')).exists())
-    for mode in (('recover',) if recovery_only else ('guardian', 'launcher')):
+    for mode in (('recover',) if recovery_only else ('child',) if child_only else ('guardian', 'launcher')):
         cmd = mod.worker_command(BASE, BASE.name, config, account, python, Path('/proc/1/ns/net').stat().st_ino)
         cmd[1] = '--unit=geophysics-profile-loss-' + overlay[:12] + '-' + mode
         cmd = ['--property=RuntimeMaxSec=300' if x == '--property=RuntimeMaxSec=40000' else x for x in cmd]
@@ -250,12 +265,12 @@ def root(overlay, recovery_only=False):
 if __name__ == '__main__':
     try:
         parser = argparse.ArgumentParser()
-        parser.add_argument('mode', choices=('root','worker','recover-root','recover-worker'))
+        parser.add_argument('mode', choices=('root','worker','recover-root','recover-worker','child-root'))
         parser.add_argument('overlay')
         args = parser.parse_args()
         require(re.fullmatch('[0-9a-f]{64}', args.overlay))
-        if args.mode in ('root','recover-root'):
-            root(args.overlay, recovery_only=args.mode == 'recover-root')
+        if args.mode in ('root','recover-root','child-root'):
+            root(args.overlay, recovery_only=args.mode == 'recover-root', child_only=args.mode == 'child-root')
         elif args.mode == 'recover-worker':
             recover_worker(args.overlay)
         else:
