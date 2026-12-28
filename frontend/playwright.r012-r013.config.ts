@@ -11,7 +11,7 @@ if (!output || !isAbsolute(output) || fromTemp.startsWith("..") || isAbsolute(fr
 const destination = resolve(output);
 export default defineConfig({
   testDir: "./e2e",
-  testMatch: ["routes-shell.spec.ts", "selected-case-reactivity.spec.ts"],
+  testMatch: ["routes-shell.spec.ts", "selected-case-reactivity.spec.ts", "project-navigation.spec.ts"],
   workers: 1,
   timeout: 90_000,
   outputDir: resolve(destination, "results"),
