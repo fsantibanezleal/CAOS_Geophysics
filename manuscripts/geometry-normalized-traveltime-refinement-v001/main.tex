@@ -22,15 +22,18 @@
 \newcommand{\doctype}{Preprint}
 \newcommand{\docversion}{v0.04}
 \newcommand{\docdate}{21 November 2026}
-\newcommand{\versiondoi}{not-assigned}
-\newcommand{\conceptdoi}{not-assigned}
+\newcommand{\versiondoi}{not assigned}
+\newcommand{\conceptdoi}{not assigned}
+\def\unassigneddoi{not assigned}
+\newcommand{\doilink}[1]{\begingroup\edef\doivalue{#1}\ifx\doivalue\unassigneddoi
+  \textit{not assigned}\else\href{https://doi.org/#1}{\texttt{#1}}\fi\endgroup}
 \newcommand{\docrepo}{github.com/fsantibanezleal/CAOS\_Geophysics}
 \newcommand{\headerblock}{%
 \begin{center}
 \fbox{\parbox{0.94\textwidth}{\small\raggedright
 \textbf{\doctype} \quad$\cdot$\quad \docversion, \docdate \quad$\cdot$\quad Licence CC BY 4.0\\[2pt]
 CAOS Research open-problems programme \quad$\cdot$\quad project Inverse Earth Studio\\[2pt]
-Version DOI: not assigned \quad$\cdot$\quad concept DOI (always latest): not assigned\\[2pt]
+Version DOI: \doilink{\versiondoi} \quad$\cdot$\quad concept DOI (always latest): \doilink{\conceptdoi}\\[2pt]
 Not peer reviewed. Source code, data and computational records: \href{https://\docrepo}{\texttt{\docrepo}}
 }}
 \end{center}

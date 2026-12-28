@@ -32,6 +32,9 @@
 \newcommand{\docrepo}{github.com/fsantibanezleal/CAOS\_Geophysics}
 \newcommand{\versiondoi}{not assigned}
 \newcommand{\conceptdoi}{not assigned}
+\def\unassigneddoi{not assigned}
+\newcommand{\doilink}[1]{\begingroup\edef\doivalue{#1}\ifx\doivalue\unassigneddoi
+  \textit{not assigned}\else\href{https://doi.org/#1}{\texttt{#1}}\fi\endgroup}
 
 
 \newcommand{\headerblock}{%
@@ -39,8 +42,8 @@
 \fbox{\parbox{0.94\textwidth}{\small\raggedright
 \textbf{\doctype} \quad$\cdot$\quad \docversion, \docdate \quad$\cdot$\quad Licence CC BY 4.0\\[2pt]
 CAOS Research open-problems programme \quad$\cdot$\quad product Inverse Earth Studio \quad$\cdot$\quad geophysics\\[2pt]
-Version DOI: \versiondoi\\[2pt]
-Concept DOI (always latest): \conceptdoi\\[2pt]
+Version DOI: \doilink{\versiondoi}\\[2pt]
+Concept DOI (always latest): \doilink{\conceptdoi}\\[2pt]
 Not peer reviewed. Source code, data and computational records: \href{https://github.com/fsantibanezleal/CAOS_Geophysics}{\texttt{\docrepo}}
 }}
 \end{center}
