@@ -28,3 +28,14 @@ and does not establish field validity or satisfy the original noise screen.
 No beta search or validation based mesh selection is performed. Refinement
 would require a separate reviewed production design and fresh acceptance
 evidence before any change to the frozen method.
+
+## Numerical correction
+
+The first run retained in the version 1 directory reported two KKT failures.
+Inspection found BVLS marked active bounds with values as small as 1e-19
+above zero. The strict active-set check treated these as interior variables.
+The corrected runner restores only bounds marked active by BVLS, rejects any
+projection over 1e-12 in q units and recomputes the original gradient.
+This follows the existing M04 bound roundoff policy. The original run remains
+available. The same control is replayed with unchanged observations and
+scientific settings.

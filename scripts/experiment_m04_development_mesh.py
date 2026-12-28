@@ -58,12 +58,21 @@ def fit_l2(a, observed, reg):
     reduced_target = solve_triangular(upper.T, rhs, lower=True)
     solution = lsq_linear(upper, reduced_target, bounds=(0., 10.), method="bvls", tol=1e-12, max_iter=1000)
     q = np.clip(solution.x, 0., 10.)
+    # BVLS may return an active bound a fraction of an ulp away from zero.
+    # Only restore bounds explicitly marked active and reject larger changes.
+    before = solution.x.copy()
+    q[solution.active_mask == -1] = 0.
+    q[solution.active_mask == 1] = 10.
+    projection = float(np.max(abs(q - before)))
+    if projection > 1e-12:
+        raise ValueError("BVLS active bound projection exceeds 1e-12 q")
     gradient = 2 * (weighted.T @ (weighted @ q - target) + BETA * reg.T @ (reg @ q))
     projected = gradient.copy()
     projected[(q == 0) & (gradient > 0)] = 0
     projected[(q == 10) & (gradient < 0)] = 0
     kkt = float(np.max(abs(projected)) / max(1., float(np.max(abs(2*rhs)))))
     return q, {"solver_success": bool(solution.success), "iterations": int(solution.nit),
+               "active_bound_projection_q": projection,
                "normalized_projected_kkt": kkt, "certified": bool(solution.success and kkt <= 1e-12),
                "model_penalty": float(np.linalg.norm(reg @ q)**2),
                "model_sha256": oracle.sha(q.astype("<f8").tobytes())}
