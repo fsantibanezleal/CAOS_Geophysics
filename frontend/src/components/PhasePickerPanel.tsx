@@ -157,6 +157,7 @@ export function PhasePickerPanel() {
   const [modelSource, setModelSource] = useState<"curated" | "local" | null>(null);
   const [traceChoice, setTraceChoice] = useState("local");
   const [localTrace, setLocalTrace] = useState<PhaseTrace | null>(null);
+  const [localIdentity, setLocalIdentity] = useState<{ filename: string; bytes: number; sha256: string } | null>(null);
   const [trace, setTrace] = useState<PhaseTrace | null>(null);
   const [scores, setScores] = useState<PhaseScores | null>(null);
   const [classical, setClassical] = useState<ClassicalPhaseResult | null>(null);
@@ -217,11 +218,14 @@ export function PhasePickerPanel() {
   async function localTraceChanged(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     if (!file) return;
-    setError(""); setScores(null); setTrace(null); setTraceChoice("local");
+    setError(""); setScores(null); setTrace(null); setTraceChoice("local"); setLocalIdentity(null); setLocalTrace(null);
     try {
       if (!file.name.toLowerCase().endsWith(".json") || file.size === 0 || file.size > 2_000_000)
         throw new Error("Supply a trace JSON file no larger than 2 MB");
-      const parsed = parseLocalTrace(JSON.parse(await file.text()));
+      const bytes = await file.arrayBuffer();
+      const parsed = parseLocalTrace(JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes)));
+      const digest = await sha256(bytes);
+      setLocalIdentity({ filename: file.name, bytes: bytes.byteLength, sha256: digest });
       setLocalTrace(parsed);
     } catch (cause) { setLocalTrace(null); setError(message(cause)); }
   }
@@ -264,7 +268,10 @@ export function PhasePickerPanel() {
     if (!scores || !trace || !classical || !modelSource) return;
     try {
       const result = await phaseComparisonExport(trace, scores, classical, { sha256: modelHash, source: modelSource },
-        record ? { P: record.analyst_p_s, S: record.analyst_s_s } : null);
+        record ? { P: record.analyst_p_s, S: record.analyst_s_s } : null,
+        record?.waveform_file && record.waveform_sha256
+          ? { filename: record.waveform_file, bytes: record.waveform_bytes!, sha256: record.waveform_sha256 }
+          : localIdentity);
       const link = document.createElement("a");
       link.href = URL.createObjectURL(new Blob([JSON.stringify(result, null, 2) + "\n"], { type: "application/json" }));
       link.download = `${trace.traceId.replace(/[^a-zA-Z0-9._-]/g, "_")}-matched-phases.json`;

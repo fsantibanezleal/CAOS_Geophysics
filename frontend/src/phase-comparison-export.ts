@@ -4,7 +4,8 @@ import type { ClassicalPhaseResult } from "./phase-classical";
 /** Export the actual normalized input identity and paired picks, without treating analyst labels as truth. */
 export async function phaseComparisonExport(trace: PhaseTrace, learned: PhaseScores, classical: ClassicalPhaseResult,
   model: { sha256: string; source: "curated" | "local" },
-  analyst: { P: number | null; S: number | null } | null) {
+  analyst: { P: number | null; S: number | null } | null,
+  original: { filename: string; bytes: number; sha256: string } | null = null) {
   const bytes = new ArrayBuffer(3 * PHASE_SAMPLES * 4);
   const view = new DataView(bytes);
   trace.input.forEach((value, i) => view.setFloat32(i * 4, value, true));
@@ -16,7 +17,7 @@ export async function phaseComparisonExport(trace: PhaseTrace, learned: PhaseSco
   });
   return {
     schema: "caos.phase-matched-comparison.v1", trace_id: trace.traceId, source: trace.source,
-    input: { normalized_float32_le_sha256: await sha256(bytes), sample_rate_hz: PHASE_RATE_HZ,
+    input: { original_file: original, normalized_float32_le_sha256: await sha256(bytes), sample_rate_hz: PHASE_RATE_HZ,
       samples: PHASE_SAMPLES, components: ["E", "N", "Z"], representation: trace.representation,
       start_utc: trace.startUtc ?? null },
     model, units: "seconds relative to window start",
