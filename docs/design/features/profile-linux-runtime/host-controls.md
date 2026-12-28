@@ -23,6 +23,14 @@ validates the source and runtime, checks the dedicated account and paths, and
 creates the fixed config and three exact supervisor rules exclusively. Never
 replace an existing rule or config. Preserve failed custody.
 
+For the r3-based control lane, `scripts/stage_profile_host_control.py` verifies
+the sealed r3 source and runtime before creating the new lane. Its stdin is a
+gzip-compressed JSON map of base64-encoded committed overlay files. Supply the
+independently recorded overlay SHA-256, full overlay commit and new run ID.
+It refuses existing targets and preserves partial staging on failure. The
+runtime is reused read-only without a second installation. The binding receipt
+records the base manifest and every staged source hash.
+
 Run the bound control driver in the fixed-account transient worker described
 in [the host runner](host-runner.md), using its restricted filesystem and
 private network. The driver requires a fresh database, validates the pinned

@@ -119,6 +119,7 @@ def main(config):
     from fastapi.testclient import TestClient
     from app.server import create_app
     from app.bundle import verify_bundle
+    from app.processing_contract import canonical_bytes
     from tests.api.conftest import ApiHarness
     from tests.api.test_local_auth import provision, login
     from test_profile_jobs import owned_dataset
@@ -169,7 +170,7 @@ def main(config):
             require(bundle.status_code==200 and verify_bundle(bundle.content)[2]==result
                     and client.get(asset["download_url"]).content==raw)
             rows.append(dict(job_id=job,method=meta["method"],sampled_scratch_peak_bytes=resource["sampled_scratch_peak_bytes"],
-                             scratch_samples=resource["scratch_samples"],result_sha256=sha(json.dumps(result,sort_keys=True).encode())))
+                             scratch_samples=resource["scratch_samples"],result_sha256=sha(canonical_bytes(result))))
             controls.append((path,dataset,meta["method"],asset,raw))
         path,dataset,method,asset,raw = controls[0]
         STAGE = "cancel"
@@ -206,7 +207,7 @@ def main(config):
                 and client.get(path+"/"+job+"/result").status_code==409)
         recover(settings,config,job)
         rows.append(dict(control="worker_crash",job_id=job,state=state["state"],extinction=evidence["extinction"]))
-        for label,key,value in (("wall","wall_limit_seconds",1),("memory","memory_limit_bytes",128*1024**2),
+        for label,key,value in (("wall","wall_limit_seconds",60),("memory","memory_limit_bytes",128*1024**2),
                                 ("scratch","scratch_limit_bytes",4096)):
             STAGE = label
             job=submit(h,path,dataset,method)
@@ -220,6 +221,13 @@ def main(config):
             require(receipt.exists())
             evidence=json.loads(receipt.read_bytes())
             require(evidence["extinction"]=="proved" and evidence["guardian_status"]=="complete")
+            if label=="wall":
+                require(state["error"]["code"]=="job_timeout")
+            elif label=="memory":
+                events=dict(line.split() for line in evidence["resources"]["memory_events"].splitlines())
+                require(int(events.get("oom_kill",0))>0 or int(events.get("oom_group_kill",0))>0)
+            else:
+                require(evidence["resources"]["sampled_scratch_peak_bytes"]==4096)
             recover(settings,config,job)
             rows.append(dict(control=label,job_id=job,state=state["state"],error_code=state["error"]["code"],
                              resources=evidence["resources"],failure=evidence["failure"],stop_reason=evidence["stop_reason"]))
