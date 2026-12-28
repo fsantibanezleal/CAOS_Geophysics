@@ -279,7 +279,7 @@ def root(overlay, recovery_only=False, child_only=False, interrupted=False):
                 child.wait(timeout=30)
     raw = json.dumps(dict(schema='geophysics.profile-loss/v1', overlay_sha256=overlay, binding_sha256=BINDING_SHA,
                           controls=records, host_admission=False, production_activated=False), sort_keys=True, separators=(',', ':')).encode()
-    path = EVIDENCE/('control-5029b2fc-loss-'+overlay[:12]+'.json')
+    path = EVIDENCE/('control-5029b2fc-loss-'+overlay[:12]+('-child' if child_only else '')+'.json')
     fd = os.open(path, os.O_CREAT|os.O_EXCL|os.O_WRONLY|os.O_NOFOLLOW, 0o400)
     with os.fdopen(fd, 'wb') as f:
         f.write(raw); f.flush(); os.fsync(f.fileno())
