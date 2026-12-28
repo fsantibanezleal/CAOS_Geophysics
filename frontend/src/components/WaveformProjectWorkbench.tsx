@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { formatForCurrentLocale } from "../lib/number-format";
 import { waveformReview, type TimeBand } from "../lib/waveform-review";
+import { responseBin, waveformResponse } from "../lib/waveform-response";
 import { ApiClient } from "../api/client";
 import { LifecycleApi } from "../api/lifecycle";
 import type { RawAsset } from "../api/contracts";
@@ -27,6 +28,28 @@ export function WaveformTrace({x,y,unit,title,cursor,onCursor,axis="t [s]",bands
   </svg></figure>;
 }
 
+export function WaveformResponseReview({arrays,responseUnit,inverseUnit,es}:{arrays:Record<string,number[]>;responseUnit:string;inverseUnit:string;es:boolean}) {
+  const t=(en:string,sp:string)=>es?sp:en;
+  const [metric,setMetric]=useState<"gain"|"inverseGain"|"weight">("gain"),[bin,setBin]=useState(0);
+  const response=useMemo(()=>{try{return waveformResponse(arrays);}catch{return null;}},[arrays]);
+  const chart=useMemo(()=>response?{x:response.map(p=>p.frequency),y:response.map(p=>p[metric])}:null,[response,metric]);
+  if(!response||!chart)return <p role="alert">{t("Response review unavailable: incomplete or inconsistent arrays.","Revisión de respuesta no disponible: matrices incompletas o incoherentes.")}</p>;
+  const selected=Math.min(bin,response.length-1),point=response[selected];
+  const label=metric==="gain"?t("Response magnitude","Magnitud de respuesta"):metric==="inverseGain"?t("Inverse magnitude","Magnitud inversa"):t("Prefilter weight","Peso del prefiltro");
+  const unit=metric==="gain"?responseUnit:metric==="inverseGain"?inverseUnit:"1";
+  const number=(v:number)=>v.toExponential(4);
+  const angle=(v:number|null)=>v===null?t("undefined at zero magnitude","indefinida en magnitud cero"):`${number(v)}°`;
+  return <section aria-label={t("Instrument response review","Revisión de respuesta instrumental")}>
+    <p>{t("The inverse includes the recorded water-level treatment. The separate prefilter weight multiplies it during correction. Phases are principal angles in degrees and are undefined at zero magnitude.","La inversa incluye el tratamiento de nivel de agua registrado. El peso del prefiltro se multiplica por separado durante la corrección. Las fases son ángulos principales en grados y no están definidas en magnitud cero.")}</p>
+    <label>{t("Response quantity","Magnitud de respuesta")} <select value={metric} onChange={e=>setMetric(e.target.value as typeof metric)}>
+      <option value="gain">{t("Response magnitude","Magnitud de respuesta")}</option><option value="inverseGain">{t("Inverse magnitude","Magnitud inversa")}</option><option value="weight">{t("Prefilter weight","Peso del prefiltro")}</option>
+    </select></label>
+    <label>{t("Frequency bin","Bin de frecuencia")} <input type="range" min={0} max={response.length-1} step={1} value={selected} onChange={e=>setBin(Number(e.target.value))}/></label>
+    <p role="status">{number(point.frequency)} Hz · |H| {number(point.gain)} {responseUnit} · ∠H {angle(point.phase)} · |H⁻¹| {number(point.inverseGain)} {inverseUnit} · ∠H⁻¹ {angle(point.inversePhase)} · {t("Weight","Peso")} {number(point.weight)}</p>
+    <WaveformTrace x={chart.x} y={chart.y} unit={unit} title={label} axis="f [Hz]" cursor={point.frequency} onCursor={f=>setBin(responseBin(response,f))}/>
+  </section>;
+}
+
 export function WaveformProjectWorkbench({projectId,es,onManage,onCurated,methodNavigation}:{projectId:string;es:boolean;onManage:()=>void;onCurated:()=>void;methodNavigation?:ReactNode}){
   const t=(en:string,sp:string)=>es?sp:en;
   const clients=useMemo(()=>{const api=new ApiClient(typeof window==="undefined"?"http://127.0.0.1":window.location.origin);return {wave:new WaveformApi(api),life:new LifecycleApi(api)};},[]);
@@ -35,10 +58,12 @@ export function WaveformProjectWorkbench({projectId,es,onManage,onCurated,method
   const [dataset,setDataset]=useState<WaveformDataset|null>(null),[methods,setMethods]=useState<MethodEligibility|null>(null),[result,setResult]=useState<WaveformResult|null>(null),[files,setFiles]=useState<Record<string,Uint8Array>|null>(null);
   const [controlsOpen,setControlsOpen]=useState(false),[busy,setBusy]=useState(false),[ready,setReady]=useState(false),[error,setError]=useState(""),[revision,setRevision]=useState(0),[channel,setChannel]=useState(0),[cursor,setCursor]=useState(0);
   const [selectedCandidate,setSelectedCandidate]=useState(-1);
+  const [responseOpen,setResponseOpen]=useState(false);
   const action=useRef<AbortController|null>(null);
   const receipt=receipts.find(r=>r.dataset_id===datasetId),history=jobs.filter(j=>j.dataset_id===datasetId),job=history.find(j=>j.job_id===jobId);
   useEffect(()=>{setChannel(0);setCursor(0);setSelectedCandidate(-1);},[datasetId,jobId]);
   useEffect(()=>{setSelectedCandidate(-1);},[channel]);
+  useEffect(()=>{setResponseOpen(false);},[datasetId,jobId,channel]);
   const active=jobs.some(j=>["queued","running"].includes(j.state));
   useEffect(()=>{const c=new AbortController();setReady(false);setError("");setAssets([]);setReceipts([]);setJobs([]);setDataset(null);setMethods(null);setResult(null);setFiles(null);
     void (async()=>{const session=await clients.life.session(c.signal);if(!session.account)throw new Error(t("Sign in through Projects to load private data.","Inicie sesión en Proyectos para cargar datos privados."));if(!(await clients.life.projects(c.signal)).some(p=>p.id===projectId))throw new Error("Owned project not found");const [raw,rows,history]=await Promise.all([clients.life.assets(projectId,c.signal),clients.wave.datasets(projectId,c.signal),clients.wave.jobs(projectId,c.signal)]);if(c.signal.aborted)return;setAssets(raw.filter(a=>a.detected_format==="miniseed"));setReceipts(rows.filter((r):r is WaveformReceipt=>r.modality==="waveform_counts_response"));setJobs(history.filter((j):j is WaveformJob=>j.method_id===WAVEFORM_METHOD));setReady(true);})().catch(e=>{if(!c.signal.aborted)setError(processingProblem(e,es));});return()=>{c.abort();action.current?.abort();};
@@ -96,6 +121,12 @@ export function WaveformProjectWorkbench({projectId,es,onManage,onCurated,method
         </>}
         <p>{t("Phase and timing uncertainty are unassigned.","La fase y la incertidumbre temporal no están asignadas.")}</p>
       </section>}
+      {files&&descriptors.some(d=>d.name==="response_frequency_hz")&&<details key={`${job.job_id}-${channel}`} onToggle={e=>setResponseOpen(e.currentTarget.open)}>
+        <summary>{t("Inspect instrument response and prefilter","Inspeccionar respuesta instrumental y prefiltro")}</summary>
+        {responseOpen&&<WaveformResponseReview key={`${job.job_id}-${channel}`} arrays={arrays} es={es}
+          responseUnit={descriptors.find(d=>d.name==="response_real")?.unit??"n/a"}
+          inverseUnit={descriptors.find(d=>d.name==="inverse_real")?.unit??"n/a"}/>}
+      </details>}
       {files&&descriptors.filter(d=>["counts","physical_native","filtered_native","characteristic","counts_psd","physical_psd","filtered_psd"].includes(d.name)).map(d=><WaveformTrace key={d.name} x={xFor(d.name,arrays[d.name])} y={arrays[d.name]} unit={d.unit} title={d.name} axis={d.name.endsWith("psd")?"f [Hz]":"t [s]"} cursor={d.name.endsWith("psd")?-1:cursor} bands={["physical_native","filtered_native","characteristic"].includes(d.name)?bands:[]} onCursor={d.name.endsWith("psd")?()=>{}:setCursor}/>)}
       <details><summary>{t("QC, edge masks, response and pick provenance","QC, máscaras de borde, respuesta y procedencia de llegadas")}</summary><pre>{JSON.stringify(result.calculation,null,2)}</pre></details>
     </>}
