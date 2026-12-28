@@ -16,6 +16,9 @@ type Source = {
   object_label_es?: string;
   acquisition: string;
   format: string;
+  quantity?: string;
+  value_unit?: string;
+  coordinate_convention?: string;
   expected_bytes?: number | null;
   sha256?: string | null;
   raw_path?: string | null;
@@ -30,6 +33,30 @@ type Source = {
 };
 
 const sources = (ledger as { sources: Source[] }).sources;
+const quantities = [...new Set(sources.map(item => item.quantity).filter((value): value is string => !!value))].sort();
+const formats = [...new Set(sources.map(item => item.format))].sort();
+const acquisitionModes = [...new Set(sources.map(item => item.acquisition))].sort();
+const searchTermsEs: [RegExp, string][] = [
+  [/gravity|gravimetr/gi, "gravedad gravimetria"], [/magnetic/gi, "magnetico magnetismo"],
+  [/traveltime|travel.time/gi, "tiempo viaje"], [/waveform|seismic/gi, "forma onda sismica"],
+  [/resistivity/gi, "resistividad"], [/synthetic/gi, "sintetico"], [/field/gi, "campo"],
+];
+export function filterSources(query: string, right: string, quantity: string, format: string, acquisition: string, spanish: boolean) {
+  const locale = spanish ? "es-CL" : "en-US";
+  const normalize = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase(locale);
+  const terms = normalize(query).trim().split(/\s+/).filter(Boolean);
+  return sources.filter(item => {
+    if (right !== "all" && item.rights_decision !== right || quantity !== "all" && item.quantity !== quantity ||
+        format !== "all" && item.format !== format || acquisition !== "all" && item.acquisition !== acquisition) return false;
+    const original = [item.name, item.provider, item.source_id, item.format, item.quantity, item.value_unit,
+      item.coordinate_convention, item.use, item.rights_statement, item.citation, item.data_size_note,
+      sourceRightsEs[item.source_id], JSON.stringify(item.datasets ?? [])].join(" ");
+    const translated = spanish ? searchTermsEs.filter(([pattern]) => { pattern.lastIndex = 0; return pattern.test(original); })
+      .map(([, words]) => words).join(" ") : "";
+    const haystack = normalize(`${original} ${translated}`);
+    return terms.every(term => haystack.includes(term));
+  });
+}
 type LinkObservation = { source_id: string; field: string; state: string; http_status?: number; url: string };
 const linkObservations = [...linkAudit.links, ...linkAudit.follow_up.flatMap(run => run.links)] as LinkObservation[];
 function linkObservation(id: string, field: string, url: string) {
@@ -93,16 +120,9 @@ export function SourceLibrary() {
   const spanish = useShellLang() === "es";
   const [query, setQuery] = useState("");
   const [right, setRight] = useState("all");
-  const filtered = useMemo(() => {
-    const needle = query.trim().toLocaleLowerCase(spanish ? "es-CL" : "en-US");
-    return sources.filter((item) => {
-      const matchesRight = right === "all" || item.rights_decision === right;
-      const haystack = [item.name, item.provider, item.source_id, item.format, item.use,
-        item.rights_statement, item.citation, item.data_size_note, JSON.stringify(item.datasets ?? [])]
-        .join(" ").toLocaleLowerCase(spanish ? "es-CL" : "en-US");
-      return matchesRight && (!needle || haystack.includes(needle));
-    });
-  }, [query, right, spanish]);
+  const [quantity, setQuantity] = useState("all"), [format, setFormat] = useState("all"), [acquisition, setAcquisition] = useState("all");
+  const filtered = useMemo(() => filterSources(query, right, quantity, format, acquisition, spanish),
+    [query, right, quantity, format, acquisition, spanish]);
 
   return <section className="source-library" data-testid="source-library">
     <header className="page-head">
@@ -119,6 +139,19 @@ export function SourceLibrary() {
         <input className="select" type="search" value={query} onChange={(event) => setQuery(event.target.value)}
           placeholder={text("Name, provider, method or citation", "Nombre, proveedor, método o cita", spanish)} />
       </label>
+      {([
+        [text("Physical quantity", "Magnitud física", spanish), quantity, setQuantity, quantities],
+        [text("File format", "Formato de archivo", spanish), format, setFormat, formats],
+        [text("Acquisition", "Adquisición", spanish), acquisition, setAcquisition, acquisitionModes],
+      ] as const).map(([label, value, setValue, options]) => <label className="select-control" key={label}>
+        <span>{label}</span><select className="select" value={value} onChange={event => setValue(event.target.value)}>
+          <option value="all">{text("All", "Todas", spanish)}</option>
+          {options.map(option => <option key={option} value={option}>{option}</option>)}
+        </select>
+      </label>)}
+      <button className="btn" type="button" onClick={() => { setQuery(""); setRight("all"); setQuantity("all"); setFormat("all"); setAcquisition("all"); }}>
+        {text("Clear filters", "Limpiar filtros", spanish)}
+      </button>
       <label className="select-control">
         <span>{text("Reuse decision", "Decisión de reutilización", spanish)}</span>
         <select className="select" value={right} onChange={(event) => setRight(event.target.value)}>
@@ -140,6 +173,7 @@ export function SourceLibrary() {
           <th scope="row">
             <strong>{item.name}</strong><br />
             <span>{item.provider} · <code>{item.source_id}</code></span>
+            {item.quantity && <p>{item.quantity}{item.value_unit ? ` · ${item.value_unit}` : ""}</p>}
             <p>{item.use}</p>
             <p lang="en" translate="no">{item.citation}</p>
             {item.datasets?.length ? <details><summary>{text("Published subsets, sizes and array shapes", "Subconjuntos, tamaños y formas publicadas", spanish)}</summary><ul>{item.datasets.map(dataset =>
