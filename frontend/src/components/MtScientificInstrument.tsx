@@ -6,6 +6,7 @@ import { formatForCurrentLocale as format } from "../lib/number-format";
 import { Cite, Equation, Refs } from "@fasl-work/caos-app-shell";
 import { RecordedMtStates } from "./RecordedMtStates";
 import { MtPartitionDiagnostics } from "./MtPartitionDiagnostics";
+import { MtJointBootstrap } from "./MtJointBootstrap";
 import { downloadInspection, mtInspection, mtReadout } from "./result-view-data";
 
 export function MtScientificInstrument({result, es}: {result: MtResult; es: boolean}) {
@@ -75,6 +76,7 @@ export function MtScientificInstrument({result, es}: {result: MtResult; es: bool
     </>}
     {view==="uncertainty"&&m&&<>
       <p data-testid="mt-bootstrap-status">{t("Conditional bootstrap status","Estado bootstrap condicional")}: {m.uncertainty.status} · {m.uncertainty.completed}/{m.uncertainty.requested} · seed {m.uncertainty.seed}</p>
+      <MtJointBootstrap method={m} es={es}/>
       <p>{t("Pointwise 95% percentile intervals conditional on selected model, fixed thickness, beta, bounds, source frame, frozen training mask and independent marginal Gaussian errors. Not a geological posterior, simultaneous band or field coverage assertion.","Intervalos percentiles puntuales del 95% condicionados al modelo seleccionado, espesor fijo, beta, límites, marco, máscara de entrenamiento congelada y errores gaussianos marginales independientes. No son posterior geológico, banda simultánea ni afirmación de cobertura de campo.")}</p>
       <label className="select-control"><span>{t("Bootstrap layer","Capa bootstrap")}</span><select className="select" value={layer} onChange={e=>setLayer(Number(e.target.value))}>{m.model.map((_,i)=><option key={i} value={i}>{i+1}</option>)}</select></label>
       <Plot interactive x={m.uncertainty.samples.map((_,i)=>i+1)} series={[{name:t("Successful conditional draw","Muestra condicional exitosa"),values:m.uncertainty.samples.map(row=>row[layer]),points:true}]} title={t("Conditional resistivity samples","Muestras de resistividad condicional")} xLabel={t("successful draw [1]","muestra exitosa [1]")} yLabel="Ω m"/>
