@@ -241,3 +241,6 @@ R-019 WHEN the Benchmark runs learned M13 inference on real held-out traces in t
 ### Historical design record
 
 The approved 2026-09-27 SDD is retained at `docs/design/SDD-approved-2026-09-27.md` for audit. This current document supersedes its route details, research basis, resource assumptions, method-ladder requirements and deployment text where they differ. Historical evidence remains historical and does not imply replacement acceptance.
+
+
+The private API teaching exercise uses the FastAPI test-client documentation (https://fastapi.tiangolo.com/tutorial/testing/), OWASP CSRF guidance (https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html), and SQLAlchemy session guidance (https://docs.sqlalchemy.org/en/20/orm/session_basics.html). These sources describe test and security mechanisms. The local exercise supplies its own synthetic data and does not establish production security or field validity.

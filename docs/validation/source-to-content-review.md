@@ -96,3 +96,11 @@ The EN notebook citation inventories below were expanded with the primary method
 - `notebooks/en/08-learning/03-learning-method-comparison.ipynb`: <https://doi.org/10.1093/gji/ggy423>; <https://doi.org/10.1109/ACCESS.2019.2947848>; <https://doi.org/10.1785/0120180080>; <https://doi.org/10.1785/BSSA0680051521>
 
 - `notebooks/en/06-seismology/02-m08-stalta-onset-picking.ipynb`: <https://docs.obspy.org/packages/autogen/obspy.core.stream.stream.html>; <https://doi.org/10.1109/ACCESS.2019.2947848>; <https://doi.org/10.1093/gji/ggy423>; <https://docs.scipy.org/doc/scipy/reference/generated/scipy.signal.welch.html>
+
+### Private workflow exercise
+
+The pair [Owner-scoped projects and processing jobs](../../notebooks/en/01-foundations/03-owner-scoped-project-jobs.ipynb) / [ES](../../notebooks/es/01-foundations/03-owner-scoped-project-jobs.ipynb). Exercises an isolated private API with two generated accounts, verifies original and dataset hashes, runs a gravity flag job and checks cancellation and foreign-resource refusals.
+
+Sources: https://fastapi.tiangolo.com/tutorial/testing/, https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html, https://docs.sqlalchemy.org/en/20/orm/session_basics.html.
+
+Fresh-kernel local replay completed for both language notebooks. Each produced three figures, a median of 3.0 mGal, one flag at threshold 6 and two at threshold 1. The canonical result receipt matched the HTTP bytes. The exercise also checked cancellation and cross-account refusals using generated local accounts. This is in-process application evidence and does not cover browser cookie policy, TLS or a deployed identity provider.

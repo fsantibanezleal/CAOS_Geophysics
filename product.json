@@ -88,6 +88,9 @@
     "origin": "https://geophysics.ml.fasl-work.com/"
   },
   "method_entrypoints": [
+    "app.processing_contract.canonical_bytes",
+    "app.processing_contract.sha256",
+    "app.compute.flag_gravity_stations",
     "gravity_processing.process_survey",
     "gravity_l2.calibrate_gravity_l2",
     "magnetic_processing.process",

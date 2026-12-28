@@ -54,13 +54,14 @@
     ],
     "api-payloads": [
       "04-mt/04-mt-method-comparison.ipynb",
-      "08-learning/04-first-arrival-user-data.ipynb"
+      "08-learning/04-first-arrival-user-data.ipynb",
+      "01-foundations/03-owner-scoped-project-jobs.ipynb"
     ],
     "data-readiness": [
       "01-foundations/01-inverse-problem-and-evidence.ipynb"
     ],
     "private-api": [
-      "08-learning/04-first-arrival-user-data.ipynb"
+      "01-foundations/03-owner-scoped-project-jobs.ipynb"
     ]
   },
   "stages": {

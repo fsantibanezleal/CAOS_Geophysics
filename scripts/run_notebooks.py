@@ -196,13 +196,22 @@ def staged_notebook_source(
         "notebooks/en/06-seismology/04-m13-learned-phase-picking.ipynb",
         "notebooks/es/06-seismology/04-m13-learned-phase-picking.ipynb",
     }
+    private_api_lesson = relative.as_posix() in {
+        "notebooks/en/01-foundations/03-owner-scoped-project-jobs.ipynb",
+        "notebooks/es/01-foundations/03-owner-scoped-project-jobs.ipynb",
+    }
     compact_pipeline_lesson = (
         field_data_lesson or joint_survey_lesson or m12_checkpoint_lesson
         or m12_nullspace_lesson or m10_fwi_lesson
     )
-    names = ("data-pipeline",) if compact_pipeline_lesson else (("data", "data-pipeline") if seismic_lesson else (
-        "data", "data-pipeline", "docs", "content", "models", "manuscripts", "notebooks"
-    ))
+    if private_api_lesson:
+        names = ("app", "scripts", "data-pipeline")
+    elif compact_pipeline_lesson:
+        names = ("data-pipeline",)
+    elif seismic_lesson:
+        names = ("data", "data-pipeline")
+    else:
+        names = ("data", "data-pipeline", "docs", "content", "models", "manuscripts", "notebooks")
     copied_trees = complete_trees if complete_trees is not None else set()
     for name in names:
         origin = source_root / name
@@ -277,7 +286,12 @@ def staged_notebook_source(
             if origin.is_file() and not target.exists():
                 target.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(origin, target)
-    if seismic_lesson or field_data_lesson or joint_survey_lesson or m12_checkpoint_lesson or m12_nullspace_lesson or m10_fwi_lesson:
+    if private_api_lesson:
+        contract = Path("docs/contracts/api.openapi.json")
+        target = work / contract
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(source_root / contract, target)
+    if private_api_lesson or seismic_lesson or field_data_lesson or joint_survey_lesson or m12_checkpoint_lesson or m12_nullspace_lesson or m10_fwi_lesson:
         origin = source_root / relative
         target = work / relative
         target.parent.mkdir(parents=True, exist_ok=True)
@@ -288,7 +302,7 @@ def staged_notebook_source(
     # pipeline and documentation trees above, not optional test-only fixtures.
     if relative.as_posix().endswith("05-m10-fwi-case-matrix.ipynb"):
         support_files = ("scripts/run_m10_lesson_worker.py",)
-    elif seismic_lesson or field_data_lesson or joint_survey_lesson or m12_checkpoint_lesson or m12_nullspace_lesson:
+    elif private_api_lesson or seismic_lesson or field_data_lesson or joint_survey_lesson or m12_checkpoint_lesson or m12_nullspace_lesson:
         support_files = ()
     else:
         support_files = (
