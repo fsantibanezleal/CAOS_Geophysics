@@ -3,6 +3,7 @@ import { parseVelocityCsv, parseVelocityRequest, velocityCsvHeaders, type Browse
 import { formatForCurrentLocale } from "../lib/number-format";
 import { Heatmap, Plot } from "./ScientificPlots";
 import { VelocityRayGeometry } from "./VelocityRayGeometry";
+import { VelocityBrowserReplay } from "./VelocityBrowserReplay";
 
 type Reply = { ok: true; result: BrowserVelocityResult; inputSha256: string; inputBytes: number; requestSha256: string; requestBytes: number } | { ok: false; error: string };
 type View = "velocity" | "change" | "coverage" | "resolution" | "times" | "residual" | "standardized";
@@ -110,5 +111,6 @@ export function VelocityBrowserCalculator({ es }: { es: boolean }) {
       <p className="plot-note">{(model==="v31"||model==="v31-base"||model==="v31-projected")&&displayed?`WRMS ${displayed.metrics.data_wrms.toPrecision(5)} · χ² ${displayed.metrics.data_chi_square.toPrecision(5)}`:model==="projected"&&result.projected?`WRMS ${result.projected.metrics.data_wrms.toPrecision(5)} · χ² ${result.projected.metrics.data_chi_square.toPrecision(5)}`:model==="m12"&&result.learned?`${t("M12 data WRMS","WRMS de datos M12")}: ${result.learned.metrics.data_wrms.toPrecision(5)} · ${t("unsupported cells","celdas sin soporte")}: ${result.learned.metrics.unsupported_cells} / 256 · ${t("supported area","área soportada")}: ${formatForCurrentLocale(100*result.learned.supported_cell_fraction, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`: <>{t("Bound-constrained active cells:","Celdas activas en los límites:")} {result.metrics.active_bound_cells} · χ² {result.metrics.data_chi_square.toPrecision(5)} · {t("projected KKT relative residual:","residuo KKT proyectado relativo:")} {result.metrics.kkt_relative.toExponential(2)} · {t("KKT gate:","umbral KKT:")} {result.metrics.kkt_relative_tolerance.toExponential(0)} · {t("iterations:","iteraciones:")} {result.metrics.solver_iterations} · {t("regularization objective:","objetivo de regularización:")} {result.metrics.regularizer.toPrecision(5)} · {t("cell vs bilinear travel-time RMS [s]:","RMSE de tiempo celdas vs bilineal [s]:")} {result.metrics.cell_vs_bilinear_rmse_s.toPrecision(5)}</>}. {t("Coverage is geometric support, not resolution. The straight-ray approximation does not model refraction, bent rays or wave propagation. A small KKT residual is a numerical optimality check for the stated box-constrained quadratic, not validation against field truth.","La cobertura es soporte geométrico, no resolución. La aproximación de rayos rectos no modela refracción, rayos curvos ni propagación ondulatoria. Un residuo KKT pequeño comprueba numéricamente la optimalidad de la cuadrática acotada declarada, no valida frente a verdad de terreno.")}</p>
       <button className="btn" onClick={download}>{t("Export browser result JSON","Exportar resultado JSON del navegador")}</button>
     </section>}
+    <VelocityBrowserReplay es={es}/>
   </article>;
 }

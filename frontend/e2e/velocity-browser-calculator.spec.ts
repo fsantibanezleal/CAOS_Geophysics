@@ -68,6 +68,15 @@ test("v3.1 runs its pinned model, comparator and projection entirely in the brow
   expect(result.point_spread.response).toHaveLength(16);
   result.residual_v31_projected.predicted_s.forEach((v: number, i: number) => expect(Math.abs(v - result.residual_v31_baseline.predicted_s[i])).toBeLessThan(1e-6));
   expect(apiRequests).toEqual([]); expect(errors).toEqual([]);
+  await page.getByText("Verify a browser result export").click();
+  const replay = page.getByLabel("Browser result JSON");
+  await replay.setInputFiles({ name: "result.json", mimeType: "application/json", buffer: Buffer.concat(chunks) });
+  await page.getByRole("button", { name: "Replay and verify" }).click();
+  await expect(page.getByText(/Numerical replay matches/)).toBeVisible();
+  result.velocity_m_s[0][0] += 1;
+  await replay.setInputFiles({ name: "tampered.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(result)) });
+  await page.getByRole("button", { name: "Replay and verify" }).click();
+  await expect(page.getByText(/Replay rejected or differs/)).toBeVisible();
 });
 
 test("v3.1 browser inference agrees with independent NumPy/PyTorch controls", async ({ page }) => {
