@@ -1,11 +1,12 @@
 {
   "schema": "geophysics.m13-browser-resource/v1",
-  "measuredAt": "2026-12-28T04:30:00.096Z",
+  "measuredAt": "2026-12-28T04:40:09.705Z",
   "browser": "158.0.8127.18",
   "source": {
     "src/phase-picker.ts": "a80b53975cbb900f1ca08e1d93be76806cbe086db041d8b7444bc400999bfc89",
     "src/phase-runtime.ts": "a4108d4b0e6cc81d036a56417237a44ac9cec4c8fbb7123971a92746cac2adaf",
-    "scripts/benchmark-phase-browser.mjs": "78347b7faa5d287f945bcb0af4af66615a626f983cabdf13d2c9d802ffe9cfd5"
+    "scripts/benchmark-phase-browser.mjs": "7a56a054b415db041e015c6512c13a8477d294bfe21bc018cb5b6f0a1ff5e78b",
+    "../scripts/sample_browser_rss.py": "42c061d403f91b6159fc1ab6d5d8414c3091fc623282fd7d3911c124ad412481"
   },
   "profiles": [
     {
@@ -16,13 +17,13 @@
       "manifestSha256": "ef20c5466113ca283872e70b11954ca99f6ba5b30da5c3d0192b5dfd09673ca7",
       "modelSha256": "4e5962ed0a9037e545991c218ae770ae7aff2c01f1e6a919c338705780ce5f4c",
       "modelBytes": 5739696,
-      "startupMs": 691,
+      "startupMs": 699.5999999940395,
       "heapBefore": 39600000,
       "heapAfter": 39600000,
       "records": [
         {
           "id": "B917.PB_20110107214856_EV",
-          "inferenceMs": 104.09999999403954,
+          "inferenceMs": 102.89999997615814,
           "picks": {
             "P": 699,
             "S": 1278
@@ -31,7 +32,7 @@
         },
         {
           "id": "B093.PB_20111211064029_EV",
-          "inferenceMs": 88.2000000178814,
+          "inferenceMs": 91.80000001192093,
           "picks": {
             "P": 702,
             "S": 935
@@ -40,7 +41,7 @@
         },
         {
           "id": "BBGB.NC_20110929163129_EV",
-          "inferenceMs": 87.89999997615814,
+          "inferenceMs": 89.30000001192093,
           "picks": {
             "P": 899,
             "S": 1258
@@ -49,7 +50,7 @@
         },
         {
           "id": "BBGB.NC_20110309162307_EV",
-          "inferenceMs": 90.89999997615814,
+          "inferenceMs": 90.10000002384186,
           "picks": {
             "P": 500,
             "S": 912
@@ -58,7 +59,7 @@
         },
         {
           "id": "BBR.CI_20160306010500_EV",
-          "inferenceMs": 82.90000000596046,
+          "inferenceMs": 88.30000001192093,
           "picks": {
             "P": 400,
             "S": 1382
@@ -67,7 +68,7 @@
         },
         {
           "id": "LMR2.CI_20130325173024_EV",
-          "inferenceMs": 87.69999998807907,
+          "inferenceMs": 86.09999999403954,
           "picks": {
             "P": 496,
             "S": 1082
@@ -76,7 +77,7 @@
         },
         {
           "id": "BDM.BK_20160112043452_EV",
-          "inferenceMs": 83.59999999403954,
+          "inferenceMs": 85.19999998807907,
           "picks": {
             "P": 699,
             "S": 1120
@@ -85,7 +86,7 @@
         },
         {
           "id": "SAO.BK_20131207235848_EV",
-          "inferenceMs": 88.5,
+          "inferenceMs": 88.30000001192093,
           "picks": {
             "P": 700,
             "S": 1062
@@ -94,7 +95,7 @@
         },
         {
           "id": "CRY.AZ_20120529154839_EV",
-          "inferenceMs": 81.30000001192093,
+          "inferenceMs": 92.19999998807907,
           "picks": {
             "P": 600,
             "S": 943
@@ -103,7 +104,7 @@
         },
         {
           "id": "CRY.AZ_20160919195008_EV",
-          "inferenceMs": 80.7000000178814,
+          "inferenceMs": 89.7999999821186,
           "picks": {
             "P": 902,
             "S": 1410
@@ -112,7 +113,7 @@
         },
         {
           "id": "AMKA.AV_20140624152547_EV",
-          "inferenceMs": 82,
+          "inferenceMs": 91.7999999821186,
           "picks": {
             "P": 503,
             "S": 1841
@@ -121,7 +122,7 @@
         },
         {
           "id": "AMKA.AV_20140624064806_EV",
-          "inferenceMs": 82.10000002384186,
+          "inferenceMs": 83.40000000596046,
           "picks": {
             "P": 676,
             "S": 3114
@@ -130,7 +131,7 @@
         },
         {
           "id": "KS21.GS_20150613095259_EV",
-          "inferenceMs": 85.5,
+          "inferenceMs": 87.09999999403954,
           "picks": {
             "P": 600,
             "S": 670
@@ -139,7 +140,7 @@
         },
         {
           "id": "KS21.GS_20150816095043_EV",
-          "inferenceMs": 92.40000000596046,
+          "inferenceMs": 85.5,
           "picks": {
             "P": 402,
             "S": 650
@@ -148,7 +149,7 @@
         },
         {
           "id": "WAX.AK_20121110113339_EV",
-          "inferenceMs": 88.19999998807907,
+          "inferenceMs": 89.7999999821186,
           "picks": {
             "P": 399,
             "S": 1070
@@ -157,7 +158,7 @@
         },
         {
           "id": "MCK.AK_20090715002945_EV",
-          "inferenceMs": 86.40000000596046,
+          "inferenceMs": 84.5,
           "picks": {
             "P": 703,
             "S": 1938
@@ -166,7 +167,7 @@
         },
         {
           "id": "LBR.NC_201804052102_NO",
-          "inferenceMs": 81.90000000596046,
+          "inferenceMs": 84.19999998807907,
           "picks": {
             "P": null,
             "S": null
@@ -175,7 +176,7 @@
         },
         {
           "id": "CHR.NC_200511172121_NO",
-          "inferenceMs": 80.5,
+          "inferenceMs": 83.7999999821186,
           "picks": {
             "P": null,
             "S": null
@@ -184,7 +185,7 @@
         },
         {
           "id": "AMKA.AV_20180115183754_NO",
-          "inferenceMs": 81.30000001192093,
+          "inferenceMs": 85.90000000596046,
           "picks": {
             "P": null,
             "S": null
@@ -193,7 +194,7 @@
         },
         {
           "id": "TIN.CI_20180115085612_NO",
-          "inferenceMs": 81.5,
+          "inferenceMs": 88.10000002384186,
           "picks": {
             "P": null,
             "S": null
@@ -202,7 +203,7 @@
         },
         {
           "id": "SOF.CI_201405251100_NO",
-          "inferenceMs": 81.59999999403954,
+          "inferenceMs": 82.10000002384186,
           "picks": {
             "P": null,
             "S": null
@@ -211,7 +212,7 @@
         },
         {
           "id": "B901.PB_201609191259_NO",
-          "inferenceMs": 82.60000002384186,
+          "inferenceMs": 82.7999999821186,
           "picks": {
             "P": null,
             "S": null
@@ -220,7 +221,7 @@
         },
         {
           "id": "B900.PB_201607240537_NO",
-          "inferenceMs": 81.40000000596046,
+          "inferenceMs": 89.5,
           "picks": {
             "P": null,
             "S": null
@@ -229,8 +230,14 @@
         }
       ],
       "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.8127.18 Safari/537.36",
-      "inferenceMedianMs": 82.90000000596046,
-      "inferenceP95Ms": 92.40000000596046
+      "inferenceMedianMs": 88.10000002384186,
+      "inferenceP95Ms": 92.19999998807907,
+      "browserProcessRss": {
+        "sample_interval_ms": 50,
+        "samples": 45,
+        "peak_summed_rss_bytes": 491253760,
+        "elapsed_s": 3.375
+      }
     },
     {
       "name": "phone-emulated",
@@ -240,226 +247,233 @@
       "manifestSha256": "ef20c5466113ca283872e70b11954ca99f6ba5b30da5c3d0192b5dfd09673ca7",
       "modelSha256": "4e5962ed0a9037e545991c218ae770ae7aff2c01f1e6a919c338705780ce5f4c",
       "modelBytes": 5739696,
-      "startupMs": 1798.4000000059605,
-      "heapBefore": 35100000,
-      "heapAfter": 35100000,
+      "startupMs": 2283,
+      "heapBefore": 33100000,
+      "heapAfter": 33100000,
       "records": [
         {
           "id": "B917.PB_20110107214856_EV",
-          "inferenceMs": 446.90000000596046,
+          "inferenceMs": 776.2999999821186,
           "picks": {
             "P": 699,
             "S": 1278
           },
-          "heapBytes": 35100000
+          "heapBytes": 33100000
         },
         {
           "id": "B093.PB_20111211064029_EV",
-          "inferenceMs": 479.80000001192093,
+          "inferenceMs": 671.8000000119209,
           "picks": {
             "P": 702,
             "S": 935
           },
-          "heapBytes": 35100000
+          "heapBytes": 33100000
         },
         {
           "id": "BBGB.NC_20110929163129_EV",
-          "inferenceMs": 656.6000000238419,
+          "inferenceMs": 759,
           "picks": {
             "P": 899,
             "S": 1258
           },
-          "heapBytes": 35100000
+          "heapBytes": 33100000
         },
         {
           "id": "BBGB.NC_20110309162307_EV",
-          "inferenceMs": 586.0999999940395,
+          "inferenceMs": 648.5999999940395,
           "picks": {
             "P": 500,
             "S": 912
           },
-          "heapBytes": 35100000
+          "heapBytes": 33100000
         },
         {
           "id": "BBR.CI_20160306010500_EV",
-          "inferenceMs": 660.6999999880791,
+          "inferenceMs": 696.9000000059605,
           "picks": {
             "P": 400,
             "S": 1382
           },
-          "heapBytes": 35100000
+          "heapBytes": 33100000
         },
         {
           "id": "LMR2.CI_20130325173024_EV",
-          "inferenceMs": 473.7000000178814,
+          "inferenceMs": 594.3000000119209,
           "picks": {
             "P": 496,
             "S": 1082
           },
-          "heapBytes": 35100000
+          "heapBytes": 33100000
         },
         {
           "id": "BDM.BK_20160112043452_EV",
-          "inferenceMs": 276.10000002384186,
+          "inferenceMs": 554.5999999940395,
           "picks": {
             "P": 699,
             "S": 1120
           },
-          "heapBytes": 35100000
+          "heapBytes": 33100000
         },
         {
           "id": "SAO.BK_20131207235848_EV",
-          "inferenceMs": 344.7999999821186,
+          "inferenceMs": 648.5999999940395,
           "picks": {
             "P": 700,
             "S": 1062
           },
-          "heapBytes": 35100000
+          "heapBytes": 33100000
         },
         {
           "id": "CRY.AZ_20120529154839_EV",
-          "inferenceMs": 499.30000001192093,
+          "inferenceMs": 692.9000000059605,
           "picks": {
             "P": 600,
             "S": 943
           },
-          "heapBytes": 35100000
+          "heapBytes": 33100000
         },
         {
           "id": "CRY.AZ_20160919195008_EV",
-          "inferenceMs": 227.7000000178814,
+          "inferenceMs": 638.2000000178814,
           "picks": {
             "P": 902,
             "S": 1410
           },
-          "heapBytes": 35100000
+          "heapBytes": 33100000
         },
         {
           "id": "AMKA.AV_20140624152547_EV",
-          "inferenceMs": 260.19999998807907,
+          "inferenceMs": 676.1999999880791,
           "picks": {
             "P": 503,
             "S": 1841
           },
-          "heapBytes": 35100000
+          "heapBytes": 33100000
         },
         {
           "id": "AMKA.AV_20140624064806_EV",
-          "inferenceMs": 216.40000000596046,
+          "inferenceMs": 746,
           "picks": {
             "P": 676,
             "S": 3114
           },
-          "heapBytes": 35100000
+          "heapBytes": 33100000
         },
         {
           "id": "KS21.GS_20150613095259_EV",
-          "inferenceMs": 315.2999999821186,
+          "inferenceMs": 799.5999999940395,
           "picks": {
             "P": 600,
             "S": 670
           },
-          "heapBytes": 35100000
+          "heapBytes": 33100000
         },
         {
           "id": "KS21.GS_20150816095043_EV",
-          "inferenceMs": 393.80000001192093,
+          "inferenceMs": 707.9000000059605,
           "picks": {
             "P": 402,
             "S": 650
           },
-          "heapBytes": 35100000
+          "heapBytes": 33100000
         },
         {
           "id": "WAX.AK_20121110113339_EV",
-          "inferenceMs": 332.40000000596046,
+          "inferenceMs": 663.9000000059605,
           "picks": {
             "P": 399,
             "S": 1070
           },
-          "heapBytes": 35100000
+          "heapBytes": 33100000
         },
         {
           "id": "MCK.AK_20090715002945_EV",
-          "inferenceMs": 223.7999999821186,
+          "inferenceMs": 651.8999999761581,
           "picks": {
             "P": 703,
             "S": 1938
           },
-          "heapBytes": 35100000
+          "heapBytes": 33100000
         },
         {
           "id": "LBR.NC_201804052102_NO",
-          "inferenceMs": 184,
+          "inferenceMs": 648,
           "picks": {
             "P": null,
             "S": null
           },
-          "heapBytes": 35100000
+          "heapBytes": 33100000
         },
         {
           "id": "CHR.NC_200511172121_NO",
-          "inferenceMs": 141.69999998807907,
+          "inferenceMs": 571.5999999940395,
           "picks": {
             "P": null,
             "S": null
           },
-          "heapBytes": 35100000
+          "heapBytes": 33100000
         },
         {
           "id": "AMKA.AV_20180115183754_NO",
-          "inferenceMs": 223.5,
+          "inferenceMs": 597.2000000178814,
           "picks": {
             "P": null,
             "S": null
           },
-          "heapBytes": 35100000
+          "heapBytes": 33100000
         },
         {
           "id": "TIN.CI_20180115085612_NO",
-          "inferenceMs": 250.40000000596046,
+          "inferenceMs": 632.0999999940395,
           "picks": {
             "P": null,
             "S": null
           },
-          "heapBytes": 35100000
+          "heapBytes": 33100000
         },
         {
           "id": "SOF.CI_201405251100_NO",
-          "inferenceMs": 276.59999999403954,
+          "inferenceMs": 562.5,
           "picks": {
             "P": null,
             "S": null
           },
-          "heapBytes": 35100000
+          "heapBytes": 33100000
         },
         {
           "id": "B901.PB_201609191259_NO",
-          "inferenceMs": 350.40000000596046,
+          "inferenceMs": 590,
           "picks": {
             "P": null,
             "S": null
           },
-          "heapBytes": 35100000
+          "heapBytes": 33100000
         },
         {
           "id": "B900.PB_201607240537_NO",
-          "inferenceMs": 254.69999998807907,
+          "inferenceMs": 727,
           "picks": {
             "P": null,
             "S": null
           },
-          "heapBytes": 35100000
+          "heapBytes": 33100000
         }
       ],
       "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.8127.18 Safari/537.36",
-      "inferenceMedianMs": 315.2999999821186,
-      "inferenceP95Ms": 656.6000000238419
+      "inferenceMedianMs": 651.8999999761581,
+      "inferenceP95Ms": 776.2999999821186,
+      "browserProcessRss": {
+        "sample_interval_ms": 50,
+        "samples": 265,
+        "peak_summed_rss_bytes": 471851008,
+        "elapsed_s": 20.546999999991385
+      }
     }
   ],
   "limitations": [
     "Phone viewport and 4x CPU throttling are emulation on the same host, not a physical phone.",
     "Chromium performance.memory measures exposed JS heap, not WASM allocator capacity or total process RSS.",
+    "Optional process-tree RSS sampling sums resident pages and may double-count shared pages. It includes the browser baseline and is not an exact high-water mark.",
     "Startup includes local Vite module loading, manifest/model fetch and session initialization; inference excludes fetch and rendering.",
     "Only the 23 curated QC-valid traces were inferred; one rejected trace was retained without inference. This is not population accuracy."
   ]
