@@ -41,7 +41,9 @@ test("reference corrections create a local magnetic QC handoff",async({page})=>{
   const csv=[MAGNETIC_CORRECTION_COLUMNS.join(","),"10,20,L1,flight,100,1,50020,50003,50000,49980,1,2,2,4"].join("\n");
   await page.getByLabel("Correction CSV").setInputFiles({name:"reference.csv",mimeType:"text/csv",buffer:Buffer.from(csv)});
   await page.getByLabel("Base and main-field model references").fill("Aligned control");
-  await page.getByLabel("The supplied channel errors are independent standard deviations.").check();
+  await page.getByLabel("Input processing state").selectOption("compensated");
+  await page.getByLabel("Reference channels are aligned to each observation in time and location.").check();
+  await page.getByLabel("Within each row, the supplied channel errors are independent standard deviations.").check();
   await page.getByRole("button",{name:"Calculate magnetic corrections"}).click();
   await expect(page.getByRole("status")).toContainText("37.000");
   const download=page.waitForEvent("download");
@@ -59,7 +61,9 @@ test("IGRF correction evaluates a user position in the browser worker",async({pa
     "10,20,L1,flight,100,1,50000,50003,50000,1,2,2,4,0,0,0,2025"].join("\n");
   await page.getByLabel("Correction CSV").setInputFiles({name:"igrf.csv",mimeType:"text/csv",buffer:Buffer.from(csv)});
   await page.getByLabel("Base and main-field model references").fill("Aligned base control");
-  await page.getByLabel("The supplied channel errors are independent standard deviations.").check();
+  await page.getByLabel("Input processing state").selectOption("compensated");
+  await page.getByLabel("Reference channels are aligned to each observation in time and location.").check();
+  await page.getByLabel("Within each row, the supplied channel errors are independent standard deviations.").check();
   await page.getByRole("button",{name:"Calculate magnetic corrections"}).click();
   await expect(page.getByRole("status")).toContainText("corrected observations");
   await expect(page.getByText("Main field",{exact:true})).toBeVisible();
