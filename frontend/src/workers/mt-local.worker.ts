@@ -20,14 +20,14 @@ self.onmessage = async ({ data }: MessageEvent<{ bytes: ArrayBuffer; options: ob
     const runtime = await module.loadPyodide({ indexURL: base });
     await runtime.loadPackage(["numpy", "scipy"]);
     const encode = (s: string) => new TextEncoder().encode(s);
-    for (const [name, source] of [["edi", edi], ["electromagnetics", electromagnetics], ["geology", geology], ["mt_local_inverse", inverse]])
+    for (const [name, source] of [["edi_preflight", edi], ["electromagnetics", electromagnetics], ["geology", geology], ["mt_local_inverse", inverse]])
       runtime.FS.writeFile("/" + name + ".py", encode(source));
     runtime.FS.writeFile("/source.edi", new Uint8Array(data.bytes));
     runtime.FS.writeFile("/options.json", encode(JSON.stringify({ options: data.options, parameters: data.parameters })));
     const encoded = await runtime.runPythonAsync<string>(`
 import sys, json
 sys.path.insert(0, "/")
-from edi import preview_edi
+from edi_preflight import preview_edi
 with open("/options.json", encoding="utf-8") as f:
     config = json.load(f)
 if "parameters" in config:
@@ -47,7 +47,7 @@ json.dumps(result, allow_nan=False)
         screen?.one_d_inversion_eligible !== false)
       throw new Error("EDI preview failed original-byte identity verification.");
     const sourceHashes: Record<string, string> = {};
-    for (const [name, source] of [["edi", edi], ["electromagnetics", electromagnetics],
+    for (const [name, source] of [["edi_preflight", edi], ["electromagnetics", electromagnetics],
       ["geology", geology], ["mt_local_inverse", inverse]]) {
       const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", encode(source)));
       sourceHashes[name] = Array.from(hash, n => n.toString(16).padStart(2, "0")).join("");

@@ -1,6 +1,6 @@
 """Browser raw-block preflight derived from the pinned strict EDI reader.
 
-mt_metadata performs the official EDI read AFTER a strict raw-block preflight.
+This browser preview does not invoke the independent official EDI parser.
 The preflight prevents its permissive replacement of bad/missing numbers by zero.
 Only complete impedance tensors with explicit conventions are accepted. A
 complete ancillary tipper may be retained but is never fitted by the 1D solver. See
@@ -8,7 +8,6 @@ docs/problem-types/mt-recovery.md for supported inputs and rejected ambiguities.
 """
 from __future__ import annotations
 
-import argparse
 from dataclasses import dataclass
 import hashlib
 import importlib.metadata
@@ -136,7 +135,7 @@ def _normalize_units(value):
 
 
 def _normalize_sign(value):
-    normalized = value.lower().replace(" ", "").replace(r"\omega", "omega").replace("Ï‰", "omega")
+    normalized = value.lower().replace(" ", "").replace(r"\omega", "omega").replace("ω", "omega")
     if normalized in ("+", "exp(+iwt)", "exp(+iomegat)"):
         return "+"
     if normalized in ("-", "exp(-iwt)", "exp(-iomegat)"):

@@ -50,12 +50,16 @@ test("local EDI screen exports canonical compatibility and surfaces worker error
   expect(receipt.one_d_inversion_eligible).toBe(false);
   expect(receipt.inversion_performed).toBe(false);
   expect(receipt.preview.browser_execution.original_sha256).toBe(receipt.input.sha256);
-  expect(receipt.preview.browser_execution.source_sha256.edi).toMatch(/^[a-f0-9]{64}$/);
+  expect(receipt.preview.browser_execution.source_sha256.edi_preflight).toMatch(/^[a-f0-9]{64}$/);
   expect(receipt.preview.observed.xy.apparent.length).toBeGreaterThan(0);
   await page.getByLabel("Layer model").selectOption("1");
   await page.getByLabel(/Initial resistivity, layer 1/).fill("80");
   await page.getByRole("button", { name: "Run exploratory inversion" }).click();
-  await expect(page.getByText("Exploratory result", { exact: false })).toBeVisible({ timeout: 185000 });
+  await expect.poll(async () => {
+    const alert = page.getByRole("alert");
+    if (await alert.count()) throw new Error(await alert.innerText());
+    return await page.getByText("Exploratory result", { exact: false }).count();
+  }, { timeout: 185000 }).toBeGreaterThan(0);
   const inversePending = page.waitForEvent("download");
   await page.getByRole("button", { name: "Export preliminary result" }).click();
   const inverseStream = await (await inversePending).createReadStream();
