@@ -8,7 +8,7 @@ from __future__ import annotations
 GAP_NS = 20_000_000
 
 
-def monitor(session, counter, lifecycle, *, attempt_id, object_token, clock, wait, journal):
+def monitor(session, counter, lifecycle, *, attempt_id, object_token, clock, wait, journal, control):
     """Observe an asserted running session through verified drain and final reads.
 
     lifecycle.observe() returns populated/root_reaped/adopted_reaped and
@@ -16,9 +16,19 @@ def monitor(session, counter, lifecycle, *, attempt_id, object_token, clock, wai
     lifecycle.drain() must independently prove extinction and return its
     stopped_ns, drained_ns, root_exit_code. Any exception requests a stop and
     propagates to the owning controller, which retains the object and debt.
+    control.poll() supplies at most one bounded frame or None. The owning
+    controller must separately enforce heartbeat/EOF and parent resource limits.
     """
     try:
         while True:
+            command = control.poll()
+            if command is not None:
+                decision = session.consume_control(command)
+                if decision.computation_failed:
+                    at = clock()
+                    session.request_stop('user_cancelled', at)
+                    lifecycle.stop('user_cancelled', at)
+                    break
             state = lifecycle.observe()
             frame = counter.sample(populated=state['populated'], root_reaped=state['root_reaped'],
                                    adopted_reaped=state['adopted_reaped'])
@@ -47,8 +57,11 @@ def monitor(session, counter, lifecycle, *, attempt_id, object_token, clock, wai
             if decision.phase == 'FAILED_HELD':
                 raise ValueError(decision.reason_code)
         return decision
-    except (Exception, KeyboardInterrupt):
+    except (Exception, KeyboardInterrupt) as failure:
         # Even when the protocol rejects a frame, the actual OS object must
         # remain under its owner's control until independently drained.
-        lifecycle.stop('counter_invalid', clock())
+        try:
+            lifecycle.stop('counter_invalid', clock())
+        except Exception as stop_failure:
+            failure.add_note(f'Termination request failed: {type(stop_failure).__name__}')
         raise

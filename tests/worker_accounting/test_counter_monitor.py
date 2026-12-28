@@ -2,13 +2,20 @@ import pytest
 
 from scripts.physical_counter_monitor import monitor
 from scripts.physical_sample_journal import SampleJournal
-from tests.worker_accounting.test_protocol import Trace, LINUX, ATTEMPT, TOKEN, sample, encoded
+from tests.worker_accounting.test_protocol import Trace, LINUX, ATTEMPT, TOKEN, sample, encoded, control
 
 
 class Fixture:
-    def __init__(self, cpu=1000, invalid=False):
+    def __init__(self, cpu=1000, invalid=False, cancel=False):
         self.now, self.reads, self.stops = 0, 0, []
         self.cpu, self.invalid, self.stopped = cpu, invalid, None
+        self.cancel = cancel
+
+    def poll(self):
+        if self.cancel:
+            self.cancel = False
+            return encoded(control(action='cancel'))
+        return None
 
     def wait(self, ns):
         self.now += ns
@@ -39,7 +46,7 @@ def run(f, tmp_path):
     journal = SampleJournal(tmp_path / 'samples.ndjson', attempt_id=ATTEMPT, object_token=TOKEN, platform=LINUX)
     try:
         decision = monitor(trace.session, f, f, attempt_id=ATTEMPT, object_token=TOKEN,
-                           clock=lambda: f.now, wait=f.wait, journal=journal)
+                           clock=lambda: f.now, wait=f.wait, journal=journal, control=f)
         assert journal.seal()['record_count'] == f.reads
     finally:
         journal.close()
@@ -63,3 +70,9 @@ def test_monitor_stops_on_budget_and_native_error(tmp_path):
     with pytest.raises(ValueError, match='native'):
         run(f, other)
     assert f.stops == ['counter_invalid']
+
+
+def test_cancel_requests_full_object_stop(tmp_path):
+    f = Fixture(cancel=True)
+    _, decision = run(f, tmp_path)
+    assert decision.computation_failed and f.stops == ['user_cancelled']
