@@ -167,3 +167,29 @@ Unknown bytes, changed identities, incomplete input sets or a different
 installation epoch refuse recovery unchanged. Archives are bounded to 256 MiB
 in total and 64 MiB per stage. This is terminal execution-evidence custody, not a
 project backup service; it does not require SMTP or external storage services.
+
+## Preparing a candidate source binding
+
+The release bundle omits `data/source-ledger.json`, which the protected
+supervisor requires. The unprivileged proposal tool obtains that file from
+the exact Git commit and checks every other supervisor source against both
+Git and the independently pinned release manifest. It writes a new external
+directory containing `source/` and `candidate-binding.json`.
+
+```sh
+python -B scripts/prepare_profile_candidate_binding.py \
+  --repository /absolute/path/to/repository \
+  --revision FULL_40_CHARACTER_COMMIT \
+  --release-manifest /absolute/path/to/release.json \
+  --release-sha256 EXPECTED_64_CHARACTER_SHA256 \
+  --output /absolute/path/to/new-proposal
+```
+
+The proposal is not an installed configuration. It does not set ownership,
+grant sudo access, choose identities or custody paths, or change the fixed
+`/etc/fasl/geophysics-profile-runtime.json` authority. The installation
+operator must independently verify the source tree, runtime and native import
+closure, isolated database and custody boundaries, and the narrowly scoped
+launcher authority before protected execution. Existing custody and its
+configuration must remain intact. A matching source proposal alone cannot
+qualify the protected host lane or authorize activation.
