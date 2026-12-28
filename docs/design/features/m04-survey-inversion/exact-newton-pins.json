@@ -1,0 +1,8 @@
+{
+  "previous_pins_sha256": "a5651256216410e9e242d0ed94264f6b856af325827409e927d27d5e05e48cf3",
+  "schema": "m04-exact-newton-pins-1",
+  "sources": {
+    "magnetic_bounded_newton.py": "6a3b71ba14d0b4183d4dc74a1239378f629deb9fde77f08dff75c668e6e8b66e",
+    "magnetic_exact_newton.py": "21e226aa81de0ce9325a5652860ce45684e94080b20a5775aee4a72d9198acbc"
+  }
+}
