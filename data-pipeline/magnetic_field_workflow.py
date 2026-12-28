@@ -55,6 +55,8 @@ def evaluate(request_path, original_path, intake_path, output, *, verify_only=Fa
     path = directory/f'final-refit-{selected}.json'
     if calibration.get('freeze_sha256') != sha(path.read_bytes()):
         raise ValueError('field_evaluation_freeze_mismatch')
+    if json.loads(path.read_bytes()).get('identity', {}).get('selected_candidate') != selected:
+        raise ValueError('field_evaluation_selection_mismatch')
     if handle.metadata()['processing']['quantity'] == 'exact_total_anomaly_nT':
         import magnetic_newton_outer as outer
         result = (outer.verify(raw, directory, path) if verify_only

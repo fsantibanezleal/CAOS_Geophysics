@@ -131,10 +131,11 @@ def test_evaluation_handoff_binds_intake_freeze_and_selection(tmp_path, monkeypa
     matrix = output/'matrix'
     matrix.mkdir(parents=True)
     (matrix/'matrix.json').write_bytes(b'matrix')
-    (matrix/'final-refit-beta-1-l2.json').write_bytes(b'freeze')
+    freeze = field.canonical({'identity': {'selected_candidate': 'beta-1-l2'}})
+    (matrix/'final-refit-beta-1-l2.json').write_bytes(freeze)
     calibration = dict(schema='magnetic-field-development-calibration-1', status='development_frozen',
         intake_sha256=field.sha(intake), request_sha256=field.sha(request), original_sha256=field.sha(original),
-        matrix_sha256=field.sha(b'matrix'), freeze_sha256=field.sha(b'freeze'), selected='beta-1-l2',
+        matrix_sha256=field.sha(b'matrix'), freeze_sha256=field.sha(freeze), selected='beta-1-l2',
         outer_evaluation_performed=False)
     calibration['receipt_sha256'] = field.digest(calibration)
     (output/'field-calibration.json').write_bytes(field.canonical(calibration))
