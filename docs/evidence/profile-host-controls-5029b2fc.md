@@ -67,8 +67,25 @@ were recovered without scientific admission, with root receipts
 `33c8e823a37eafa5b11cfdcc4a2fd0dd6a1d2a89867e1abe46700aaa263cb4e1`), and
 `control-5029b2fc-loss-e2779b35dc33.json` (SHA-256
 `9ebde9340c00e61d87713bb568331e53571d529ecb5f8c13caeb9ed3106a875d`).
-All loss probes ran in the isolated control lane. Interrupted-submission and
-caller-service-stop behavior still require distinct host evidence.
+All loss probes ran in the isolated control lane.
+
+The caller-service stop at `4c5be51c` stopped the exact fixed-account worker
+service after observing the live scientific child. Systemd reported a clean
+stop, so the initial harness incorrectly refused the clean exit. The science
+unit and guardian scope subsequently became inactive. The sole interrupted
+job `2f18b7ce-8108-447a-8689-961013d59061` was recovered without scientific
+admission. The root recovery receipt `control-5029b2fc-loss-ddcbf6b3dc0b.json`
+has SHA-256 `5ba76a6e75b543b441f4db5a0529262fdcd80437b146f71f392de4185d6af9c5`.
+The original controller journal retains the harness refusal. The probe now
+checks the service's stopped state rather than treating exit status as proof.
+
+The delayed-submission manager probe at `e50c8d0f` killed its own launcher
+after the real guardian scope was enrolled, waited for the scope to stop, and
+submitted a bounded, non-scientific isolated service with the same `BindsTo` and
+`After` dependencies. The manager rejected it and no service process started.
+This verifies the late dependency boundary, with a deliberately delayed request.
+Receipt `control-5029b2fc-delayed-352fb0b7e702.json` has SHA-256
+`eef3797e1bc5d43eb823663625336f8e04bf9ff29ce28402b07cf0f4e47f388a`.
 
 ## HA-05 sandbox and capacity snapshot
 
