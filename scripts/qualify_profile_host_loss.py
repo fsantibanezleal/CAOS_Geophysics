@@ -19,6 +19,9 @@ CONFIG_SHA = '51743035ff63a6ff02c8c67676f8cb9009dd38016a9ffe762de63f8d9c502c71'
 BINDING_SHA = 'cbb6337d13f283afb2e253da0fab8a3ce709e3f895e3ee31a023ca6bcd9eefb0'
 CUSTODY = Path('/srv/fasl-data/geophysics-profile-control-custody-control-5029b2fc')
 EVIDENCE = Path('/var/lib/geophysics-deploy')
+LOSS_RECEIPT = EVIDENCE/'control-5029b2fc-loss-6fcb77f609f9.json'
+LOSS_SHA = '722ef80af2488b706795419eaaab805363c80dda476d799eec16c49d02a74e50'
+LOST_JOB = 'c65ba95a-0b90-4f2a-9178-47731d9a09d7'
 
 
 def require(value):
@@ -157,7 +160,24 @@ def worker(overlay):
         print(json.dumps(dict(event='done', job_id=job, error_code=state['error']['code'], recovered=recovered)), flush=True)
 
 
-def root(overlay):
+def recover_worker(overlay):
+    require(sha(Path(__file__).read_bytes()) == overlay and os.geteuid() != 0)
+    sys.path[:0] = [str(BASE/'source'), str(BASE/'source/tests/api')]
+    driver = module_at('control_driver', BASE/'source/scripts/profile_host_controls_driver.py')
+    driver.BASE, driver.EXPECTED = BASE, CONFIG_SHA
+    config = driver.bind()
+    os.environ['GEOPHYSICS_DB_PATH'] = str(Path(config['data_root'])/'api.sqlite3')
+    import asyncio
+    from app.worker import _worker_lock
+    from app.profile_incomplete_recovery import recover_incomplete_job
+    settings = driver.settings_for(config)
+    with _worker_lock(settings.data_dir):
+        manifest = asyncio.run(recover_incomplete_job(settings, LOST_JOB))
+    require(manifest['job_id'] == LOST_JOB)
+    print(json.dumps(dict(job_id=LOST_JOB, archived=True, science_admitted=False)), flush=True)
+
+
+def root(overlay, recovery_only=False):
     require(os.geteuid() == 0 and sys.flags.isolated and sys.dont_write_bytecode)
     require(sha(Path(__file__).read_bytes()) == overlay)
     old = BASE.parent/'ha05-b0f6cf91-r3'
@@ -178,13 +198,28 @@ def root(overlay):
         require(json.loads(binding)['files'].get(name) == digest and
                 sha(mod.sealed(BASE/'science-source'/name, 8*1024**2)) == digest)
     records = []
-    for mode in ('guardian', 'launcher'):
+    if recovery_only:
+        prior = mod.sealed(LOSS_RECEIPT, 65536)
+        require(sha(prior) == LOSS_SHA)
+        require(any(r['mode'] == 'launcher' and r['job_id'] == LOST_JOB and not r['recovered']
+                    for r in json.loads(prior)['controls']))
+        require(not (CUSTODY/(LOST_JOB+'.receipt.json')).exists())
+    for mode in (('recover',) if recovery_only else ('guardian', 'launcher')):
         cmd = mod.worker_command(BASE, BASE.name, config, account, python, Path('/proc/1/ns/net').stat().st_ino)
         cmd[1] = '--unit=geophysics-profile-loss-' + overlay[:12] + '-' + mode
         cmd = ['--property=RuntimeMaxSec=300' if x == '--property=RuntimeMaxSec=40000' else x for x in cmd]
-        cmd[-2:] = [str(Path(__file__).resolve()), 'worker', overlay]
+        cmd[-2:] = [str(Path(__file__).resolve()), 'recover-worker' if recovery_only else 'worker', overlay]
         child = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
         try:
+            if recovery_only:
+                out, err = child.communicate(timeout=90)
+                require(child.returncode == 0 and len(out) < 4096 and len(err) < 8192)
+                done = json.loads(out)
+                require(done == dict(job_id=LOST_JOB, archived=True, science_admitted=False))
+                receipt = mod.sealed(CUSTODY/(LOST_JOB+'.incomplete-recovery.json'), 65536)
+                records.append(dict(mode='launcher_incomplete_recovery', job_id=LOST_JOB, recovered=True,
+                                    receipt_sha256=sha(receipt)))
+                continue
             require(select.select([child.stdout], [], [], 60)[0])
             first = json.loads(child.stdout.readline())
             require(first['event'] == 'job' and valid_id(first['job_id']))
@@ -215,11 +250,16 @@ def root(overlay):
 if __name__ == '__main__':
     try:
         parser = argparse.ArgumentParser()
-        parser.add_argument('mode', choices=('root','worker'))
+        parser.add_argument('mode', choices=('root','worker','recover-root','recover-worker'))
         parser.add_argument('overlay')
         args = parser.parse_args()
         require(re.fullmatch('[0-9a-f]{64}', args.overlay))
-        root(args.overlay) if args.mode == 'root' else worker(args.overlay)
+        if args.mode in ('root','recover-root'):
+            root(args.overlay, recovery_only=args.mode == 'recover-root')
+        elif args.mode == 'recover-worker':
+            recover_worker(args.overlay)
+        else:
+            worker(args.overlay)
     except Exception:
         print('profile_loss_probe_refused', file=sys.stderr, flush=True)
         raise SystemExit(2) from None
