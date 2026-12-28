@@ -1,5 +1,22 @@
 import { expect, test } from "@playwright/test";
 
+test("stored wave time links the central-shot gathers and exact data selection exits wave playback", async ({ page }) => {
+  await page.goto("/app?case=FWI_LAYERED");
+  await page.getByRole("button", { name: "Experiment controls", exact: true }).click();
+  await page.getByRole("button", { name: "Replay", exact: true }).click();
+  await page.getByLabel("Animation process", { exact: true }).selectOption("wave");
+  await page.getByLabel("Replay frame", { exact: true }).fill("16");
+  await page.getByRole("tab", { name: "Data", exact: true }).click();
+  await expect(page.getByLabel("Selected time sample")).toHaveValue("96");
+  await expect(page.getByTestId("seismic-sample-readout")).toContainText("S2");
+  await expect(page.getByTestId("seismic-sample-readout")).toContainText("0.384 s");
+  await page.getByLabel("Selected time sample").fill("120");
+  await expect(page.getByTestId("seismic-sample-readout")).toContainText("0.48 s");
+  await page.getByRole("button", { name: "Experiment controls", exact: true }).click();
+  await page.getByRole("button", { name: "Replay", exact: true }).click();
+  await expect(page.getByLabel("Animation process", { exact: true })).toHaveValue("inverse");
+});
+
 test("FWI playback displays distinct recorded wave and inversion states with physical time", async ({ page }) => {
   const pageErrors: string[] = [];
   page.on("pageerror", error => pageErrors.push(error.message));

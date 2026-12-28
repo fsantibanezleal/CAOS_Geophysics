@@ -32,6 +32,7 @@ import {
 import { methodName, methodOptionName, metricInfo, historyInfo } from "../data/metrics";
 import { lessons } from "../data/lessons";
 import { absoluteThreshold, casePropertyScale, physicalTarget, selectedModel, sharedScale, type ModelState } from "../recovery";
+import { waveFrameSample } from "../lib/seismic-frame-link";
 import { ApplicabilityWarning, DetectionEvidence, EvidenceMetrics, EvaluationStatus, PetrophysicalView, TargetEvidence, UncertaintyView } from "../components/ScientificEvidence";
 import { provenanceDescription } from "../data/evidence";
 import { deploymentMode } from "../lib/deployment";
@@ -290,6 +291,12 @@ export default function Workbench() {
     }, 120);
     return () => window.clearTimeout(timer);
   }, [playing, count, frame, reducedMotion, pageHidden]);
+  useEffect(() => {
+    if (run?.family !== "seismic" || playbackKind !== "wave" || !run.wavefield_dt || !run.dt) return;
+    const observed = run.observed as number[][][] | undefined;
+    const index = waveFrameSample(frame, run.wavefield_dt, run.dt, observed?.[1]?.[0]?.length ?? 0);
+    if (index !== null) setSample(index);
+  }, [run, playbackKind, frame]);
   const waveRange = useMemo(
     () =>
       run?.wavefields
@@ -806,15 +813,10 @@ export default function Workbench() {
           title={title}
           unit={t("relative amplitude", "amplitud relativa")}
           range={gatherRange}
-          cursorY={
-            playbackKind === "wave"
-              ? ((frame + blend) * run.wavefield_dt! + run.dt! / 2) /
-                (nt * run.dt!)
-              : (selectedSample + 0.5) / nt
-          }
+          cursorY={(selectedSample + 0.5) / nt}
           physicalX
           cursorX={(receiverPositions[selectedReceiver] - receiverExtent[0]) / (receiverExtent[1] - receiverExtent[0])}
-          onPick={(x, y) => { setReceiver(x); setSample(y); setPlaying(false); }}
+          onPick={(x, y) => { if (playbackKind === "wave") returnToFinal(); setReceiver(x); setSample(y); setPlaying(false); }}
           xLabel={t("Receiver position · m", "Posición receptor · m")}
           yLabel={t("Time · s", "Tiempo · s")}
           xRange={receiverExtent}
@@ -906,7 +908,7 @@ export default function Workbench() {
             <label className="select-control"><span>{t("Selected time sample", "Muestra temporal seleccionada")}</span>
               <input className="range" type="range" min={0} max={nt - 1} step={1} value={selectedSample}
                 aria-valuetext={`${formatForCurrentLocale(time[selectedSample])} s`}
-                onChange={event => setSample(Number(event.target.value))} />
+                onChange={event => { if (playbackKind === "wave") returnToFinal(); setSample(Number(event.target.value)); }} />
             </label>
             <p role="status" data-testid="seismic-sample-readout">
               {t("Source", "Fuente")} S{shot + 1} · R{selectedReceiver + 1} · {formatForCurrentLocale(receiverPositions[selectedReceiver])} m · {formatForCurrentLocale(time[selectedSample])} s
@@ -923,7 +925,7 @@ export default function Workbench() {
           </div>
           <Plot
             title={t("Selected receiver trace", "Traza del receptor seleccionado")}
-            x={time} interactive selectedIndex={selectedSample} onSelect={setSample}
+            x={time} interactive selectedIndex={selectedSample} onSelect={index => { if (playbackKind === "wave") returnToFinal(); setSample(index); }}
             series={[
               { name: t("Observed", "Observado"), values: gather[selectedReceiver] },
               { name: t("Predicted", "Predicho"), values: pred[shot][selectedReceiver] },
@@ -1291,6 +1293,7 @@ export default function Workbench() {
                   value={playbackKind}
                   onChange={(e) => {
                     setPlaybackKind(e.target.value);
+                    if (e.target.value === "wave") setShot(1); // Stored wavefield is the central shot.
                     setFrame(0);
                     setPlaying(false);
                     setModelState(e.target.value === "wave" ? "final" : "replay");
@@ -1460,7 +1463,7 @@ export default function Workbench() {
           content: renderInstrument("data-view", <div className="evidence-layout">
             <div className="data-view-tools">
               <p className="plot-note">{t("Predictions and residuals use the final model, not the replay frame.", "Las predicciones y los residuos usan el modelo final, no el fotograma reproducido.")}</p>
-              {run?.family === "seismic" && <label className="inline-control">{t("Source position", "Posición de fuente")}<select className="select" data-control="source-position" value={shot} onChange={(e) => setShot(+e.target.value)}>{run.sources!.map((p, i) => <option key={i} value={i}>S{i + 1} · {p[0]} m</option>)}</select></label>}
+              {run?.family === "seismic" && <label className="inline-control">{t("Source position", "Posición de fuente")}<select className="select" data-control="source-position" value={shot} onChange={(e) => { if (playbackKind === "wave") returnToFinal(); setShot(+e.target.value); }}>{run.sources!.map((p, i) => <option key={i} value={i}>S{i + 1} · {p[0]} m</option>)}</select></label>}
             </div>
             {measurements}
           </div>),
