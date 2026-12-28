@@ -42,7 +42,7 @@ test("selected case and experiment reload their linked final-result views", asyn
   const gravityPlot = await firstChartPixels(page);
 
   await caseSelect(page).selectOption("MAGNETIC_DYKE");
-  await expect(page.locator(".scene-label strong")).toHaveText("Dipping dyke swarm");
+  await expect(page.getByRole("region", { name: "Dipping dyke swarm" })).toBeVisible();
   await page.getByRole("tab", { name: "Data", exact: true }).click();
   const magneticKeys = await stateKeys(page);
   expect(magneticKeys.length).toBeGreaterThan(0);
