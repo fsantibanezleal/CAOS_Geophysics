@@ -1,0 +1,6 @@
+# Optional independent writer interoperability test.
+-r requirements-mth5-qc.txt
+mth5==0.6.8
+mt-timeseries==0.0.4
+mt-io==0.0.5
+mt-metadata==1.0.10

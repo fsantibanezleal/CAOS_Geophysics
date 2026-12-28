@@ -1,0 +1,4 @@
+# Python 3.12, local selected-run QC only.
+numpy==2.2.6
+h5py==3.14.0
+pytest==9.1.1
