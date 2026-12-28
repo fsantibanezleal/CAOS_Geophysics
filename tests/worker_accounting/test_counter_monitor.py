@@ -76,3 +76,10 @@ def test_cancel_requests_full_object_stop(tmp_path):
     f = Fixture(cancel=True)
     _, decision = run(f, tmp_path)
     assert decision.computation_failed and f.stops == ['user_cancelled']
+
+
+def test_root_exit_with_live_descendants_is_not_success(tmp_path):
+    f = Fixture()
+    f.observe = lambda: dict(populated=1, root_reaped=True, adopted_reaped=False)
+    _, decision = run(f, tmp_path)
+    assert decision.computation_failed and f.stops == ['unexpected_descendants']

@@ -48,6 +48,11 @@ def monitor(session, counter, lifecycle, *, attempt_id, object_token, clock, wai
                 session.request_stop(reason, at)
                 lifecycle.stop(reason, at)
                 break
+            if state['root_reaped'] and state['populated']:
+                at = clock()
+                session.request_stop('unexpected_descendants', at)
+                lifecycle.stop('unexpected_descendants', at)
+                break
             if state['populated'] == 0 and state['root_reaped'] and state['adopted_reaped']:
                 break
             wait(GAP_NS // 4)
