@@ -205,8 +205,8 @@ function FwiPreparationForm({ buffer, qc, es }: { buffer: ArrayBuffer; qc: SegyQ
     <form className="processing-controls" onSubmit={e => { e.preventDefault(); void prepare(e.currentTarget); }}>
       <label>{t("Case ID", "ID del caso")}<input name="id" required pattern="[A-Za-z0-9_-]{1,64}" maxLength={64}/></label>
       <label>{t("Source citation", "Cita de la fuente")}<input name="citation" required maxLength={2048}/></label>
-      <label>{t("Rights", "Derechos")}<select name="rights"><option>owner-permitted</option><option>CC0</option><option>CC-BY</option></select></label>
-      <label>{t("Source scope", "Alcance de fuente")}<select name="scope"><option>owner-provided</option><option>synthetic-control</option></select></label>
+      <label>{t("Rights", "Derechos")}<select name="rights" aria-label={t("Rights", "Derechos")}><option>owner-permitted</option><option>CC0</option><option>CC-BY</option></select></label>
+      <label>{t("Source scope", "Alcance de fuente")}<select name="scope" aria-label={t("Source scope", "Alcance de fuente")}><option>owner-provided</option><option>synthetic-control</option></select></label>
       <label>{t("Initial velocity file [float32-le, m/s]", "Archivo de velocidad inicial [float32-le, m/s]")}<input name="initial" type="file" required/></label>
       {([ ["frequency",t("Frequency [Hz]", "Frecuencia [Hz]"),4,12,"any",8], ["beta",t("Regularization beta", "Regularización beta"),.0001,.1,"any",.01],
         ["iterations",t("Iterations per stage", "Iteraciones por etapa"),1,100,"1",1] ] as const).map(([name,label,min,max,step,value]) =>

@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
+import { acousticSegyControl } from "../src/test/fixtures/segy-fwi-control";
 const fixtures = JSON.parse(readFileSync(new URL("../src/test/fixtures/segy-rev1-qc.json", import.meta.url), "utf8")) as
   { base64: string; qc: { source_sha256: string } }[];
 
@@ -23,4 +24,26 @@ for (const lang of ["en", "es"] as const) test(`local SEG-Y gather and trace ${l
   await page.getByLabel(lang === "es" ? "Índice de muestra" : "Sample index").fill("2");
   await expect(page.getByRole("status")).toContainText("-3");
   expect(posts).toEqual([]);
+});
+
+test("prepare acoustic input from a verified local SEG-Y", async ({page}) => {
+  const {buffer,initial,hash}=acousticSegyControl();
+  await page.goto("/app?instrument=segy-qc");
+  await page.getByLabel("Local SEG-Y file").setInputFiles({name:"line.sgy",mimeType:"application/octet-stream",buffer:Buffer.from(buffer)});
+  await page.getByLabel("SHA-256").fill(hash);
+  for(const [label,value] of [["Unique sources","3"],["Unique receivers","20"],["Sample interval [µs]","500"],["Samples per trace","512"],["Coordinate scalar","-100"]])
+    await page.getByLabel(label,{exact:true}).fill(value);
+  await page.getByRole("button",{name:"Verify and inspect"}).click();
+  await page.getByText("Prepare canonical acoustic input",{exact:true}).click();
+  await page.getByLabel("Case ID").fill("control");
+  await page.getByLabel("Source citation").fill("Authored control");
+  await page.getByLabel("Rights",{exact:true}).selectOption("CC0");
+  await page.getByLabel("Source scope").selectOption("synthetic-control");
+  await page.getByLabel("Initial velocity file").setInputFiles({name:"initial.f32",mimeType:"application/octet-stream",buffer:Buffer.from(initial)});
+  for(const label of ["Source and receiver depths are 75 m","Amplitudes match Deepwave scalar point sources","Source wavelet is Ricker with peak at 1.5/f"])
+    await page.getByLabel(label).check();
+  const pending=page.waitForEvent("download");
+  await page.getByRole("button",{name:"Prepare input ZIP"}).click();
+  expect((await pending).suggestedFilename()).toBe("control-fwi-input.zip");
+  await expect(page.getByRole("status").filter({hasText:"Input archive prepared"})).toBeVisible();
 });
