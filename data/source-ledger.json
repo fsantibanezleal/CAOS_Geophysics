@@ -25,7 +25,7 @@
       "name": "USGS Truxton gravity tabular metadata",
       "provider": "U.S. Geological Survey",
       "provider_url": "https://www.usgs.gov/data/gravity-data-truxton-area-northwestern-arizona",
-      "object_url": "https://www.sciencebase.gov/catalog/file/get/5b156f66e4b092d9651e1e30?f=__disk__ed%2F7e%2Fed7eed801e9df257aa7465e9a1de507e97792f1e",
+      "object_url": "https://www.sciencebase.gov/catalog/file/get/5b156f66e4b092d9651e1e30?f=__disk__ed%2F7e%2Fed%2Fed7eed801e9df257aa7465e9a1de507e97792f1e",
       "acquisition": "manual",
       "format": "fgdc-metadata-xml",
       "quantity": "Gravity station metadata",
