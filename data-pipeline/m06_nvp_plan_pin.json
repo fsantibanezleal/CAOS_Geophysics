@@ -1,0 +1,8 @@
+{
+  "schema": "m06-nvp-frozen-plan/1",
+  "manifest_sha256": "0c373990c05a43ef65c7b9c5955574aab52ac7f9bfc9f300b4b61044d1b38731",
+  "plan_sha256": "5bfcc97d4b7beaeebcb7b3fa9f1cca40749f352c42e963fce6df0372f7b03750",
+  "plan_file_sha256": "59450243a5d242ec653a40f5fdbdb2aa03125c921c8b8cdb307eeb115d21d9ce",
+  "station_count": 49,
+  "heldout_frequency_count": 519
+}
