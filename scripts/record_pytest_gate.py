@@ -62,9 +62,10 @@ def main():
     summary = {"schema": "geophysics.pytest-result/v1", "source_revision": revision,
                "gate": gate, "passed": len(cases), "failed": 0, "skipped": 0,
                "measured_at": datetime.now(timezone.utc).isoformat()}
+    portable_command = ["python", *command[1:]]
     receipt = {"schema": "geophysics.gate-receipt/v1", "requirement": args.requirement,
                "gate": gate, "verdict": "pass", "source_revision": revision,
-               "measured_at": summary["measured_at"], "command": command,
+               "measured_at": summary["measured_at"], "command": portable_command,
                "gate_sha256": digest(gate_file)}
     stem = args.requirement.lower() + "-" + revision[:8]
     summary_path = output / (stem + "-results.json")
