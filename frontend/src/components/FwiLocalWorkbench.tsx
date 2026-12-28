@@ -5,6 +5,7 @@ import { Heatmap, Plot } from "./ScientificPlots";
 import { downloadInspection } from "./result-view-data";
 import { formatForCurrentLocale as format } from "../lib/number-format";
 import { fwiTraceSpectrum } from "../api/fwi-trace-spectrum";
+import { FwiReceiverFitReview } from "./FwiReceiverFitReview";
 import { fwiScheduleComparison } from "../api/fwi-schedule-comparison";
 
 function matrix(values:Float32Array, rows:number, cols:number, offset=0){
@@ -79,6 +80,9 @@ export function FwiLocalInstrument({admitted,es}:{admitted:FwiAdmission;es:boole
       {numeric(t("Original time-sample index","Índice original de muestra temporal"),sample,0,samples-1,setSample)}
     </div>
     <output className="processing-value-readout" data-testid="fwi-exact-sample">S={shot} R={receiver} x={q.acquisition.receivers_m[receiver][0]} m · t={formatForCurrentLocale(time[sample], { minimumFractionDigits: 4, maximumFractionDigits: 4 })} s · {t("observed","observado")}={format(arrays.observed[datum])} · {t("predicted","predicho")}={format(arrays[method+"-predicted"][datum])} · Δ={format(arrays[method+"-residual"][datum])} [point-source-amplitude] · {m.active_receivers[receiver]?t("fitted receiver","receptor ajustado"):t("withheld receiver","receptor reservado")}</output>
+    <details className="processing-provenance"><summary>{t("Inspect terminal fit by receiver","Inspeccionar ajuste terminal por receptor")}</summary>
+      <FwiReceiverFitReview admitted={admitted} shot={shot} receiver={receiver} onReceiver={setReceiver} es={es}/>
+    </details>
     {view==="model"&&<>
       <div className="processing-view-controls">
         <label className="select-control"><span>{t("Recorded velocity state","Estado de velocidad registrado")}</span><input aria-label={t("Recorded velocity state","Estado de velocidad registrado")} type="range" min="0" max={frames-1} value={selectedFrame} onChange={e=>{setPlaying(false);setHistoryIndex(null);setFrame(Number(e.target.value));}}/></label>
