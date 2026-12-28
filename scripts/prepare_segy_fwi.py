@@ -1,6 +1,8 @@
 """Prepare a canonical acoustic input from an explicitly calibrated SEG-Y line."""
 import argparse
+import math
 from pathlib import Path
+import struct
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "data-pipeline"))
@@ -37,6 +39,11 @@ def main(argv=None):
         if len(args.sha256) != 64 or any(c not in "0123456789abcdef" for c in args.sha256):
             raise ValueError()
         initial = read_regular(args.initial, 4 * 96 * 128)
+        if len(initial) != 4 * 96 * 128 or any(
+            not math.isfinite(value) or not 1400 < value < 4400
+            for (value,) in struct.iter_unpack("<f", initial)
+        ):
+            raise ValueError()
         observed, receipt = convert(original, sha256=args.sha256, receivers=args.receivers,
             samples=args.samples, coordinate_scalar=args.coordinate_scalar,
             confirmed_depth=args.confirm_depth_75m, confirmed_amplitude=args.confirm_deepwave_amplitude,
@@ -56,8 +63,6 @@ def main(argv=None):
                            "iterations_per_stage": args.iterations_per_stage}}
         raw = canonical(request)
         validate_request(raw)
-        if len(initial) != 4 * 96 * 128:
-            raise ValueError()
         receipt["request_sha256"] = digest(raw)
         receipt["initial_sha256"] = digest(initial)
         receipt["conversion_source_sha256"] = digest((Path(__file__).resolve().parents[1] /
