@@ -36,6 +36,22 @@ class SirtComparisonTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             module.sirt(np.zeros((1, 2)), np.zeros(1), np.ones(2), 1)
 
+    def test_invalid_inputs_fail_closed(self):
+        a = np.array([[1., 0.]])
+        initial = np.array([0.0005, 0.0006])
+        for observed, start, steps in (([np.nan], initial, 1), ([1., 2.], initial, 1),
+                                       ([1.], [0., 0.0006], 1), ([1.], initial, 1.5),
+                                       ([1.], initial, True)):
+            with self.subTest(observed=observed, start=start, steps=steps):
+                with self.assertRaises(ValueError):
+                    module.sirt(a, observed, start, steps)
+
+    def test_unobserved_cell_retains_reference_under_clipping(self):
+        initial = np.array([0.0005, 0.0006])
+        result = module.sirt([[1., 0.]], [10.], initial, 4)[0]
+        self.assertAlmostEqual(result[0], 1400.)
+        self.assertAlmostEqual(1 / result[1], initial[1])
+
 
 if __name__ == "__main__":
     unittest.main()

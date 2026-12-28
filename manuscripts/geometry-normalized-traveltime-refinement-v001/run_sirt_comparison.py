@@ -26,6 +26,13 @@ def sirt(a, observed, initial, steps):
     """Row/column normalized simultaneous update in slowness, with clipping."""
     a = np.asarray(a, dtype=np.float64)
     observed = np.atleast_2d(observed).astype(np.float64)
+    initial = np.asarray(initial, dtype=np.float64)
+    if (a.ndim != 2 or not all(a.shape) or observed.ndim != 2
+            or observed.shape[1] != a.shape[0] or initial.shape != (a.shape[1],)
+            or not isinstance(steps, (int, np.integer)) or isinstance(steps, bool)
+            or not np.isfinite(initial).all()
+            or np.any((initial < 1 / 4000) | (initial > 1 / 1400))):
+        raise ValueError("Invalid SIRT dimensions, initial slowness or step count")
     lengths, coverage = a.sum(axis=1), a.sum(axis=0)
     if (steps < 1 or np.any(a < 0) or np.any(lengths <= 0)
             or not np.isfinite(a).all() or not np.isfinite(observed).all()):
