@@ -1,5 +1,5 @@
 /// <reference types="vite/client" />
-import edi from "../../../data-pipeline/edi.py?raw";
+import edi from "../../../data-pipeline/edi_preflight.py?raw";
 import electromagnetics from "../../../data-pipeline/electromagnetics.py?raw";
 import geology from "../../../data-pipeline/geology.py?raw";
 import inverse from "../../../data-pipeline/mt_local_inverse.py?raw";

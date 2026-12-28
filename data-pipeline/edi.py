@@ -136,7 +136,7 @@ def _normalize_units(value):
 
 
 def _normalize_sign(value):
-    normalized = value.lower().replace(" ", "").replace(r"\omega", "omega").replace("Ï‰", "omega")
+    normalized = value.lower().replace(" ", "").replace(r"\omega", "omega").replace("ω", "omega")
     if normalized in ("+", "exp(+iwt)", "exp(+iomegat)"):
         return "+"
     if normalized in ("-", "exp(-iwt)", "exp(-iomegat)"):
@@ -221,14 +221,6 @@ def _compatibility(tensor, sigma):
 
 def read_edi(path, *, units=None, sign_convention=None, variance_convention=None,
              rotation="preserve", rotation_reference=None):
-    """Read with mandatory independent official-parser agreement."""
-    return _read_edi(path, units=units, sign_convention=sign_convention,
-                     variance_convention=variance_convention, rotation=rotation,
-                     rotation_reference=rotation_reference, verify_official=True)
-
-
-def _read_edi(path, *, units=None, sign_convention=None, variance_convention=None,
-              rotation="preserve", rotation_reference=None, verify_official):
     """Read full tensor strictly, convert units/errors, keep or exactly permute axes.
 
     Arbitrary re-rotation is rejected because Z.VAR has no covariance. Preservation
@@ -362,28 +354,28 @@ def _read_edi(path, *, units=None, sign_convention=None, variance_convention=Non
                 if field == "variance" and np.any(values[~missing] <= 0):
                     raise EDIError("Valid tipper variances must be strictly positive")
                 tipper[axis][field] = values
-    if verify_official:
-        try:
-            from mt_metadata.transfer_functions.io.edi import EDI
-        except ImportError as error:
-            raise EDIError(f"Install {PARSER_PIN} in the repository venv; no internal package install is required") from error
-        try:
-            parsed = EDI(fn=source)
-            official_order = np.argsort(np.asarray(parsed.frequency))
-            order = np.argsort(frequency)
-            np.testing.assert_allclose(np.asarray(parsed.frequency)[official_order], frequency[order], rtol=1e-12)
-            np.testing.assert_allclose(np.asarray(parsed.z)[official_order], tensor[order], rtol=1e-12, atol=1e-15)
-            np.testing.assert_allclose(np.asarray(parsed.z_err)[official_order]**2, variance[order], rtol=1e-12, atol=1e-25)
-            if tipper_present:
-                for column, axis in enumerate(("X", "Y")):
-                    valid = ~tipper_missing[order]
-                    expected = (tipper[axis]["real"] + 1j*tipper[axis]["imag"])[order]
-                    np.testing.assert_allclose(np.asarray(parsed.t)[official_order, 0, column][valid],
-                                               expected[valid], rtol=1e-12, atol=1e-15)
-                    np.testing.assert_allclose(np.asarray(parsed.t_err)[official_order, 0, column][valid]**2,
-                                               tipper[axis]["variance"][order][valid], rtol=1e-12, atol=1e-25)
-        except Exception as error:
-            raise EDIError(f"Official EDI parser disagrees with validated raw blocks: {error}") from error
+    # Official parser agreement is mandatory, not an optional fallback.
+    try:
+        from mt_metadata.transfer_functions.io.edi import EDI
+    except ImportError as error:
+        raise EDIError(f"Install {PARSER_PIN} in the repository venv; no internal package install is required") from error
+    try:
+        parsed = EDI(fn=source)
+        official_order = np.argsort(np.asarray(parsed.frequency))
+        order = np.argsort(frequency)
+        np.testing.assert_allclose(np.asarray(parsed.frequency)[official_order], frequency[order], rtol=1e-12)
+        np.testing.assert_allclose(np.asarray(parsed.z)[official_order], tensor[order], rtol=1e-12, atol=1e-15)
+        np.testing.assert_allclose(np.asarray(parsed.z_err)[official_order]**2, variance[order], rtol=1e-12, atol=1e-25)
+        if tipper_present:
+            for column, axis in enumerate(("X", "Y")):
+                valid = ~tipper_missing[order]
+                expected = (tipper[axis]["real"] + 1j*tipper[axis]["imag"])[order]
+                np.testing.assert_allclose(np.asarray(parsed.t)[official_order, 0, column][valid],
+                                           expected[valid], rtol=1e-12, atol=1e-15)
+                np.testing.assert_allclose(np.asarray(parsed.t_err)[official_order, 0, column][valid]**2,
+                                           tipper[axis]["variance"][order][valid], rtol=1e-12, atol=1e-25)
+    except Exception as error:
+        raise EDIError(f"Official EDI parser disagrees with validated raw blocks: {error}") from error
     factor = MT_TO_OHM if input_units == "mt" else 1.
     tensor *= factor
     variance *= factor**2
@@ -426,9 +418,7 @@ def _read_edi(path, *, units=None, sign_convention=None, variance_convention=Non
         )
     provenance = dict(
         source_file=source.name, source_sha256=hashlib.sha256(raw).hexdigest(), source_bytes=len(raw),
-        parser=("mt_metadata.transfer_functions.io.edi.EDI" if verify_official else "caos strict raw-block preflight"),
-        parser_version=(importlib.metadata.version("mt-metadata") if verify_official else "preflight-v2"),
-        official_parser_verified=verify_official,
+        parser="mt_metadata.transfer_functions.io.edi.EDI", parser_version=importlib.metadata.version("mt-metadata"),
         preflight="strict full-impedance EDI with optional validated ancillary tipper v2",
         original_units=input_units, output_units="ohm",
         units_multiplier_to_ohm=factor, original_sign_convention=input_sign, output_sign_convention="+",
@@ -448,25 +438,7 @@ def _read_edi(path, *, units=None, sign_convention=None, variance_convention=Non
 
 def screen_edi(path, *, output=None, **read_options):
     """Export observed transfer functions and a necessary 1D screen, with no inverse."""
-    result = _screen_sounding(read_edi(path, **read_options))
-    if output is not None:
-        destination=Path(output);destination.parent.mkdir(parents=True,exist_ok=True)
-        destination.write_text(json.dumps(result,indent=2,allow_nan=False)+'\n',encoding='utf-8',newline='\n')
-    return result
-
-
-def preview_edi(path, **read_options):
-    """Preflight only. Official M05 still requires independent parser agreement."""
-    result = _screen_sounding(_read_edi(path, verify_official=False, **read_options))
-    result["schema"] = "caos/edi-preflight-preview/v1"
-    if not result["provenance"]["synthetic"]:
-        result["source_kind"] = "supplied EDI transfer functions; acquisition status unverified"
-    result["one_d_inversion_eligible"] = False
-    result["interpretation"] = "Preliminary raw-block screen; independent official parser verification is required for M05."
-    return result
-
-
-def _screen_sounding(sounding):
+    sounding=read_edi(path,**read_options)
     curves_by_component={}
     for component in ('xy','yx'):
         observed,sigma=sounding.select(component)
@@ -484,6 +456,9 @@ def _screen_sounding(sounding):
                     sigma=sounding.sigma.tolist(),rotation_deg=sounding.rotation_deg.tolist()),
         compatibility=sounding.compatibility,provenance=sounding.provenance,
         metadata=sounding.metadata)
+    if output is not None:
+        destination=Path(output);destination.parent.mkdir(parents=True,exist_ok=True)
+        destination.write_text(json.dumps(result,indent=2,allow_nan=False)+'\n',encoding='utf-8',newline='\n')
     return result
 
 

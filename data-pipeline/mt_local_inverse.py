@@ -5,7 +5,7 @@ authenticated M05/M06 receipt. It never accepts a geological truth model.
 """
 import numpy as np
 
-from edi import preview_edi
+from edi_preflight import preview_edi
 from electromagnetics import invert_mt, bootstrap_mt, impedance
 
 
