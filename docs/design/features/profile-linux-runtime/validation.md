@@ -27,3 +27,7 @@ admitted method with p95 wall/RSS/scratch and host capacity budgets. Verify the
 documented restricted runner and release inventory. The diagnostic lane has a
 fixed isolated account and does not establish the HA-05 DynamicUser runner,
 complete CPU accounting, production enablement or public HTTPS acceptance.
+
+The [HA-05 runner procedure](host-runner.md) describes the separately bound
+DynamicUser controller and fixed-account guardian worker. Portable tests cover
+the command and binding boundaries. Actual systemd execution remains required.
