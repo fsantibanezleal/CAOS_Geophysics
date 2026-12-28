@@ -1,0 +1,859 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<metadata xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <idinfo>
+    <citation>
+      <citeinfo>
+        <origin>Victoria E. Langenheim</origin>
+        <origin>Kevin M. Schmidt</origin>
+        <origin>Jacob E. Anderson</origin>
+        <origin>Branden J. Dean</origin>
+        <origin>Anthony F. Pivarunas</origin>
+        <origin>Margaret S. Avery</origin>
+        <origin>Benjamin L. Melosh</origin>
+        <pubdate>20230920</pubdate>
+        <title>Gravity, aeromagnetic, magnetic potential, and physical property data of the Bartlett Springs fault zone and surrounding areas, California</title>
+        <geoform>tabular digital data</geoform>
+        <onlink>https://doi.org/10.5066/P90F5TGH</onlink>
+      </citeinfo>
+    </citation>
+    <descript>
+      <abstract>This data release contains principal facts of gravity measurements collected by the U.S. Geological Survey in 2020-2022, a compilation of existing and new density and magnetic susceptibility data, and gridded magnetic and magnetic potential  data of the Bartlett Springs Fault Zone and surrounding areas, northern California.  These data support modeling of gravity and magnetic anomalies to characterize serpentinite bodies along the Bartlett Springs Fault zone as a proxy for fault creep and understand structure along the Coast Range-Sacramento Valley interface.</abstract>
+      <purpose>These data were collected to promote further understanding of the geology and structure of this region, particularly to delineate serpentinite bodies along the Bartlett Springs Fault zone, northern California.</purpose>
+    </descript>
+    <timeperd>
+      <timeinfo>
+        <rngdates>
+          <begdate>19600101</begdate>
+          <enddate>20221220</enddate>
+        </rngdates>
+      </timeinfo>
+      <current>ground condition</current>
+    </timeperd>
+    <status>
+      <progress>Complete</progress>
+      <update>None planned</update>
+    </status>
+    <spdom>
+      <bounding>
+        <westbc>-123.4086</westbc>
+        <eastbc>-122.0000</eastbc>
+        <northbc>39.9664</northbc>
+        <southbc>38.4797</southbc>
+      </bounding>
+    </spdom>
+    <keywords>
+      <theme>
+        <themekt>ISO 19115 Topic Category</themekt>
+        <themekey>geoscientificInformation</themekey>
+      </theme>
+      <theme>
+        <themekt>USGS Thesaurus</themekt>
+        <themekey>gravity measurement</themekey>
+        <themekey>rock density</themekey>
+        <themekey>rock magnetic susceptibility</themekey>
+        <themekey>magnetic field</themekey>
+        <themekey>magnetic potential field</themekey>
+      </theme>
+      <theme>
+        <themekt>USGS Metadata Identifier</themekt>
+        <themekey>USGS:64188a2ed34eb496d1d1d359</themekey>
+      </theme>
+      <place>
+        <placekt>Common geographic areas</placekt>
+        <placekey>California Coast Range</placekey>
+        <placekey>Sacramento Valley</placekey>
+        <placekey>Lake Berryessa</placekey>
+        <placekey>Lake Pillsbury</placekey>
+        <placekey>Round Valley</placekey>
+      </place>
+    </keywords>
+    <accconst>None.  Please see 'Distribution Info' for details.</accconst>
+    <useconst>None.  Users are advised to read the dataset's metadata thoroughly to understand appropriate use and data limitations.</useconst>
+    <ptcontac>
+      <cntinfo>
+        <cntperp>
+          <cntper>Victoria E Langenheim</cntper>
+          <cntorg>U.S. Geological Survey, SOUTHWEST REGION</cntorg>
+        </cntperp>
+        <cntpos>Research Geophysicist</cntpos>
+        <cntaddr>
+          <addrtype>mailing address</addrtype>
+          <address>P.O. Box 158</address>
+          <city>Moffett Field</city>
+          <state>CA</state>
+          <postal>94035</postal>
+          <country>US</country>
+        </cntaddr>
+        <cntvoice>650-439-2313</cntvoice>
+        <cntfax>650-329-5133</cntfax>
+        <cntemail>zulanger@usgs.gov</cntemail>
+      </cntinfo>
+    </ptcontac>
+  </idinfo>
+  <dataqual>
+    <attracc>
+      <attraccr>Gravity measurements were made with a Scintrex CG-5 gravimeter that is precise to 0.001 mGal and reproducible to 0.01 mGal.  Density measurements are reported to 0.001 grams per cubic centimeter.  Those samples measured on paleomagnetic cores are accurate to 0.01 grams per cubic centimeter.  Magnetic susceptibility measurements are precise to 0.01 to 0.001 (10-3 SI units).  Aeromagnetic and magnetic potential data are from grids with a cell interval of 200 m.  
+
+Magnetic susceptibility measurements were performed on machine calibrated to 
+manufacturer-provided standard. Directional and susceptibility values fall within the expected range and typical run conditions for the instruments used.</attraccr>
+    </attracc>
+    <logic>Data set is considered consistent for the information presented, as described in the abstract. Users are advised to read the rest of the metadata record carefully for additional details.</logic>
+    <complete>Data set is considered complete for the information presented, as described in the abstract. Users are advised to read the rest of the metadata record carefully for additional details.</complete>
+    <posacc>
+      <horizpa>
+        <horizpar>Locations for gravity measurements were determined using a Trimble Geo7x unit, precise to less than 1 foot.  Accuracy of locations for physical property measurements is the same for measurements made for this study; positional accuracy from other sources is less than 40 m.</horizpar>
+      </horizpa>
+      <vertacc>
+        <vertaccr>Locations for gravity measurements were determined using a Trimble Geo7x unit, precise to less than 1 foot.  Accuracy of locations for physical property measurements is the same for measurements made for this study; positional accuracy from other sources is less than 40 m.</vertaccr>
+      </vertacc>
+    </posacc>
+    <lineage>
+      <srcinfo>
+        <srccite>
+          <citeinfo>
+            <origin>Excel Geophysical Services</origin>
+            <pubdate>20080101</pubdate>
+            <title>Yorkville aeromagnetic data</title>
+            <geoform>tabular digital data</geoform>
+            <onlink>https://mrdata.usgs.gov/magnetic/show-survey.php?id=CA_4315_pg.shp</onlink>
+          </citeinfo>
+        </srccite>
+        <typesrc>Digital and/or Hardcopy</typesrc>
+        <srctime>
+          <timeinfo>
+            <rngdates>
+              <begdate>20080101</begdate>
+              <enddate>20080228</enddate>
+            </rngdates>
+          </timeinfo>
+          <srccurr>observed</srccurr>
+        </srctime>
+        <srccitea>Yorkville aeromagnetic data</srccitea>
+        <srccontr>Excel Geophysical Services, 2008, Yorkville aeromagnetic survey, https://mrdata.usgs.gov/magnetic/show-survey.php?id=CA_4315_pg.shp.</srccontr>
+      </srcinfo>
+      <srcinfo>
+        <srccite>
+          <citeinfo>
+            <origin>Firefly Aviation Ltd</origin>
+            <pubdate>20111231</pubdate>
+            <title>Ukiah aeromagnetic data</title>
+            <geoform>tabular digital data</geoform>
+            <onlink>https://pubs.usgs.gov/sim/3188</onlink>
+          </citeinfo>
+        </srccite>
+        <typesrc>Digital and/or Hardcopy</typesrc>
+        <srctime>
+          <timeinfo>
+            <rngdates>
+              <begdate>20090501</begdate>
+              <enddate>20090531</enddate>
+            </rngdates>
+          </timeinfo>
+          <srccurr>ground condition</srccurr>
+        </srctime>
+        <srccitea>Ukiah aeromagnetic data</srccitea>
+        <srccontr>Langenheim, V.E., Jachens, R.C., Wentworth, C.M., and McLaughlin, R.J., 2011, Aeromagnetic and aeromagnetic-based geologic maps of the Coastal Belt, Franciscan Complex, northern California (ver. 1.1, May 2017): U.S. Geological Survey Scientific Investigations Map 3188, pamphlet 20 p., 3 sheets, various scales, and database, available at https://pubs.usgs.gov/sim/3188/.</srccontr>
+      </srcinfo>
+      <srcinfo>
+        <srccite>
+          <citeinfo>
+            <origin>Langenheim, V.E.</origin>
+            <pubdate>20151231</pubdate>
+            <title>Sacramento Valley aeromagnetic data</title>
+            <geoform>tabular digital data</geoform>
+            <onlink>http://dx.doi.org/10.3133/ofr20151186</onlink>
+          </citeinfo>
+        </srccite>
+        <typesrc>Digital and/or Hardcopy</typesrc>
+        <srctime>
+          <timeinfo>
+            <rngdates>
+              <begdate>20110101</begdate>
+              <enddate>20141231</enddate>
+            </rngdates>
+          </timeinfo>
+          <srccurr>ground condition</srccurr>
+        </srctime>
+        <srccitea>Sacramento Valley aeromagnetic data</srccitea>
+        <srccontr>Langenheim, V.E., 2015, Aeromagnetic survey map of Sacramento Valley, California:  U.S. Geological Survey Open-File Report 2015-1186, http://dx.doi.org/10.3133/ofr20151186.</srccontr>
+      </srcinfo>
+      <srcinfo>
+        <srccite>
+          <citeinfo>
+            <origin>Airmag Surveys, Inc.</origin>
+            <pubdate>19941231</pubdate>
+            <title>Cape Mendocino aeromagnetic data</title>
+            <geoform>tabular digital data</geoform>
+            <onlink>https://mrdata.usgs.gov/magnetic/show-survey.php?id=CA_4157_4158_pg.shp</onlink>
+          </citeinfo>
+        </srccite>
+        <typesrc>Digital and/or Hardcopy</typesrc>
+        <srctime>
+          <timeinfo>
+            <rngdates>
+              <begdate>19931001</begdate>
+              <enddate>19940228</enddate>
+            </rngdates>
+          </timeinfo>
+          <srccurr>ground condition</srccurr>
+        </srctime>
+        <srccitea>Cape Mendocino aeromagnetic data</srccitea>
+        <srccontr>U.S. Geological Survey, Pearson DeRidder &amp; Johnson Inc., and Airmag Surveys, Inc., 1994, Aeromagnetic map of Cape Mendocino and vicinity, northern California:  U.S. Geological Survey Open-File Report 94-444, http:/dx.doi.org/10.3133/ofr94444 (see also https://mrdata.usgs.gov/magnetic/show-survey.php?id=CA_4157_4158_pg.shp).</srccontr>
+      </srcinfo>
+      <srcinfo>
+        <srccite>
+          <citeinfo>
+            <origin>Aerodat, Inc.</origin>
+            <pubdate>19961231</pubdate>
+            <title>Clear Lake aeromagnetic data</title>
+            <geoform>tabular digital data</geoform>
+            <onlink>https://mrdata.usgs.gov/magnetic/show-survey.php?id=CA_4168</onlink>
+          </citeinfo>
+        </srccite>
+        <typesrc>Digital and/or Hardcopy</typesrc>
+        <srctime>
+          <timeinfo>
+            <rngdates>
+              <begdate>19950201</begdate>
+              <enddate>19950731</enddate>
+            </rngdates>
+          </timeinfo>
+          <srccurr>ground condition</srccurr>
+        </srctime>
+        <srccitea>Clear Lake aeromagnetic data</srccitea>
+        <srccontr>U.S. Geological Survey, 1996, Aeromagnetic map of the Clear Lake region on parts of the Santa Rosa and Ukiah 1 by 2 degree quadrangles, California: U.S. Geological Survey Open-File Report 96-691, http://dx.doi.org/10.3133/ofr96691 (see also https://mrdata.usgs.gov/magnetic/show-survey.php?id=CA_4168).</srccontr>
+      </srcinfo>
+      <srcinfo>
+        <srccite>
+          <citeinfo>
+            <origin>Scintrex</origin>
+            <pubdate>19971231</pubdate>
+            <title>Napa Valley aeromagnetic data</title>
+            <geoform>tabular digital data</geoform>
+            <onlink>https://mrdata.usgs.gov/magnetic/show-survey.php?id=CA_4188</onlink>
+          </citeinfo>
+        </srccite>
+        <typesrc>Digital and/or Hardcopy</typesrc>
+        <srctime>
+          <timeinfo>
+            <rngdates>
+              <begdate>19961201</begdate>
+              <enddate>19970131</enddate>
+            </rngdates>
+          </timeinfo>
+          <srccurr>ground condition</srccurr>
+        </srctime>
+        <srccitea>Napa Valley aeromagnetic data</srccitea>
+        <srccontr>U.S. Geological Survey, 1997, Aeromagnetic map of Santa Rosa and vicinity on parts of the Santa Rosa and San Francisco 1 degree by 2 degrees quadrangles, California:  U.S. Geological Survey Open-File Report 97-468 (see also https://mrdata.usgs.gov/magnetic/show-survey.php?id=CA_4188).</srccontr>
+      </srcinfo>
+      <procstep>
+        <procdesc>GRAVITY:  Observed gravity values were corrected for tidal variations and instrument drift and tied to base stations CH39 in Ukiah and bCH35 in Red Bluff (Chapman, 1966) with a value of 980,094.15 and 980,119.04 mGal, respectively  (International Gravity Standarization Net 1971 gravity datum; Morelli, 1974).  All the gravity measurements were reduced to free-air anomalies using standard formulas (e.g., Telford and others, 1990).  Bouguer, curvature, and terrain adjustments to a radial distance of 166.7 km were applied to the free-air anomaly at each station to determine the complete Bouguer anomalies at a standard crustal reduction density of 2,670 kg/m3 (Plouff, 1977). An isostatic adjustment was then applied to remove the long-wavelength effect of deep crustal and/or upper mantle masses that isostatically support regional topography. The isostatic adjustment assumes an Airy-Heiskanen model (Heiskanen and Vening-Meinesz, 1958) of isostatic compensation. Compensation is achieved by varying the depth of the model crust-mantle interface, using the following parameters: a sea-level crustal thickness of 25 km, a crust-mantle density contrast of 400 kg/m3, and a crustal density of 2670 kg/m3 for the topographic load.  
+
+DENSITY:  Densities were determined using a precision Sartorius electronic balance.  All rocks were weighed dry in air (Wa), saturated in water (Ww), and saturated with water in air (Ws). From these measurements, grain density, dry bulk density, and saturated bulk density were calculated using the following formulas: 
+Grain density = Wa/(Wa-Ws)  
+Dry bulk density = Wa/(Ws-Ww) 
+Saturated bulk density = Ws/(Ws-Ww) 
+
+MAGNETIC SUSCEPTIBILITY OF ROCK SAMPLES: Magnetic susceptibilities for rock samples were measured using a Geophysica KT–5 susceptibility meter and are reported to 0.01 x 10-3 SI units.  The magnetic susceptibility values reported represent the largest value of multiple (2-4) readings on the sample. 
+
+PALEOMAGNETIC CORES: Samples were collected and processed using standard paleomagnetic protocols (Butler, 1992; Tauxe, 2010). At each site, 8–14 cores up to 12 cm long were drilled with a gasoline-powered, water-cooled, diamond-bit coring drill. Sites were oriented in the field using a Pomeroy orienting device with a magnetic compass; additionally, the Pomeroy’s sun compass was used for orienting when possible. Orientations from sun compass measurements were preferred; magnetic compass directions were corrected using either average site declination from sun compass measurements or International Geomagnetic Reference Field (IGRF) declination at the site location. Specimens were analyzed in the U.S. Geological Survey Paleomagnetics Laboratory in Menlo Park using a cryogenic magnetometer (2G DC-SQUID) with an automated sample-handling (RAPID) system, contained in a magnetically shielded room. 
+
+MAGNETIC DATA:  The magnetic grid was created by merging gridded values of aeromagnetic surveys flown at similar line spacing and heights (Excel Geophysical Services, 2008; U.S. Geological Survey, Pearson DeRidder and Johnson Inc., and Airmag Surveys, Inc., 1994; U.S. Geological Survey, 1996, 1997; Langenheim et al., 2011; Langenheim, 2015).  The flightline spacing of these surveys ranges from 530 m (0.33 mi) to 800 m (0.5 mi), but most of the area is covered by flight lines spaced 800 m (0.5 mi) apart and flown 244 m (800) to 305 m (1000 ft) above ground. Flight line data were gridded at a cell spacing of 200m.  Gridded survey values from each survey were adjusted to a common datum by subtracting a constant value to minimize mismatch along survey boundaries.
+
+The magnetic gridded values were converted to a magnetic potential field that centers the anomalies over their sources and produces an equivalent "gravity" field that would be produced if all the magnetic material were replaced by proportionately dense material assuming the Earth's magnetic field has an inclination of 62 degrees and declination of 15 degrees.  
+
+Chapman, R.H., 1966, Gravity base station network:  California Division of Mines and Geology Special Report 90, 49 p. (supplement provided May 1966).
+
+Excel Geophysical Services, 2008, Yorkville aeromagnetic survey, https://mrdata.usgs.gov/magnetic/show-survey.php?id=CA_4315_pg.shp.
+
+Heiskanen, W.A., and Vening-Meinesz, F.A., 1958, The Earth and its gravity field: New York, McGraw-Hill Book Company, Inc., 470 p.
+
+Langenheim, V.E., Jachens, R.C., Wentworth, C.M., and McLaughlin, R.J., 2011, Aeromagnetic and aeromagnetic-based geologic maps of the Coastal Belt, Franciscan Complex, northern California (ver. 1.1, May 2017): U.S. Geological Survey Scientific Investigations Map 3188, pamphlet 20 p., 3 sheets, various scales, and database, available at https://pubs.usgs.gov/sim/3188/.
+
+Langenheim, V.E., 2015, Aeromagnetic survey map of Sacramento Valley, California:  U.S. Geological Survey Open-File Report 2015-1186, http://dx.doi.org/10.3133/ofr20151186.
+
+Morelli, Carlo, ed., 1974, The International Gravity Standardization Net 1971:  International Association of Geodesy Special Publication no. 4, 194 p.
+
+Plouff, Donald, 1977, Preliminary documentation for a FORTRAN program to compute gravity terrain corrections based on topography digitized on a geographic grid: U.S. Geological Survey Open-File Report 77-535, 45 p.
+
+Telford, W.M., Geldart, L.O., Sheriff, R.E., and Keyes, D.A., 1990, Applied Geophysics (Second Edition): New York, Cambridge University Press, 770 p.
+
+U.S. Geological Survey, Pearson DeRidder &amp; Johnson Inc., and Airmag Surveys, Inc., 1994, Aeromagnetic map of Cape Mendocino and vicinity, northern California:  U.S. Geological Survey Open-File Report 94-444, http:/dx.doi.org/10.3133/ofr94444 (see also https://mrdata.usgs.gov/magnetic/show-survey.php?id=CA_4157_4158_pg.shp).
+
+U.S. Geological Survey, 1996, Aeromagnetic map of the Clear Lake region on parts of the Santa Rosa and Ukiah 1 by 2 degree quadrangles, California: U.S. Geological Survey Open-File Report 96-691, http://dx.doi.org/10.3133/ofr96691 (see also https://mrdata.usgs.gov/magnetic/show-survey.php?id=CA_4168).
+
+U.S. Geological Survey, 1997, Aeromagnetic map of Santa Rosa and vicinity on parts of the Santa Rosa and San Francisco 1 degree by 2 degrees quadrangles, California:  U.S. Geological Survey Open-File Report 97-468 (see also https://mrdata.usgs.gov/magnetic/show-survey.php?id=CA_4188).</procdesc>
+        <procdate>20221221</procdate>
+        <proccont>
+          <cntinfo>
+            <cntperp>
+              <cntper>Victoria E Langenheim</cntper>
+              <cntorg>U.S. Geological Survey, SOUTHWEST REGION</cntorg>
+            </cntperp>
+            <cntpos>Research Geophysicist</cntpos>
+            <cntaddr>
+              <addrtype>mailing address</addrtype>
+              <address>P.O. Box 158</address>
+              <city>Moffett Field</city>
+              <state>CA</state>
+              <postal>94035</postal>
+              <country>US</country>
+            </cntaddr>
+            <cntvoice>650-439-2313</cntvoice>
+            <cntfax>650-329-5133</cntfax>
+            <cntemail>zulanger@usgs.gov</cntemail>
+          </cntinfo>
+        </proccont>
+      </procstep>
+    </lineage>
+  </dataqual>
+  <eainfo>
+    <detailed>
+      <enttyp>
+        <enttypl>bsf_gravity_data.csv</enttypl>
+        <enttypd>Comma Separated Value (CSV) file containing data.</enttypd>
+        <enttypds>Producer Defined</enttypds>
+      </enttyp>
+      <attr>
+        <attrlabl>id</attrlabl>
+        <attrdef>measurement_identifier</attrdef>
+        <attrdefs>Producer Defined</attrdefs>
+        <attrdomv>
+          <udom>unique identifier of gravity measurement</udom>
+        </attrdomv>
+      </attr>
+      <attr>
+        <attrlabl>latitude</attrlabl>
+        <attrdef>latitude_NAD27</attrdef>
+        <attrdefs>Producer Defined</attrdefs>
+        <attrdomv>
+          <rdom>
+            <rdommin>38.72033333</rdommin>
+            <rdommax>39.82233333</rdommax>
+            <attrunit>degree</attrunit>
+          </rdom>
+        </attrdomv>
+      </attr>
+      <attr>
+        <attrlabl>longitude</attrlabl>
+        <attrdef>longitude_NAD27</attrdef>
+        <attrdefs>Producer Defined</attrdefs>
+        <attrdomv>
+          <rdom>
+            <rdommin>-123.5453333</rdommin>
+            <rdommax>-122.1926667</rdommax>
+            <attrunit>degree</attrunit>
+          </rdom>
+        </attrdomv>
+      </attr>
+      <attr>
+        <attrlabl>elevation</attrlabl>
+        <attrdef>elevation_ft_NVD29</attrdef>
+        <attrdefs>Producer Defined</attrdefs>
+        <attrdomv>
+          <rdom>
+            <rdommin>92.7</rdommin>
+            <rdommax>5419.1</rdommax>
+            <attrunit>feet</attrunit>
+          </rdom>
+        </attrdomv>
+      </attr>
+      <attr>
+        <attrlabl>observed_gravity</attrlabl>
+        <attrdef>observed_gravity</attrdef>
+        <attrdefs>Producer Defined</attrdefs>
+        <attrdomv>
+          <rdom>
+            <rdommin>979720.64</rdommin>
+            <rdommax>980080.21</rdommax>
+            <attrunit>mGal</attrunit>
+          </rdom>
+        </attrdomv>
+      </attr>
+      <attr>
+        <attrlabl>free-air-anomaly</attrlabl>
+        <attrdef>free-air-anomaly</attrdef>
+        <attrdefs>Producer Defined</attrdefs>
+        <attrdomv>
+          <rdom>
+            <rdommin>-50.29</rdommin>
+            <rdommax>87.85</rdommax>
+            <attrunit>mGal</attrunit>
+          </rdom>
+        </attrdomv>
+      </attr>
+      <attr>
+        <attrlabl>simple_Bouguer_anomaly</attrlabl>
+        <attrdef>simple_Bouguer_anomaly</attrdef>
+        <attrdefs>Producer Defined</attrdefs>
+        <attrdomv>
+          <rdom>
+            <rdommin>-103.52</rdommin>
+            <rdommax>-18.63</rdommax>
+            <attrunit>mGal</attrunit>
+          </rdom>
+        </attrdomv>
+      </attr>
+      <attr>
+        <attrlabl>inner_zone_terrain_correction</attrlabl>
+        <attrdef>inner_zone_terrain_correction</attrdef>
+        <attrdefs>Producer Defined</attrdefs>
+        <attrdomv>
+          <rdom>
+            <rdommin>0.0</rdommin>
+            <rdommax>6.35</rdommax>
+            <attrunit>mGal</attrunit>
+          </rdom>
+        </attrdomv>
+      </attr>
+      <attr>
+        <attrlabl>inner_zone_code</attrlabl>
+        <attrdef>inner_zone_code</attrdef>
+        <attrdefs>Producer Defined</attrdefs>
+        <attrdomv>
+          <edom>
+            <edomv>code for terrain correction</edomv>
+            <edomvd>inner zone terrain correction out to 2000 m radius of measurement</edomvd>
+            <edomvds>Producer defined</edomvds>
+          </edom>
+        </attrdomv>
+      </attr>
+      <attr>
+        <attrlabl>total_terrain_correction</attrlabl>
+        <attrdef>total_terrain_correction</attrdef>
+        <attrdefs>Producer Defined</attrdefs>
+        <attrdomv>
+          <rdom>
+            <rdommin>-0.09</rdommin>
+            <rdommax>13.77</rdommax>
+            <attrunit>mGal</attrunit>
+          </rdom>
+        </attrdomv>
+      </attr>
+      <attr>
+        <attrlabl>Complete_Bouguer_anomaly</attrlabl>
+        <attrdef>Complete_Bouguer_anomaly</attrdef>
+        <attrdefs>Producer Defined</attrdefs>
+        <attrdomv>
+          <rdom>
+            <rdommin>-98.17</rdommin>
+            <rdommax>-17.57</rdommax>
+            <attrunit>mGal</attrunit>
+          </rdom>
+        </attrdomv>
+      </attr>
+      <attr>
+        <attrlabl>isostatic_gravity_anomaly</attrlabl>
+        <attrdef>isostatic_gravity_anomaly</attrdef>
+        <attrdefs>Producer Defined</attrdefs>
+        <attrdomv>
+          <rdom>
+            <rdommin>-36.44</rdommin>
+            <rdommax>3.99</rdommax>
+            <attrunit>mGal</attrunit>
+          </rdom>
+        </attrdomv>
+      </attr>
+    </detailed>
+    <detailed>
+      <enttyp>
+        <enttypl>mag_grid.csv</enttypl>
+        <enttypd>Comma Separated Value (CSV) file containing data.</enttypd>
+        <enttypds>Producer Defined</enttypds>
+      </enttyp>
+      <attr>
+        <attrlabl>longitude</attrlabl>
+        <attrdef>longitude_NAD27</attrdef>
+        <attrdefs>Producer Defined</attrdefs>
+        <attrdomv>
+          <rdom>
+            <rdommin>-123.4075</rdommin>
+            <rdommax>-121.9837</rdommax>
+            <attrunit>degree</attrunit>
+          </rdom>
+        </attrdomv>
+      </attr>
+      <attr>
+        <attrlabl>latitude</attrlabl>
+        <attrdef>latitude_NAD27</attrdef>
+        <attrdefs>Producer Defined</attrdefs>
+        <attrdomv>
+          <rdom>
+            <rdommin>38.4806</rdommin>
+            <rdommax>39.9662</rdommax>
+            <attrunit>degree</attrunit>
+          </rdom>
+        </attrdomv>
+      </attr>
+      <attr>
+        <attrlabl>total_field_magnetic_anomaly</attrlabl>
+        <attrdef>total_field_magnetic_anomaly</attrdef>
+        <attrdefs>Producer Defined</attrdefs>
+        <attrdomv>
+          <rdom>
+            <rdommin>-473.7863</rdommin>
+            <rdommax>889.8252</rdommax>
+            <attrunit>nanotesla (nT)</attrunit>
+          </rdom>
+        </attrdomv>
+      </attr>
+    </detailed>
+    <detailed>
+      <enttyp>
+        <enttypl>psgr.csv</enttypl>
+        <enttypd>Comma Separated Value (CSV) file containing data.</enttypd>
+        <enttypds>Producer Defined</enttypds>
+      </enttyp>
+      <attr>
+        <attrlabl>longitude</attrlabl>
+        <attrdef>longitude_NAD27</attrdef>
+        <attrdefs>Producer Defined</attrdefs>
+        <attrdomv>
+          <rdom>
+            <rdommin>-123.4075</rdommin>
+            <rdommax>-121.9837</rdommax>
+            <attrunit>degree</attrunit>
+          </rdom>
+        </attrdomv>
+      </attr>
+      <attr>
+        <attrlabl>latitude</attrlabl>
+        <attrdef>latitude_NAD27</attrdef>
+        <attrdefs>Producer Defined</attrdefs>
+        <attrdomv>
+          <rdom>
+            <rdommin>38.4806</rdommin>
+            <rdommax>39.9662</rdommax>
+            <attrunit>degree</attrunit>
+          </rdom>
+        </attrdomv>
+      </attr>
+      <attr>
+        <attrlabl>magnetic_potential</attrlabl>
+        <attrdef>magnetic_potential</attrdef>
+        <attrdefs>Producer Defined</attrdefs>
+        <attrdomv>
+          <rdom>
+            <rdommin>-23.446</rdommin>
+            <rdommax>107.064</rdommax>
+            <attrunit>nT-km</attrunit>
+          </rdom>
+        </attrdomv>
+      </attr>
+    </detailed>
+    <detailed>
+      <enttyp>
+        <enttypl>bsf-properties.csv</enttypl>
+        <enttypd>Comma Separated Value (CSV) file containing data.</enttypd>
+        <enttypds>Producer Defined</enttypds>
+      </enttyp>
+      <attr>
+        <attrlabl>id</attrlabl>
+        <attrdef>measurement id</attrdef>
+        <attrdefs>Producer Defined</attrdefs>
+        <attrdomv>
+          <udom>unique identifier of rock or paleomagnetic core sample</udom>
+        </attrdomv>
+      </attr>
+      <attr>
+        <attrlabl>longitude</attrlabl>
+        <attrdef>longitude_NAD27</attrdef>
+        <attrdefs>Producer Defined</attrdefs>
+        <attrdomv>
+          <rdom>
+            <rdommin>-123.429</rdommin>
+            <rdommax>-122.1641667</rdommax>
+            <attrunit>degree</attrunit>
+          </rdom>
+        </attrdomv>
+      </attr>
+      <attr>
+        <attrlabl>latitude</attrlabl>
+        <attrdef>latitude_NAD27</attrdef>
+        <attrdefs>Producer Defined</attrdefs>
+        <attrdomv>
+          <rdom>
+            <rdommin>38.50116667</rdommin>
+            <rdommax>39.99883333</rdommax>
+            <attrunit>degree</attrunit>
+          </rdom>
+        </attrdomv>
+      </attr>
+      <attr>
+        <attrlabl>grain_density</attrlabl>
+        <attrdef>grain_density</attrdef>
+        <attrdefs>Producer Defined</attrdefs>
+        <attrdomv>
+          <edom>
+            <edomv>&lt;&lt; empty cell &gt;&gt;</edomv>
+            <edomvd>No Data</edomvd>
+            <edomvds>Producer defined</edomvds>
+          </edom>
+        </attrdomv>
+        <attrdomv>
+          <rdom>
+            <rdommin>1.0</rdommin>
+            <rdommax>3.45</rdommax>
+            <attrunit>grams per cubic centimeter</attrunit>
+          </rdom>
+        </attrdomv>
+      </attr>
+      <attr>
+        <attrlabl>saturated_bulk_density</attrlabl>
+        <attrdef>saturated_bulk_density</attrdef>
+        <attrdefs>Producer Defined</attrdefs>
+        <attrdomv>
+          <edom>
+            <edomv>&lt;&lt; empty cell &gt;&gt;</edomv>
+            <edomvd>No Data</edomvd>
+            <edomvds>Producer defined</edomvds>
+          </edom>
+        </attrdomv>
+        <attrdomv>
+          <rdom>
+            <rdommin>1.39</rdommin>
+            <rdommax>3.36</rdommax>
+            <attrunit>grams per cubic centimeter</attrunit>
+          </rdom>
+        </attrdomv>
+      </attr>
+      <attr>
+        <attrlabl>dry_bulk_density</attrlabl>
+        <attrdef>dry_bulk_density</attrdef>
+        <attrdefs>Producer Defined</attrdefs>
+        <attrdomv>
+          <edom>
+            <edomv>&lt;&lt; empty cell &gt;&gt;</edomv>
+            <edomvd>No Data</edomvd>
+            <edomvds>Producer defined</edomvds>
+          </edom>
+        </attrdomv>
+        <attrdomv>
+          <rdom>
+            <rdommin>0.81</rdommin>
+            <rdommax>3.32</rdommax>
+            <attrunit>grams per cubic centimeter</attrunit>
+          </rdom>
+        </attrdomv>
+      </attr>
+      <attr>
+        <attrlabl>magnetic_susceptibility_cgs</attrlabl>
+        <attrdef>magnetic_susceptibility_cgs</attrdef>
+        <attrdefs>Producer Defined</attrdefs>
+        <attrdomv>
+          <edom>
+            <edomv>&lt;&lt; empty cell &gt;&gt;</edomv>
+            <edomvd>No Data</edomvd>
+            <edomvds>Producer defined</edomvds>
+          </edom>
+        </attrdomv>
+        <attrdomv>
+          <rdom>
+            <rdommin>0.0</rdommin>
+            <rdommax>6.04</rdommax>
+            <attrunit>10-3 cgs</attrunit>
+          </rdom>
+        </attrdomv>
+      </attr>
+      <attr>
+        <attrlabl>magnetic_susceptibility_SI</attrlabl>
+        <attrdef>magnetic_susceptibility_SI</attrdef>
+        <attrdefs>Producer Defined</attrdefs>
+        <attrdomv>
+          <edom>
+            <edomv>&lt;&lt; empty cell &gt;&gt;</edomv>
+            <edomvd>No Data</edomvd>
+            <edomvds>Producer defined</edomvds>
+          </edom>
+        </attrdomv>
+        <attrdomv>
+          <rdom>
+            <rdommin>0.011</rdommin>
+            <rdommax>75.9</rdommax>
+            <attrunit>10-3 SI</attrunit>
+          </rdom>
+        </attrdomv>
+      </attr>
+      <attr>
+        <attrlabl>moment_magnetic_susceptibility</attrlabl>
+        <attrdef>moment_magnetic_susceptibility</attrdef>
+        <attrdefs>Producer Defined</attrdefs>
+        <attrdomv>
+          <edom>
+            <edomv>&lt;&lt; empty cell &gt;&gt;</edomv>
+            <edomvd>No Data</edomvd>
+            <edomvds>Producer defined</edomvds>
+          </edom>
+        </attrdomv>
+        <attrdomv>
+          <rdom>
+            <rdommin>9.79e-06</rdommin>
+            <rdommax>0.010917411</rdommax>
+            <attrunit>emu/Oe</attrunit>
+          </rdom>
+        </attrdomv>
+      </attr>
+      <attr>
+        <attrlabl>NRM</attrlabl>
+        <attrdef>natural_remanent_magnetization</attrdef>
+        <attrdefs>Producer Defined</attrdefs>
+        <attrdomv>
+          <edom>
+            <edomv>&lt;&lt; empty cell &gt;&gt;</edomv>
+            <edomvd>No Data</edomvd>
+            <edomvds>Producer defined</edomvds>
+          </edom>
+        </attrdomv>
+        <attrdomv>
+          <rdom>
+            <rdommin>0.0</rdommin>
+            <rdommax>0.241</rdommax>
+            <attrunit>emu</attrunit>
+          </rdom>
+        </attrdomv>
+      </attr>
+      <attr>
+        <attrlabl>declination</attrlabl>
+        <attrdef>declination_NRM</attrdef>
+        <attrdefs>Producer Defined</attrdefs>
+        <attrdomv>
+          <edom>
+            <edomv>&lt;&lt; empty cell &gt;&gt;</edomv>
+            <edomvd>No Data</edomvd>
+            <edomvds>Producer defined</edomvds>
+          </edom>
+        </attrdomv>
+        <attrdomv>
+          <rdom>
+            <rdommin>0.3</rdommin>
+            <rdommax>359.7</rdommax>
+            <attrunit>degree</attrunit>
+          </rdom>
+        </attrdomv>
+      </attr>
+      <attr>
+        <attrlabl>inclination</attrlabl>
+        <attrdef>inclination_NRM</attrdef>
+        <attrdefs>Producer Defined</attrdefs>
+        <attrdomv>
+          <edom>
+            <edomv>&lt;&lt; empty cell &gt;&gt;</edomv>
+            <edomvd>No Data</edomvd>
+            <edomvds>Producer defined</edomvds>
+          </edom>
+        </attrdomv>
+        <attrdomv>
+          <rdom>
+            <rdommin>-12.9</rdommin>
+            <rdommax>83.6</rdommax>
+            <attrunit>degree</attrunit>
+          </rdom>
+        </attrdomv>
+      </attr>
+      <attr>
+        <attrlabl>rock type</attrlabl>
+        <attrdef>rock_type</attrdef>
+        <attrdefs>Producer Defined</attrdefs>
+        <attrdomv>
+          <udom>rock name (unit if available)</udom>
+        </attrdomv>
+      </attr>
+      <attr>
+        <attrlabl>This study</attrlabl>
+        <attrdef>source of measurement</attrdef>
+        <attrdefs>Producer Defined</attrdefs>
+        <attrdomv>
+          <edom>
+            <edomv>This study</edomv>
+            <edomvd>results of this study</edomvd>
+            <edomvds>Producer defined</edomvds>
+          </edom>
+        </attrdomv>
+        <attrdomv>
+          <edom>
+            <edomv>Ponce (2021)</edomv>
+            <edomvd>Ponce, D.A.,  2021, Density and Magnetic Properties of Selected Rock Samples from the Western U.S. and Alaska: U.S. Geological Survey data release, https://doi.org/10.5066/P9FONTGS.</edomvd>
+            <edomvds>Producer defined</edomvds>
+          </edom>
+        </attrdomv>
+        <attrdomv>
+          <edom>
+            <edomv>Langenheim and others (2007)</edomv>
+            <edomvd>Langenheim, V.E., Jachens, R.C., Morin, R.L., and McCabe, C.A., 2007, Preliminary gravity and magnetic data of the Lake Pillsbury region, northern California Coast Ranges:  U.S. Geological Survey Open-File Report 2007-1368, 24 p., http://pubs.usgs.gov/of/2007/1368/</edomvd>
+            <edomvds>Producer defined</edomvds>
+          </edom>
+        </attrdomv>
+        <attrdomv>
+          <edom>
+            <edomv>Langenheim and others (2019)</edomv>
+            <edomvd>Langenheim, V.E., Ritzinger, B.T., Earney, T.E., Roberts, M.A., Chuchel, B.A., Sweetkind, D.S., and Sudman, B., 2019, Gravity and physical property data in the Chico and Willows 1:100,000-scale quadrangles, California: U.S. Geological Survey data release, https://doi.org/10.5066/P9B1O4TH.</edomvd>
+            <edomvds>Producer defined</edomvds>
+          </edom>
+        </attrdomv>
+      </attr>
+    </detailed>
+  </eainfo>
+  <distinfo>
+    <distrib>
+      <cntinfo>
+        <cntorgp>
+          <cntorg>U.S. Geological Survey</cntorg>
+          <cntper>GS ScienceBase</cntper>
+        </cntorgp>
+        <cntaddr>
+          <addrtype>mailing address</addrtype>
+          <address>Denver Federal Center, Building 810, Mail Stop 302</address>
+          <city>Denver</city>
+          <state>CO</state>
+          <postal>80225</postal>
+          <country>United States</country>
+        </cntaddr>
+        <cntvoice>1-888-275-8747</cntvoice>
+        <cntemail>sciencebase@usgs.gov</cntemail>
+      </cntinfo>
+    </distrib>
+    <distliab>Unless otherwise stated, all data, metadata and related materials are considered to satisfy the quality standards relative to the purpose for which the data were collected. Although these data and associated metadata have been reviewed for accuracy and completeness and approved for release by the U.S. Geological Survey (USGS), no warranty expressed or implied is made regarding the display or utility of the data on any other system or for general or scientific purposes, nor shall the act of distribution constitute any such warranty.</distliab>
+    <stdorder>
+      <digform>
+        <digtinfo>
+          <formname>Digital Data</formname>
+        </digtinfo>
+        <digtopt>
+          <onlinopt>
+            <computer>
+              <networka>
+                <networkr>https://doi.org/10.5066/P90F5TGH</networkr>
+              </networka>
+            </computer>
+          </onlinopt>
+        </digtopt>
+      </digform>
+      <fees>None</fees>
+    </stdorder>
+  </distinfo>
+  <metainfo>
+    <metd>20230920</metd>
+    <metc>
+      <cntinfo>
+        <cntperp>
+          <cntper>Victoria E Langenheim</cntper>
+          <cntorg>U.S. Geological Survey, SOUTHWEST REGION</cntorg>
+        </cntperp>
+        <cntpos>Research Geophysicist</cntpos>
+        <cntaddr>
+          <addrtype>mailing address</addrtype>
+          <address>P.O. Box 158</address>
+          <city>Moffett Field</city>
+          <state>CA</state>
+          <postal>94035</postal>
+          <country>US</country>
+        </cntaddr>
+        <cntvoice>650-439-2313</cntvoice>
+        <cntfax>650-329-5133</cntfax>
+        <cntemail>zulanger@usgs.gov</cntemail>
+      </cntinfo>
+    </metc>
+    <metstdn>FGDC Content Standard for Digital Geospatial Metadata</metstdn>
+    <metstdv>FGDC-STD-001-1998</metstdv>
+  </metainfo>
+</metadata>

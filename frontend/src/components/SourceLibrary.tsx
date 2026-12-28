@@ -3,6 +3,7 @@ import { useShellLang } from "@fasl-work/caos-app-shell";
 import ledger from "../../../data/source-ledger.json";
 import { sourceRightsEs } from "../source-rights-es";
 import { BROWSER_SOURCE_LIMIT, verifyLocalSource, type SourceVerification } from "../lib/source-verification";
+import { VerifiedSourceDownload } from "./VerifiedSourceDownload";
 
 type Source = {
   source_id: string;
@@ -149,6 +150,7 @@ export function SourceLibrary() {
           </td>
           <td>{item.sha256 ? <><span>{text("Pinned source SHA-256", "SHA-256 fijado de la fuente", spanish)}</span><br /><code>{item.sha256}</code></> : item.acquisition === "generated" ? text("No external source bytes", "Sin bytes de fuente externa", spanish) : text("No locally pinned bytes or digest", "Bytes y hash sin fijar localmente", spanish)}<br />
             <LocalSourceCheck item={item} spanish={spanish} />
+            <VerifiedSourceDownload source={item} spanish={spanish} />
             {item.acquisition === "fetch"
               ? <span>{text("Local acquisition: ", "Adquisición local: ", spanish)}<code>data-pipeline/acquire.py --source-id {item.source_id}</code></span>
               : item.acquisition === "manual"
