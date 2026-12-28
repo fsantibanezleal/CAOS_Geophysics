@@ -17,4 +17,9 @@ describe("source catalogue facets", () => {
     expect(filterSources("inexistenteXYZ","all","all","all","all",true)).toEqual([]);
     expect(matches.every(item=>item.provider.toLowerCase().includes("simpeg"))).toBe(true);
   });
+  it("searches translated quantities and acquisition labels", () => {
+    const rows = filterSources("anomalía Bouguer importación manual", "all", "all", "all", "all", true);
+    expect(rows.map(r => r.source_id)).toContain("usgs-truxton-gravity");
+    expect(rows.every(r => r.acquisition === "manual")).toBe(true);
+  });
 });

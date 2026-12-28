@@ -55,7 +55,8 @@ export function filterSources(query: string, right: string, quantity: string, fo
       JSON.stringify(item.datasets ?? [])].join(" ");
     const translated = spanish ? searchTermsEs.filter(([pattern]) => { pattern.lastIndex = 0; return pattern.test(original); })
       .map(([, words]) => words).join(" ") : "";
-    const haystack = normalize(`${original} ${translated}`);
+    const facetLabels = spanish ? `${sourceQuantityEs[item.quantity ?? ""] ?? ""} ${acquisitionEs[item.acquisition] ?? ""}` : "";
+    const haystack = normalize(`${original} ${translated} ${facetLabels}`);
     return terms.every(term => haystack.includes(term));
   });
 }
