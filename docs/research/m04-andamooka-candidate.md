@@ -80,3 +80,29 @@ The Poncha FOM noise envelope of 0.12 nT is an instrument test, not per-reading
 uncertainty. Control lines participated in levelling, so they cannot be assumed
 blind. A source-specific redistribution grant for contractor content and the
 remaining M04 field/noise requirements were not established. No intake was added.
+
+## Poncha original custody inventory
+
+`data-pipeline/magnetic_poncha_custody.py` now verifies the pinned USGS archive
+and streams its single original member. The full 126,427,693-byte member
+contains 362,257 records across 104 distinct line IDs. All records had a
+parseable line ID and passed the geographic and height sanity checks. The
+inventory retains original-byte hashes by line and geographic ranges. A fixed
+hash rule reserves 21 whole line IDs before any scoring. Line IDs are grouped
+across the entire file to avoid splitting repeated IDs.
+
+The member SHA-256 is
+`2131cadc72381d802707e88d8962192479c94842840e32049e85aa46b47d241e`.
+The write-once inventory is retained in
+`E:/_Temp/geophysics-poncha-custody-20261229.json` with SHA-256
+`80119117ade11d4c50695f56635b10219b786159cfb60cf4421ea86d758ddb9b`.
+Three focused tests passed. Reproduce with
+`python -B data-pipeline/magnetic_poncha_custody.py --archive <pinned-zip> --output <new-file-under-E:/_Temp>`.
+The [USGS format specification](https://pubs.usgs.gov/of/2009/1089/downloads/linedata/ps_linedatainfo.TXT)
+defines the fixed-width geometry and magnetic channels.
+
+The custody result does not establish an independent predictive holdout.
+Provider levelling may couple lines. Contractor rights, sensor location,
+vertical datum, inducing field and observation covariance still require
+qualification. No magnetic values were decoded for scoring and no inversion
+was performed. Field eligibility remains false.
