@@ -44,6 +44,7 @@ import { SourceLibrary } from "../components/SourceLibrary";
 import { MethodsWiki } from "../components/MethodsWiki";
 import { NotebookLibrary } from "../components/NotebookLibrary";
 import { TechnicalLibrary } from "../components/TechnicalLibrary";
+import { ManuscriptLibrary } from "../components/ManuscriptLibrary";
 const source = "https://github.com/fsantibanezleal/CAOS_Geophysics/blob/main/";
 function useText() {
   const es = useShellLang() === "es";
@@ -673,6 +674,7 @@ export function Implementation() {
         ariaLabel={t("Algorithm groups", "Grupos de algoritmos")}
         tabs={groups}
       />
+        <ManuscriptLibrary />
     </div>
   );
 }
