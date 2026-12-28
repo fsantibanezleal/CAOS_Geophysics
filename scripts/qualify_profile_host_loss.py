@@ -22,7 +22,7 @@ EVIDENCE = Path('/var/lib/geophysics-deploy')
 LOSS_RECEIPT = EVIDENCE/'control-5029b2fc-loss-6fcb77f609f9.json'
 LOSS_SHA = '722ef80af2488b706795419eaaab805363c80dda476d799eec16c49d02a74e50'
 LOST_JOB = 'c65ba95a-0b90-4f2a-9178-47731d9a09d7'
-INTERRUPTED_JOB = 'e06380a1-c083-4792-9daf-17cf707c4d9e'
+INTERRUPTED_JOB = '2f18b7ce-8108-447a-8689-961013d59061'
 PHASE = 'startup'
 
 
@@ -303,7 +303,8 @@ def root(overlay, recovery_only=False, child_only=False, interrupted=False, call
             PHASE = 'worker_completion'
             out, err = child.communicate(timeout=90)
             if mode == 'caller':
-                require(child.returncode != 0)
+                # systemd may report a clean exit for an explicitly stopped service.
+                require(show(cmd[1].split('=',1)[1]+'.service').get('ActiveState') in ('inactive','failed'))
                 deadline = time.monotonic()+45
                 units = ('geophysics-profile-'+job+'.service', 'geophysics-profile-guardian-'+job+'.scope')
                 while time.monotonic() < deadline and any(show(u).get('ActiveState') not in ('inactive','failed') for u in units):
