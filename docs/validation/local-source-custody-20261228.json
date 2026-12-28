@@ -1,0 +1,132 @@
+{
+  "schema": "geophysics.local-source-custody/v1",
+  "sources": [
+    {
+      "source_id": "simpeg-gravity",
+      "rights": "provider-link-only",
+      "state": "verified-local",
+      "bytes": 12196,
+      "sha256": "e3a632f1eb25b318db943c0854181e6e609479503b3f406c657cd4d6408e74a4",
+      "receipt_sha256": "447ad8de8fb88b14afeec62b7c38732ea0b28fcb3665eb9e499578f2b194501e"
+    },
+    {
+      "source_id": "simpeg-magnetics",
+      "rights": "provider-link-only",
+      "state": "verified-local",
+      "bytes": 10797,
+      "sha256": "a098688e946b500ae6496449241fea9a19a12648461f52503d5ffa2e02e2aca6",
+      "receipt_sha256": "29e85248f026a2d84b8bf2216637344873cf786149812566969f46ac7d789ddf"
+    },
+    {
+      "source_id": "original-synthetic",
+      "rights": "mirror",
+      "state": "generated"
+    },
+    {
+      "source_id": "clear-lake-cl061",
+      "rights": "derivative-only",
+      "state": "verified-local",
+      "bytes": 16411,
+      "sha256": "90c5c96cd69d6d29c866a768097cb3b38bc20e8b9c143e24bf10b2d253261e83",
+      "receipt_sha256": "ea01bd3b1e887d099aeeeb445cd5becaf0615e5499e3b3623442c6f6be55bb91"
+    },
+    {
+      "source_id": "auslamp-nsw-c15",
+      "rights": "mirror",
+      "state": "verified-local",
+      "bytes": 23021,
+      "sha256": "353953564964015c59eaaa0ce8f808ebec48af0d51c11759a14c21be00b20a8f",
+      "receipt_sha256": "c154a18d6d7271b00ad22ed28969d17a054ab5c46a80da35834599a2c9189a6c"
+    },
+    {
+      "source_id": "pygimli-slagdump",
+      "rights": "provider-link-only",
+      "state": "verified-local",
+      "bytes": 5435,
+      "sha256": "c010a11b78ea4392cb926d675e847c74010b4cdec536aacaf8db6a644e886de2",
+      "receipt_sha256": "e009daf71c632422d1b0e0ab427cfb73464ff651636727cd1ea9c28942c636e9"
+    },
+    {
+      "source_id": "pygimli-koenigsee",
+      "rights": "provider-link-only",
+      "state": "verified-local",
+      "bytes": 9844,
+      "sha256": "cf8f6c8c79fd0f60984eefc61aff67b567b0c875f8f5c663fe904cdbf0d0414a",
+      "receipt_sha256": "5b68bd9e86f2aa98ad6aac28347970bac6a21b3a115aa9c4659def3d6a7010c5"
+    },
+    {
+      "source_id": "stead-metadata",
+      "rights": "provider-link-only",
+      "state": "provider-link"
+    },
+    {
+      "source_id": "bartlett-fgdc",
+      "rights": "mirror",
+      "state": "verified-local",
+      "bytes": 37384,
+      "sha256": "84d3d512f9deba53ae0251c74354c389b8723d056375390d2bfebd28c24b8295",
+      "receipt_sha256": "2f24ff1fd640e66f6d788134c35c15c9c62983e7f3a0fc871405f327f145282e"
+    },
+    {
+      "source_id": "clear-lake-author-potentials-v2",
+      "rights": "mirror",
+      "state": "verified-local",
+      "bytes": 121295137,
+      "sha256": "337a2d9070493773af06aee11a19d591e6468ecf0f062dd75c194a04476c0cdf",
+      "receipt_sha256": "395d446b4f7b1b05f97283ca6dcb2966e2a5e283152e3b60b0f646bc18a08661"
+    },
+    {
+      "source_id": "sparc-northern-palmer-magnetic",
+      "rights": "mirror",
+      "state": "verified-local",
+      "bytes": 69305816,
+      "sha256": "db63cf49dada843676429376f1991f2531c37eab8007f1da2feeb22b3b7943f8",
+      "receipt_sha256": "0f67bae0e4121e3e94b4b12a17efa5096a8a4e4f195dab93eba72a9567428997"
+    },
+    {
+      "source_id": "usgs-amargosa-aeromagnetic",
+      "rights": "mirror",
+      "state": "verified-local",
+      "bytes": 8226743,
+      "sha256": "2698b48a79822f28122f7f8bcd49d0d28c3c103340ddc0012fee0228866ec22c",
+      "receipt_sha256": "9c9c4d08cf53c663ff17d161841943b9eaf5c1613bfaa133d566dba4de9a6698"
+    },
+    {
+      "source_id": "usgs-amargosa-full-1999-local",
+      "rights": "provider-link-only",
+      "state": "verified-local",
+      "bytes": 126233426,
+      "sha256": "2e0363ef28c9ea146ec8a9b08378075a87a38945c1adb34cb1ff1fdb05d428f0",
+      "receipt_sha256": "3affa21a23839996652812101aeaf0db641b250f5038ca89bdb42c41c2169028"
+    },
+    {
+      "source_id": "usgs-taos-airborne-lines",
+      "rights": "provider-link-only",
+      "state": "verified-local",
+      "bytes": 72681237,
+      "sha256": "c13176cd7c0f8af4af9300c3e0597d5db19b45b6731db422fdb1be1cdbdfe154",
+      "receipt_sha256": "bd6eb6c8c4995aaf41885d66baad551915b8910c93c84ce73b63fe97783d228b"
+    },
+    {
+      "source_id": "usgs-frenchman-flat-ground-magnetic",
+      "rights": "mirror",
+      "state": "verified-local",
+      "bytes": 161769397,
+      "sha256": "637379fb0dbcdc51a2e93de0d4d6b3684c148069d9d2f00834f9a092961f25e6",
+      "receipt_sha256": "9bcd9725079ef07ffb08df85fa0547cbfaf2bda3e4714ecfad8d5e33e6624213"
+    },
+    {
+      "source_id": "scedc-fdsn-waveforms",
+      "rights": "provider-link-only",
+      "state": "provider-link"
+    },
+    {
+      "source_id": "openfwi-benchmark-suite",
+      "rights": "provider-link-only",
+      "state": "provider-link"
+    }
+  ],
+  "source_revision": "122cd6b1b9d58e03200e5186ecee36675a89b625",
+  "measured_at": "2026-12-28T02:33:50.608964+00:00",
+  "scope": "Existing local objects and receipts; no live URL availability or scientific eligibility claim"
+}
