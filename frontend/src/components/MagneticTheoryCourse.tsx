@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Callout, Cite, Equation, Refs, useShellLang } from "@fasl-work/caos-app-shell";
-import { magneticLessons } from "../data/magnetic-survey-course";
+import { magneticFieldLesson, magneticLessons } from "../data/magnetic-survey-course";
 import { magneticDerivations } from "../data/magnetic-course-derivations";
 
 /** Authored theory: deliberately independent of a fitted MagneticView. */
@@ -24,6 +24,12 @@ export function MagneticTheoryCourse({ implementation = false }: { implementatio
       <h3>{i ? "Algoritmo e implementación" : "Algorithm and implementation"}</h3>
       <p>{derivation.implementation[i]}</p>
       {implementation && <p>{i ? "Ubicación del algoritmo local" : "Local algorithm location"}: <code>{lesson.code}</code></p>}
+      {lesson.id === "custody" && <section aria-label={i ? "Flujo de campo local" : "Local field workflow"}>
+        <h3>{i ? "Ejercicio de entrada de campo" : "Worked field intake"}</h3>
+        <p>{magneticFieldLesson.explanation[i]}</p>
+        <pre><code>{magneticFieldLesson.commands}</code></pre>
+        <p>{magneticFieldLesson.limit[i]}</p>
+      </section>}
       <Callout variant="honest" title={i ? "Supuestos y límites" : "Assumptions and limits"}>{lesson.limit[i]}</Callout>
       <h3>{i ? "Pregunta razonada" : "Worked question"}</h3>
       <p>{derivation.exercise[i]}</p>

@@ -1,5 +1,29 @@
 /** Source-bound method teaching, not a scientific acceptance ledger. */
 type Text = [string, string];
+/** Local field workflow uses the same arguments as the intake CLI. */
+export const magneticFieldLesson = {
+  explanation: [
+    "Seal geometry before opening measurements. Use the provider's original row and flight IDs, ENU metres and documented vertical datum. The evidence file must identify rights, field, processing, uncertainty and independent holdout records. A complete screen still requires independent review. Prepare and verify reproduce the normalized observation bytes. Calibration selects on development folds only. Evaluate consumes the reserved partition once; use verify-evaluation to inspect the receipt without scoring again.",
+    "Selle la geometría antes de abrir las mediciones. Use IDs originales de fila y vuelo, metros ENU y datum vertical documentado. La evidencia debe identificar derechos, campo, procesamiento, incertidumbre y retención independiente. Una pantalla completa aún exige revisión independiente. Preparar y verificar reproducen los bytes normalizados. Calibración selecciona solo con particiones de desarrollo. Evaluar consume una vez la partición reservada; verify-evaluation inspecciona el recibo sin puntuar otra vez."
+  ] as Text,
+  commands: [
+    "$env:GEOPHYSICS_LOCAL_DATA_ROOT='E:/_Datos/CAOS_Geophysics'",
+    "$p='scripts/run_m04_field_intake.py'",
+    "$r='E:/_Datos/CAOS_Geophysics/intake'",
+    "python -B $p seal --metadata \"$r/metadata.json\" --geometry \"$r/geometry.csv\" --output \"$r/seal.json\"",
+    "python -B $p assess --metadata \"$r/metadata.json\" --evidence \"$r/evidence.json\" --evidence-dir \"$r/evidence\"",
+    "$a=@('--metadata',\"$r/metadata.json\",'--geometry',\"$r/geometry.csv\",'--seal',\"$r/seal.json\",'--acquisition',\"$r/acquisition.csv\",'--evidence',\"$r/evidence.json\",'--evidence-dir',\"$r/evidence\",'--directory',\"$r/prepared\")",
+    "python -B $p prepare @a",
+    "python -B $p verify @a",
+    "python -B $p calibrate @a --output-dir \"$r/development\"",
+    "python -B $p evaluate @a --output-dir \"$r/development\"",
+    "python -B $p verify-evaluation @a --output-dir \"$r/development\""
+  ].join("\n"),
+  limit: [
+    "These commands require real, rights-cleared inputs and independent review before calibration. Include the same --covariance file for full covariance. No field source is certified by matching hashes. Newton convergence and a completed outer receipt do not establish predictive superiority or field acceptance.",
+    "Estos comandos requieren entradas reales con derechos y revisión independiente antes de calibrar. Incluya el mismo archivo --covariance para covarianza completa. Hashes coincidentes no certifican una fuente de campo. Convergencia Newton y recibo externo completo no establecen superioridad predictiva ni aceptación de campo."
+  ] as Text
+};
 export interface MagneticLesson { id:string; label:Text; title:Text; body:Text; equation:string; symbols:Text; limit:Text; code:string; references:{id:string;title:string;url:string}[] }
 const simulation={id:"simpeg0252magnetic",title:"SimPEG 0.25.2 magnetic simulation",url:"https://raw.githubusercontent.com/simpeg/simpeg/v0.25.2/simpeg/potential_fields/magnetics/simulation.py"};
 const regularization={id:"simpeg0252regularization",title:"SimPEG 0.25.2 WeightedLeastSquares",url:"https://raw.githubusercontent.com/simpeg/simpeg/v0.25.2/simpeg/regularization/base.py"};

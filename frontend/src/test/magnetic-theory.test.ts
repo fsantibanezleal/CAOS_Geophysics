@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 import katex from "katex";
 import { CitationsProvider, useLangStore } from "@fasl-work/caos-app-shell";
 import { MagneticTheoryCourse } from "../components/MagneticTheoryCourse";
-import { magneticLessons } from "../data/magnetic-survey-course";
+import { magneticFieldLesson, magneticLessons } from "../data/magnetic-survey-course";
 import { magneticDerivations } from "../data/magnetic-course-derivations";
 import { CITATIONS } from "../data/citations";
 
@@ -15,6 +15,21 @@ vi.mock("@fasl-work/caos-app-shell", async original => {
   return { ...shell, useShellLang: () => shell.useLangStore.getState().lang };
 });
 describe("magnetic theory independent of fitted results", () => {
+  it("teaches the same bounded field workflow in both languages", () => {
+    expect(magneticFieldLesson.explanation).toHaveLength(2);
+    expect(magneticFieldLesson.limit).toHaveLength(2);
+    const commands = magneticFieldLesson.commands.split("\n");
+    expect(commands.filter(line => line.startsWith("python"))).toEqual([
+      "python -B $p seal --metadata \"$r/metadata.json\" --geometry \"$r/geometry.csv\" --output \"$r/seal.json\"",
+      "python -B $p assess --metadata \"$r/metadata.json\" --evidence \"$r/evidence.json\" --evidence-dir \"$r/evidence\"",
+      "python -B $p prepare @a", "python -B $p verify @a",
+      "python -B $p calibrate @a --output-dir \"$r/development\"",
+      "python -B $p evaluate @a --output-dir \"$r/development\"",
+      "python -B $p verify-evaluation @a --output-dir \"$r/development\"",
+    ]);
+    for (const text of [...magneticFieldLesson.explanation, ...magneticFieldLesson.limit])
+      expect(text.length).toBeGreaterThan(100);
+  });
   it("retains all nine bilingual extended definitions, equations and questions", () => {
     expect(new Set(magneticLessons.map(lesson => lesson.id)).size).toBe(9);
     expect(Object.keys(magneticDerivations).sort()).toEqual(magneticLessons.map(lesson => lesson.id).sort());
