@@ -4,6 +4,7 @@ import { verifyMagneticLocalView, verifyOriginalBytes, type MagneticLocalView, t
 import { color } from "../science";
 import { MagneticModelVolume } from "./MagneticModelVolume";
 import { residualSpectrum } from "../api/magnetic-spectrum";
+import { MagneticSurveyIntakePreview } from "./MagneticSurveyIntakePreview";
 
 const MAX_VIEW_BYTES = 64 * 1024 ** 2;
 const number = (value: number, es: boolean) => new Intl.NumberFormat(es ? "es-CL" : "en-US", { maximumSignificantDigits: 7 }).format(value);
@@ -100,6 +101,7 @@ export function MagneticSurveyResultWorkbench({ es, onCurated }: { es: boolean; 
       <div className="instrument-brand"><span className="small-caps">M04 · MAGNETIC SURVEY · LOCAL RESULT</span><h1>{t("Inspect an inversion bundle", "Inspeccionar un paquete de inversión")}</h1><p>{t("Open the browser view exported by the local M04 pipeline together with the exact original acquisition file.", "Abra la vista de navegador exportada por la tubería M04 local junto con el archivo original exacto de adquisición.")}</p></div>
       <button className="btn mobile-controls-toggle" aria-expanded={mobileOpen} onClick={() => setMobileOpen(value => !value)}>{mobileOpen ? t("Close controls", "Cerrar controles") : t("Open result files", "Abrir archivos de resultados")}</button>
       <div className="processing-controls">
+        <MagneticSurveyIntakePreview es={es} />
         <label className="select-control"><span>{t("M04 result-view.json", "result-view.json de M04")}</span><input className="select" type="file" accept=".json,application/json" onChange={event => reset("view", event.currentTarget.files?.[0] ?? null)} /></label>
         <label className="select-control"><span>{t("Exact original acquisition file", "Archivo original exacto de adquisición")}</span><input className="select" type="file" onChange={event => reset("original", event.currentTarget.files?.[0] ?? null)} /></label>
         <button className="btn primary" disabled={!viewFile || !originalFile || busy} onClick={() => void open()}>{busy ? t("Verifying bundle and source…", "Verificando paquete y fuente…") : t("Verify and inspect", "Verificar e inspeccionar")}</button>
