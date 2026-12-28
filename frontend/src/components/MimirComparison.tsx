@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useShellLang } from "@fasl-work/caos-app-shell";
 import data from "../../../docs/validation/mimir-heldout-paired-2026-12-13.json";
 import { Plot } from "./ScientificPlots";
+import { mimirSeedReceipt } from "../lib/mimir-comparison";
 
 const names = ["gaussian_anomaly", "layered", "curvefault_lookalike"] as const;
 type Benchmark = typeof names[number];
@@ -20,6 +21,12 @@ export function MimirComparison() {
   const row = rows[selected];
   const seeds = rows.map(r => r.seed);
   const metrics = data.benchmarks[benchmark].metrics;
+  const exportSeed = () => {
+    const blob = new Blob([JSON.stringify(mimirSeedReceipt(benchmark, row.seed), null, 2) + "\n"], { type: "application/json" });
+    const url = URL.createObjectURL(blob), link = document.createElement("a");
+    link.href = url; link.download = `mimir-${benchmark}-${row.seed}.json`; link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 30_000);
+  };
   return <section className="project-note">
     <h2>{t("MIMIR and classical tomography", "MIMIR y tomografía clásica")}</h2>
     <p>{t("Five paired synthetic seeds per benchmark. Both models are evaluated with the same independent fast-marching operator. Velocity error uses synthetic truth after checkpoint selection.",
@@ -48,6 +55,7 @@ export function MimirComparison() {
         <tr><th>{t("Peak host RSS [MiB]", "RSS máximo [MiB]")}</th><td>{(row.mimir_host_peak_rss_bytes / 1048576).toFixed(1)}</td><td>{(row.classical_host_peak_rss_bytes / 1048576).toFixed(1)}</td></tr>
         <tr><th>{t("Peak GPU allocated [MiB]", "GPU asignada máxima [MiB]")}</th><td>{(row.mimir_gpu_peak_allocated_bytes / 1048576).toFixed(1)}</td><td>—</td></tr>
       </tbody></table></div>
+      <button className="btn" type="button" onClick={exportSeed}>{t("Export paired seed and protocol", "Exportar semilla pareada y protocolo")}</button>
     </div>
     <p>{t("Ratio of mean travel-time errors (MIMIR / classical)", "Razón de errores medios de tiempo (MIMIR / clásico)")} · {metrics.independent_fmm_test_tt_rmse_s.paired.ratio_of_means.toFixed(4)} · {t("descriptive 95% interval", "intervalo descriptivo del 95%")} [{metrics.independent_fmm_test_tt_rmse_s.paired.bootstrap_percentile_95_low.toFixed(4)}, {metrics.independent_fmm_test_tt_rmse_s.paired.bootstrap_percentile_95_high.toFixed(4)}]</p>
     <p>{t("The neural straight-ray diagnostic uses a different operator. Five seeds give imprecise intervals and do not establish field performance.",

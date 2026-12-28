@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import data from "../../../docs/validation/mimir-heldout-paired-2026-12-13.json";
 import { MimirComparison } from "../components/MimirComparison";
+import { mimirSeedReceipt } from "../lib/mimir-comparison";
 
 vi.mock("@fasl-work/caos-app-shell", async original => {
   const shell = await original<typeof import("@fasl-work/caos-app-shell")>();
@@ -31,5 +32,13 @@ describe("paired MIMIR comparison", () => {
         expect(r.mimir_host_peak_rss_bytes).toBeGreaterThan(0);
       }
     }
+  });
+  it("exports exact paired observations with the source protocol and rejects unknown seeds", () => {
+    const row = data.benchmarks.layered.seed_rows[2];
+    const receipt = mimirSeedReceipt("layered", row.seed);
+    expect(receipt.row).toEqual(row);
+    expect(receipt.source).toEqual(data.source);
+    expect(receipt.protocol).toEqual(data.protocol);
+    expect(() => mimirSeedReceipt("layered", -1)).toThrow();
   });
 });
