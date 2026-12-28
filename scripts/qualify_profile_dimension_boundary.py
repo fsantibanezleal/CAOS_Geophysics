@@ -17,6 +17,7 @@ CONFIG_SHA = "51743035ff63a6ff02c8c67676f8cb9009dd38016a9ffe762de63f8d9c502c71"
 BINDING_SHA = "cbb6337d13f283afb2e253da0fab8a3ce709e3f895e3ee31a023ca6bcd9eefb0"
 METHODS = {"ert_ohm": (512, 4096), "traveltime_sgt": (1024, 4096)}
 STAGE = "binding"
+STAGES = {"binding","imports","parse","login","admission","execute","export"}
 
 
 def sha(raw):
@@ -26,6 +27,17 @@ def sha(raw):
 def require(ok):
     if not ok:
         raise ValueError("dimension_control_refused")
+
+
+def worker_diagnostic(stderr):
+    """Extract only a fixed stage from systemd-run's mixed diagnostic stream."""
+    for line in stderr.splitlines():
+        prefix = b"profile_dimension_control_refused:"
+        if line.startswith(prefix):
+            stage = line[len(prefix):].decode("ascii",errors="ignore")
+            if stage in STAGES:
+                return stage
+    return "worker_failure"
 
 
 def load(name, path):
@@ -163,8 +175,7 @@ def root(overlay, method):
                 receipt["extinction"] == "proved" and receipt["guardian_status"] == "complete")
         row.update(receipt_sha256=sha(raw), resources=receipt["resources"])
     else:
-        match = re.fullmatch(rb"profile_dimension_control_refused:([a-z]+)\r?\n",process.stderr.strip()+b"\n")
-        diagnostic = match.group(1).decode() if match else "worker_failure"
+        diagnostic = worker_diagnostic(process.stderr)
     raw = json.dumps(dict(schema="geophysics.profile-dimension-control/v1",overlay_sha256=overlay,
                           binding_sha256=BINDING_SHA,method=method,worker_exit=process.returncode,
                           row=row,diagnostic=diagnostic,host_admission=False,production_activated=False),

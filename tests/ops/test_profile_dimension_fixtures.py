@@ -16,6 +16,12 @@ import ert
 import traveltime
 
 
+def test_worker_diagnostic_discards_untrusted_output():
+    assert control.worker_diagnostic(
+        b"Running as unit ...\nprofile_dimension_control_refused:parse\nFinished with result\n") == "parse"
+    assert control.worker_diagnostic(b"profile_dimension_control_refused:private/path\n") == "worker_failure"
+
+
 @pytest.mark.parametrize("method", ["ert_ohm", "traveltime_sgt"])
 def test_maximum_profile_dimensions_fit_original_byte_contract(method):
     raw = control.fixture(method)
