@@ -261,3 +261,7 @@ isolation against both installed and candidate-v1 configurations. Set
 failed custody and both earlier configurations. The diagnostic rule permits only
 `--diagnostic-v1 UUID` and cannot invoke recovery. The same exclusive-install
 and native-closure checks apply.
+
+`--diagnostic-v2` provides a second exclusive binding when diagnostic-v1 has
+retained custody. It checks isolation against both earlier candidates and the
+installed lane. The corresponding worker selector is `diagnostic-v2`.

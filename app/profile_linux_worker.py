@@ -22,6 +22,7 @@ from app.projects import _verified_file
 CONFIG = Path("/etc/fasl/geophysics-profile-runtime.json")
 CANDIDATE_CONFIG = Path("/etc/fasl/geophysics-profile-candidate-v1.json")
 DIAGNOSTIC_CONFIG = Path("/etc/fasl/geophysics-profile-diagnostic-v1.json")
+DIAGNOSTIC_V2_CONFIG = Path("/etc/fasl/geophysics-profile-diagnostic-v2.json")
 STREAM_DRAIN_SECONDS = 5
 
 
@@ -95,8 +96,11 @@ def installed_command(settings,job,*,with_configuration=False,candidate_executio
     uuid(job.id)
     candidate = getattr(settings,"profile_linux_candidate",False)
     diagnostic = getattr(settings,"profile_linux_diagnostic",False)
-    require(not (candidate and diagnostic) and (not (candidate or diagnostic) or candidate_execution))
-    config_path = DIAGNOSTIC_CONFIG if diagnostic else CANDIDATE_CONFIG if candidate else CONFIG
+    diagnostic_v2 = getattr(settings,"profile_linux_diagnostic_v2",False)
+    require(sum(bool(x) for x in (candidate,diagnostic,diagnostic_v2)) <= 1 and
+            (not (candidate or diagnostic or diagnostic_v2) or candidate_execution))
+    config_path = (DIAGNOSTIC_V2_CONFIG if diagnostic_v2 else DIAGNOSTIC_CONFIG if diagnostic else
+                   CANDIDATE_CONFIG if candidate else CONFIG)
     parent = directory_fd(config_path.parent)
     try:
         for path in (config_path,*config_path.parents):
@@ -118,8 +122,8 @@ def installed_command(settings,job,*,with_configuration=False,candidate_executio
     finally:
         os.close(source)
     command = ["/usr/bin/sudo","-n","/usr/bin/python3","-I","-B",str(expected)]
-    if diagnostic or candidate:
-        command.append("--diagnostic-v1" if diagnostic else "--candidate-v1")
+    if diagnostic_v2 or diagnostic or candidate:
+        command.append("--diagnostic-v2" if diagnostic_v2 else "--diagnostic-v1" if diagnostic else "--candidate-v1")
     command.append(job.id)
     return (command,config) if with_configuration else command
 

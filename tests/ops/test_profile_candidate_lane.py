@@ -58,10 +58,13 @@ def test_supervisor_candidate_mode_cannot_recover_or_select_a_path(monkeypatch):
     monkeypatch.setattr(supervisor,"execute",lambda config,mod,job:calls.append(job) or 0)
     monkeypatch.setattr(supervisor,"sys",SimpleNamespace(argv=["supervisor","--candidate-v1",identifier]))
     assert supervisor.main() == 0
-    assert calls == [{"candidate":True,"diagnostic":False},identifier]
+    assert calls == [{"candidate":True,"diagnostic":False,"diagnostic_v2":False},identifier]
     monkeypatch.setattr(supervisor,"sys",SimpleNamespace(argv=["supervisor","--diagnostic-v1",identifier]))
     assert supervisor.main() == 0
-    assert calls[-2:] == [{"candidate":False,"diagnostic":True},identifier]
+    assert calls[-2:] == [{"candidate":False,"diagnostic":True,"diagnostic_v2":False},identifier]
+    monkeypatch.setattr(supervisor,"sys",SimpleNamespace(argv=["supervisor","--diagnostic-v2",identifier]))
+    assert supervisor.main() == 0
+    assert calls[-2:] == [{"candidate":False,"diagnostic":False,"diagnostic_v2":True},identifier]
     monkeypatch.setattr(supervisor,"sys",SimpleNamespace(argv=["supervisor","--candidate-v1","--recover",identifier]))
     with pytest.raises(ValueError,match="supervisor_authority"):
         supervisor.main()
@@ -83,6 +86,9 @@ def test_installer_rule_only_matches_exact_candidate_invocation():
     diagnostic = installer.render_rule("geophysics-diagnostic",path,diagnostic=True).decode().split("/usr/bin/python3 ",1)[1].strip()
     assert re.fullmatch(diagnostic,f"-I -B {path} --diagnostic-v1 {identifier}")
     assert not re.fullmatch(diagnostic,f"-I -B {path} --candidate-v1 {identifier}")
+    v2 = installer.render_rule("geophysics-diagnostic",path,diagnostic_v2=True).decode().split("/usr/bin/python3 ",1)[1].strip()
+    assert re.fullmatch(v2,f"-I -B {path} --diagnostic-v2 {identifier}")
+    assert not re.fullmatch(v2,f"-I -B {path} --diagnostic-v1 {identifier}")
     for user,script_path in (("root",path),("user ALL",path),("user",path+" *"),("user","/tmp/evil.py")):
         with pytest.raises(ValueError):
             installer.render_rule(user,script_path)

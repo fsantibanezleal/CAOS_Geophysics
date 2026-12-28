@@ -39,14 +39,19 @@ def configured_profile_supervisor() -> Path | None:
 
 def configured_profile_candidate() -> bool:
     value = os.environ.get("GEOPHYSICS_PROFILE_LANE", "installed")
-    if value not in {"installed", "candidate-v1", "diagnostic-v1"}:
-        raise ValueError("GEOPHYSICS_PROFILE_LANE must be installed, candidate-v1 or diagnostic-v1")
+    if value not in {"installed", "candidate-v1", "diagnostic-v1", "diagnostic-v2"}:
+        raise ValueError("unsupported GEOPHYSICS_PROFILE_LANE")
     return value == "candidate-v1"
 
 
 def configured_profile_diagnostic() -> bool:
     configured_profile_candidate()  # Validate the same closed selector.
     return os.environ.get("GEOPHYSICS_PROFILE_LANE", "installed") == "diagnostic-v1"
+
+
+def configured_profile_diagnostic_v2() -> bool:
+    configured_profile_candidate()
+    return os.environ.get("GEOPHYSICS_PROFILE_LANE", "installed") == "diagnostic-v2"
 
 
 def configured_gravity_worker_python(enabled: bool) -> Path | None:
@@ -90,6 +95,7 @@ class Settings:
     profile_linux_supervisor: Path | None = None
     profile_linux_candidate: bool = False
     profile_linux_diagnostic: bool = False
+    profile_linux_diagnostic_v2: bool = False
     auth_mode: str = "local"
 
     def __post_init__(self) -> None:
@@ -164,6 +170,7 @@ class Settings:
             profile_linux_supervisor=configured_profile_supervisor(),
             profile_linux_candidate=configured_profile_candidate(),
             profile_linux_diagnostic=configured_profile_diagnostic(),
+            profile_linux_diagnostic_v2=configured_profile_diagnostic_v2(),
             auth_mode=os.environ.get("GEOPHYSICS_AUTH_MODE", "local"),
         )
 
@@ -183,6 +190,7 @@ class WorkerSettings:
     profile_linux_supervisor: Path | None = None
     profile_linux_candidate: bool = False
     profile_linux_diagnostic: bool = False
+    profile_linux_diagnostic_v2: bool = False
 
     def __post_init__(self) -> None:
         if self.profile_linux_supervisor is not None and (not self.profile_linux_supervisor.is_absolute()
@@ -226,4 +234,5 @@ class WorkerSettings:
                    profile_python=Path(os.environ["GEOPHYSICS_PROFILE_PYTHON"]) if os.environ.get("GEOPHYSICS_PROFILE_PYTHON") else None,
                    profile_linux_supervisor=configured_profile_supervisor(),
                    profile_linux_candidate=configured_profile_candidate(),
-                   profile_linux_diagnostic=configured_profile_diagnostic())
+                   profile_linux_diagnostic=configured_profile_diagnostic(),
+                   profile_linux_diagnostic_v2=configured_profile_diagnostic_v2())
