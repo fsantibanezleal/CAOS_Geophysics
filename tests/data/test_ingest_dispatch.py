@@ -110,9 +110,9 @@ def test_archive_member_bounds_and_observation_contract(tmp_path):
         assert not (case_root / "data/raw/processed").exists()
 
 
-def test_unsupported_adapter_is_explicit(tmp_path):
+def test_invalid_profile_retains_verified_raw_without_derivative(tmp_path):
     ledger, local, record = _ledger(tmp_path, b"example ERT resistance", fmt="pygimli-ert-ohm")
-    with pytest.raises(ingest.IngestError, match="verified raw asset.*no validated observation adapter.*Provider"):
+    with pytest.raises(ingest.IngestError, match="sample: verified raw asset retained; profile QC rejected"):
         ingest.ingest_source("sample", local_file=local, root=tmp_path, ledger_path=ledger)
     assert (tmp_path / record["raw_path"]).read_bytes() == local.read_bytes()
-    assert not (tmp_path / "data/derived").exists()
+    assert not (tmp_path / "data/raw/processed").exists()

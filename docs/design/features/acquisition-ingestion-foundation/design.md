@@ -6,7 +6,7 @@
 
 `data-pipeline/sources.py` validates the whole ledger before any I/O. `data-pipeline/acquire.py` selects an allowed record and either streams the exact reviewed object through a bounded HTTPS client or copies an explicitly supplied local file. It rejects unlisted IDs, URL overrides, redirects, provider-link metadata-only acquisition, unexpected size/hash and out-of-root storage keys. The only successful path is a verified immutable raw asset; an existing target is rechecked and reused only when its hash matches. A receipt under ignored `data/raw/acquisition/` records source ID, provider URL, file hash/size, storage key, rights decision, acquisition method and retrieval time. The receipt is write-once; reuse verifies it rather than changing it. Candidate files are staged under the ignored tree and atomically installed after verification.
 
-`data-pipeline/ingest.py` dispatches by the *ledger format*, cross-checking file signature/extension. The tar adapter inspects bounded member metadata without extracting a tree; exactly one expected `_data.obs` member is read, checked as a four-column finite station table, supplied with an explicitly assumed 3%-of-SD sigma, and stored as an ignored derivative with a preprocessing receipt. The EDI adapter calls the existing strict `edi.py` parser/screen with source-specific units=`mt`, variance=`complex`, rotation=`preserve`. It never fabricates a layered model, and Clear Lake's existing 42-frequency QC-only finding remains the scientific reference. Other declared formats receive a typed unsupported-adapter error while retaining their verified local raw asset. `--external` selects only the two auto-fetch tutorial archive IDs, preserving a batch command without silently treating manual/link-only entries as archives.
+`data-pipeline/ingest.py` dispatches by the *ledger format*, cross-checking file signature/extension. The tar adapter inspects bounded member metadata without extracting a tree; exactly one expected `_data.obs` member is read, checked as a four-column finite station table, supplied with an explicitly assumed 3%-of-SD sigma, and stored as an ignored derivative with a preprocessing receipt. The EDI adapter calls the existing strict `edi.py` parser/screen with source-specific units=`mt`, variance=`complex`, rotation=`preserve`. It never fabricates a layered model, and Clear Lake's existing 42-frequency QC-only finding remains the scientific reference. The pyGIMLi profile formats use the local QC extension below. Other declared formats receive a typed unsupported-adapter error while retaining their verified local raw asset. `--external` selects only the two auto-fetch tutorial archive IDs, preserving a batch command without silently treating manual/link-only entries as archives.
 
 No code in this unit changes the canonical `data/derived/v2` release, API, frontend or host. The existing `data/external-preprocessing.json` is a historical release receipt; new local receipts remain ignored. Neither raw nor local preprocessing products enter Git.
 
@@ -20,5 +20,23 @@ Acquisition proves source identity at a byte level. It does not infer CRS, geolo
 
 1. Validate ledger inventory, rights, verified pins and the STEAD reported-only boundary (`tests/data/test_sources.py`).
 2. Exercise local asset immutability, allowlist and failures without network (`tests/data/test_sources.py`).
-3. Exercise archive, EDI and unsupported-format dispatch (`tests/data/test_ingest_dispatch.py`).
+3. Exercise archive, EDI, profile and unsupported-format dispatch (`tests/data/test_ingest_dispatch.py`).
 4. Run targeted tests, existing EDI tests, lint, documentation/ignore checks and an explicit convergence table. Exercise the exact Clear Lake provider URL and confirm its 16,411-byte hash and 42-frequency QC screen; if the provider is unavailable, report the live-file gate as unverified rather than simulating measured bytes.
+
+## Local profile QC extension
+
+The dispatcher now accepts the reviewed `pygimli-ert-ohm` and `pygimli-traveltime-sgt`
+formats after acquisition. It rechecks original size and SHA-256 and calls the same
+strict byte parsers and QC used by the profile workflows. The resulting versioned
+JSON retains all sensor coordinates, zero-based measurement indices, signed resistance
+or arrival times, QC flags, source rights and parser/adapter hashes. The content-addressed
+file is installed without overwriting existing bytes under `data/raw/processed/<source_id>/`
+in the external data root. Reuse verifies its bytes. No uncertainty is fabricated, and
+the derivative remains local and ineligible for inversion.
+
+With `GEOPHYSICS_LOCAL_DATA_ROOT` set to the external data directory and the pinned
+original already acquired, run `python data-pipeline/ingest.py --source-id pygimli-slagdump`
+or `python data-pipeline/ingest.py --source-id pygimli-koenigsee`. To import a provider
+copy, add `--file <local-original>` to the corresponding command. The receipt reports
+the derivative path and SHA-256. Provider links and rights are in `data/source-ledger.json`.
+The source-specific inverse workflows have separate validation requirements.

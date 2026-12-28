@@ -50,7 +50,7 @@ def test_adversarial_aif_007_provider_rights_and_no_raw_mirror():
 def test_adversarial_aif_008_actionable_failures():
     run_existing(
         "tests/data/test_sources.py::test_actionable_acquisition_errors",
-        "tests/data/test_ingest_dispatch.py::test_unsupported_adapter_is_explicit",
+        "tests/data/test_ingest_dispatch.py::test_invalid_profile_retains_verified_raw_without_derivative",
     )
 
 

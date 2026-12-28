@@ -191,6 +191,12 @@ def ingest_source(source_id: str, *, local_file: Path | None = None, root: Path 
         result = _process_archive(record, raw_path, Path(root).resolve())
     elif record["format"] == "edi-transfer-function":
         result = _process_edi(record, raw_path)
+    elif record["format"] in {"pygimli-ert-ohm", "pygimli-traveltime-sgt"}:
+        from profile_ingestion import ingest_profile
+        try:
+            result = ingest_profile(record, raw_path, Path(root))
+        except (ValueError, OSError) as error:
+            raise IngestError(f"{source_id}: verified raw asset retained; profile QC rejected: {error}") from error
     else:
         raise IngestError(f"{source_id}: verified raw asset {receipt['storage_key']} ({record['format']}) is retained "
                           "locally; no validated observation adapter exists for this format yet. "

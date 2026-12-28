@@ -11,7 +11,7 @@ Date: 2026-09-27. Scope: task branch only, local acquisition and ingestion scrip
 | AIF-005 | `test_archive_member_bounds_and_observation_contract`: path traversal, nonfinite rows, missing/duplicate observation member and oversize rejected. Live gravity and magnetics each yielded 289 local observations with source SHA-256, declared unit, assumed sigma and flag-only outliers in ignored receipts. | Pass |
 | AIF-006 | `test_clear_lake_source_pin`, `test_selected_edi_dispatch` and live `python data-pipeline/ingest.py --source-id clear-lake-cl061`: exact EarthScope object was 16,411 bytes, SHA-256 `90c5c96cd69d6d29c866a768097cb3b38bc20e8b9c143e24bf10b2d253261e83`; screen reported 42 frequencies, `one_d_inversion_eligible=false`, `inversion_performed=false`. | Pass, QC only |
 | AIF-007 | `test_pygimli_provider_links_and_pins`, `test_stead_is_unverified_provider_metadata_only` and `test_no_external_raw_tracked`: Slagdump/Koenigsee pinned to upstream objects, local import only; STEAD metadata user-reported but unverified here; `git ls-files data/downloads data/raw` empty. | Pass, no raw mirror |
-| AIF-008 | `test_actionable_acquisition_errors` and `test_unsupported_adapter_is_explicit`: byte/hash mismatch, missing local file, metadata-only request and unsupported ERT adapter each give source-specific action; no false processed result. | Pass |
+| AIF-008 | `test_actionable_acquisition_errors` and `test_invalid_profile_retains_verified_raw_without_derivative`: byte/hash mismatch, missing local file, metadata-only request and malformed ERT input give source-specific action; no false processed result. | Pass |
 | AIF-009 | `test_documented_source_inventory` plus review below: source guide, data contract, run/BYOD/data/script docs name commands, physical meaning, rights and method limits. | Pass |
 
 Final targeted command before staging: `.venv-ingestion/Scripts/python.exe -m pytest -o addopts= tests/data tests/test_edi.py tests/test_artifact_contract.py` -> **71 passed**. `.venv-ingestion/Scripts/ruff.exe check data-pipeline/sources.py data-pipeline/acquire.py data-pipeline/ingest.py tests/data` -> **All checks passed**. `python scripts/check_artifacts.py` -> **PASS: 20 distinct truths / 120 experiments / 348 method results; all SHA-256 and sizes match**. `python scripts/check_content_standards.py` -> pass for tracked files; rerun after staging to include new files. `git diff --check` -> pass, with only Git's PowerShell LF-to-CRLF notice.
@@ -27,3 +27,14 @@ Final targeted command before staging: `.venv-ingestion/Scripts/python.exe -m py
 | Original synthetic | Constructor-generated cases, no external raw asset. | Known truth only for the original synthetic controls, never for measured field inputs. |
 
 Scientific non-claims: no ERT/traveltime/waveform adapter, no STEAD waveform, no fabricated field inversion, no new public data mirror, no release promotion. A source checksum identifies bytes and does not establish measurement adequacy or redistribution rights.
+# Local profile intake extension
+
+AIF-010 was exercised against the pinned local originals. Slagdump yielded 38 sensors
+and 222 measurements, with no reciprocal pairs. Koenigsee yielded 63 sensors and
+714 picks, with no reciprocal pairs. Both derivatives remained ineligible for modelling
+and contained no fabricated uncertainty. The local content-addressed derivative hashes
+were `b2716fac9ff3c709ccc097e96a88ed31becf10621474e8a78306573c09ab8cc3`
+and `92ae95b1f1b9faaa09d8a69e8b1a6f8790aba1a1a52911f7bee12fa2d1a19259`, respectively.
+These files remain in the external data root. The hashes identify these exact derivatives
+and change when the bound implementation changes. Focused tests cover dispatch,
+original hash rejection, repeat verification and derivative tampering.

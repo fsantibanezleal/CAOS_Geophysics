@@ -14,4 +14,6 @@ Date: 2026-09-27. Parent: [approved product SDD](../../SDD.md), sections 2.1, 5,
 | AIF-008 | IF acquisition or ingestion cannot proceed, THEN THE command SHALL name the source ID, failed check, expected input or corrective action without claiming a processed dataset. | `tests/adversarial/test_acquisition_ingestion_adversarial.py::test_adversarial_aif_008_actionable_failures` |
 | AIF-009 | THE source guide and data contract SHALL specify rights decisions, exact local commands, raw/derivative locations, physical meaning, uncertainty and outlier policy, EDI-versus-time-series distinction, and the boundary to future format verticals. | `tests/adversarial/test_acquisition_ingestion_adversarial.py::test_adversarial_aif_009_source_inventory_documentation` |
 
+| AIF-010 | WHEN a reviewed pyGIMLi `.ohm` or `.sgt` original is imported, THE local dispatcher SHALL recheck its bytes, use the corresponding strict parser, retain all geometry and observations with source and implementation hashes, and publish an immutable local QC derivative without inventing uncertainty or inversion eligibility. | `tests/data/test_profile_ingestion.py` |
+
 Source hashes authenticate bytes, not a licence or scientific adequacy. A successful QC record is not an inversion verdict.
