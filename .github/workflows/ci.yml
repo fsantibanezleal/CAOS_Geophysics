@@ -96,7 +96,7 @@ jobs:
           if [ "$EVENT_NAME" = "push" ] && [ "$BASE" != "origin/develop" ] && git cat-file -e "$BASE^{commit}" 2>/dev/null; then
             if git diff --quiet "$BASE" "$HEAD" -- \
               frontend data data-pipeline docs/wiki docs/guides docs/data-contract docs/architecture docs/es/guides \
-              docs/validation/source-content-coverage.json notebooks product.json VERSION package.json package-lock.json \
+              docs/validation/source-content-coverage.json notebooks manuscripts product.json VERSION package.json package-lock.json \
               scripts/build_frontend_data_contract.py \
               scripts/verify-joint-pins.mjs scripts/check_phase_assets.py scripts/check_artifacts.py; then
               build=false
