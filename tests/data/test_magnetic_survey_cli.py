@@ -483,7 +483,7 @@ def test_view_exports_verified_local_result_for_browser_inspection(tmp_path):
     view = json.loads(view_path.read_bytes())
     assert report["status"] == "view_exported"
     assert report["generation_sha256"] == manifest["generation_sha256"]
-    assert view["schema"] == "magnetic-local-result-view-1"
+    assert view["schema"] == "magnetic-local-result-view-2"
     assert view["rows"] and view["model"]["chi_si"]["data"] == [0.0] * 528
     assert view["claims"]["full_method_accepted"] is False
     assert not report["online_admitted"]

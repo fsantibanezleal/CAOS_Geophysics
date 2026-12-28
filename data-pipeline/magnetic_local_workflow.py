@@ -31,8 +31,8 @@ def run_local(raw, request, original, output, wall_seconds, root, stage):
     freeze = matrix / f"final-refit-{selected}.json"
     if not freeze.exists():
         if exact:
-            import magnetic_exact_freeze
-            magnetic_exact_freeze.freeze_exact(raw, matrix, freeze, wall_seconds=wall_seconds)
+            import magnetic_newton_freeze
+            magnetic_newton_freeze.freeze_exact(raw, matrix, freeze, wall_seconds=wall_seconds)
         else:
             storage.run_final_refit(raw, matrix, freeze, wall_seconds=wall_seconds)
     verified = stage("verify", ("--request", request, "--original", original,
@@ -46,7 +46,12 @@ def run_local(raw, request, original, output, wall_seconds, root, stage):
         intent, result = magnetic_outer_evaluation.evaluation_paths(key)
     if result.exists():
         if exact:
-            magnetic_exact_outer.verify_exact_outer(raw, matrix, freeze)
+            import magnetic_newton_freeze
+            if json.loads(freeze.read_bytes()).get('schema') == magnetic_newton_freeze.SCHEMA:
+                import magnetic_newton_outer
+                magnetic_newton_outer.verify(raw, matrix, freeze)
+            else:
+                magnetic_exact_outer.verify_exact_outer(raw, matrix, freeze)
         else:
             magnetic_outer_evaluation.verify_outer_evaluation(raw, matrix, freeze, result)
     elif intent.exists():
