@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { formatForCurrentLocale } from "../lib/number-format";
 import { waveformReview, type TimeBand } from "../lib/waveform-review";
 import { responseBin, waveformResponse } from "../lib/waveform-response";
+import { waveformPair } from "../lib/waveform-pair";
 import { ApiClient } from "../api/client";
 import { LifecycleApi } from "../api/lifecycle";
 import type { RawAsset } from "../api/contracts";
@@ -60,13 +61,14 @@ export function WaveformProjectWorkbench({projectId,es,onManage,onCurated,method
   const [selectedCandidate,setSelectedCandidate]=useState(-1);
   const [responseOpen,setResponseOpen]=useState(false);
   const action=useRef<AbortController|null>(null);
+  const pair=waveformPair(assets,projectId,assetId);
   const receipt=receipts.find(r=>r.dataset_id===datasetId),history=jobs.filter(j=>j.dataset_id===datasetId),job=history.find(j=>j.job_id===jobId);
   useEffect(()=>{setChannel(0);setCursor(0);setSelectedCandidate(-1);},[datasetId,jobId]);
   useEffect(()=>{setSelectedCandidate(-1);},[channel]);
   useEffect(()=>{setResponseOpen(false);},[datasetId,jobId,channel]);
   const active=jobs.some(j=>["queued","running"].includes(j.state));
   useEffect(()=>{const c=new AbortController();setReady(false);setError("");setAssets([]);setReceipts([]);setJobs([]);setDataset(null);setMethods(null);setResult(null);setFiles(null);
-    void (async()=>{const session=await clients.life.session(c.signal);if(!session.account)throw new Error(t("Sign in through Projects to load private data.","Inicie sesión en Proyectos para cargar datos privados."));if(!(await clients.life.projects(c.signal)).some(p=>p.id===projectId))throw new Error("Owned project not found");const [raw,rows,history]=await Promise.all([clients.life.assets(projectId,c.signal),clients.wave.datasets(projectId,c.signal),clients.wave.jobs(projectId,c.signal)]);if(c.signal.aborted)return;setAssets(raw.filter(a=>a.detected_format==="miniseed"));setReceipts(rows.filter((r):r is WaveformReceipt=>r.modality==="waveform_counts_response"));setJobs(history.filter((j):j is WaveformJob=>j.method_id===WAVEFORM_METHOD));setReady(true);})().catch(e=>{if(!c.signal.aborted)setError(processingProblem(e,es));});return()=>{c.abort();action.current?.abort();};
+    void (async()=>{const session=await clients.life.session(c.signal);if(!session.account)throw new Error(t("Sign in through Projects to load private data.","Inicie sesión en Proyectos para cargar datos privados."));if(!(await clients.life.projects(c.signal)).some(p=>p.id===projectId))throw new Error("Owned project not found");const [raw,rows,history]=await Promise.all([clients.life.assets(projectId,c.signal),clients.wave.datasets(projectId,c.signal),clients.wave.jobs(projectId,c.signal)]);if(c.signal.aborted)return;setAssets(raw);setReceipts(rows.filter((r):r is WaveformReceipt=>r.modality==="waveform_counts_response"));setJobs(history.filter((j):j is WaveformJob=>j.method_id===WAVEFORM_METHOD));setReady(true);})().catch(e=>{if(!c.signal.aborted)setError(processingProblem(e,es));});return()=>{c.abort();action.current?.abort();};
   },[clients,projectId,es,revision]);
   useEffect(()=>{setDataset(null);setMethods(null);setResult(null);setFiles(null);if(!ready||!receipt)return;const c=new AbortController();void Promise.all([clients.wave.waveformDataset(projectId,receipt,c.signal),clients.wave.methods(projectId,receipt.dataset_id,c.signal)]).then(([d,m])=>{if(!c.signal.aborted){setDataset(d);setMethods(m);}}).catch(e=>{if(!c.signal.aborted)setError(processingProblem(e,es));});return()=>c.abort();},[clients,projectId,ready,receipt,es]);
   useEffect(()=>{if(!ready||!active)return;const c=new AbortController();const timer=setInterval(()=>{void clients.wave.jobs(projectId,c.signal).then(rows=>{if(!c.signal.aborted)setJobs(rows.filter((j):j is WaveformJob=>j.method_id===WAVEFORM_METHOD));}).catch(e=>{if(!c.signal.aborted)setError(processingProblem(e,es));});},1000);return()=>{c.abort();clearInterval(timer);};},[clients,projectId,ready,active,es]);
@@ -90,10 +92,16 @@ export function WaveformProjectWorkbench({projectId,es,onManage,onCurated,method
     <button className="btn" onClick={onManage}>{t("Projects · upload originals","Proyectos · cargar originales")}</button><button className="btn" onClick={onCurated}>{t("Curated cases","Casos curados")}</button>
     <button className="btn mobile-controls-toggle" aria-expanded={controlsOpen} onClick={()=>setControlsOpen(!controlsOpen)}>{t("Processing controls","Controles de procesamiento")}</button><div className="processing-controls">
     {error&&<p role="alert" className="project-error">{error}</p>}
-    <label className="select-control">{t("Stored MiniSEED","MiniSEED almacenado")}<select className="select" value={assetId} disabled={!ready||busy} onChange={e=>setAssetId(e.target.value)}><option value="">{t("Select original","Seleccionar original")}</option>{assets.map(a=><option key={a.asset_id} value={a.asset_id}>{a.original_filename}</option>)}</select></label>
+    <label className="select-control">{t("Stored MiniSEED","MiniSEED almacenado")}<select className="select" value={assetId} disabled={!ready||busy} onChange={e=>setAssetId(e.target.value)}><option value="">{t("Select original","Seleccionar original")}</option>{assets.filter(a=>a.detected_format==="miniseed"&&a.project_id===projectId).map(a=><option key={a.asset_id} value={a.asset_id}>{a.original_filename}</option>)}</select></label>
+    {assetId&&(pair?<div className="project-note" role="status">
+      <p>{t("Immutable upload companion","Asociado inmutable de carga")}: {pair.response.original_filename}</p>
+      <details><summary>{t("Original pair identities","Identidades del par original")}</summary>
+        {[pair.waveform,pair.response].map(a=><p key={a.asset_id}>{a.original_filename} · {a.asset_id} · SHA-256 <code>{a.sha256}</code> · {a.byte_count} B</p>)}
+      </details>
+    </div>:<p role="alert">{t("The declared StationXML companion or its source attestation is unavailable or outside the waveform limits. Check the original uploads in Projects.","El StationXML asociado o su declaración de origen no está disponible o supera los límites. Revise las cargas originales en Proyectos.")}</p>)}
     <label className="select-control">{t("Explicit scientific request JSON","Solicitud científica JSON explícita")}<textarea className="select" aria-label={t("Scientific request JSON","Solicitud científica JSON")} value={request} onChange={e=>setRequest(e.target.value)} rows={10} maxLength={65536}/></label>
     <label>{t("Load request file","Cargar archivo de solicitud")}<input type="file" accept=".json,application/json" disabled={busy} onChange={e=>{const file=e.target.files?.[0];if(file)void act(async()=>{if(file.size>65536)throw new Error(t("Request exceeds 64 KiB","Solicitud supera 64 KiB"));setRequest(await file.text());});}}/></label>
-    <button className="btn" disabled={!ready||busy||!assetId||!request.trim()} onClick={()=>void act(async signal=>{const r=await clients.wave.index(projectId,assetId,JSON.parse(request),signal);if(signal.aborted)return;setReceipts(rows=>[...rows,r]);setDatasetId(r.dataset_id);setJobId("");})}>{t("Index exact pair and request","Indexar par y solicitud exactos")}</button>
+    <button className="btn" disabled={!ready||busy||!pair||!request.trim()} onClick={()=>void act(async signal=>{const r=await clients.wave.index(projectId,assetId,JSON.parse(request),signal);if(signal.aborted)return;setReceipts(rows=>[...rows,r]);setDatasetId(r.dataset_id);setJobId("");})}>{t("Index exact pair and request","Indexar par y solicitud exactos")}</button>
     <label className="select-control">{t("Immutable dataset","Conjunto inmutable")}<select className="select" value={datasetId} disabled={busy} onChange={e=>{setDatasetId(e.target.value);setJobId("");}}><option value="">{t("Select dataset","Seleccionar conjunto")}</option>{receipts.map(r=><option key={r.dataset_id} value={r.dataset_id}>{r.dataset_id.slice(0,8)} · {r.row_count} {t("samples","muestras")}</option>)}</select></label>
     {methods?.unavailable.map(m=><MethodEligibilityNote key={m.method_id} methodId={m.method_id} lane={m.lane} reason={m.reason} reasonFields={m.reason_fields} es={es}/>) }
     {methods?.methods.map(m=><p key={m.method_id} className="project-note" role="status"><code>{m.method_id}</code> · {t("API eligible", "Elegible en API")} · {m.lane} · {m.scope}</p>)}
