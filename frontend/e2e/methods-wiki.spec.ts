@@ -1,4 +1,6 @@
 import { expect, test } from "@playwright/test";
+import { readFileSync } from "node:fs";
+const coverage = JSON.parse(readFileSync(new URL("../../docs/validation/source-content-coverage.json", import.meta.url), "utf8")) as { notebooks: { en: string; es: string }[] };
 
 for (const language of ["en", "es"] as const) {
   test(`methods wiki renders every chapter in ${language}`, async ({ page }) => {
@@ -28,7 +30,22 @@ for (const language of ["en", "es"] as const) {
     await library.getByRole("searchbox").fill("M09");
     await expect(lesson.locator("option")).not.toHaveCount(0);
     await lesson.selectOption({ index: 1 });
+    await expect(library.locator("article")).toHaveAttribute("data-notebook-path", /notebooks\/(en|es)\/.+\.ipynb$/);
+    await expect(library.getByRole("alert")).toHaveCount(0);
     await expect(library.locator("pre code").first()).toBeVisible({ timeout: 20_000 });
     await expect(library.getByRole("alert")).toHaveCount(0);
+  });
+}
+for (const language of ["en", "es"] as const) {
+  test(`every committed notebook opens in ${language}`, async ({ page }) => {
+    await page.addInitScript(lang => localStorage.setItem("caos.lang", lang), language);
+    await page.goto("/methodology");
+    const library = page.getByRole("region", { name: language === "es" ? "Biblioteca de cuadernos" : "Notebook library" });
+    const lesson = library.getByRole("combobox", { name: language === "es" ? "Cuaderno" : "Notebook" });
+    for (const entry of coverage.notebooks) {
+      await lesson.selectOption(entry.en);
+      await expect(library.locator("article")).toHaveAttribute("data-notebook-path", language === "es" ? entry.es : entry.en);
+      await expect(library.getByRole("alert")).toHaveCount(0);
+    }
   });
 }

@@ -53,7 +53,7 @@ export function NotebookLibrary() {
     <p><a className="btn" href={`https://github.com/fsantibanezleal/CAOS_Geophysics/blob/main/${path}`}>{t("Open notebook source", "Abrir código del cuaderno")}</a></p>
     {failed && <p role="alert">{t("The notebook could not be loaded.", "No se pudo cargar el cuaderno.")}</p>}
     {!notebook && !failed && <p>{t("Loading notebook…", "Cargando cuaderno…")}</p>}
-    {notebook?.cells.map((cell, index) => cell.cell_type === "markdown"
+    {notebook && <article aria-label={entry.title} data-notebook-path={path}>{notebook.cells.map((cell, index) => cell.cell_type === "markdown"
       ? <div key={index}><WikiBody body={text(cell.source)} chapter={`https://github.com/fsantibanezleal/CAOS_Geophysics/blob/main/${path}`} es={es} /></div>
       : cell.cell_type === "code" ? <div key={index}>
         <pre className="codeblock"><code>{text(cell.source)}</code></pre>
@@ -63,6 +63,6 @@ export function NotebookLibrary() {
           return png ? <img key={i} alt={t("Recorded notebook figure", "Figura registrada del cuaderno")} src={"data:image/png;base64," + png.replace(/\s/g, "")} style={{ maxWidth: "100%" }} />
             : plain ? <pre className="codeblock" key={i}>{plain}</pre> : null;
         })}
-      </div> : null)}
+    </div> : null)}</article>}
   </section>;
 }
