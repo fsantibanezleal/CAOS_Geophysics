@@ -123,7 +123,7 @@ class JobCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")
     dataset_id: uuid.UUID
     method_id: str = Field(min_length=1, max_length=80)
-    parameters: JobParameters | M05Parameters | M06Parameters | ProfileParameters | WaveformParameters | GravityL2Parameters | MagneticParameters
+    parameters: JobParameters | M05Parameters | M06Parameters | ProfileParameters | WaveformParameters | GravityL2Parameters | MagneticParameters | dict
 
 
 def _date(value: datetime | None) -> str | None:
@@ -419,15 +419,25 @@ def install_processing_routes(app, settings: Settings, current_user, get_session
         if dataset.parser_version == 'gravity-stations-json/v1':
             from app.physical_read import owned_dataset_payload
             from app.physical_persistence import CORRECTION, TRANSFORM
-            await owned_dataset_payload(session, getattr(app.state, 'physical_assembly', None), dataset)
-            # No flag-QC fallback or source-hash-only claim of child admission.
-            # The concrete native dispatcher must supply its fixed reviewed
-            # runtime before these two actual scientific methods can be queued.
-            return {'dataset_id': dataset.id, 'methods': [], 'unavailable': [
-                dict(method_id=method, eligible=False, lane='native_context_pending',
-                    reason='Physical scientific worker runtime is not yet installed',
-                    reason_fields=['physical_metadata', 'worker.native_runtime'])
-                for method in (CORRECTION, TRANSFORM)]}
+            physical = getattr(app.state, 'physical_assembly', None)
+            value = await owned_dataset_payload(session, physical, dataset)
+            from app.physical_dispatcher import binding_for
+            methods, unavailable = [], []
+            for method in (CORRECTION, TRANSFORM):
+                binding = binding_for(physical, method)
+                eligible_parent = (value['kind'] == 'root' or
+                    value['payload_schema'] == 'gravity-station-adapter-result-1') if method == CORRECTION else (
+                    value['kind'] == 'derived' and value['payload_schema'] == 'gravity-station-adapter-result-1')
+                if binding is not None and eligible_parent:
+                    methods.append(dict(method_id=method, eligible=True, lane='physical_scientific',
+                        scope='Source-bound physical processing; submitted parameters require admission'))
+                else:
+                    unavailable.append(dict(method_id=method, eligible=False,
+                        lane='native_context_pending' if binding is None else 'parent_ineligible',
+                        reason='Physical scientific runtime is not admitted' if binding is None else
+                               'An eligible physical parent is required',
+                        reason_fields=['physical_metadata', 'worker.native_runtime'] if binding is None else ['dataset.kind']))
+            return dict(dataset_id=dataset.id, methods=methods, unavailable=unavailable)
         data = _dataset_payload(settings, dataset)
         if dataset.modality == "magnetic_flightline":
             asset, source = await _owned_asset(session, project_id, dataset.raw_asset_id, user)
@@ -570,6 +580,15 @@ def install_processing_routes(app, settings: Settings, current_user, get_session
         await session.execute(text("BEGIN IMMEDIATE"))
         await session.refresh(user)
         dataset = await _owned_dataset(session, project_id, str(request.dataset_id), user)
+        from app.physical_contract import CORRECTION, TRANSFORM
+        if request.method_id in (CORRECTION, TRANSFORM):
+            from app.physical_dispatcher import submit_physical_job
+            if dataset.parser_version != 'gravity-stations-json/v1':
+                raise ApiError(422, 'method_ineligible', 'Physical method requires a physical gravity dataset')
+            item = await submit_physical_job(settings, session, getattr(app.state, 'physical_assembly', None),
+                owner_id=str(user.id), project_id=project_id, dataset_id=dataset.id,
+                method_id=request.method_id, parameters=request.parameters)
+            return _job_view(item)
         payload = _dataset_payload(settings, dataset)
         mt = dataset.modality == "edi_transfer_function"
         magnetic = dataset.modality == "magnetic_flightline"

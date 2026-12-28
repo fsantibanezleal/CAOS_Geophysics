@@ -83,12 +83,15 @@ async def _recover_interrupted(sessions: async_sessionmaker) -> None:
 
 
 async def _claim(sessions: async_sessionmaker, worker_id: str, *,
-                 exclude_method_id: str | None = None) -> ProcessingJob | None:
+                 exclude_method_id: str | None = None,
+                 exclude_method_ids: tuple[str, ...] = ()) -> ProcessingJob | None:
     async with sessions() as session:
         await session.execute(text("BEGIN IMMEDIATE"))
         query = select(ProcessingJob).where(ProcessingJob.state == "queued")
         if exclude_method_id is not None:
             query = query.where(ProcessingJob.method_id != exclude_method_id)
+        if exclude_method_ids:
+            query = query.where(ProcessingJob.method_id.not_in(exclude_method_ids))
         row = (await session.execute(query.order_by(
             ProcessingJob.created_at, ProcessingJob.id).limit(1))).scalar_one_or_none()
         if row is None:

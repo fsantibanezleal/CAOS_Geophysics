@@ -17,7 +17,11 @@ from app.physical_startup import audit_startup_participating
 
 class PhysicalAssembly:
     def __init__(self, leases, worker_exclusion, *, source_policy_sha256,
-                 approved_manifests, approved_installations, native_metadata):
+                 approved_manifests, approved_installations, native_metadata, scientific_supervisor=None):
+        from app.physical_dispatcher import PhysicalScientificSupervisor
+        require(scientific_supervisor is None or isinstance(scientific_supervisor, PhysicalScientificSupervisor),
+                'physical_scientific_supervisor_binding')
+        self.scientific_supervisor = scientific_supervisor
         self.participant = PhysicalProjectDeletion(leases, worker_exclusion,
             source_policy_sha256=source_policy_sha256, approved_manifests=approved_manifests,
             approved_installations=approved_installations, native_metadata=native_metadata)
@@ -180,12 +184,16 @@ async def run_forever_participating(settings, physical, *, poll_interval=0.5):
                             physical.worker.require_processing_held()
                             physical.leases.require_held()
                             return joint_job
+                        from app.physical_dispatcher import dispatch_m01_once
+                        job = await dispatch_m01_once(settings, sessions, physical, identifier)
+                        if job is not None:
+                            return job
+                        from app.physical_contract import CORRECTION, TRANSFORM
+                        excluded = (CORRECTION, TRANSFORM)
                         if joint_schema:
                             from app.physical_joint_native_contract import METHOD_ID
-                            job = await original._claim(sessions, identifier,
-                                                        exclude_method_id=METHOD_ID)
-                        else:
-                            job = await original._claim(sessions, identifier)
+                            excluded += (METHOD_ID,)
+                        job = await original._claim(sessions, identifier, exclude_method_ids=excluded)
                         if job is not None:
                             await original._execute(settings, sessions, job, min(poll_interval, 0.1))
                         physical.worker.require_processing_held()
