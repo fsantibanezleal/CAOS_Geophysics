@@ -2,6 +2,7 @@
 import edi from "../../../data-pipeline/edi.py?raw";
 import electromagnetics from "../../../data-pipeline/electromagnetics.py?raw";
 import geology from "../../../data-pipeline/geology.py?raw";
+import inverse from "../../../data-pipeline/mt_local_inverse.py?raw";
 
 interface Runtime {
   FS: { writeFile(path: string, bytes: Uint8Array): void };
@@ -9,7 +10,7 @@ interface Runtime {
   runPythonAsync<T>(source: string): Promise<T>;
 }
 
-self.onmessage = async ({ data }: MessageEvent<{ bytes: ArrayBuffer; options: object }>) => {
+self.onmessage = async ({ data }: MessageEvent<{ bytes: ArrayBuffer; options: object; parameters?: object }>) => {
   try {
     if (!(data.bytes instanceof ArrayBuffer) || data.bytes.byteLength < 128 || data.bytes.byteLength > 5 * 1024 * 1024)
       throw new Error("Select an original EDI from 128 bytes to 5 MiB.");
@@ -19,25 +20,31 @@ self.onmessage = async ({ data }: MessageEvent<{ bytes: ArrayBuffer; options: ob
     const runtime = await module.loadPyodide({ indexURL: base });
     await runtime.loadPackage(["numpy", "scipy"]);
     const encode = (s: string) => new TextEncoder().encode(s);
-    for (const [name, source] of [["edi", edi], ["electromagnetics", electromagnetics], ["geology", geology]])
+    for (const [name, source] of [["edi", edi], ["electromagnetics", electromagnetics], ["geology", geology], ["mt_local_inverse", inverse]])
       runtime.FS.writeFile("/" + name + ".py", encode(source));
     runtime.FS.writeFile("/source.edi", new Uint8Array(data.bytes));
-    runtime.FS.writeFile("/options.json", encode(JSON.stringify(data.options)));
+    runtime.FS.writeFile("/options.json", encode(JSON.stringify({ options: data.options, parameters: data.parameters })));
     const encoded = await runtime.runPythonAsync<string>(`
 import sys, json
 sys.path.insert(0, "/")
 from edi import preview_edi
 with open("/options.json", encoding="utf-8") as f:
-    options = json.load(f)
-json.dumps(preview_edi("/source.edi", **options), allow_nan=False)
+    config = json.load(f)
+if "parameters" in config:
+    from mt_local_inverse import preview_inverse
+    result = preview_inverse("/source.edi", config["options"], config["parameters"])
+else:
+    result = preview_edi("/source.edi", **config["options"])
+json.dumps(result, allow_nan=False)
 `);
     const result = JSON.parse(encoded);
     const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", data.bytes));
     const digest = Array.from(hash, n => n.toString(16).padStart(2, "0")).join("");
-    if (result.schema !== "caos/edi-preflight-preview/v1" ||
-        result.provenance?.source_sha256 !== digest ||
-        result.provenance?.official_parser_verified !== false ||
-        result.one_d_inversion_eligible !== false)
+    const screen = data.parameters ? result.screen : result;
+    if (result.schema !== (data.parameters ? "caos/edi-preliminary-inverse/v1" : "caos/edi-preflight-preview/v1") ||
+        screen?.provenance?.source_sha256 !== digest ||
+        screen?.provenance?.official_parser_verified !== false ||
+        screen?.one_d_inversion_eligible !== false)
       throw new Error("EDI preview failed original-byte identity verification.");
     self.postMessage({ ok: true, result });
   } catch (error) {
