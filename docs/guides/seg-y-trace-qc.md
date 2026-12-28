@@ -20,3 +20,29 @@ A QC receipt does not establish field suitability or authorize inversion.
 The output can disclose acquisition geometry. Keep it in the same private
 custody as the source. Only the source file is read; existing outputs are
 never overwritten.
+
+## Preparing an eligible acoustic inversion
+
+The separate `scripts/prepare_segy_fwi.py` command converts only the exact
+canonical three-shot, 20- or 40-receiver line used by the acoustic solver.
+It requires IEEE float32, 500 µs sampling, 512–3200 samples, source x positions
+300/800/1275 m and the solver's exact receiver positions, all at y=0 in the
+declared local frame. Trace order is reconstructed from coordinates. The
+converter preserves float32 samples and writes a byte-bound conversion receipt
+alongside a separately reopened input directory. It does not run inversion.
+
+SEG-Y horizontal coordinates cannot establish source/receiver depth, source
+wavelet or amplitude calibration. Confirm the three flags only after checking
+independent acquisition and calibration records. Supply an independent
+float32-le initial velocity grid [96,128] in m/s. Arbitrary field surveys,
+unknown source signatures and uncalibrated pressure data are not supported.
+The original and all outputs must remain outside Git checkouts.
+
+```powershell
+python -B scripts/prepare_segy_fwi.py E:/_Datos/line.sgy --sha256 <sha256> --initial E:/_Datos/initial.f32 --output E:/_Datos/prepared-line --id line --citation "Survey citation" --rights owner-permitted --scope owner-provided --receivers 20 --samples 768 --coordinate-scalar -100 --confirm-depth-75m --confirm-deepwave-amplitude --confirm-ricker-wavelet --frequency-hz 8 --beta 0.01 --iterations-per-stage 10
+python -B scripts/process_fwi.py --input E:/_Datos/prepared-line/input --output E:/_Datos/line-result --device cuda
+```
+
+Use `process_fwi.py` only with the required numerical environment and an
+available requested device. The output is a finite-budget fit, without a
+recovered-geology accuracy claim.
