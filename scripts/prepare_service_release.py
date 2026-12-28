@@ -321,6 +321,7 @@ def prepare(source: Path, output: Path, *, build: Path | None = None) -> dict:
     # Linux host. Include the exact recipe inventory, never arbitrary binaries.
     paths.update(physical_native_sources(tracked))
     paths.update({"requirements-api.txt", "requirements-gravity-runtime.txt",
+                  "tests/api/test_worker_operational_admission.py",
                   "docs/design/SDD.md", "docs/design/convergence.json",
                   "docs/design/features/m02-prism-operator/runtime-pins-linux-cp312.json"})
     for gates in method_declarations(source / "docs/design/SDD.md").values():
