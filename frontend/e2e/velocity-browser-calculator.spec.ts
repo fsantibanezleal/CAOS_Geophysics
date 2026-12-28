@@ -48,6 +48,8 @@ test("v3.1 runs its pinned model, comparator and projection entirely in the brow
   await expect(model.locator("option")).toHaveCount(4);
   await model.selectOption("v31-projected");
   await expect(page.getByText(/Maximum ray-time change/)).toBeVisible();
+  await page.getByRole("combobox", { name: "Scientific view" }).selectOption("change");
+  await expect(page.getByText(/Accuracy requires independent truth/)).toBeVisible();
   await page.getByRole("button", { name: "Next ray" }).click();
   await expect(page.getByRole("combobox", { name: "Selected ray" })).toHaveValue("1");
   await page.getByRole("combobox", { name: "Scientific view" }).selectOption("times");
