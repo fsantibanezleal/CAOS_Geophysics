@@ -139,6 +139,23 @@ the surface and prior. Geometry remains conditional. The native planner and
 calibration enforce their own resource and numerical gates. No field
 acceptance, outer evaluation or publication follows from preparation.
 
+## Inspect the seal in the workbench
+
+Open the workbench and choose **Inspect supplied M02 field intake**. Select the
+metadata, geometry, native seal and hash-named evidence records and supporting
+files. The browser checks their byte hashes, declared source and correction
+links, and the recorded partition structure. The map identifies development,
+outer, buffer and excluded stations. Select a station to inspect its group and
+development validation fold.
+
+After the seal passes, optionally select the acquisition and, for full
+covariance, its bound JSON. The custody check hashes the files without decoding
+gravity or uncertainty values. It does not generate a native archive. Use
+the CLI above to replay the planner, validate numerical uncertainty and create
+the development handoff. The browser cannot authenticate documents or verify
+when the seal was created. Missing or changed files require recovery from
+custody or a new prospectively sealed study.
+
 ## Rejection and recovery
 
 For a digest mismatch, recover the original bytes from custody. For changed
