@@ -536,6 +536,31 @@ def _exact_history_record(selected, solver, model_sha256, phi_d):
         "kkt_inf": float(kkt), "model_sha256": model_sha256, "status": "converged"}
 
 
+def _verified_exact_receipts(request_bytes, matrix_dir, freeze_path):
+    """Select the exact solver by schema, then invoke its full verifiers."""
+    import magnetic_exact_freeze as exact_freeze
+    import magnetic_exact_outer as exact_outer
+    import magnetic_newton_freeze as newton_freeze
+    import magnetic_newton_outer as newton_outer
+    from magnetic_final_refit import _safe_data_path
+
+    freeze_path = _safe_data_path(freeze_path, must_exist=True)
+    if freeze_path.stat().st_size > MAX_BUNDLE_BYTES:
+        fail("resource", "$/receipts", "Freeze exceeds the bounded receipt capacity")
+    schema = json.loads(freeze_path.read_bytes()).get("schema")
+    if schema == newton_freeze.SCHEMA:
+        matrix, selected, plan = newton_freeze.verify_matrix(request_bytes, matrix_dir)
+        frozen = newton_freeze.verify_exact_freeze(request_bytes, matrix_dir, freeze_path)
+        outer = newton_outer.verify(request_bytes, matrix_dir, freeze_path)
+    elif schema == exact_freeze.SCHEMA:
+        matrix, selected, plan = exact_freeze.verify_matrix(request_bytes, matrix_dir)
+        frozen = exact_freeze.verify_exact_freeze(request_bytes, matrix_dir, freeze_path)
+        outer = exact_outer.verify_exact_outer(request_bytes, matrix_dir, freeze_path)
+    else:
+        fail("dependency", "$/receipts", "Unsupported exact-total freeze schema")
+    return matrix, selected, plan, frozen, outer
+
+
 def build_verified_result_bundle(request_bytes, matrix_dir, freeze_path, outer_path):
     """Build a complete bundle only from independently verified M04 receipts.
 
@@ -554,11 +579,7 @@ def build_verified_result_bundle(request_bytes, matrix_dir, freeze_path, outer_p
     handle = parse_request(request_bytes)
     exact = handle.metadata()["processing"]["quantity"] == "exact_total_anomaly_nT"
     if exact:
-        import magnetic_exact_freeze as exact_freeze
-        import magnetic_exact_outer as exact_outer
-        matrix, selected, plan = exact_freeze.verify_matrix(request_bytes, matrix_dir)
-        freeze = exact_freeze.verify_exact_freeze(request_bytes, matrix_dir, freeze_path)
-        outer = exact_outer.verify_exact_outer(request_bytes, matrix_dir, freeze_path)
+        matrix, selected, plan, freeze, outer = _verified_exact_receipts(request_bytes, matrix_dir, freeze_path)
         from sources import local_data_root
         expected = (local_data_root() / "research-runs" / "m04-exact-outer" /
                     (hashlib.sha256(request_bytes).hexdigest() + ".result.json")).resolve()
