@@ -23,6 +23,7 @@ import { phasePickers } from "../data/phase-picking";
 import { PhasePickingContent } from "../components/PhasePickingContent";
 import { PhasePickerPanel } from "../components/PhasePickerPanel";
 import { M12ResidualEvidence } from "../components/M12ResidualEvidence";
+import { MimirComparison } from "../components/MimirComparison";
 import { PairedBenchmark } from "../components/PairedBenchmark";
 import { OnlineMTCourse, OnlineMTIntroduction } from "../components/OnlineMTCourse";
 import { M01ScientificCourse } from "../components/M01ScientificCourse";
@@ -1299,6 +1300,7 @@ export function Benchmark() {
       )}
       {family === "learned" && <DetectionEvidence data={detection} />}
       <M12ResidualEvidence />
+      {family === "learned" && <MimirComparison />}
       <section>
         <h2>
           {t(
