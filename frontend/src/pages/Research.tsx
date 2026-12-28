@@ -45,6 +45,7 @@ import { MethodsWiki } from "../components/MethodsWiki";
 import { NotebookLibrary } from "../components/NotebookLibrary";
 import { TechnicalLibrary } from "../components/TechnicalLibrary";
 import { ManuscriptLibrary } from "../components/ManuscriptLibrary";
+import { algorithmSources } from "../data/algorithm-sources";
 const source = "https://github.com/fsantibanezleal/CAOS_Geophysics/blob/main/";
 function useText() {
   const es = useShellLang() === "es";
@@ -504,28 +505,15 @@ function AlgorithmSection({
           "El cálculo inverso se ejecuta en el procesamiento numérico local. El navegador muestra modelos, predicciones e historiales guardados; cambiar caso no inicia una nueva inversión.",
         )}
       </p>
-      <p>
-        <a
-          href={
-            source +
-            "data-pipeline/" +
-            {
-              potential: "potential",
-              mt: "electromagnetics",
-              seismic: "seismic",
-              joint: "joint",
-              cnn: "learning",
-              ae: "learning",
-            }[chapter.id] +
-            ".py"
-          }
-        >
-          {t(
-            "Numerical source for this method",
-            "Código numérico de este método",
-          )}
+      <h3>{t("Numerical implementation", "Implementación numérica")}</h3>
+      <ul>{algorithmSources[algorithm.id]?.files.map(file => <li key={file}>
+        <a href={source + "data-pipeline/" + file}><code>{file}</code></a>
+      </li>)}</ul>
+      {algorithmSources[algorithm.id]?.method && <p>
+        <a href={"/methodology?method=" + algorithmSources[algorithm.id].method}>
+          {t("Open method reference", "Abrir referencia del método")} · {algorithmSources[algorithm.id].method}
         </a>
-      </p>
+      </p>}
       <Sources ids={chapter.refs} />
     </article>
   );
