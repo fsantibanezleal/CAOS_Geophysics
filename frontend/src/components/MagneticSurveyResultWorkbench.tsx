@@ -5,6 +5,7 @@ import { color } from "../science";
 import { MagneticModelVolume } from "./MagneticModelVolume";
 import { residualSpectrum } from "../api/magnetic-spectrum";
 import { MagneticSurveyIntakePreview } from "./MagneticSurveyIntakePreview";
+import { MagneticPredictiveVerdict } from "./MagneticPredictiveVerdict";
 
 const MAX_VIEW_BYTES = 64 * 1024 ** 2;
 const number = (value: number, es: boolean) => new Intl.NumberFormat(es ? "es-CL" : "en-US", { maximumSignificantDigits: 7 }).format(value);
@@ -125,6 +126,7 @@ export function MagneticSurveyResultWorkbench({ es, onCurated }: { es: boolean; 
           <span>φd {number(Number(selectedMetrics?.phi_d ?? NaN), es)}</span>
           <button className="btn" onClick={download}>{t("Export verified view JSON", "Exportar JSON de la vista verificada")}</button>
         </section>
+        <MagneticPredictiveVerdict view={view} es={es} />
         <section className="project-note" data-testid="m04-local-source-identity"><h2>{t("Source and acceptance boundary", "Fuente y límite de aceptación")}</h2><p><code>{view.source.original_sha256}</code> · {view.source.original_bytes.toLocaleString(es ? "es-CL" : "en-US")} bytes · {view.source.rights}</p><p>{t("This artifact records a local replay. Its own claims remain false for field source verification, known geology, method acceptance and online admission. The outer score is displayed as stored and is not recomputed or used for tuning here.", "Este artefacto registra una reproducción local. Sus afirmaciones siguen en falso para fuente de campo verificada, geología conocida, aceptación del método y admisión en línea. El puntaje externo se muestra como fue guardado; aquí no se recalcula ni se usa para ajustar.")}</p></section>
 
         <section className="project-note" data-testid="m04-linked-observation-view"><h2>{t("Acquisition rows and signed data residuals", "Filas de adquisición y residuos de datos con signo")}</h2>
