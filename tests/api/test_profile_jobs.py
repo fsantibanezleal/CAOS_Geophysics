@@ -84,6 +84,14 @@ def test_host_flag_closed_preserves_local_route(make_harness):
     assert job.status_code == 409 and job.json()["code"] == "host_admission_pending"
 
 
+def test_profile_parameters_reject_unknown_fields_without_server_error(make_harness):
+    harness = profile_harness(make_harness)
+    project, _, dataset, meta = owned_dataset(harness)
+    response = harness.request("POST",f"/api/projects/{project['id']}/jobs",json={
+        "dataset_id":dataset["dataset_id"],"method_id":meta["method"],"parameters":{"unexpected":"value"}})
+    assert response.status_code == 422 and response.json()["code"] == "method_ineligible"
+
+
 def test_actual_owned_failed_science_execution(make_harness, monkeypatch):
     harness = profile_harness(make_harness)
     raw = upload_fixture("ert_ohm")[0].replace(b"1 4 2 3 1\n", b"1 4 2 3 -1\n")

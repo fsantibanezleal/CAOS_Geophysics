@@ -623,9 +623,10 @@ def install_processing_routes(app, settings: Settings, current_user, get_session
                 raise ApiError(409, "host_admission_pending", "Profile online jobs require actual ML VPS admission")
             if request.method_id != payload["method_id"] or request.method_id not in PROFILE_METHODS:
                 raise ApiError(422, "method_ineligible", "Method does not match this original profile")
-            parameters_dict = request.parameters.model_dump(mode="json")
             try:
-                ProfileParameters.model_validate(parameters_dict)
+                # The union may retain an empty JSON object as a dict. Normalize
+                # it here before the shared request serialization below.
+                request.parameters = ProfileParameters.model_validate(request.parameters)
             except ValueError:
                 raise ApiError(422, "method_ineligible", "Profile solver settings must match the validated frozen contract")
             asset, _source = await _owned_asset(session, project_id, dataset.raw_asset_id, user)
