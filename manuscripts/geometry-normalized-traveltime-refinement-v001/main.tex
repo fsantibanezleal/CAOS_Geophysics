@@ -407,6 +407,8 @@ Training velocity RMSE on validation declines through the selected epoch, but it
 
 The threshold of 6.091015 ms is calculated as the empirical 95th percentile of the 160 validation learned-model errors under the bilinear scorer. All primary joint-shift cases exceed it. This does not mean each case has a 95\% probability of error or that a classifier calibrated to field data has failed. It means the observed synthetic residuals fall above a fixed validation quantile. Because validation cases are finite and synthetic, threshold uncertainty is not represented by a separate threshold interval. A future calibration study would require repeated validation cohorts, realistic pick uncertainty, and field-specific external validation.
 
+\input{sirt-comparison.tex}
+
 \section{Ablation}
 \label{sec:ablation}
 \subsection{Channel tests on new test-cohort seeds}
@@ -434,8 +436,6 @@ Threshold flags are reported in the same table only as diagnostics. Each variant
 The channel masks do not test alternative feature definitions, richer acquisition descriptors, nonlinear ray bending, deeper architectures, objective reweighting, a larger training distribution, transfer learning, uncertainty-aware losses, or a different solver family. They also do not separate architectural undercapacity from optimization difficulty or mismatch between cell-length training and bilinear scoring. The residual-only and coverage-only checkpoints are selected using the same validation velocity criterion, which is appropriate for the stated comparison but can select different epochs and different validation operating points.
 
 Since the ablation was initiated after the primary negative result, it should be read as a follow-up diagnostic. New test-cohort seed bases reduce reuse of the original test records, but they do not erase the fact that choices about which channels to remove were informed by the observed outcome. The direction of its result is useful for planning a new preregistered study; its p-values, if any, would not convert it into a confirmatory experiment. No variant supports a method-superiority statement. The original failed comparison remains the primary result and is not replaced by the more favorable or less unfavorable metric of a selected subgroup.
-
-\input{sirt-comparison.tex}
 
 \section{Discussion}
 \label{sec:discussion}

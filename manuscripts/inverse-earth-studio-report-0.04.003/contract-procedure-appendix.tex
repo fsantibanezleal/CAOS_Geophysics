@@ -132,6 +132,13 @@ reconstruction MSE have different scales and cannot be ranked across families.
 Fit WRMS uses the active split when supplied and otherwise the catalogued
 overall WRMS. A dash indicates that the method has no such metric. Each
 status is copied from the result evaluation, including unresolved cases.
+For joint potential-field results the displayed WRMS is the gravity fit.
+The magnetic fit and its held-out value are separate metrics named
+\texttt{magnetic\_wrms} and \texttt{magnetic\_heldout\_wrms} when present.
+The table does not combine their residuals into a single score. For MT the
+active component WRMS averages the real and imaginary components separately;
+the legacy overall complex WRMS uses a different normalization. The table
+prefers the active component value when it is available.
 The catalog does not supply a sampling interval for every row. The tables
 therefore retain point estimates and do not manufacture confidence bounds.
 

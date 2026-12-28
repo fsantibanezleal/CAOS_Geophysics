@@ -10,7 +10,7 @@ the original electron-microscopy experiment. It uses the same observations,
 reference profile and acquisition as the frozen network. It does not bend
 rays, and the bilinear operator remains the data generator and scoring
 operator. The analysis was added after the primary results were known.
-It cannot change the preregistered outcome or establish an independent test.
+It cannot change the prespecified primary outcome or establish an independent test.
 
 Let \(D_\ell=\operatorname{diag}(A\mathbf 1)\) and
 \(D_c=\operatorname{diag}(A^\mathsf T\mathbf 1)\). On supported cells the
@@ -64,6 +64,24 @@ result and favors its reference on both metrics. The differing rankings
 illustrate why model error and data fit must be reported separately.
 The intervals condition on these fixed cases and selected methods and do
 not include training-seed or geological-population uncertainty.
+
+The velocity ranking alone does not identify which spatial structures were
+resolved. For example, if two columns of $A$ are identical, adding a slowness
+perturbation to one cell and subtracting it from the other leaves every
+fixed-ray prediction unchanged. The projection can restrict the size of this
+perturbation without removing the ambiguity in the interior of the bounds.
+The bilinear scorer need not share this null direction, so equality under $A$
+does not imply equality under $Q$. The reported time ratio uses $Q$ and the
+noisy observed picks, not noiseless arrival times. The fixed-ray residual
+alone would therefore answer a different question.
+
+The recorded ratios and intervals can be checked from the paired case errors
+in \url{generated/sirt-comparison.json} and the primary case-error data.
+The numerical checks in \url{tests/numerics/test_bs1_sirt_evidence.py}
+also reconstruct one joint-shift case with an explicit affine iteration
+matrix and test a two-cell null-space counterexample. These checks establish
+agreement for the saved calculation and the stated counterexample. They do
+not establish geological recovery or independence of the synthetic generator.
 
 Run \url{run_sirt_comparison.py} with \texttt{--output} and \texttt{--table}
 pointing to scratch files. The committed
