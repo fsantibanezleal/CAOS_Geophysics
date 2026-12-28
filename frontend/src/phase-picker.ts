@@ -1,4 +1,5 @@
 /** Browser boundary for the frozen 100 Hz, 60 s ENZ M13 picker. */
+import { strictVelocityJson } from "./api/velocity-local-contracts";
 export const PHASE_SAMPLES = 6000;
 export const PHASE_RATE_HZ = 100;
 export const PHASE_THRESHOLD = 0.8;
@@ -179,6 +180,11 @@ export function parseLocalTrace(value: unknown): PhaseTrace {
     trace.analystReference = { P, S, source: string(reference.source, "analyst_reference.source") };
   }
   return trace;
+}
+
+/** Admit original UTF-8 bytes before JSON parsing, including duplicate-key checks. */
+export function parseLocalTraceBytes(bytes: Uint8Array): PhaseTrace {
+  return parseLocalTrace(strictVelocityJson(bytes, 25000, 2_000_000, 8));
 }
 
 export function parsePhaseManifest(value: unknown): PhaseManifest {

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import {
-  normalizeCounts, parseLocalTrace, parseNormalizedF32, parsePhaseBenchmark, parsePhaseManifest,
+  normalizeCounts, parseLocalTrace, parseLocalTraceBytes, parseNormalizedF32, parsePhaseBenchmark, parsePhaseManifest,
   validateProbabilities, verifiedFetch, PHASE_SAMPLES,
 } from "../phase-picker";
 
@@ -48,6 +48,13 @@ const manifest = () => ({
 });
 
 describe("M13 browser input and frozen asset boundary", () => {
+  it("rejects duplicate keys and invalid UTF-8 in original trace files", () => {
+    const encoded = new TextEncoder().encode(JSON.stringify(local()));
+    expect(parseLocalTraceBytes(encoded).traceId).toBe("local-example");
+    const duplicate = new TextEncoder().encode(JSON.stringify(local()).replace('"trace_id":', '"trace_id":"other","trace_id":'));
+    expect(() => parseLocalTraceBytes(duplicate)).toThrow();
+    expect(() => parseLocalTraceBytes(Uint8Array.of(0xff))).toThrow();
+  });
   it("preserves optional local analyst references and rejects inconsistent times", () => {
     const reference = { P: 7.25, S: 12.5, source: "Independent analyst log" };
     expect(parseLocalTrace({ ...local(), analyst_reference: reference }).analystReference).toEqual(reference);

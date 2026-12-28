@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ChangeEvent, type PointerEvent } from
 import { useShellLang } from "@fasl-work/caos-app-shell";
 import { appBase } from "../science";
 import {
-  PHASE_RATE_HZ, PHASE_SAMPLES, PHASE_THRESHOLD, parseLocalTrace, parseNormalizedF32,
+  PHASE_RATE_HZ, PHASE_SAMPLES, PHASE_THRESHOLD, parseLocalTraceBytes, parseNormalizedF32,
   parsePhaseBenchmark, parsePhaseManifest, sha256, verifiedFetch, type PhaseBenchmark,
   type PhaseManifest, type PhaseManifestEntry,
   type PhaseScores, type PhaseTrace,
@@ -224,7 +224,7 @@ export function PhasePickerPanel() {
       if (!file.name.toLowerCase().endsWith(".json") || file.size === 0 || file.size > 2_000_000)
         throw new Error("Supply a trace JSON file no larger than 2 MB");
       const bytes = await file.arrayBuffer();
-      const parsed = parseLocalTrace(JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes)));
+      const parsed = parseLocalTraceBytes(new Uint8Array(bytes));
       const digest = await sha256(bytes);
       setLocalIdentity({ filename: file.name, bytes: bytes.byteLength, sha256: digest });
       setLocalTrace(parsed);
