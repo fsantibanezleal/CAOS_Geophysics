@@ -39,6 +39,26 @@ def git(*args):
     return subprocess.check_output(["git", *args], cwd=ROOT, text=True).strip()
 
 
+def verify_cases(cases, gate):
+    """Require every reported case to belong to the requested pytest node."""
+    path, symbol = gate.split("::", 1)
+    module = path.removesuffix(".py").replace("/", ".")
+    parts = symbol.split("::")
+    expected_class = ".".join([module, *parts[:-1]])
+    expected_name = parts[-1]
+    identities = set()
+    if not cases:
+        raise ValueError("pytest produced no test cases")
+    for case in cases:
+        name = case.get("name", "")
+        identity = (case.get("classname", ""), name)
+        if (identity in identities or identity[0] != expected_class
+                or not (name == expected_name or (name.startswith(expected_name + "[") and name.endswith("]")))
+                or any(case.find(tag) is not None for tag in ("failure", "error", "skipped"))):
+            raise ValueError(f"pytest case does not satisfy {gate}: {identity}")
+        identities.add(identity)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("requirement", choices=GATES)
@@ -62,7 +82,10 @@ def main():
         if result.returncode or not junit.exists():
             return 1
         cases = ET.parse(junit).getroot().findall(".//testcase")
-        if not cases or any(case.find(tag) is not None for case in cases for tag in ("failure", "error", "skipped")):
+        try:
+            verify_cases(cases, gate)
+        except ValueError as exc:
+            print(exc, file=sys.stderr)
             return 1
     if git("rev-parse", "HEAD") != revision or git("status", "--porcelain", "--untracked-files=no"):
         parser.error("source changed during measurement")
