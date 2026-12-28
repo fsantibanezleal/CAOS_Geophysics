@@ -1,65 +1,112 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import "./SegyTraceQcWorkbench.css";
 import { SEGY_MAX_BYTES, segyTraceSamples, type SegyDeclaration, type SegyQc } from "../api/segy-trace-qc";
+
+// Canvas does not resolve CSS variables itself. Read the shell tokens on each
+// draw and redraw when the shell changes its theme.
+function useCanvasTheme() {
+  const [revision, setRevision] = useState(0);
+  useEffect(() => {
+    const observer = new MutationObserver(() => setRevision(n => n + 1));
+    observer.observe(document.documentElement, { subtree: true, attributes: true, attributeFilter: ["data-theme"] });
+    return () => observer.disconnect();
+  }, []);
+  return revision;
+}
+function usePlotWidth(ref: React.RefObject<HTMLCanvasElement | null>) {
+  const [width, setWidth] = useState(760);
+  useEffect(() => {
+    const canvas = ref.current;
+    if (!canvas) return;
+    const observer = new ResizeObserver(() => {
+      const next = Math.round(canvas.getBoundingClientRect().width);
+      if (next >= 240) setWidth(next);
+    });
+    observer.observe(canvas);
+    return () => observer.disconnect();
+  }, [ref]);
+  return width;
+}
+function canvasTheme(canvas: HTMLCanvasElement) {
+  const style = getComputedStyle(canvas);
+  const token = (name: string) => style.getPropertyValue(name).trim();
+  return { surface: token("--color-surface"), text: token("--color-fg"),
+    subtle: token("--color-fg-subtle"), primary: token("--color-accent"),
+    secondary: token("--color-accent-2"), cursor: token("--color-bad"),
+    font: `${style.fontSize} ${style.fontFamily}` };
+}
 
 function GeometryPlot({ qc, selected, es }: { qc: SegyQc; selected: number; es: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null);
+  const theme = useCanvasTheme();
+  const width = usePlotWidth(ref);
+  const height = width < 520 ? 250 : 330;
   useEffect(() => {
     const canvas = ref.current, ctx = canvas?.getContext("2d");
     if (!canvas || !ctx) return;
+    const colors = canvasTheme(canvas);
     let xmin = Infinity, xmax = -Infinity, ymin = Infinity, ymax = -Infinity;
     for (const trace of qc.traces) for (const [x, y] of [trace.source_xy_m, trace.receiver_xy_m]) {
       xmin = Math.min(xmin, x); xmax = Math.max(xmax, x); ymin = Math.min(ymin, y); ymax = Math.max(ymax, y);
     }
-    const scale = Math.min(620 / Math.max(1, xmax - xmin), 230 / Math.max(1, ymax - ymin));
-    const x = (v: number) => 75 + (v - xmin) * scale, y = (v: number) => 265 - (v - ymin) * scale;
-    ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, 760, 330); ctx.strokeStyle = "#333"; ctx.fillStyle = "#222";
-    ctx.font = "13px sans-serif"; ctx.beginPath(); ctx.moveTo(75, y(ymax)); ctx.lineTo(75, 265); ctx.lineTo(x(xmax), 265); ctx.stroke();
-    ctx.fillText(`x [m]  ${xmin} to ${xmax}`, 295, 312); ctx.fillText(`y [m]  ${ymin} to ${ymax}`, 80, 17);
+    const left = 28, bottom = height - 60, right = width - 18;
+    const scale = Math.min((right - left) / Math.max(1, xmax - xmin), (bottom - 30) / Math.max(1, ymax - ymin));
+    const x = (v: number) => left + (v - xmin) * scale, y = (v: number) => bottom - (v - ymin) * scale;
+    ctx.fillStyle = colors.surface; ctx.fillRect(0, 0, width, height); ctx.strokeStyle = colors.subtle; ctx.fillStyle = colors.text;
+    ctx.font = colors.font; ctx.beginPath(); ctx.moveTo(left, y(ymax)); ctx.lineTo(left, bottom); ctx.lineTo(x(xmax), bottom); ctx.stroke();
+    ctx.fillText(`x [m] ${xmin} to ${xmax}`, left, height - 14, width - left - 8);
+    ctx.fillText(`y [m] ${ymin} to ${ymax}`, left, 17, width - left - 8);
     for (const trace of qc.traces) {
-      ctx.fillStyle = "#1663a3"; ctx.fillRect(x(trace.source_xy_m[0]) - 2, y(trace.source_xy_m[1]) - 2, 4, 4);
-      ctx.fillStyle = "#ae4823"; ctx.fillRect(x(trace.receiver_xy_m[0]) - 2, y(trace.receiver_xy_m[1]) - 2, 4, 4);
+      ctx.fillStyle = colors.primary; ctx.fillRect(x(trace.source_xy_m[0]) - 2, y(trace.source_xy_m[1]) - 2, 4, 4);
+      ctx.fillStyle = colors.secondary; ctx.fillRect(x(trace.receiver_xy_m[0]) - 2, y(trace.receiver_xy_m[1]) - 2, 4, 4);
     }
     const trace = qc.traces[selected];
-    ctx.strokeStyle = "#111"; ctx.lineWidth = 2; ctx.beginPath();
+    ctx.strokeStyle = colors.text; ctx.lineWidth = 2; ctx.beginPath();
     ctx.moveTo(x(trace.source_xy_m[0]), y(trace.source_xy_m[1])); ctx.lineTo(x(trace.receiver_xy_m[0]), y(trace.receiver_xy_m[1])); ctx.stroke();
     for (const point of [trace.source_xy_m, trace.receiver_xy_m]) {
       ctx.beginPath(); ctx.arc(x(point[0]), y(point[1]), 6, 0, Math.PI * 2); ctx.stroke();
     }
-  }, [qc, selected]);
-  return <figure><figcaption>{es ? "Geometría XY · azul fuentes, naranja receptores, línea traza seleccionada" : "XY geometry · blue sources, orange receivers, line selected trace"}</figcaption>
-    <canvas ref={ref} width={760} height={330} style={{ width: "100%", height: "auto" }} role="img" aria-label={es ? "Geometría de adquisición XY en metros" : "Acquisition XY geometry in metres"}/></figure>;
+  }, [qc, selected, theme, width, height]);
+  return <figure><figcaption>{es ? "Geometría XY · acento fuentes, acento secundario receptores, línea traza seleccionada" : "XY geometry · primary sources, secondary receivers, line selected trace"}</figcaption>
+    <canvas ref={ref} width={width} height={height} className="segy-qc-canvas" role="img" aria-label={es ? "Geometría de adquisición XY en metros" : "Acquisition XY geometry in metres"}/></figure>;
 }
 
 function TracePlot({ values, interval, sample, onSample, es }: { values: number[]; interval: number; sample: number; onSample: (i: number) => void; es: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null);
+  const theme = useCanvasTheme();
+  const width = usePlotWidth(ref);
+  const height = width < 520 ? 250 : 320;
   const bounds = useMemo(() => { let min = 0, max = 0; for (const v of values) { min = Math.min(min, v); max = Math.max(max, v); } return { min, max }; }, [values]);
   useEffect(() => {
-    const ctx = ref.current?.getContext("2d"); if (!ctx) return;
-    const span = bounds.max - bounds.min || 1, y = (v: number) => 260 - (v - bounds.min) / span * 225;
-    ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, 760, 320); ctx.strokeStyle = "#333"; ctx.fillStyle = "#222"; ctx.font = "13px sans-serif";
-    ctx.beginPath(); ctx.moveTo(75, 25); ctx.lineTo(75, 260); ctx.lineTo(710, 260); ctx.stroke();
-    ctx.fillText(String(bounds.max), 3, 35); ctx.fillText(String(bounds.min), 3, 260);
-    ctx.fillText("0", 75, 281); ctx.fillText(`${((values.length - 1) * interval / 1e6).toPrecision(5)} s`, 640, 281);
-    ctx.fillText("t [s]", 360, 308);
-    ctx.strokeStyle = "#1663a3"; ctx.beginPath();
-    const columns = Math.min(635, values.length);
-    if (values.length <= 635) {
-      values.forEach((v, i) => { const x = 75 + i / Math.max(1, values.length - 1) * 635;
+    const canvas = ref.current, ctx = canvas?.getContext("2d"); if (!canvas || !ctx) return;
+    const colors = canvasTheme(canvas);
+    const left = 65, right = width - 12, bottom = height - 54, top = 25;
+    const span = bounds.max - bounds.min || 1, y = (v: number) => bottom - (v - bounds.min) / span * (bottom - top);
+    ctx.fillStyle = colors.surface; ctx.fillRect(0, 0, width, height); ctx.strokeStyle = colors.subtle; ctx.fillStyle = colors.text; ctx.font = colors.font;
+    ctx.beginPath(); ctx.moveTo(left, top); ctx.lineTo(left, bottom); ctx.lineTo(right, bottom); ctx.stroke();
+    ctx.fillText(bounds.max.toPrecision(3), 3, top + 10, left - 5); ctx.fillText(bounds.min.toPrecision(3), 3, bottom, left - 5);
+    ctx.fillText("0", left, bottom + 19);
+    ctx.textAlign = "right"; ctx.fillText(`${((values.length - 1) * interval / 1e6).toPrecision(5)} s`, right, bottom + 19);
+    ctx.textAlign = "center"; ctx.fillText("t [s]", (left + right) / 2, height - 9); ctx.textAlign = "left";
+    ctx.strokeStyle = colors.primary; ctx.beginPath();
+    const columns = Math.min(Math.floor(right - left), values.length);
+    if (values.length <= columns) {
+      values.forEach((v, i) => { const x = left + i / Math.max(1, values.length - 1) * (right - left);
         if (i === 0) ctx.moveTo(x, y(v)); else ctx.lineTo(x, y(v)); });
     } else for (let col = 0; col < columns; col++) {
       const first = Math.floor(col * values.length / columns), end = Math.floor((col + 1) * values.length / columns);
       let lo = Infinity, hi = -Infinity; for (let i = first; i < end; i++) { lo = Math.min(lo, values[i]); hi = Math.max(hi, values[i]); }
-      const x = 75 + col / Math.max(1, columns - 1) * 635; ctx.moveTo(x, y(lo)); ctx.lineTo(x, y(hi));
+      const x = left + col / Math.max(1, columns - 1) * (right - left); ctx.moveTo(x, y(lo)); ctx.lineTo(x, y(hi));
       if (lo === hi) { ctx.moveTo(x, y(lo)); ctx.lineTo(x + .5, y(hi) + .5); }
     }
-    ctx.stroke(); ctx.strokeStyle = "#b22932"; const cursor = 75 + sample / Math.max(1, values.length - 1) * 635;
-    ctx.beginPath(); ctx.moveTo(cursor, 25); ctx.lineTo(cursor, 260); ctx.stroke();
-  }, [values, interval, sample, bounds]);
+    ctx.stroke(); ctx.strokeStyle = colors.cursor; const cursor = left + sample / Math.max(1, values.length - 1) * (right - left);
+    ctx.beginPath(); ctx.moveTo(cursor, top); ctx.lineTo(cursor, bottom); ctx.stroke();
+  }, [values, interval, sample, bounds, theme, width, height]);
   return <figure><figcaption>{es ? "Traza original · amplitud sin unidad inferida" : "Original trace · amplitude unit not inferred"}</figcaption>
-    <canvas ref={ref} width={760} height={320} style={{ width: "100%", height: "auto", cursor: "crosshair" }} role="img"
+    <canvas ref={ref} width={width} height={height} className="segy-qc-canvas segy-qc-trace" role="img"
       aria-label={es ? "Forma de onda temporal" : "Trace waveform over time"} onPointerMove={e => {
-        const rect = e.currentTarget.getBoundingClientRect(), px = (e.clientX - rect.left) / rect.width * 760;
-        onSample(Math.max(0, Math.min(values.length - 1, Math.round((px - 75) / 635 * (values.length - 1)))));
+        const rect = e.currentTarget.getBoundingClientRect(), px = (e.clientX - rect.left) / rect.width * width;
+        onSample(Math.max(0, Math.min(values.length - 1, Math.round((px - 65) / (width - 12 - 65) * (values.length - 1)))));
       }}/></figure>;
 }
 
