@@ -20,6 +20,11 @@ GATES = {
     "R-002": "tests/data/test_provenance.py::test_raw_immutable_and_owner_scoped",
     "R-003": "tests/data/test_formats.py::test_missing_physical_metadata_rejection",
     "R-004": "tests/data/test_provenance.py::test_transform_dag_roundtrip",
+    "R-006-preflight": "tests/api/test_gravity_l2_upload.py::test_admission_memory_preflight_does_not_import_solver_engines",
+    "R-006-gravity": "tests/api/test_gravity_l2_upload.py::test_uploaded_user_survey_runs_isolated_inverse_and_parameter_changes_predictions",
+    "R-006-mt": "tests/api/test_online_mt.py::test_inverse_parameter_effect_and_independent_oracle",
+    "R-009-fwi": "tests/data/test_fwi_user_data.py::test_lineage_and_no_truth",
+    "R-009-gravity": "tests/api/test_gravity_l2_upload.py::test_uploaded_user_survey_runs_isolated_inverse_and_parameter_changes_predictions",
     "R-010": "tests/learning/test_split_and_benchmark.py::test_adversarial_disjoint_groups_and_matched_inputs",
     "R-011": "tests/api/test_job_export.py::test_adversarial_bundle_roundtrip_tamper_and_rights",
 }
@@ -65,7 +70,8 @@ def main():
                "gate": gate, "passed": len(cases), "failed": 0, "skipped": 0,
                "measured_at": datetime.now(timezone.utc).isoformat()}
     portable_command = ["python", *command[1:]]
-    receipt = {"schema": "geophysics.gate-receipt/v1", "requirement": args.requirement,
+    requirement = "-".join(args.requirement.split("-")[:2])
+    receipt = {"schema": "geophysics.gate-receipt/v1", "requirement": requirement,
                "gate": gate, "verdict": "pass", "source_revision": revision,
                "measured_at": summary["measured_at"], "command": portable_command,
                "gate_sha256": digest(gate_file)}
