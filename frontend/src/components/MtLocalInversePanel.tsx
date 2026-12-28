@@ -28,15 +28,32 @@ export function mtInverseParameters(c: Controls): MtLocalInverseParameters {
   return { thickness_m: thickness, initial_ohm_m: initial, beta, bootstrap_samples: samples, seed };
 }
 
-/** Validate the display fields of the preliminary worker result before rendering. */
-export function mtInverseDisplay(value: unknown, params: MtLocalInverseParameters) {
+export async function hashSelectedEdi(file: File, signal: AbortSignal): Promise<string> {
+  if (file.size < 128 || file.size > 5 * 1024 * 1024) throw new Error("Invalid EDI size.");
+  signal.throwIfAborted();
+  const bytes = await file.arrayBuffer();
+  signal.throwIfAborted();
+  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  signal.throwIfAborted();
+  return Array.from(new Uint8Array(digest), v => v.toString(16).padStart(2, "0")).join("");
+}
+
+/** Validate the display fields and bind the result to the selected bytes and parameters. */
+export function mtInverseDisplay(value: unknown, params: MtLocalInverseParameters, expectedHash: string) {
   const invalid = (): never => { throw new Error("Invalid preliminary inverse result."); };
   if (!record(value) || value.schema !== "caos/edi-preliminary-inverse/v1" ||
       value.official_parser_verified !== false || value.truth !== null ||
-      !record(value.screen) || !record(value.inverse) || !record(value.evaluation_protocol)) return invalid();
+      !record(value.screen) || !record(value.inverse) || !record(value.evaluation_protocol) ||
+      !record(value.parameters) || !record(value.browser_execution)) return invalid();
+  const p = value.parameters;
+  const sameVector = (v: unknown, expected: number[]) =>
+    vector(v, expected.length) && v.every((n, i) => n === expected[i]);
+  if (!sameVector(p.thickness_m, params.thickness_m) || !sameVector(p.initial_ohm_m, params.initial_ohm_m) ||
+      p.beta !== params.beta || p.bootstrap_samples !== params.bootstrap_samples || p.seed !== params.seed ||
+      value.browser_execution.original_sha256 !== expectedHash) return invalid();
   const screen = value.screen, inverse = value.inverse, protocol = value.evaluation_protocol;
   if (!record(screen.provenance) || screen.provenance.official_parser_verified !== false ||
-      typeof screen.provenance.source_sha256 !== "string" || !/^[a-f0-9]{64}$/.test(screen.provenance.source_sha256) ||
+      !/^[a-f0-9]{64}$/.test(expectedHash) || screen.provenance.source_sha256 !== expectedHash ||
       !record(screen.compatibility) || screen.compatibility.passes_screen !== true ||
       !Array.isArray(screen.frequencies_hz)) return invalid();
   const f = screen.frequencies_hz;
@@ -56,14 +73,30 @@ export function mtInverseDisplay(value: unknown, params: MtLocalInverseParameter
       typeof inverse.identifiability.status !== "string" || typeof inverse.uncertainty.status !== "string" ||
       !Array.isArray(protocol.training_mask) || protocol.training_mask.length !== f.length ||
       !protocol.training_mask.every(v => typeof v === "boolean")) return invalid();
+  const u = inverse.uncertainty;
+  const validCount = (v: unknown): v is number => finite(v) && Number.isInteger(v) && v >= 0;
+  if (!["computed", "incomplete"].includes(String(u.status)) ||
+      !validCount(u.requested) || u.requested !== params.bootstrap_samples ||
+      !validCount(u.completed) || u.completed > u.requested ||
+      !finite(u.confidence) || u.confidence <= 0 || u.confidence >= 1) return invalid();
+  const n = params.initial_ohm_m.length;
+  const hasInterval = vector(u.lower, n) && vector(u.upper, n);
+  if (hasInterval && (u.lower as number[]).some((v, i) => v < 1 || v > (u.upper as number[])[i] ||
+      (u.upper as number[])[i] > 6000)) return invalid();
+  if (!hasInterval && (!Array.isArray(u.lower) || u.lower.length !== 0 ||
+      !Array.isArray(u.upper) || u.upper.length !== 0)) return invalid();
+  if (u.status === "computed" && (!hasInterval || u.completed !== u.requested)) return invalid();
+  const parameters = { ...params, thickness_m: [...params.thickness_m], initial_ohm_m: [...params.initial_ohm_m] };
   return {
-    raw: value, frequencies: f as number[], model: inverse.model,
+    raw: value, parameters, frequencies: f as number[], model: inverse.model,
     observed: { apparent: observed.apparent, phase: observed.phase },
     predicted: { apparent: predicted.apparent, phase: predicted.phase },
     training: protocol.training_mask as boolean[], activeWrms: inverse.metrics.active_component_wrms,
     withheldWrms: inverse.metrics.withheld_component_wrms, success: inverse.solver.success,
     stopReason: inverse.solver.stop_reason, identifiability: inverse.identifiability.status,
-    uncertainty: inverse.uncertainty.status, sha256: screen.provenance.source_sha256,
+    uncertainty: String(u.status), sha256: expectedHash,
+    bootstrap: { requested: u.requested, completed: u.completed, confidence: u.confidence,
+      interval: hasInterval ? { lower: u.lower as number[], upper: u.upper as number[] } : null },
   };
 }
 
@@ -105,8 +138,10 @@ export function MtLocalInversePanel({ es, file, options, screenPassed }: {
     const controller = new AbortController(), token = ++generation.current;
     active.current = controller; setBusy(true); setError(""); setResult(null); setSelected(0);
     try {
+      const expectedHash = await hashSelectedEdi(file, controller.signal);
+      if (token !== generation.current) return;
       const raw = await runMtLocalInverse(file, options, parameters, controller.signal);
-      if (token === generation.current) setResult(mtInverseDisplay(raw, parameters));
+      if (token === generation.current) setResult(mtInverseDisplay(raw, parameters, expectedHash));
     } catch (e) {
       if (token === generation.current && !controller.signal.aborted)
         setError(e instanceof Error ? e.message : t("Inverse failed.", "Falló la inversión."));
@@ -116,7 +151,7 @@ export function MtLocalInversePanel({ es, file, options, screenPassed }: {
   }
   function download() {
     if (!result) return;
-    const url = URL.createObjectURL(new Blob([JSON.stringify(result.raw, null, 2)], { type: "application/json" }));
+    const url = URL.createObjectURL(new Blob([JSON.stringify({ ...result.raw, parameters: result.parameters }, null, 2)], { type: "application/json" }));
     const a = document.createElement("a"); a.href = url; a.download = "edi-preliminary-inverse.json"; a.click();
     setTimeout(() => URL.revokeObjectURL(url), 30000);
   }
@@ -161,8 +196,14 @@ export function MtLocalInversePanel({ es, file, options, screenPassed }: {
         <div><dt>{t("Local identifiability", "Identificabilidad local")}</dt><dd>{result.identifiability}</dd></div>
         <div><dt>{t("Conditional bootstrap", "Bootstrap condicional")}</dt><dd>{result.uncertainty}</dd></div>
       </dl>
-      <table><thead><tr><th>{t("Layer", "Capa")}</th><th>ρ [Ω m]</th></tr></thead>
-        <tbody>{result.model.map((rho, i) => <tr key={i}><th scope="row">{i+1}</th><td>{fmt(rho)}</td></tr>)}</tbody>
+      <p>{t("Conditional bootstrap draws completed", "Muestras bootstrap condicionales completadas")} ·
+        {" "}{result.bootstrap.completed}/{result.bootstrap.requested} · {fmt(100 * result.bootstrap.confidence)}%</p>
+      <table><thead><tr><th>{t("Layer", "Capa")}</th><th>ρ [Ω m]</th>
+        <th>{t("Conditional lower [Ω m]", "Límite condicional inferior [Ω m]")}</th>
+        <th>{t("Conditional upper [Ω m]", "Límite condicional superior [Ω m]")}</th></tr></thead>
+        <tbody>{result.model.map((rho, i) => <tr key={i}><th scope="row">{i+1}</th><td>{fmt(rho)}</td>
+          <td>{result.bootstrap.interval ? fmt(result.bootstrap.interval.lower[i]) : t("Unavailable", "No disponible")}</td>
+          <td>{result.bootstrap.interval ? fmt(result.bootstrap.interval.upper[i]) : t("Unavailable", "No disponible")}</td></tr>)}</tbody>
       </table>
       <label className="select-control"><span>{t("Response", "Respuesta")}</span>
         <select className="select" value={curve} onChange={e => setCurve(e.target.value as typeof curve)}>
