@@ -23,6 +23,7 @@ import { phasePickers } from "../data/phase-picking";
 import { PhasePickingContent } from "../components/PhasePickingContent";
 import { PhasePickerPanel } from "../components/PhasePickerPanel";
 import { M12ResidualEvidence } from "../components/M12ResidualEvidence";
+import { PairedBenchmark } from "../components/PairedBenchmark";
 import { OnlineMTCourse, OnlineMTIntroduction } from "../components/OnlineMTCourse";
 import { M01ScientificCourse } from "../components/M01ScientificCourse";
 import { LongValleyTimeLapse } from "../components/LongValleyTimeLapse";
@@ -1127,6 +1128,7 @@ export function Benchmark() {
       </div>
       {catalog && selectedMetric && (
         <>
+          <PairedBenchmark key={family} cases={cases} es={es} />
           <section>
             <h2>
               {info.label} · {info.unit}
