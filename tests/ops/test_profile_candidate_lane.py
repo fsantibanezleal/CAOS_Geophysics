@@ -58,7 +58,10 @@ def test_supervisor_candidate_mode_cannot_recover_or_select_a_path(monkeypatch):
     monkeypatch.setattr(supervisor,"execute",lambda config,mod,job:calls.append(job) or 0)
     monkeypatch.setattr(supervisor,"sys",SimpleNamespace(argv=["supervisor","--candidate-v1",identifier]))
     assert supervisor.main() == 0
-    assert calls == [{"candidate":True},identifier]
+    assert calls == [{"candidate":True,"diagnostic":False},identifier]
+    monkeypatch.setattr(supervisor,"sys",SimpleNamespace(argv=["supervisor","--diagnostic-v1",identifier]))
+    assert supervisor.main() == 0
+    assert calls[-2:] == [{"candidate":False,"diagnostic":True},identifier]
     monkeypatch.setattr(supervisor,"sys",SimpleNamespace(argv=["supervisor","--candidate-v1","--recover",identifier]))
     with pytest.raises(ValueError,match="supervisor_authority"):
         supervisor.main()
@@ -77,6 +80,24 @@ def test_installer_rule_only_matches_exact_candidate_invocation():
     for extra in (" --recover", " --candidate-v1", "\nother"):
         assert not re.fullmatch(pattern,f"-I -B {path} --candidate-v1 {identifier}{extra}")
     assert not re.fullmatch(pattern,f"-I -B {path} --recover {identifier}")
+    diagnostic = installer.render_rule("geophysics-diagnostic",path,diagnostic=True).decode().split("/usr/bin/python3 ",1)[1].strip()
+    assert re.fullmatch(diagnostic,f"-I -B {path} --diagnostic-v1 {identifier}")
+    assert not re.fullmatch(diagnostic,f"-I -B {path} --candidate-v1 {identifier}")
     for user,script_path in (("root",path),("user ALL",path),("user",path+" *"),("user","/tmp/evil.py")):
         with pytest.raises(ValueError):
             installer.render_rule(user,script_path)
+
+
+@pytest.mark.parametrize("phase,error,expected",[
+    ("custody_persist",ValueError("recovery_member_owner"),"prelaunch_custody_persist_recovery_member_owner"),
+    ("input_copy",ValueError("private /tmp/secret"),"prelaunch_input_copy_invalid_value"),
+    ("unit_check",OSError("private /srv/secret"),"prelaunch_unit_check_os_error"),
+    ("private path",RuntimeError("secret"),"prelaunch_unknown_phase_unexpected_error"),
+    ("stage_check",ValueError("unknown_host_stage", "secret"),"prelaunch_stage_check_invalid_value"),
+])
+def test_prelaunch_diagnostic_is_closed(phase,error,expected):
+    script = Path(__file__).resolve().parents[2]/"scripts/profile_linux_supervisor.py"
+    spec = importlib.util.spec_from_file_location("diagnostic_supervisor_test",script)
+    supervisor = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(supervisor)
+    assert supervisor.prelaunch_failure(phase,error) == expected

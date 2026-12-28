@@ -17,6 +17,8 @@ import uuid
 
 CONFIG = Path("/etc/fasl/geophysics-profile-candidate-v1.json")
 RULE = Path("/etc/sudoers.d/fasl-geophysics-profile-candidate-v1")
+DIAGNOSTIC_CONFIG = Path("/etc/fasl/geophysics-profile-diagnostic-v1.json")
+DIAGNOSTIC_RULE = Path("/etc/sudoers.d/fasl-geophysics-profile-diagnostic-v1")
 
 
 def require(condition, code):
@@ -48,13 +50,14 @@ def sealed_file(path, limit):
         os.close(fd)
 
 
-def render_rule(user, supervisor):
+def render_rule(user, supervisor, *, diagnostic=False):
     require(re.fullmatch(r"[a-z_][a-z0-9_-]{0,31}", user) and user != "root", "user")
     require(re.fullmatch(r"/opt/[A-Za-z0-9_./-]+/scripts/profile_linux_supervisor[.]py", supervisor)
             and ".." not in PurePosixPath(supervisor).parts and str(PurePosixPath(supervisor)) == supervisor, "supervisor_path")
     literal = supervisor.replace(".","[.]")
     identifier = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
-    return f"{user} ALL=(root) NOPASSWD: NOSETENV: /usr/bin/python3 ^-I -B {literal} --candidate-v1 {identifier}$\n".encode()
+    flag = "--diagnostic-v1" if diagnostic else "--candidate-v1"
+    return f"{user} ALL=(root) NOPASSWD: NOSETENV: /usr/bin/python3 ^-I -B {literal} {flag} {identifier}$\n".encode()
 
 
 def create(path, raw, mode):
@@ -81,7 +84,7 @@ def remove_owned(path, identity):
         path.unlink()
 
 
-def install(input_path, expected_sha):
+def install(input_path, expected_sha, *, diagnostic=False):
     import pwd
     require(os.geteuid() == 0 and sys.flags.isolated and sys.dont_write_bytecode, "root_isolated_required")
     require(re.fullmatch(r"[0-9a-f]{64}",expected_sha), "digest")
@@ -93,16 +96,18 @@ def install(input_path, expected_sha):
     require(sha(code) == config["source_hashes"]["scripts/profile_linux_supervisor.py"], "supervisor_digest")
     account = pwd.getpwuid(config["uid"])
     require(account.pw_uid >= 1000 and account.pw_gid == config["gid"], "account_identity")
-    rule = render_rule(account.pw_name,str(supervisor))
+    rule = render_rule(account.pw_name,str(supervisor),diagnostic=diagnostic)
+    config_path = DIAGNOSTIC_CONFIG if diagnostic else CONFIG
+    rule_path = DIAGNOSTIC_RULE if diagnostic else RULE
     # The ignored temporary sudoers filename is unique and is never an active rule.
-    trial = RULE.with_name(".fasl-geophysics-candidate-"+uuid.uuid4().hex)
+    trial = rule_path.with_name(".fasl-geophysics-candidate-"+uuid.uuid4().hex)
     config_id = trial_id = rule_id = None
     try:
-        config_id = create(CONFIG,raw,0o444)
+        config_id = create(config_path,raw,0o444)
         spec = importlib.util.spec_from_file_location("candidate_supervisor",supervisor)
         module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(module)
-        checked,_ = module.installation(candidate=True)
+        checked,_ = module.installation(candidate=not diagnostic,diagnostic=diagnostic)
         require(checked == config, "configuration_changed")
         data = Path(config["data_root"])
         for parent in data.parents:
@@ -114,11 +119,11 @@ def install(input_path, expected_sha):
         os.close(custody)
         trial_id = create(trial,rule,0o440)
         subprocess.run(["/usr/sbin/visudo","-cf",str(trial)],check=True,capture_output=True,timeout=10)
-        os.link(trial,RULE,follow_symlinks=False)  # exclusive, no replacement
+        os.link(trial,rule_path,follow_symlinks=False)  # exclusive, no replacement
         rule_id = trial_id
     except BaseException:
-        remove_owned(RULE,rule_id)
-        remove_owned(CONFIG,config_id)
+        remove_owned(rule_path,rule_id)
+        remove_owned(config_path,config_id)
         raise
     finally:
         remove_owned(trial,trial_id)
@@ -129,5 +134,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--sealed-config",type=Path,required=True)
     parser.add_argument("--sha256",required=True)
+    parser.add_argument("--diagnostic",action="store_true",help="install only the separate diagnostic-v1 authority")
     args = parser.parse_args()
-    print(json.dumps(install(args.sealed_config,args.sha256),sort_keys=True))
+    print(json.dumps(install(args.sealed_config,args.sha256,diagnostic=args.diagnostic),sort_keys=True))

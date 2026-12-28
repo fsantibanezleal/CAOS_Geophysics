@@ -23,8 +23,38 @@ sys.dont_write_bytecode = True
 
 CONFIG = Path("/etc/fasl/geophysics-profile-runtime.json")
 CANDIDATE_CONFIG = Path("/etc/fasl/geophysics-profile-candidate-v1.json")
+DIAGNOSTIC_CONFIG = Path("/etc/fasl/geophysics-profile-diagnostic-v1.json")
 MAX_PACKET = 6*1024**2
 MAX_CAPTURE = 32*1024**2
+
+# Only these constant labels may enter a failed prelaunch receipt. Exception
+# messages can contain private paths or uploaded data and must never be copied.
+PRELAUNCH_PHASES = frozenset(("stage_check","input_copy","launch_record","custody_persist",
+                             "unit_check","cancel_check","guardian_start","systemd_submit"))
+PRELAUNCH_REASONS = frozenset(("unknown_host_stage","held_identity","leaf","recovery_member_owner",
+                              "capture_member","capture_changed","incomplete_scratch_debt",
+                              "incomplete_unknown_member","incomplete_directory_owner","custody_manifest_identity",
+                              "custody_member_hash","custody_authority_record","custody_receipt_cap",
+                              "custody_unknown_name","custody_changed_owner","custody_directory_type",
+                              "custody_record_type","unit_already_present","cancelled_before_launch",
+                              "cancel_frame","guardian_not_ready","guardian_scope_present"))
+
+
+def prelaunch_failure(phase,error):
+    """Return a closed diagnostic code, never an exception message or path."""
+    phase = phase if phase in PRELAUNCH_PHASES else "unknown_phase"
+    args = error.args
+    if isinstance(error,ValueError) and len(args) == 1 and type(args[0]) is str and args[0] in PRELAUNCH_REASONS:
+        reason = args[0]
+    elif isinstance(error,OSError):
+        reason = "os_error"
+    elif isinstance(error,subprocess.SubprocessError):
+        reason = "subprocess_error"
+    elif isinstance(error,ValueError):
+        reason = "invalid_value"
+    else:
+        reason = "unexpected_error"
+    return "prelaunch_"+phase+"_"+reason
 
 
 def require(value, code="profile_supervision_refused"):
@@ -190,8 +220,10 @@ def verify_executing_supervisor(configuration):
             configuration["source_hashes"]["scripts/profile_linux_supervisor.py"],"executing_supervisor_changed")
 
 
-def installation(*,candidate=False):
-    configuration = decode(root_regular(CANDIDATE_CONFIG if candidate else CONFIG,65536),65536)
+def installation(*,candidate=False,diagnostic=False):
+    require(not (candidate and diagnostic),"supervisor_authority")
+    config_path = DIAGNOSTIC_CONFIG if diagnostic else CANDIDATE_CONFIG if candidate else CONFIG
+    configuration = decode(root_regular(config_path,65536),65536)
     source = Path(configuration["source_root"])
     require(source.is_absolute() and ".." not in source.parts,"source_path")
     module_path = source/"app/profile_linux_exec.py"
@@ -201,9 +233,12 @@ def installation(*,candidate=False):
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     module.validate_configuration(configuration)
-    if candidate:
+    if candidate or diagnostic:
         active = decode(root_regular(CONFIG,65536),65536)
         module.validate_candidate_isolation(configuration,active)
+    if diagnostic:
+        previous = decode(root_regular(CANDIDATE_CONFIG,65536),65536)
+        module.validate_candidate_isolation(configuration,previous)
     verify_executing_supervisor(configuration)
     for name,digest in configuration["source_hashes"].items():
         require(sha(root_regular(source/name,2*1024**2)) == digest,"source_changed")
@@ -901,8 +936,10 @@ def execute(configuration,module,identifier):
     guardian_pid = guardian_fd = guardian_control = None
     guardian_status = "not_started"
     guardian_scope_receipt = None
+    prelaunch_phase = "stage_check"
     try:
         require(os.listdir(stage_fd) in ([],["stderr.txt"]),"unknown_host_stage")
+        prelaunch_phase = "input_copy"
         os.mkdir("inputs",0o750,dir_fd=custody_fd)
         inputs_fd = os.open("inputs",os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW,dir_fd=custody_fd)
         os.fchown(inputs_fd,0,gid)
@@ -918,16 +955,21 @@ def execute(configuration,module,identifier):
             held_identities[name] = dict(device=info.st_dev,inode=info.st_ino,bytes=len(body),sha256=sha(body))
         wrapper = dict(command=launch["command"],environment=launch["environment"],stderr=launch["stage"]+"/stderr.txt",
                        inputs=held_identities)
+        prelaunch_phase = "launch_record"
         held_bodies["launch.json"] = module.canonical(wrapper)
         exclusive(inputs_fd,"launch.json",held_bodies["launch.json"],0,gid,0o440)
+        prelaunch_phase = "custody_persist"
         persist_custody(custody_root,custody_fd,inputs_fd,module,authority,gid)
         unit = launch["unit"]
+        prelaunch_phase = "unit_check"
         absent = subprocess.run(["/usr/bin/systemctl","show",unit,"--property=LoadState","--value"],capture_output=True,timeout=3,check=True)
         require(absent.stdout.strip() == b"not-found","unit_already_present")
+        prelaunch_phase = "cancel_check"
         readable,_,_ = select.select([0],[],[],0)
         if readable:
             stopped = cancel_frame.feed(os.read(0,1024))
             require(stopped is None,"cancelled_before_launch")
+        prelaunch_phase = "guardian_start"
         guardian_pid,guardian_fd,guardian_control,guardian_scope_receipt = start_guardian(unit,launch["guardian_scope"],packet["job"]["preflight"]["wall_limit_seconds"],configuration)
         guardian_status = "ready"
         command = ["/usr/bin/systemd-run","--quiet","--unit="+unit,
@@ -935,6 +977,7 @@ def execute(configuration,module,identifier):
                    configuration["source_root"]+"/scripts/profile_linux_child.py",launch["held"]+"/launch.json"]
         # Manager acceptance may precede a timed-out/nonzero client response.
         # Every attempted exact unit must be independently stopped and drained.
+        prelaunch_phase = "systemd_submit"
         launched = True
         subprocess.run(command,capture_output=True,timeout=10,check=True)
         group_path = None
@@ -1030,7 +1073,8 @@ def execute(configuration,module,identifier):
             clear_held_inputs(custody_fd,inputs_fd,held_bodies)
             held_state = "declared_copies_removed"
     except BaseException as error:
-        failure = type(error).__name__  # Never private input or arbitrary exception text.
+        failure = (prelaunch_failure(prelaunch_phase,error) if not launched else
+                   type(error).__name__)  # Never private input or arbitrary exception text.
     finally:
         if launched:
             try:
@@ -1492,13 +1536,14 @@ def recover_incomplete(configuration,module,identifier):
 
 def main():
     candidate = len(sys.argv) == 3 and sys.argv[1] == "--candidate-v1"
+    diagnostic = len(sys.argv) == 3 and sys.argv[1] == "--diagnostic-v1"
     require(os.name == "posix" and os.geteuid() == 0 and
-            (candidate or len(sys.argv) == 2 or len(sys.argv) == 3 and sys.argv[1] in ("--recover","--recover-incomplete")),"supervisor_authority")
-    configuration,module = installation(candidate=candidate)
+            (candidate or diagnostic or len(sys.argv) == 2 or len(sys.argv) == 3 and sys.argv[1] in ("--recover","--recover-incomplete")),"supervisor_authority")
+    configuration,module = installation(candidate=candidate,diagnostic=diagnostic)
     identifier = module.uuid(sys.argv[-1])
     caller = os.environ.get("SUDO_UID")
     require(caller is None or caller == str(configuration["uid"]),"caller_identity")
-    if len(sys.argv) == 3 and not candidate:
+    if len(sys.argv) == 3 and not (candidate or diagnostic):
         return recover_incomplete(configuration,module,identifier) if sys.argv[1] == "--recover-incomplete" else recover(configuration,module,identifier)
     return execute(configuration,module,identifier)
 

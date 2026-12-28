@@ -246,3 +246,18 @@ the base release source against Git, requires the candidate to descend from the
 base, and records every changed source file from the exact candidate commit.
 This produces a qualification-only overlay, not a release manifest or deployment
 approval. Record its digest and changed-file list with the host receipt.
+
+Failed prelaunch receipts now carry an allowlisted `prelaunch_<phase>_<reason>`
+in `failure`. Unknown exception messages become fixed categories. No exception
+text, paths, uploaded content or credentials are included. This evidence does
+not prove extinction or permit publication.
+
+To investigate a retained candidate-v1 failure without changing its authority,
+the operator may install `--diagnostic` with the same installer and a new sealed
+configuration, distinct UID/GID, source, data and custody. The fixed
+`diagnostic-v1` lane uses its own configuration and sudoers file and verifies
+isolation against both installed and candidate-v1 configurations. Set
+`GEOPHYSICS_PROFILE_LANE=diagnostic-v1` only for the isolated worker. Retain the
+failed custody and both earlier configurations. The diagnostic rule permits only
+`--diagnostic-v1 UUID` and cannot invoke recovery. The same exclusive-install
+and native-closure checks apply.
