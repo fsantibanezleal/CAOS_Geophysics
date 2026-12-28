@@ -51,8 +51,12 @@ def test_seal_then_prepare_and_reject_geometry_change(tmp_path):
     meta, geom, measured, evidence, rows = inputs(tmp_path)
     sealed = field.seal(meta, geom)
     request, receipt = field.prepare(meta, geom, sealed, measured, evidence, tmp_path)
+    from run_magnetic_survey import _verify_original
+    from magnetic_survey_json import parse_request
+    _verify_original(parse_request(request), request, field.normalized_observations(meta, measured))
     assert field.document(receipt)['field_source_verified'] is False
-    assert field.document(request, 8_388_608)['source']['original_sha256'] == field.sha(measured)
+    assert field.document(request, 8_388_608)['source']['original_sha256'] == field.sha(field.normalized_observations(meta, measured))
+    assert field.document(receipt)['inputs']['acquisition_sha256'] == field.sha(measured)
     changed = field.csv_bytes(field.BASE+['value_nT', 'sd_value_nT'],
                               ([r[0], 'changed', *r[2:], '2', '1'] for r in rows))
     with pytest.raises(ValueError, match='geometry_changed'):
@@ -90,3 +94,23 @@ def test_missing_evidence_blocks_preparation(tmp_path):
     assert field.assess(meta, evidence, tmp_path)['blockers'] == ['uncertainty']
     with pytest.raises(ValueError, match='evidence_blocked'):
         field.prepare(meta, geom, field.seal(meta, geom), measured, evidence, tmp_path)
+
+
+def test_calibration_handoff_rejects_tampering_before_solver(tmp_path, monkeypatch):
+    import magnetic_field_workflow as workflow
+    import magnetic_newton_matrix as matrix
+    monkeypatch.setenv('GEOPHYSICS_LOCAL_DATA_ROOT', str(tmp_path))
+    meta, geom, measured, evidence, _ = inputs(tmp_path)
+    request, receipt = field.prepare(meta, geom, field.seal(meta, geom), measured, evidence, tmp_path)
+    request_path, original_path, receipt_path = (tmp_path/name for name in
+        ('request.json', 'observations.csv', 'field-intake.json'))
+    request_path.write_bytes(request)
+    original_path.write_bytes(field.normalized_observations(meta, measured))
+    receipt_path.write_bytes(receipt)
+    monkeypatch.setattr(matrix, 'run_newton_matrix', lambda raw, output: {'selected': None})
+    result = workflow.calibrate(request_path, original_path, receipt_path, tmp_path/'run')
+    assert result == dict(status='failed', stage='development_selection', method_accepted=False)
+    assert not (tmp_path/'run'/'field-calibration.json').exists()
+    original_path.write_bytes(original_path.read_bytes()+b' ')
+    with pytest.raises(ValueError, match='field_calibration_intake_mismatch'):
+        workflow.calibrate(request_path, original_path, receipt_path, tmp_path/'other')

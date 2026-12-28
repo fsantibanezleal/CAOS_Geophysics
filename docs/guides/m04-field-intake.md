@@ -69,9 +69,31 @@ python -B scripts/run_m04_field_intake.py prepare --metadata E:/_Datos/intake/me
 
 Add `--covariance E:/_Datos/intake/covariance.json` for full covariance.
 Use the same arguments with `verify` in place of `prepare` to reproduce
-the output and check both hashes. The output directory must be new for
-preparation. The request binds the supplied acquisition CSV as its original
-input. Keep the original provider files and extraction evidence separately.
+the request, normalized observations and intake receipt byte for byte. The
+output directory must be new for preparation. The solver request binds
+`observations.csv`, a lossless projection of the supplied observation columns.
+The intake receipt binds the full acquisition, metadata, geometry, seal,
+evidence and covariance when supplied. Keep those inputs and the original
+provider files and extraction evidence separately.
+
+## Development calibration
+
+After independent review of the documented evidence, use `calibrate` with
+the same intake arguments and a separate external output directory. This
+reproduces the intake before running the frozen development candidate grid.
+It does not evaluate the outer partition.
+
+```powershell
+python -B scripts/run_m04_field_intake.py calibrate --metadata E:/_Datos/intake/metadata.json --geometry E:/_Datos/intake/geometry.csv --seal E:/_Datos/intake/seal.json --acquisition E:/_Datos/intake/acquisition.csv --evidence E:/_Datos/intake/evidence.json --evidence-dir E:/_Datos/intake/evidence --directory E:/_Datos/intake/prepared --output-dir E:/_Datos/intake/development
+```
+
+Include the same `--covariance` argument used during preparation if applicable.
+Successful development calibration writes `field-calibration.json` with
+hashes of the intake, request, observations, matrix and frozen refit. A failed
+selection or refit returns exit code 3 and leaves the solver receipts for
+inspection. Existing results must match their source-bound receipts on resume.
+Development convergence does not establish predictive acceptance. A genuinely
+independent field evaluation and scientific review remain necessary.
 The intake does not certify field validity, evaluate a holdout or admit online
 execution. Only the existing local modelling workflow may consume the prepared
 request after independent review.

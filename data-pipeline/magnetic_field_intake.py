@@ -186,15 +186,11 @@ def prepare(metadata_raw, geometry_raw, seal_raw, acquisition_raw, evidence_raw,
         if any(legacy._number(v) <= 0 for row in rows for v in row[k+len(components):]):
             raise ValueError('field_standard_deviation')
         internal = acquisition_raw
-    raw, _, _ = legacy.assemble(metadata_raw, internal)
+    raw, normalized, _ = legacy.assemble(metadata_raw, internal)
     request = json.loads(raw)
-    # The root identifies the actual supplied acquisition CSV. Extraction
-    # preserves measurement values and order without reapplying corrections.
-    original_sha = sha(acquisition_raw)
-    request['source'].update(original_sha256=original_sha, original_bytes=len(acquisition_raw))
-    root = request['processing']['nodes'][0]
-    root['input_sha256'] = original_sha
-    root['citation'] = 'Unmodified values extracted in supplied acquisition CSV row order'
+    acquisition_sha = sha(acquisition_raw)
+    # The local solver's original is the lossless normalized observation CSV.
+    # The full supplied acquisition remains bound by the intake receipt.
     if cov:
         request['noise'].update(kind='full_covariance', unit='nT^2',
             values=legacy._descriptor('float64', [d, d], values))
@@ -222,9 +218,19 @@ def prepare(metadata_raw, geometry_raw, seal_raw, acquisition_raw, evidence_raw,
         GaussianWhitener('diagonal_sd', np.asarray(request['noise']['values']['data'],
             dtype=np.float64).reshape(len(rows), len(components)), np.arange(d, dtype=np.int64))
     receipt = dict(schema='magnetic-field-intake-1', inputs=dict(metadata_sha256=sha(metadata_raw),
-        geometry_sha256=sha(geometry_raw), seal_sha256=sha(seal_raw), acquisition_sha256=original_sha,
+        geometry_sha256=sha(geometry_raw), seal_sha256=sha(seal_raw), acquisition_sha256=acquisition_sha,
         evidence_sha256=sha(evidence_raw), covariance_sha256=sha(covariance_raw) if cov else None),
-        request_sha256=sha(raw), geometry_seal_sha256=plan['identity']['seal_sha256'],
+        normalized_observations_sha256=sha(normalized), request_sha256=sha(raw), geometry_seal_sha256=plan['identity']['seal_sha256'],
         partition_sha256=plan['partition']['sha256'], assessment=assessment,
         field_source_verified=False, predictive_accepted=False, online_admitted=False)
     return raw, canonical(receipt | {'receipt_sha256': digest(receipt)})
+
+
+def normalized_observations(metadata_raw, acquisition_raw, covariance=False):
+    """Lossless observation CSV for the existing local solver's original-byte verifier."""
+    meta = document(metadata_raw)
+    geometry_header, components = headers(meta)
+    expected = geometry_header + components + ([] if covariance else ['sd_'+c for c in components])
+    rows = table(acquisition_raw, expected)
+    k = len(geometry_header)
+    return csv_bytes(['row_id', *components], ([r[0], *r[k:k+len(components)]] for r in rows))
