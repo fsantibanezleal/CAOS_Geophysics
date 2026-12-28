@@ -3,6 +3,7 @@ from contextlib import closing
 from copy import deepcopy
 import io
 import json
+from pathlib import Path
 import zipfile
 
 import pytest
@@ -28,6 +29,18 @@ def test_correction_lineage_roundtrip_and_owner_boundary(publication):
     path, files, values, packet = publication
     with connect(path) as db:
         publish_correction(db, files, **values)
+    with closing(wal(path)) as db:
+        from app.physical_catalog import lineage_transaction
+        from jsonschema import Draft202012Validator
+        if not db.in_transaction:
+            db.execute('BEGIN')
+        lineage = lineage_transaction(db, files, owner_id=values['owner_id'], project_id=values['project_id'],
+                                      dataset_id=packet['snapshot']['output_dataset_id'],
+                                      approved_manifests=values['approved_manifests'])
+        contract = json.loads((Path(__file__).resolve().parents[2] / 'docs/contracts/api.openapi.json').read_text())
+        schema = contract['paths']['/api/projects/{project_id}/datasets/{dataset_id}/lineage']['get']['responses']['200']['content']['application/json']['schema']
+        Draft202012Validator(schema).validate(lineage)
+        db.rollback()
     job = packet['job']['id']
     members = read_members(path, files, values, job)
     archive = lineage_zip(members)

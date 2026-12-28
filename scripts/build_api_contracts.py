@@ -62,11 +62,33 @@ def path_id(name: str) -> dict:
 
 
 def physical_lineage_response() -> dict:
+    def record(names, integers=(), hashes=()):
+        properties = {key: {"type": "string"} for key in names.split()}
+        properties.update({key: {"type": "integer", "minimum": 1} for key in integers})
+        properties.update({key: {"type": "string", "pattern": "^[a-f0-9]{64}$"} for key in hashes})
+        return {"type": "object", "additionalProperties": False, "required": list(properties), "properties": properties}
+
+    node_hashes = ("sha256", "raw_sha256", "scientific_payload_sha256")
+    edge_hashes = ("parent_dataset_sha256",)
+    production_hashes = tuple(key for key in (
+        "input_dataset_sha256 request_sha256 result_sha256 submitted_parameters_sha256 scientific_request_sha256 "
+        "scientific_result_sha256 adapter_result_sha256 module_manifest_sha256").split())
+    node = record("dataset_id version kind modality payload_schema bytes sha256 raw_asset_id raw_sha256 "
+                  "raw_bytes scientific_payload_sha256", ("version", "bytes", "raw_bytes"), node_hashes)
+    edge = record("parent_dataset_id child_dataset_id role parent_dataset_sha256", hashes=edge_hashes)
+    production = record("child_dataset_id job_id input_dataset_id input_dataset_sha256 method_id request_sha256 "
+                        "result_sha256 result_bytes submitted_parameters_sha256 scientific_request_sha256 "
+                        "scientific_result_sha256 adapter_result_sha256 module_manifest_sha256 scientific_verdict",
+                        ("result_bytes",), production_hashes)
+    production["properties"]["adapter_result_sha256"] = {
+        "anyOf": [production["properties"]["adapter_result_sha256"], {"type": "null"}]}
+    production["properties"]["scientific_verdict"] = {"enum": ["passed", "non_pass"]}
+    edge["properties"]["role"] = {"const": "scientific_input"}
     properties = {"schema": {"const": "geophysics.physical-lineage/v2"}}
-    properties.update({key: {"type": "string"} for key in
-                       ("project_id", "root_dataset_id", "selected_dataset_id")})
-    for key, minimum, maximum in (("nodes", 1, 5), ("edges", 0, 4), ("productions", 0, 4)):
-        properties[key] = {"type": "array", "minItems": minimum, "maxItems": maximum, "items": {"type": "object"}}
+    properties.update({key: {"type": "string"} for key in ("project_id", "root_dataset_id", "selected_dataset_id")})
+    for key, minimum, maximum, items in (("nodes", 1, 5, node), ("edges", 0, 4, edge),
+                                          ("productions", 0, 4, production)):
+        properties[key] = {"type": "array", "minItems": minimum, "maxItems": maximum, "items": items}
     return {"description": "Owner-scoped physical dataset ancestry, ordered from root to selection.",
             "content": {"application/json": {"schema": {"type": "object", "additionalProperties": False,
                         "required": list(properties), "properties": properties}}}}

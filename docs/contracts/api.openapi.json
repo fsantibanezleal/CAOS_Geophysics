@@ -1017,7 +1017,62 @@
                       "minItems": 1,
                       "maxItems": 5,
                       "items": {
-                        "type": "object"
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "dataset_id",
+                          "version",
+                          "kind",
+                          "modality",
+                          "payload_schema",
+                          "bytes",
+                          "sha256",
+                          "raw_asset_id",
+                          "raw_sha256",
+                          "raw_bytes",
+                          "scientific_payload_sha256"
+                        ],
+                        "properties": {
+                          "dataset_id": {
+                            "type": "string"
+                          },
+                          "version": {
+                            "type": "integer",
+                            "minimum": 1
+                          },
+                          "kind": {
+                            "type": "string"
+                          },
+                          "modality": {
+                            "type": "string"
+                          },
+                          "payload_schema": {
+                            "type": "string"
+                          },
+                          "bytes": {
+                            "type": "integer",
+                            "minimum": 1
+                          },
+                          "sha256": {
+                            "type": "string",
+                            "pattern": "^[a-f0-9]{64}$"
+                          },
+                          "raw_asset_id": {
+                            "type": "string"
+                          },
+                          "raw_sha256": {
+                            "type": "string",
+                            "pattern": "^[a-f0-9]{64}$"
+                          },
+                          "raw_bytes": {
+                            "type": "integer",
+                            "minimum": 1
+                          },
+                          "scientific_payload_sha256": {
+                            "type": "string",
+                            "pattern": "^[a-f0-9]{64}$"
+                          }
+                        }
                       }
                     },
                     "edges": {
@@ -1025,7 +1080,29 @@
                       "minItems": 0,
                       "maxItems": 4,
                       "items": {
-                        "type": "object"
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "parent_dataset_id",
+                          "child_dataset_id",
+                          "role",
+                          "parent_dataset_sha256"
+                        ],
+                        "properties": {
+                          "parent_dataset_id": {
+                            "type": "string"
+                          },
+                          "child_dataset_id": {
+                            "type": "string"
+                          },
+                          "role": {
+                            "const": "scientific_input"
+                          },
+                          "parent_dataset_sha256": {
+                            "type": "string",
+                            "pattern": "^[a-f0-9]{64}$"
+                          }
+                        }
                       }
                     },
                     "productions": {
@@ -1033,7 +1110,87 @@
                       "minItems": 0,
                       "maxItems": 4,
                       "items": {
-                        "type": "object"
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "child_dataset_id",
+                          "job_id",
+                          "input_dataset_id",
+                          "input_dataset_sha256",
+                          "method_id",
+                          "request_sha256",
+                          "result_sha256",
+                          "result_bytes",
+                          "submitted_parameters_sha256",
+                          "scientific_request_sha256",
+                          "scientific_result_sha256",
+                          "adapter_result_sha256",
+                          "module_manifest_sha256",
+                          "scientific_verdict"
+                        ],
+                        "properties": {
+                          "child_dataset_id": {
+                            "type": "string"
+                          },
+                          "job_id": {
+                            "type": "string"
+                          },
+                          "input_dataset_id": {
+                            "type": "string"
+                          },
+                          "input_dataset_sha256": {
+                            "type": "string",
+                            "pattern": "^[a-f0-9]{64}$"
+                          },
+                          "method_id": {
+                            "type": "string"
+                          },
+                          "request_sha256": {
+                            "type": "string",
+                            "pattern": "^[a-f0-9]{64}$"
+                          },
+                          "result_sha256": {
+                            "type": "string",
+                            "pattern": "^[a-f0-9]{64}$"
+                          },
+                          "result_bytes": {
+                            "type": "integer",
+                            "minimum": 1
+                          },
+                          "submitted_parameters_sha256": {
+                            "type": "string",
+                            "pattern": "^[a-f0-9]{64}$"
+                          },
+                          "scientific_request_sha256": {
+                            "type": "string",
+                            "pattern": "^[a-f0-9]{64}$"
+                          },
+                          "scientific_result_sha256": {
+                            "type": "string",
+                            "pattern": "^[a-f0-9]{64}$"
+                          },
+                          "adapter_result_sha256": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "pattern": "^[a-f0-9]{64}$"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "module_manifest_sha256": {
+                            "type": "string",
+                            "pattern": "^[a-f0-9]{64}$"
+                          },
+                          "scientific_verdict": {
+                            "enum": [
+                              "passed",
+                              "non_pass"
+                            ]
+                          }
+                        }
                       }
                     }
                   }
