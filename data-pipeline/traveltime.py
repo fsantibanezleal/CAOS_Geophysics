@@ -320,12 +320,154 @@ def _pygimli_data(path: Path, survey: Survey):
     return tt, data
 
 
-def bounded_dijkstra_fop(*, shots_per_batch=32):
-    """Native Dijkstra derivatives on shot subsets, with full-survey row order.
+def _dijkstra_topology(mesh):
+    """Reconstruct the native cell-clique graph, retaining shared-cell edges."""
+    mesh.createNeighborInfos()
+    aa, bb, cc, lengths = [], [], [], []
+    edge_count = 0
+    for cell in mesh.cells():
+        nodes = list(cell.nodes())
+        for i in range(cell.boundaryCount()):
+            nodes.extend(cell.boundary(i).secondaryNodes())
+        nodes.extend(cell.secondaryNodes())
+        nodes = list({int(node.id()): node for node in nodes}.values())
+        i, j = np.triu_indices(len(nodes), 1)
+        edge_count += len(i)
+        if edge_count > 3_000_000:
+            raise TraveltimeError("Dijkstra graph exceeds edge budget")
+        ids = np.asarray([int(n.id()) for n in nodes])
+        xyz = np.asarray([[n.pos().x(), n.pos().y(), n.pos().z()] for n in nodes])
+        aa.append(np.minimum(ids[i], ids[j]))
+        bb.append(np.maximum(ids[i], ids[j]))
+        cc.append(np.full(len(i), int(cell.id()), dtype=np.int64))
+        lengths.append(np.maximum(1e-8, np.linalg.norm(xyz[i]-xyz[j], axis=1)))
+    if not edge_count:
+        raise TraveltimeError("empty Dijkstra graph")
+    a, b, cells, distance = map(np.concatenate, (aa, bb, cc, lengths))
+    order = np.lexsort((b, a))
+    a, b, cells, distance = a[order], b[order], cells[order], distance[order]
+    starts = np.flatnonzero(np.r_[True, (a[1:] != a[:-1]) | (b[1:] != b[:-1])])
+    return a[starts], b[starts], cells, distance[starts], starts, int(max(a.max(), b.max())+1)
 
-    The native operator materializes paths for the Cartesian product of unique
-    shots and receivers. Restrict that workspace while retaining its graph,
-    cell mapping and derivative implementation.
+
+def _dijkstra_problem(fop, model):
+    from scipy.sparse import csr_matrix
+    mesh = fop.mesh()
+    if getattr(fop, "_graph_topology", None) is None:
+        fop._graph_topology = _dijkstra_topology(mesh)
+    a, b, cells, distance, starts, size = fop._graph_topology
+    slow = np.asarray(fop.createMappedModel(model, 1e16), dtype=float)
+    if not np.isfinite(slow).all() or np.any(slow <= 0) or cells.max() >= len(slow):
+        raise TraveltimeError("invalid mapped Dijkstra slowness")
+    weights = distance * np.minimum.reduceat(slow[cells], starts)
+    graph = csr_matrix((np.r_[weights, weights], (np.r_[a, b], np.r_[b, a])), shape=(size, size))
+    shots = np.asarray(fop.data["s"], dtype=int)
+    receivers = np.asarray(fop.data["g"], dtype=int)
+    sensor_nodes = np.asarray([mesh.findNearestNode(p) for p in fop.data.sensors()], dtype=int)
+    return graph, slow, sensor_nodes, shots, receivers
+
+
+def _dijkstra_batches(fop, graph, slow, sensor_nodes, shots, receivers, *, paths=False):
+    from scipy.sparse.csgraph import dijkstra
+
+    mesh = fop.mesh()
+    xyz = np.asarray([[mesh.node(int(n)).pos().x(), mesh.node(int(n)).pos().y(),
+                       mesh.node(int(n)).pos().z()] for n in sensor_nodes])
+    unique = np.unique(shots)
+    batch_size = min(8, getattr(fop, "_shot_batch", 8))
+    for start in range(0, len(unique), batch_size):
+        batch = unique[start:start+batch_size]
+        rows = np.flatnonzero(np.isin(shots, batch))
+        # A finite search radius is only an optimization. Recompute without
+        # a limit if any requested receiver was not reached.
+        max_offset = np.linalg.norm(xyz[shots[rows]] - xyz[receivers[rows]], axis=1).max()
+        limit = max(1e-12, 4 * max_offset * float(slow.max()))
+        found = dijkstra(graph, directed=True, indices=sensor_nodes[batch],
+                         limit=limit, return_predecessors=paths)
+        distances, predecessors = found if paths else (found, None)
+        lookup = {int(s): i for i, s in enumerate(batch)}
+        for shot in batch:
+            selected = rows[shots[rows] == shot]
+            targets = sensor_nodes[receivers[selected]]
+            values = distances[lookup[int(shot)], targets]
+            if not np.isfinite(values).all():
+                found = dijkstra(graph, directed=True, indices=int(sensor_nodes[shot]),
+                                 return_predecessors=paths)
+                if paths:
+                    full, pred = found
+                    predecessors[lookup[int(shot)]] = pred
+                else:
+                    full = found
+                values = full[targets]
+            if not np.isfinite(values).all():
+                raise TraveltimeError("disconnected Dijkstra receiver")
+            yield selected, values, (predecessors[lookup[int(shot)]] if paths else None)
+
+
+def _sparse_dijkstra_response(fop, model):
+    """Compute exact graph distances with a bounded source workspace."""
+    import pygimli as pg
+
+    problem = _dijkstra_problem(fop, model)
+    result = np.empty(len(problem[3]))
+    for rows, values, _ in _dijkstra_batches(fop, *problem):
+        result[rows] = values
+    return pg.Vector(result)
+
+
+def _sparse_dijkstra_jacobian(fop, model):
+    """Accumulate native edge sensitivities along sparse shortest paths."""
+    import pygimli as pg
+    from array import array
+    problem = _dijkstra_problem(fop, model)
+    graph, slow, sensor_nodes, shots, receivers = problem
+    a, b, cells, distance, starts, size = fop._graph_topology
+    codes = a * size + b
+    ends = np.r_[starts[1:], len(cells)]
+    markers = np.asarray([int(c.marker()) for c in fop.mesh().cells()])
+    # Bound packed triplets before constructing the native sparse matrix.
+    rows_out, cols_out, values_out = array("Q"), array("Q"), array("d")
+    for rows, _, pred in _dijkstra_batches(fop, *problem, paths=True):
+        targets = sensor_nodes[receivers[rows]]
+        for row, target in zip(rows, targets):
+            source = int(sensor_nodes[shots[row]])
+            node, sensitivity, steps = int(target), {}, 0
+            while node != source:
+                previous = int(pred[node])
+                if previous < 0 or steps >= size:
+                    raise TraveltimeError("disconnected Dijkstra derivative")
+                lo, hi = sorted((node, previous))
+                edge = int(np.searchsorted(codes, lo*size+hi))
+                if edge >= len(codes) or codes[edge] != lo*size+hi:
+                    raise TraveltimeError("Dijkstra derivative edge missing")
+                neighbors = cells[starts[edge]:ends[edge]]
+                minimum = float(np.min(slow[neighbors]))
+                selected = neighbors[np.abs(slow[neighbors]-minimum) < 1e-4]
+                for cell in selected:
+                    column = int(markers[cell])
+                    if not 0 <= column < len(model):
+                        raise TraveltimeError("Dijkstra derivative parameter marker")
+                    sensitivity[column] = sensitivity.get(column, 0.) + distance[edge]/len(selected)
+                node, steps = previous, steps+1
+            if (len(rows_out) + len(sensitivity)) * 24 > 512 * 1024**2:
+                raise TraveltimeError("Dijkstra Jacobian triplets exceed 512 MiB budget")
+            for col, value in sensitivity.items():
+                rows_out.append(int(row))
+                cols_out.append(col)
+                values_out.append(value)
+    jac = pg.SparseMapMatrix(pg.core.IndexArray(np.asarray(rows_out, dtype=np.uint64)),
+                             pg.core.IndexArray(np.asarray(cols_out, dtype=np.uint64)),
+                             pg.Vector(values_out))
+    jac.setRows(len(shots))
+    jac.setCols(len(model))
+    return jac
+
+
+def bounded_dijkstra_fop(*, shots_per_batch=32):
+    """Bounded sparse Dijkstra forward and derivatives in full-survey row order.
+
+    The graph uses the native cell-clique topology and slowness mapping.
+    Only a bounded number of source distance and predecessor arrays coexist.
     """
     if type(shots_per_batch) is not int or not 1 <= shots_per_batch <= 32:
         raise TraveltimeError("Dijkstra batch must contain 1..32 shots")
@@ -333,57 +475,17 @@ def bounded_dijkstra_fop(*, shots_per_batch=32):
     from pygimli.physics.traveltime.modelling import TravelTimeDijkstraModelling
 
     class BoundedDijkstra(TravelTimeDijkstraModelling):
+        def setMeshPost(self, mesh):
+            self._graph_topology = None
+            return super().setMeshPost(mesh)
+
+        def response(self, par):
+            return _sparse_dijkstra_response(self, par)
+
         def createJacobian(self, par):
             if not self.mesh():
                 raise TraveltimeError("Dijkstra derivative requires a mesh")
-            full = self.data
-            shots = np.asarray(full["s"], dtype=int)
-            receivers = np.asarray(full["g"], dtype=int)
-            unique = np.unique(shots)
-            if not len(unique) or len(shots) != full.size():
-                raise TraveltimeError("invalid Dijkstra derivative scheme")
-            row_parts, col_parts, value_parts = [], [], []
-            subset = None
-            try:
-                start = 0
-                while start < len(unique):
-                    stop = start
-                    receiver_set = set()
-                    while stop < len(unique) and stop-start < shots_per_batch:
-                        candidate = receiver_set.union(receivers[shots == unique[stop]].tolist())
-                        if (stop-start+1) * len(candidate) > 2048:
-                            break
-                        receiver_set = candidate
-                        stop += 1
-                    if stop == start:
-                        raise TraveltimeError("Dijkstra shot exceeds native path budget")
-                    rows = np.flatnonzero(np.isin(shots, unique[start:stop]))
-                    start = stop
-                    subset = full.copy()
-                    valid = np.zeros(len(shots))
-                    valid[rows] = 1
-                    subset["valid"] = valid
-                    subset.removeInvalid()
-                    if (subset.size() != len(rows)
-                            or not np.array_equal(np.asarray(subset["s"], dtype=int), shots[rows])
-                            or not np.array_equal(np.asarray(subset["g"], dtype=int), receivers[rows])):
-                        raise TraveltimeError("Dijkstra batch changed row identity")
-                    self._core.setData(subset)
-                    self._core.createJacobian(par)
-                    block = pg.utils.sparseMatrix2coo(self._core.jacobian())
-                    if block.shape != (len(rows), len(par)) or not np.isfinite(block.data).all():
-                        raise TraveltimeError("invalid native Dijkstra derivative")
-                    row_parts.append(rows[block.row])
-                    col_parts.append(block.col.copy())
-                    value_parts.append(block.data.copy())
-            finally:
-                self._core.setData(full)
-            rows = np.concatenate(row_parts).astype(np.uint64)
-            cols = np.concatenate(col_parts).astype(np.uint64)
-            values = np.concatenate(value_parts)
-            jac = pg.SparseMapMatrix(pg.core.IndexArray(rows), pg.core.IndexArray(cols), pg.Vector(values))
-            jac.setRows(len(shots))
-            jac.setCols(len(par))
+            jac = _sparse_dijkstra_jacobian(self, par)
             self.setJacobian(jac)
             self._batch_jacobian = jac  # keep the native pointer alive
             self.jacobian = lambda: self._batch_jacobian
@@ -392,6 +494,7 @@ def bounded_dijkstra_fop(*, shots_per_batch=32):
     # pg.setThreadCount controls OpenMP, while this operator independently
     # defaults to eight native workers, each copying the Dijkstra graph.
     forward.setThreadCount(1)
+    forward._shot_batch = shots_per_batch
     return forward
 
 
