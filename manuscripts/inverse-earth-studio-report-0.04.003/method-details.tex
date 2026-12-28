@@ -381,14 +381,12 @@ selected likelihood into one objective identity. Derivative tests
 compare the analytical gradient with finite differences and a separate
 Choclo field calculation on fixed geometries.
 
-The currently retained 528-cell linear-TMI development fold has a
-source-bound objective and oracle certificate. It is a bounded
-synthetic fold, not completed survey inversion: candidate selection,
-sparse and nonlinear solves, held-out evaluation, field qualification,
-final export, and online resource admission remain unresolved. A
-converged fold would establish only that a specified numerical solve
-met its conditions; it would not validate remanence, geology, the
-inducing-field record, or performance on a real survey.
+The 528-cell linear-TMI development fold has a source-bound objective
+and oracle certificate. The separate induced-field acquisition and
+fixed-face resolution analysis in Section~\ref{sec:induced-resolution}
+distinguish numerical stationarity, prediction and model resolution.
+Neither a converged fold nor a synthetic prediction establishes
+remanence, geology or the inducing-field record of a real survey.
 
 The front end and report must expose the receiver geometry, inducing
 field vector and coordinate convention, model units, active-cell mask,
@@ -441,6 +439,8 @@ locally with finite differences; they do not establish robust outer
 generalization, uncertainty calibration, or a field-ready magnetic
 inverse. The source, geometry, and inducing-field frame remain attached
 to every interpretation of its residuals.
+
+\input{magnetic-identifiability.tex}
 
 \subsubsection{Magnetotelluric tensor quality control}
 

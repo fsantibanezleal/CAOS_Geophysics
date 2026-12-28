@@ -1,0 +1,106 @@
+\subsubsection{Induced magnetic resolution and predictive uncertainty}
+\label{sec:induced-resolution}
+
+For a fixed inducing direction and receiver geometry, the linear total-field
+operator maps dimensionless cell susceptibility to nanotesla. Write its matrix
+as $G$ and the observation covariance as $C$. The distinction between a fitted
+field and a resolved subsurface model follows directly from the singular values
+of the whitened operator. If $C=LL^{\mathsf T}$ is positive definite, define
+\begin{equation}
+ A=L^{-1}G,\qquad y=L^{-1}d,\qquad
+ \Phi(m)=\tfrac12\|Am-y\|_2^2+\tfrac\beta2\|R(m-m_0)\|_2^2 .
+ \label{eq:mag-resolution-objective}
+\end{equation}
+Here $d$ is the observed anomaly, $m_0$ the reference susceptibility, and $R$
+combines the volume and active-face penalties. Whitening is performed in the
+same receiver order as the forward map. A nonzero vector $v$ satisfying
+$Av=0$ changes the model without changing its predicted observations. Even
+when the matrix has full column rank, a small singular value permits a large
+model perturbation to produce a small change in whitened data. The prior
+and bounds then influence which solution is returned. This is the distinction
+between data resolution and regularized selection discussed in potential-field
+inversion and null-space analysis \cite{liMag1996,deWit2012}.
+
+For the bounded quadratic problem, let $F$ denote the cells strictly between
+their bounds at the saved solution. Hold the remaining cells, the reference,
+the regularization coefficient and the covariance fixed. With $A_F$ and $R_F$
+denoting the corresponding columns, define the restricted curvature
+\begin{equation}
+ H_F=A_F^{\mathsf T}A_F+\beta R_F^{\mathsf T}R_F .
+ \label{eq:mag-face-curvature}
+\end{equation}
+If $H_F$ is nonsingular, differentiating the free-variable stationarity
+condition gives $H_F\,\delta m_F=A_F^{\mathsf T}\delta y$. Thus the local
+training response and validation response are
+\begin{equation}
+ S=A_F H_F^{-1}A_F^{\mathsf T},\qquad
+ B=P_F H_F^{-1}A_F^{\mathsf T},
+ \label{eq:mag-face-response}
+\end{equation}
+where $P$ is the unwhitened validation sensitivity in nanotesla per unit
+susceptibility. For unit-covariance whitened training noise, the predicted
+signal covariance is $BB^{\mathsf T}$. The diagonal can be computed by
+factorized solves without forming the full validation covariance. The
+training effective degrees of freedom and residual noise degrees of freedom
+are respectively
+\begin{equation}
+ \operatorname{tr}(S),\qquad
+ \operatorname{tr}((I-S)^{\mathsf T}(I-S)) .
+ \label{eq:mag-face-df}
+\end{equation}
+The second expression measures the expected squared residual contribution
+of unit whitened noise. It does not include regularization bias. In
+particular, $S$ is generally not an orthogonal projector, so subtracting
+the first trace from the number of observations does not give the second.
+
+\begin{algorithm}
+\caption{Fixed-face propagation for the saved induced-field models}
+\label{alg:mag-fixed-face}
+\begin{algorithmic}[1]
+\State Read the pinned geometry and saved model and identify the free cells
+\State Whiten the training sensitivity with the declared covariance
+\State Assemble the restricted volume and face penalty and factor $H_F$
+\State Solve against training sensitivities and propagate to validation receivers
+\State Accumulate row variances and the two training traces in Equation~\ref{eq:mag-face-df}
+\end{algorithmic}
+\end{algorithm}
+
+\input{generated/magnetic-noise-table.tex}
+
+Table~\ref{tab:mag-noise} compares the original mesh and its vertical split
+on the same retained development geometry. The extra cells do not increase
+the free-cell count or materially reduce the propagated signal uncertainty.
+The split has slightly greater RMS signal SD. The original development fit
+had validation RMS 3.758281 nT against 7.974627 nT for zero susceptibility.
+The split had validation RMS 2.82710 nT. Both exceed the declared 0.3 nT
+measurement SD. The independent reconstruction of the original fold gave
+validation RMS 3.7582806444 nT and a normalized projected KKT residual of
+$3.19\times10^{-14}$. These quantities answer different questions. The KKT
+residual checks stationarity of the specified objective, while validation RMS
+measures disagreement with observations at distinct receivers.
+
+The propagation calculation conditions on the saved active face. Changes in
+that face, model discretization, unmodelled magnetization and future observation
+noise are outside its covariance. The signal SD cannot be subtracted from
+the realized RMS to identify a unique source of error. The two mesh results
+share data and are not independent replicates. No confidence interval for
+field performance follows from this comparison.
+
+An independent induced acquisition on a representable 192-cell mesh yielded
+outer RMS 0.420941 nT against 37.764597 nT for the zero model on 128 reserved
+receivers. Its normalized RMS was 1.403137 under the declared noise scale.
+The corresponding development selection used the L2 model with coefficient
+10. This result supports prediction for that synthetic acquisition. It does
+not establish susceptibility uniqueness or transfer to remanent and field
+magnetization. The historical reflected-frame control shows that component
+signs can be wrong even where an induced scalar projection is invariant.
+The contribution of this convention error to historical aggregate outer
+scores has not been measured. Signed vector and far-field controls must
+therefore accompany interpretation of the acquisition geometry.
+
+The source identities, numerical tolerances and reproduction commands are
+given in the retained development replay, noise propagation and independent
+acquisition records under \url{docs/validation/m04-enu1-independent-replay.md},
+\url{docs/validation/m04-enu1-prediction-noise.md} and
+\url{docs/validation/m04-independent-enu2-result.md}. The field source review
+still lacks independent uncertainty and inducing-field documentation.
