@@ -89,7 +89,7 @@ export function MtCollectionPanel({ es }: { es: boolean }) {
             r.scores?.passes_screen ? t("Preliminary pass", "Aprobación preliminar") : t("Preliminary fail", "Rechazo preliminar")}
             {r.error && <p>{r.error}</p>}</td>
           <td>{r.scores ? [r.scores.xx_component_wrms, r.scores.yy_component_wrms, r.scores.antisymmetry_conservative_wrms]
-            .map(v => v.toPrecision(4)).join(" / ") : "—"}</td>
+            .map(v => v.toPrecision(4)).join(" / ") : t("Unavailable", "No disponible")}</td>
         </tr>)}</tbody></table>
       <p>{t("All results are preliminary. Official parser verification is pending. No station is admitted to M06 inversion.",
         "Todos los resultados son preliminares. La verificación del lector oficial está pendiente. Ninguna estación está admitida para inversión M06.")}</p>
