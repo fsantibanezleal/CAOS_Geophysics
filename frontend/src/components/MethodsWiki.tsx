@@ -1,0 +1,76 @@
+import { Fragment, useState } from "react";
+import { Equation, InlineMath, useShellLang } from "@fasl-work/caos-app-shell";
+import a from "../../../docs/wiki/methods/m01-m06.md?raw";
+import b from "../../../docs/wiki/methods/m07-m13.md?raw";
+import aEs from "../../../docs/wiki/methods/m01-m06.es.md?raw";
+import bEs from "../../../docs/wiki/methods/m07-m13.es.md?raw";
+
+const origin = "https://github.com/fsantibanezleal/CAOS_Geophysics/blob/main/docs/wiki/methods/";
+export function wikiSections(first: string, second: string) {
+  return [first, second].flatMap(text => text.split(/(?=^## M\d{2}\.)/m)
+    .filter(part => /^## M\d{2}\./.test(part)).map(part => {
+      const end = part.search(/^## (?!M\d{2}\.)/m);
+      const body = (end < 0 ? part : part.slice(0, end)).trim();
+      const [title, ...lines] = body.split("\n");
+      return { id: title.slice(3, 6), title: title.slice(3).trim(), body: lines.join("\n").trim() };
+    }));
+}
+
+function inline(text: string, chapter: string) {
+  const pattern = /(\\\([^\n]*?\\\)|\x60[^\x60]+\x60|\*\*[^*]+\*\*|\[[^\]]+\]\([^)]+\))/g;
+  const nodes = []; let last = 0, match: RegExpExecArray | null;
+  while ((match = pattern.exec(text))) {
+    nodes.push(text.slice(last, match.index));
+    const token = match[0], key = match.index;
+    if (token.startsWith("\\(")) nodes.push(<InlineMath key={key} tex={token.slice(2, -2)} />);
+    else if (token.startsWith("\x60")) nodes.push(<code key={key}>{token.slice(1, -1)}</code>);
+    else if (token.startsWith("**")) nodes.push(<strong key={key}>{token.slice(2, -2)}</strong>);
+    else {
+      const link = /^\[([^\]]+)\]\(([^)]+)\)$/.exec(token)!;
+      const url = new URL(link[2], origin + chapter);
+      nodes.push(url.protocol === "https:" ? <a key={key} href={url.href}>{link[1]}</a> : link[1]);
+    }
+    last = pattern.lastIndex;
+  }
+  nodes.push(text.slice(last));
+  return nodes;
+}
+
+function WikiBody({ body, chapter, es }: { body: string; chapter: string; es: boolean }) {
+  const blocks = body.split(/(\x60\x60\x60[\s\S]*?\x60\x60\x60|\\\[[\s\S]*?\\\])/);
+  return <>{blocks.map((block, index) => {
+    if (block.startsWith("\x60\x60\x60")) return <pre className="codeblock" key={index}><code>{block.replace(/^\x60\x60\x60[^\n]*\n/, "").replace(/\x60\x60\x60$/, "").trimEnd()}</code></pre>;
+    if (block.startsWith("\\[")) return <Equation key={index} tex={block.slice(2, -2).trim()} caption={es ? "Formulación del método" : "Method formulation"} />;
+    return <Fragment key={index}>{block.trim().split(/\n\s*\n/).filter(Boolean).map((part, j) => {
+      if (part.startsWith("### ")) return <h3 key={j}>{inline(part.slice(4), chapter)}</h3>;
+      const lines = part.split("\n");
+      if (lines.length > 2 && lines[0].startsWith("|") && /^\|[\s:|-]+\|$/.test(lines[1])) {
+        const cells = (line: string) => line.trim().replace(/^\||\|$/g, "").split("|").map(cell => cell.trim());
+        return <div className="table-scroll" key={j}><table className="cmp-table">
+          <thead><tr>{cells(lines[0]).map((cell, k) => <th key={k}>{inline(cell, chapter)}</th>)}</tr></thead>
+          <tbody>{lines.slice(2).map((line, k) => <tr key={k}>{cells(line).map((cell, n) => <td key={n}>{inline(cell, chapter)}</td>)}</tr>)}</tbody>
+        </table></div>;
+      }
+      if (/^[-*] /.test(part)) return <ul key={j}>{part.split("\n").map((line, k) => <li key={k}>{inline(line.replace(/^[-*] /, ""), chapter)}</li>)}</ul>;
+      return <p key={j}>{inline(part.replace(/\n/g, " "), chapter)}</p>;
+    })}</Fragment>;
+  })}</>;
+}
+
+export function MethodsWiki() {
+  const es = useShellLang() === "es";
+  const sections = wikiSections(es ? aEs : a, es ? bEs : b);
+  const [selected, setSelected] = useState("M01");
+  const current = sections.find(section => section.id === selected) ?? sections[0];
+  return <section aria-labelledby="method-wiki-heading" className="method-article">
+    <h2 id="method-wiki-heading">{es ? "Wiki de métodos M01–M13" : "M01–M13 methods wiki"}</h2>
+    <label className="select-control"><span>{es ? "Método" : "Method"}</span>
+      <select className="select" value={current.id} onChange={event => setSelected(event.target.value)}>
+        {sections.map(section => <option key={section.id} value={section.id}>{section.title}</option>)}
+      </select>
+    </label>
+    <article key={current.id}><h2>{current.title}</h2>
+      <WikiBody body={current.body} chapter={current.id <= "M06" ? "m01-m06" + (es ? ".es" : "") + ".md" : "m07-m13" + (es ? ".es" : "") + ".md"} es={es} />
+    </article>
+  </section>;
+}

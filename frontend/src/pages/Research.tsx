@@ -41,6 +41,7 @@ import {
 } from "../science";
 import { ApplicabilityWarning, DetectionEvidence, EvaluationStatus } from "../components/ScientificEvidence";
 import { SourceLibrary } from "../components/SourceLibrary";
+import { MethodsWiki } from "../components/MethodsWiki";
 const source = "https://github.com/fsantibanezleal/CAOS_Geophysics/blob/main/";
 function useText() {
   const es = useShellLang() === "es";
@@ -447,14 +448,7 @@ export function Methodology() {
         )}
       </Head>
       <Tabs ariaLabel={t("Methodology groups", "Grupos de metodología")} tabs={groups} />
-      <section aria-labelledby="method-wiki-heading">
-        <h2 id="method-wiki-heading">{t("Complete M01-M13 method reference", "Referencia completa de métodos M01-M13")}</h2>
-        <p className="measure">{t(
-          "Read the full method-by-method science, executable paths, test boundaries, data rights and open limitations. The structural wiki check does not certify scientific or release acceptance.",
-          "Consulte la ciencia de cada método, rutas ejecutables, límites de pruebas, derechos de datos y limitaciones abiertas. La verificación estructural del wiki no certifica aceptación científica ni de lanzamiento.",
-        )}</p>
-        <p><a className="btn" href={source + "docs/wiki/README.md"}>{t("Open the bilingual methods wiki", "Abrir el wiki bilingüe de métodos")}</a></p>
-      </section>
+      <MethodsWiki />
     </div>
   );
 }
