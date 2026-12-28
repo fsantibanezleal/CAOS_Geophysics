@@ -72,3 +72,25 @@ test("integrated supplied joint course: all six questions through the existing c
     }finally{await context.close();}
   }
 });
+
+test("actual CUDA terminal schedule difference and linked receiver inspection", async ({browser}) => {
+  const page=await browser.newPage({viewport:{width:1440,height:900},acceptDownloads:true});
+  const errors:string[]=[];page.on("pageerror",e=>errors.push(e.message));
+  try {
+    await page.goto(origin+"/?instrument=fwi-local");
+    await page.getByLabel("Complete local acoustic generation",{exact:true}).setInputFiles(paths);
+    await page.getByRole("button",{name:"Open verified acoustic result",exact:true}).click();
+    const instrument=page.getByTestId("fwi-local-instrument");
+    await expect(instrument).toBeVisible();
+    await page.getByLabel("Scientific view",{exact:true}).selectOption("schedule-difference");
+    await expect(instrument.locator("canvas")).toHaveCount(1);
+    await page.getByRole("button",{name:"Inspect largest absolute difference",exact:true}).click();
+    await expect(instrument).toContainText("Unweighted cell RMS difference");
+    await instrument.getByText("Inspect terminal fit by receiver",{exact:true}).click();
+    await expect(instrument.getByText("Inspect terminal fit by receiver",{exact:true})).toBeVisible();
+    await expect(instrument.getByRole("region",{name:"Terminal receiver fit"})).toBeVisible();
+    await instrument.getByRole("region",{name:"Terminal receiver fit"}).getByRole("button",{name:/^2 ·/}).click();
+    await expect(instrument.getByTestId("fwi-exact-sample")).toContainText("R=2");
+    expect(errors).toEqual([]);
+  } finally {await page.close();}
+});
