@@ -1,4 +1,4 @@
-# M04 independent field candidate — Andamooka P1282
+# M04 independent field candidate (Andamooka P1282)
 
 Review date 2026-12-27. **Not admitted for M04 inversion.** This is a measured
 Australian airborne survey independent of the Frenchman Flat acquisition. Public

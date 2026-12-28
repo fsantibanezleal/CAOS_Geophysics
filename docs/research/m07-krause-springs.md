@@ -1,4 +1,4 @@
-# M07 field qualification — Krause Springs ERT1
+# M07 field qualification (Krause Springs ERT1)
 
 Review 2026-12-27. The [USGS release](https://doi.org/10.5066/P91Z1HKN) by
 Ikard, Casarez, Pasley and Payne (2023) is marked [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)
