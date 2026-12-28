@@ -1,0 +1,192 @@
+import { useEffect, useRef, useState } from "react";
+import { runMtLocalInverse, type MtLocalInverseParameters } from "../api/mt-local-inverse";
+import type { MtLocalOptions } from "../api/mt-local";
+import { formatNumber } from "../lib/number-format";
+import { Plot } from "./ScientificPlots";
+
+type RecordValue = Record<string, unknown>;
+const record = (v: unknown): v is RecordValue => !!v && typeof v === "object" && !Array.isArray(v);
+const finite = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
+const vector = (v: unknown, n: number): v is number[] =>
+  Array.isArray(v) && v.length === n && v.every(finite);
+
+type Controls = {
+  layers: "1" | "2"; thickness: string; first: string; second: string;
+  beta: string; samples: string; seed: string;
+};
+
+export function mtInverseParameters(c: Controls): MtLocalInverseParameters {
+  const number = (s: string) => s.trim() ? Number(s) : NaN;
+  const thickness = c.layers === "2" ? [number(c.thickness)] : [];
+  const initial = [number(c.first), ...(c.layers === "2" ? [number(c.second)] : [])];
+  const beta = number(c.beta), samples = number(c.samples), seed = number(c.seed);
+  if (!["1", "2"].includes(c.layers) || thickness.some(v => !finite(v) || v < 2 || v > 4000) ||
+      initial.some(v => !finite(v) || v <= 1 || v >= 6000) || !finite(beta) || beta < 0 || beta > 1 ||
+      !Number.isInteger(samples) || samples < 20 || samples > 40 ||
+      !Number.isInteger(seed) || seed < 0 || seed > 2147483647)
+    throw new Error("Invalid inverse parameters.");
+  return { thickness_m: thickness, initial_ohm_m: initial, beta, bootstrap_samples: samples, seed };
+}
+
+/** Validate the display fields of the preliminary worker result before rendering. */
+export function mtInverseDisplay(value: unknown, params: MtLocalInverseParameters) {
+  const invalid = (): never => { throw new Error("Invalid preliminary inverse result."); };
+  if (!record(value) || value.schema !== "caos/edi-preliminary-inverse/v1" ||
+      value.official_parser_verified !== false || value.truth !== null ||
+      !record(value.screen) || !record(value.inverse) || !record(value.evaluation_protocol)) return invalid();
+  const screen = value.screen, inverse = value.inverse, protocol = value.evaluation_protocol;
+  if (!record(screen.provenance) || screen.provenance.official_parser_verified !== false ||
+      typeof screen.provenance.source_sha256 !== "string" || !/^[a-f0-9]{64}$/.test(screen.provenance.source_sha256) ||
+      !record(screen.compatibility) || screen.compatibility.passes_screen !== true ||
+      !Array.isArray(screen.frequencies_hz)) return invalid();
+  const f = screen.frequencies_hz;
+  if (f.length < 12 || f.length > 64 || !f.every((v, i) => finite(v) && v > 0 && (!i || v > f[i-1])))
+    return invalid();
+  if (!record(screen.observed) || !record(screen.observed.xy) || !record(inverse.predicted) ||
+      !record(inverse.metrics) || !record(inverse.solver) || !record(inverse.identifiability) ||
+      !record(inverse.uncertainty)) return invalid();
+  const observed = screen.observed.xy, predicted = inverse.predicted;
+  if (!vector(observed.apparent, f.length) || !vector(observed.phase, f.length) ||
+      !vector(predicted.apparent, f.length) || !vector(predicted.phase, f.length) ||
+      observed.apparent.some(v => v <= 0) || predicted.apparent.some(v => v <= 0) ||
+      !vector(inverse.model, params.initial_ohm_m.length) ||
+      inverse.model.some(v => v < 1 || v > 6000) ||
+      !finite(inverse.metrics.active_component_wrms) || !finite(inverse.metrics.withheld_component_wrms) ||
+      typeof inverse.solver.success !== "boolean" || typeof inverse.solver.stop_reason !== "string" ||
+      typeof inverse.identifiability.status !== "string" || typeof inverse.uncertainty.status !== "string" ||
+      !Array.isArray(protocol.training_mask) || protocol.training_mask.length !== f.length ||
+      !protocol.training_mask.every(v => typeof v === "boolean")) return invalid();
+  return {
+    raw: value, frequencies: f as number[], model: inverse.model,
+    observed: { apparent: observed.apparent, phase: observed.phase },
+    predicted: { apparent: predicted.apparent, phase: predicted.phase },
+    training: protocol.training_mask as boolean[], activeWrms: inverse.metrics.active_component_wrms,
+    withheldWrms: inverse.metrics.withheld_component_wrms, success: inverse.solver.success,
+    stopReason: inverse.solver.stop_reason, identifiability: inverse.identifiability.status,
+    uncertainty: inverse.uncertainty.status, sha256: screen.provenance.source_sha256,
+  };
+}
+
+export function MtLocalInversePanel({ es, file, options, screenPassed }: {
+  es: boolean; file: File | null; options: MtLocalOptions | null; screenPassed: boolean;
+}) {
+  const t = (en: string, sp: string) => es ? sp : en;
+  const fmt = (n: number) => formatNumber(n, es ? "es-CL" : "en-US", { maximumFractionDigits: 5 });
+  const [controls, setControls] = useState<Controls>({
+    layers: "2", thickness: "350", first: "120", second: "12", beta: "0.05", samples: "20", seed: "61001",
+  });
+  const [result, setResult] = useState<ReturnType<typeof mtInverseDisplay> | null>(null);
+  const [busy, setBusy] = useState(false), [error, setError] = useState("");
+  const [curve, setCurve] = useState<"apparent" | "phase">("apparent");
+  const [selected, setSelected] = useState(0);
+  const active = useRef<AbortController | null>(null), generation = useRef(0);
+  const optionsKey = JSON.stringify(options);
+  useEffect(() => {
+    generation.current++;
+    active.current?.abort(); active.current = null;
+    setResult(null); setBusy(false); setError(""); setSelected(0);
+    return () => { generation.current++; active.current?.abort(); };
+  }, [file, optionsKey, screenPassed]);
+
+  function cancel() {
+    generation.current++; active.current?.abort(); active.current = null; setBusy(false);
+  }
+  function change(key: keyof Controls, value: string) {
+    setControls(old => ({ ...old, [key]: value }));
+    setResult(null); setError(""); setSelected(0);
+  }
+  async function run() {
+    if (!file || !options || !screenPassed || busy) return;
+    let parameters: MtLocalInverseParameters;
+    try { parameters = mtInverseParameters(controls); }
+    catch { setError(t("Check the layer, resistivity, beta, sample count and seed bounds.",
+      "Revise los límites de capas, resistividad, beta, muestras y semilla.")); return; }
+    active.current?.abort();
+    const controller = new AbortController(), token = ++generation.current;
+    active.current = controller; setBusy(true); setError(""); setResult(null); setSelected(0);
+    try {
+      const raw = await runMtLocalInverse(file, options, parameters, controller.signal);
+      if (token === generation.current) setResult(mtInverseDisplay(raw, parameters));
+    } catch (e) {
+      if (token === generation.current && !controller.signal.aborted)
+        setError(e instanceof Error ? e.message : t("Inverse failed.", "Falló la inversión."));
+    } finally {
+      if (token === generation.current) { setBusy(false); active.current = null; }
+    }
+  }
+  function download() {
+    if (!result) return;
+    const url = URL.createObjectURL(new Blob([JSON.stringify(result.raw, null, 2)], { type: "application/json" }));
+    const a = document.createElement("a"); a.href = url; a.download = "edi-preliminary-inverse.json"; a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 30000);
+  }
+  const fields: [keyof Controls, string, string][] = [
+    ...(controls.layers === "2" ? [["thickness", t("Fixed first-layer thickness [m]", "Espesor fijo de primera capa [m]"), "2–4000"] as [keyof Controls, string, string]] : []),
+    ["first", t("Initial resistivity, layer 1 [Ω m]", "Resistividad inicial, capa 1 [Ω m]"), "1–6000"],
+    ...(controls.layers === "2" ? [["second", t("Initial resistivity, layer 2 [Ω m]", "Resistividad inicial, capa 2 [Ω m]"), "1–6000"] as [keyof Controls, string, string]] : []),
+    ["beta", "β", "0–1"], ["samples", t("Bootstrap samples", "Muestras bootstrap"), "20–40"],
+    ["seed", t("Random seed", "Semilla aleatoria"), "0–2147483647"],
+  ];
+  return <section className="project-note" data-testid="mt-local-inverse">
+    <h2>{t("Preliminary 1D inversion", "Inversión 1D preliminar")}</h2>
+    <p>{t("Exploratory fixed-thickness fit of Zxy. Every fifth sorted frequency is withheld. The raw-block parser has no independent official verification. Results do not establish geological truth or field coverage.",
+      "Ajuste exploratorio de Zxy con espesor fijo. Se reserva cada quinta frecuencia ordenada. El lector de bloques no tiene verificación oficial independiente. Los resultados no establecen verdad geológica ni cobertura de campo.")}</p>
+    <fieldset disabled={busy}>
+      <legend>{t("Inverse parameters", "Parámetros de inversión")}</legend>
+      <label className="select-control"><span>{t("Layer model", "Modelo de capas")}</span>
+        <select className="select" value={controls.layers} onChange={e => change("layers", e.target.value)}>
+          <option value="1">{t("Halfspace", "Semiespacio")}</option>
+          <option value="2">{t("Two layers", "Dos capas")}</option>
+        </select>
+      </label>
+      <div className="processing-controls">{fields.map(([key, label, bounds]) =>
+        <label className="select-control" key={key}><span>{label} · {bounds}</span>
+          <input className="select" type="number" step="any" value={controls[key]}
+            onChange={e => change(key, e.target.value)}/>
+        </label>)}</div>
+      <button className="btn" disabled={!file || !options || !screenPassed} onClick={() => void run()}>
+        {t("Run exploratory inversion", "Ejecutar inversión exploratoria")}
+      </button>
+    </fieldset>
+    {!screenPassed && <p>{t("Complete a passing preliminary tensor screen first.", "Complete primero un control tensorial preliminar aprobado.")}</p>}
+    {busy && <p role="status">{t("Inverting and bootstrapping…", "Invirtiendo y calculando bootstrap…")}{" "}
+      <button className="btn" onClick={cancel}>{t("Cancel", "Cancelar")}</button></p>}
+    {error && <p role="alert">{error}</p>}
+    {result && <>
+      <p role="status">{t("Exploratory result", "Resultado exploratorio")} · {result.sha256}</p>
+      <dl>
+        <div><dt>{t("Training component WRMS", "WRMS de componente de entrenamiento")}</dt><dd>{fmt(result.activeWrms)}</dd></div>
+        <div><dt>{t("Withheld component WRMS", "WRMS de componente reservado")}</dt><dd>{fmt(result.withheldWrms)}</dd></div>
+        <div><dt>{t("Solver", "Solver")}</dt><dd>{result.success ? t("Converged", "Convergió") : t("Not converged", "Sin convergencia")} · {result.stopReason}</dd></div>
+        <div><dt>{t("Local identifiability", "Identificabilidad local")}</dt><dd>{result.identifiability}</dd></div>
+        <div><dt>{t("Conditional bootstrap", "Bootstrap condicional")}</dt><dd>{result.uncertainty}</dd></div>
+      </dl>
+      <table><thead><tr><th>{t("Layer", "Capa")}</th><th>ρ [Ω m]</th></tr></thead>
+        <tbody>{result.model.map((rho, i) => <tr key={i}><th scope="row">{i+1}</th><td>{fmt(rho)}</td></tr>)}</tbody>
+      </table>
+      <label className="select-control"><span>{t("Response", "Respuesta")}</span>
+        <select className="select" value={curve} onChange={e => setCurve(e.target.value as typeof curve)}>
+          <option value="apparent">{t("Apparent resistivity", "Resistividad aparente")}</option>
+          <option value="phase">{t("Phase", "Fase")}</option>
+        </select>
+      </label>
+      <Plot x={result.frequencies} title={curve === "apparent" ? t("Apparent resistivity", "Resistividad aparente") : t("Phase", "Fase")}
+        xLabel={t("Frequency [Hz]", "Frecuencia [Hz]")} yLabel={curve === "apparent" ? "Ω m" : "°"}
+        logX logY={curve === "apparent"} series={[
+          { name: t("Observed Zxy", "Zxy observada"), values: result.observed[curve], points: true },
+          { name: t("Predicted Zxy", "Zxy predicha"), values: result.predicted[curve], dashed: true },
+        ]}/>
+      <label className="select-control"><span>{t("Inspect frequency", "Inspeccionar frecuencia")}</span>
+        <select className="select" value={selected} onChange={e => setSelected(Number(e.target.value))}>
+          {result.frequencies.map((f, i) => <option key={i} value={i}>{fmt(f)} Hz</option>)}
+        </select>
+      </label>
+      <p>{result.training[selected] ? t("Training", "Entrenamiento") : t("Withheld", "Reservada")} ·
+        {" "}{t("Observed", "Observado")} {fmt(result.observed[curve][selected])} ·
+        {" "}{t("Predicted", "Predicho")} {fmt(result.predicted[curve][selected])} {curve === "apparent" ? "Ω m" : "°"}</p>
+      <p>{t("Bootstrap intervals are conditional on the fixed thickness, bounds, regularization and independent noise model.",
+        "Los intervalos bootstrap dependen del espesor fijo, límites, regularización y modelo de ruido independiente.")}</p>
+      <button className="btn" onClick={download}>{t("Export preliminary result", "Exportar resultado preliminar")}</button>
+    </>}
+  </section>;
+}
