@@ -1,0 +1,78 @@
+\subsubsection{Exact-total curvature and independent magnetic prediction}
+\label{sec:mag-newton}
+
+The exact-total anomaly uses the magnitude of the sum of the inducing and
+secondary vectors. For receiver $i$, write the total vector as
+$b_i=b_{0,i}+K_i q$, where $q$ is susceptibility divided by $0.01$ SI and
+$K_i$ maps normalized susceptibility to the three field components in nT.
+For nonzero $b_i$, let $u_i=b_i/\|b_i\|_2$. The anomaly is
+$f_i(q)=\|b_i\|_2-\|b_{0,i}\|_2$, and its Jacobian row is
+$J_i=u_i^{\mathsf T}K_i$. This magnitude differs from the linear projection
+onto the inducing direction when the secondary field is not negligible.
+With residual $r=f(q)-d$ and positive-definite observation covariance $C$,
+the objective is $r^{\mathsf T}C^{-1}r+\beta R(q)$, where $R$ is the
+spatial penalty. Its data and regularization curvature combine as
+\begin{equation}
+ H=2J^{\mathsf T}C^{-1}J+
+ +2\sum_i \frac{(C^{-1}r)_i}{\|b_i\|_2}
+ K_i^{\mathsf T}(I-u_i u_i^{\mathsf T})K_i
+ +\beta\nabla^2R(q).
+ \label{eq:mag-newton-curvature}
+\end{equation}
+The second term is absent from the Gauss--Newton approximation. Its sign
+depends on the precision-weighted residual, so the exact Hessian need not be
+positive definite. The implementation attempts Cholesky factorization with
+successive diagonal shifts scaled by the Gauss--Newton diagonal. It falls
+back to Gauss--Newton curvature if the shifts fail. A bounded quadratic
+subproblem supplies a direction, and backtracking checks sufficient decrease
+of the original objective. The shift modifies the step model only. For sparse
+smallness, the curvature is used inside the fixed-epsilon surrogate steps.
+Directional finite differences and a separately expressed Hessian action
+check the derivatives on fitting rows. The source implementation is
+\url{data-pipeline/magnetic_bounded_newton.py}.
+
+The authored S2-A exact-total acquisition has 528 active parameters.
+Eight regularization strengths were evaluated on three development fitting
+partitions for each of the quadratic and sparse-smallness penalties.
+Sparse fitting starts from the converged quadratic solution at the same
+strength and partition. The fixed-epsilon updates retain the original
+monotonicity, gradient and model-change criteria. A candidate is eligible
+for selection only if all three fits converge. Selection minimizes the
+sum of validation quadratic discrepancies divided by the total number of
+validation components. This is a noise-standardized squared discrepancy,
+not a likelihood estimate for an independent acquisition.
+
+\input{generated/m04-newton-table.tex}
+
+Table~\ref{tab:mag-newton} shows that all quadratic fits converged, whereas
+half of the sparse fits converged. The other sparse fits stopped with
+\texttt{inner\_line\_search\_failed}. The selected quadratic strength was
+1000, with mean standardized validation discrepancy 1108.4461182. Its
+development-only refit converged in three steps with normalized KKT residual
+$2.07\times10^{-16}$. The validation errors in the table remain large
+relative to the assumed noise. A small KKT residual measures stationarity
+under the chosen objective and bounds. It cannot certify predictive accuracy
+or uniqueness. No new outer score was computed for this refit. The historical
+outer result belongs to its original model and cannot validate the new one.
+
+Independent field prediction requires source rights, metric sensor
+coordinates with a vertical datum, the inducing field and epoch, documented
+corrections, evidence for the induced-only assumption, and measured or
+propagated observation uncertainty. A reserved acquisition or a justified
+independent partition must be specified before fitting and evaluated once
+after model selection. Public USGS Boulder and Trinidad descriptions provide
+useful survey and correction information but do not establish the full
+uniform-field and independent-error contract. The Boulder and Trinidad
+survey descriptions provide source-specific evidence. The Yesan and La Corona
+archives likewise lack sufficient common metric geometry, uncertainty or
+induced-only evidence for this test. None supplies an eligible field score.
+The independent synthetic acquisition discussed above tests its specified
+geometry and does not establish field acceptance.
+
+The development matrix and refit are bound by hashes in
+\url{docs/validation/m04-newton-calibration-20261230.md}. The source-specific
+limitations are documented in
+\url{docs/validation/m04-field-source-screen-20261230.md} and
+\url{docs/validation/m04-independent-archive-screen-20261230.md}.
+The generated table can be reproduced from the retained development matrix
+and refit without opening outer observations.
