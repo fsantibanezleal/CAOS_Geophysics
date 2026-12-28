@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { correctMagneticField, magneticCorrectionHandoff, MAGNETIC_CORRECTION_COLUMNS } from "../api/magnetic-field-correction";
 import { sha256Bytes } from "../api/gravity-source-bridge";
 import { correctWithIgrf14, IGRF14_INPUT_COLUMNS } from "../api/igrf14-correction";
+import { sharedBaseReference } from "../api/magnetic-shared-reference";
 
 export type MagneticCorrectionHandoff={originalFilename:string; originalSha256:string; reference:string; independent:true; correctedCsvSha256:string; rows:ReturnType<typeof correctMagneticField>; mainFieldModel?:ReturnType<typeof correctWithIgrf14>["model"]};
 
@@ -10,6 +11,7 @@ export function MagneticFieldCorrection({es,onHandoff}:{es:boolean;onHandoff:(fi
   const [file,setFile]=useState<File|null>(null), [reference,setReference]=useState(""), [confirmed,setConfirmed]=useState(false);
   const [error,setError]=useState(""), [result,setResult]=useState<MagneticCorrectionHandoff|null>(null), [busy,setBusy]=useState(false);
   const [selected,setSelected]=useState(0);
+  const [shared,setShared]=useState(false);
   const [mode,setMode]=useState<"supplied"|"igrf">("supplied");
   const worker=useRef<Worker|null>(null);
   useEffect(()=>()=>{worker.current?.terminate();worker.current=null;},[]);
@@ -42,7 +44,9 @@ export function MagneticFieldCorrection({es,onHandoff}:{es:boolean;onHandoff:(fi
   }
   function download(){
     if(!result)return;
-    const url=URL.createObjectURL(new Blob([JSON.stringify({schema:"magnetic-field-correction-1",...result},null,2)],{type:"application/json"}));
+    let sharedReference:ReturnType<typeof sharedBaseReference>|null=null;
+    try{sharedReference=shared?sharedBaseReference(result.rows):null;}catch(e){setError(e instanceof Error?e.message:String(e));return;}
+    const url=URL.createObjectURL(new Blob([JSON.stringify({schema:"magnetic-field-correction-1",...result,sharedReference},null,2)],{type:"application/json"}));
     const a=document.createElement("a");a.href=url;a.download="magnetic-field-correction.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);
   }
   function invalidate(){setResult(null);setError("");}
@@ -56,10 +60,12 @@ export function MagneticFieldCorrection({es,onHandoff}:{es:boolean;onHandoff:(fi
     <p>ΔB = B<sub>base</sub> − B<sub>base,ref</sub> · B<sub>corr</sub> = B<sub>total</sub> − ΔB · ΔT = B<sub>corr</sub> − B<sub>main</sub></p>
     <label className="select-control"><span>{t("Correction CSV","CSV de corrección")}</span><input className="select" disabled={busy} type="file" accept=".csv,text/csv" onChange={e=>{invalidate();setFile(e.target.files?.[0]??null);}}/></label>
     <label className="select-control"><span>{t("Base and main-field model references","Referencias de base y campo principal")}</span><input className="select" disabled={busy} value={reference} onChange={e=>{invalidate();setReference(e.target.value);}}/></label>
-    <label><input type="checkbox" disabled={busy} checked={confirmed} onChange={e=>{invalidate();setConfirmed(e.target.checked);}}/> {t("The supplied channel errors are independent standard deviations.","Los errores de los canales suministrados son desviaciones estándar independientes.")}</label>
+    <label><input type="checkbox" disabled={busy} checked={confirmed} onChange={e=>{invalidate();setConfirmed(e.target.checked);}}/> {t("Within each row, the supplied channel errors are independent standard deviations.","Dentro de cada fila, los errores de los canales suministrados son desviaciones estándar independientes.")}</label>
     <button className="btn" disabled={!file||!reference.trim()||!confirmed||busy} onClick={()=>void calculate()}>{t("Calculate magnetic corrections","Calcular correcciones magnéticas")}</button>
     {error&&<p role="alert">{error}</p>}
     {result&&<><p role="status">{result.rows.length} {t("corrected observations","observaciones corregidas")} · ΔT {Math.min(...result.rows.map(r=>r.anomaly_nt)).toFixed(3)}–{Math.max(...result.rows.map(r=>r.anomaly_nt)).toFixed(3)} nT</p>
+      <label><input type="checkbox" checked={shared} onChange={e=>setShared(e.target.checked)}/> {t("All rows use the same uncertain base reference.","Todas las filas usan la misma referencia base incierta.")}</label>
+      {shared&&<SharedReferenceEvidence rows={result.rows} es={es}/>}
       <label className="select-control"><span>{t("Observation","Observación")}</span><select className="select" value={selected} onChange={e=>setSelected(Number(e.target.value))}>
         {result.rows.map((r,i)=><option key={i} value={i}>{r.line_role} · {r.line_id} · {r.sample_order}</option>)}</select></label>
       <dl>{([[t("Total field","Campo total"),result.rows[selected].total_nt],[t("Base variation","Variación base"),result.rows[selected].diurnal_nt],
@@ -68,4 +74,14 @@ export function MagneticFieldCorrection({es,onHandoff}:{es:boolean;onHandoff:(fi
       <button className="btn" onClick={download}>{t("Export correction receipt","Exportar recibo de corrección")}</button>
       <button className="btn" onClick={()=>void handoff()}>{t("Use corrected lines for QC","Usar líneas corregidas para QC")}</button></>}
   </section>;
+}
+
+function SharedReferenceEvidence({rows,es}:{rows:ReturnType<typeof correctMagneticField>;es:boolean}) {
+  try {
+    const v=sharedBaseReference(rows);
+    return <section><h3>{es?"Incertidumbre de la media":"Mean uncertainty"}</h3>
+      <p>ΔT̄ {v.mean_nt.toPrecision(7)} nT · σ {v.shared_mean_sigma_nt.toPrecision(5)} nT</p>
+      <p>{es?"Si se ignorara la correlación":"If correlation were ignored"}: {v.incorrectly_independent_mean_sigma_nt.toPrecision(5)} nT</p>
+      <p><code>C = D + σ² 11ᵀ</code> · {es?"Los demás errores se suponen independientes.":"Other errors are assumed independent."}</p></section>;
+  } catch(e) {return <p role="alert">{e instanceof Error?e.message:String(e)}</p>;}
 }
