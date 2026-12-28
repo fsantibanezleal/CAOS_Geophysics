@@ -6,6 +6,7 @@ authority is explicitly scoped to this TestClient instance.
 """
 
 import asyncio
+from contextvars import Context
 from contextlib import closing
 import hashlib
 import json
@@ -145,7 +146,7 @@ def test_native_http_correction_transform_and_custody(successor, actual_transfor
                             with pytest.raises(ValueError, match='physical_worker_busy'):
                                 async with worker.acquire_processing():
                                     pass
-                    await asyncio.create_task(contender())
+                    await asyncio.create_task(contender(), context=Context())
 
         client.portal.call(lock_contention)
         for method, key in ((CORRECTION, 'correction'), (TRANSFORM, 'transform')):

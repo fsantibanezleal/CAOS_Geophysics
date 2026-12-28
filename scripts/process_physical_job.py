@@ -55,7 +55,13 @@ def read(stage, name, cap):
 
 def save(stage, name, body):
     # Uncertain exclusive output stays charged for the supervisor's fresh audit.
-    with (stage/name).open('xb') as stream:
+    flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, 'O_NOFOLLOW', 0) | getattr(os, 'O_CLOEXEC', 0)
+    fd = os.open(stage/name, flags, 0o600)
+    with os.fdopen(fd, 'wb') as stream:
+        if os.name == 'posix':
+            info = os.fstat(stream.fileno())
+            need(stat.S_ISREG(info.st_mode) and info.st_nlink == 1 and info.st_uid == os.geteuid()
+                 and stat.S_IMODE(info.st_mode) == 0o600)
         stream.write(body)
         stream.flush()
         os.fsync(stream.fileno())
