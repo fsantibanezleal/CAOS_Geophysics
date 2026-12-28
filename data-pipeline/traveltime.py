@@ -488,7 +488,7 @@ def bounded_dijkstra_fop(*, shots_per_batch=32):
             jac = _sparse_dijkstra_jacobian(self, par)
             self.setJacobian(jac)
             self._batch_jacobian = jac  # keep the native pointer alive
-            self.jacobian = lambda: self._batch_jacobian
+            self.jacobian = lambda jac=jac: jac
 
     forward = BoundedDijkstra()
     # pg.setThreadCount controls OpenMP, while this operator independently
@@ -542,6 +542,9 @@ def _weighted_homogeneous_baseline(offset: np.ndarray, times: np.ndarray,
 def _invert_once(tt, full, survey: Survey, parts: dict[str, np.ndarray],
                  options: dict, *, retain_arrays: bool) -> dict:
     """Fit training shots and forward-predict held shots on a fresh frozen mesh."""
+    import gc
+    # Release prior native manager cycles before allocating the next mesh.
+    gc.collect()
     observed = survey.time_s
     shot_ids = survey.shot_geophone[:, 0]
     sigma = assumed_time_sigma(observed)
