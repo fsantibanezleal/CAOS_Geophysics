@@ -7,7 +7,7 @@ import type { JointFile } from "../api/joint-result";
 
 /** Parent supplies the selected owned project and mounts this in its ONE rail. */
 export function JointNativeInputPanel({ projectId, ownerId, api, onIndexed, onCleared, onSessionExpired }: {
-  projectId: string; ownerId: string; api: ApiClient; onIndexed: (receipt: JointDatasetReceipt) => void; onCleared?: () => void; onSessionExpired?: () => void;
+  projectId: string; ownerId: string; api: ApiClient; onIndexed: (receipt: JointDatasetReceipt) => void; onCleared?: (datasetId: string) => void; onSessionExpired?: () => void;
 }) {
   const es=useShellLang()==="es",t=(en: string,sp: string)=>es?sp:en,client=useMemo(()=>new JointInputApi(api),[api]);
   const [section,setSection]=useState("originals"),[development,setDevelopment]=useState<JointFile[]>([]),[sealed,setSealed]=useState<JointFile[]>([]);
@@ -18,7 +18,8 @@ export function JointNativeInputPanel({ projectId, ownerId, api, onIndexed, onCl
   const [receiptKey,setReceiptKey]=useState("");
   const control=useRef<AbortController|null>(null),generation=useRef(0);
   const reset=()=> { control.current?.abort();generation.current++;setInput(null);setDevelopment([]);setSealed([]);setReceipts(new Map());setDataset(null);setBusy(false);setProblem("");
-    setProvider("");setCitation("");setDoi("");setAttribution("");setRights("provider-link-only");setStatement("");setConsent(false);setReceiptKey("");onCleared?.(); };
+    setProvider("");setCitation("");setDoi("");setAttribution("");setRights("provider-link-only");setStatement("");setConsent(false);setReceiptKey(""); };
+  const forget = () => { if(dataset)onCleared?.(dataset.dataset_id);reset(); };
   useEffect(()=> { reset();return ()=> {control.current?.abort();generation.current++;}; },[projectId,ownerId,client]);
   function fail(error: unknown) {
     if(error instanceof ApiHttpError&&error.status===401){reset();setProblem(t("Session expired; private receipts cleared. Sign in again.","Sesión expirada; recibos privados borrados de la vista. Inicie sesión de nuevo."));onSessionExpired?.();return;}
@@ -98,6 +99,6 @@ export function JointNativeInputPanel({ projectId, ownerId, api, onIndexed, onCl
       <a href="https://github.com/fsantibanezleal/CAOS_Geophysics/blob/main/docs/guides/24_private_joint_execution.md" target="_blank" rel="noreferrer">{t("Execution and custody wiki","Wiki de ejecución y custodia")}</a>
       <a href="https://github.com/fsantibanezleal/CAOS_Geophysics/blob/main/docs/guides/26_private_joint_original_inputs.md" target="_blank" rel="noreferrer">{t("Original-input and privacy guide","Guía de originales y privacidad")}</a>
     </details>
-    <button className="btn" disabled={busy} onClick={reset}>{t("Forget this local selection, preserve server originals","Olvidar selección local, conservar originales del servidor")}</button>
+    <button className="btn" disabled={busy} onClick={forget}>{t("Forget this local selection, preserve server originals","Olvidar selección local, conservar originales del servidor")}</button>
   </section>;
 }

@@ -79,7 +79,7 @@ export function JointProjectWorkbench({projectId, es, onManage, onCurated, metho
       {session === "ready" && <div className="processing-controls">
         <label className="select-control"><span>{t("Joint control section", "Sección de controles conjuntos")}</span><select className="select" aria-label={t("Joint control section", "Sección de controles conjuntos")} value={section} onChange={e => setSection(e.target.value)}>
           <option value="originals">{t("Original inputs", "Entradas originales")}</option><option value="run">{t("Scientific execution", "Ejecución científica")}</option><option value="history">{t("Stored native results", "Resultados nativos almacenados")}</option></select></label>
-        {section === "originals" && <JointNativeInputPanel key={`${projectId}:${owner}:${inputRevision}`} projectId={projectId} ownerId={owner} api={clients.api} onIndexed={setDataset} onCleared={clear} onSessionExpired={() => fail(new ApiHttpError(401, "session_expired", "Session expired"))}/>}
+        {section === "originals" && <JointNativeInputPanel key={`${projectId}:${owner}:${inputRevision}`} projectId={projectId} ownerId={owner} api={clients.api} onIndexed={setDataset} onCleared={id => setDataset(current => current?.dataset_id === id ? null : current)} onSessionExpired={() => fail(new ApiHttpError(401, "session_expired", "Session expired"))}/>}
         {section === "run" && <>
           <p className="processing-scope">{t("M11 runs a bounded gravity–magnetic joint inversion from the selected immutable survey dataset. The worker freezes its calibration before opening the sealed partition, then records the independent physical result and resource receipt. A completed calculation is not field validation or geological uniqueness.", "M11 ejecuta una inversión conjunta gravimétrica-magnética acotada desde el conjunto de prospección inmutable seleccionado. El worker congela la calibración antes de abrir la partición reservada y luego registra el resultado físico independiente y el recibo de recursos. Un cálculo completado no valida datos de campo ni unicidad geológica.")}</p>
           {dataset ? <>
@@ -89,6 +89,7 @@ export function JointProjectWorkbench({projectId, es, onManage, onCurated, metho
               const submitted = await clients.custody.submit(owner, projectId, dataset, signal);
               if (!signal.aborted) {setJobs(rows => [submitted, ...rows.filter(row => row.job_id !== submitted.job_id)]); setJobId(submitted.job_id); setSection("history");}
             })}>{t("Run joint inversion on the server", "Ejecutar inversión conjunta en el servidor")}</button>
+            <button className="btn" disabled={busy} onClick={() => setDataset(null)}>{t("Deselect dataset, preserve server originals and jobs", "Deseleccionar conjunto, conservar originales y trabajos del servidor")}</button>
           </> : <p className="processing-scope">{t("Index both development and sealed inputs first. No dataset is selected.", "Primero indexe las entradas de desarrollo y reservadas. No hay un conjunto seleccionado.")}</p>}
         </>}
         {section === "history" && <>
