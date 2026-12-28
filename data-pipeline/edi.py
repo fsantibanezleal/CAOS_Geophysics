@@ -459,6 +459,8 @@ def preview_edi(path, **read_options):
     """Preflight only. Official M05 still requires independent parser agreement."""
     result = _screen_sounding(_read_edi(path, verify_official=False, **read_options))
     result["schema"] = "caos/edi-preflight-preview/v1"
+    if not result["provenance"]["synthetic"]:
+        result["source_kind"] = "supplied EDI transfer functions; acquisition status unverified"
     result["one_d_inversion_eligible"] = False
     result["interpretation"] = "Preliminary raw-block screen; independent official parser verification is required for M05."
     return result
