@@ -26,3 +26,21 @@ SHA-256 `b38eeb6e92815ab1e8e93f1dbcec203fd5af0ab36b6e1c98bf3c2c1d83b18b2f`.
 This validates the bounded M09 browser intake path only. It does not qualify
 field truth, broader survey coordinate transformations, server ingestion or
 the overall product release.
+
+## Browser box/null-space projection
+
+VUD-08 uses the actual pinned physics-v2 browser CNN and the classical
+solution for the submitted rays. Pivoted reorthogonalization constructs the
+ray row space. Dykstra iteration projects the proposed slowness correction
+onto the intersection of the ray null space and the physical slowness box.
+The implementation checks both iterate change and distance to the null space
+at 1e-12 s/m, then checks the original ray operator. Failure stops the
+calculation. The export includes the projected field, predictions, residuals,
+rank, nullity, iteration count and measured ray change.
+
+The analytic two-cell, dependent-row, bound and invalid-input controls run in
+`frontend/src/test/velocity-bounded-projection.test.ts`. The focused desktop
+and phone Playwright journey runs the real ONNX model and checks the exported
+ray predictions against the classical result. This browser combination uses
+physics-v2 and alpha 1. It has not been qualified by the separate offline
+v3.1 study and makes no field accuracy claim.

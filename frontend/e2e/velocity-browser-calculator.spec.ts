@@ -63,10 +63,13 @@ test("user changes λ, browser reruns the submitted acquisition and exports both
     await expect(calculator).toContainText("λ 25");
     await expect(calculator).toContainText("projected KKT relative residual");
     const modelChoice = page.getByRole("combobox", { name: "Velocity result" });
-    await expect(modelChoice.locator("option")).toHaveCount(2);
+    await expect(modelChoice.locator("option")).toHaveCount(3);
     await modelChoice.selectOption("m12");
     await expect(page.getByRole("alert")).toContainText("exploratory-unvalidated");
     await expect(page.getByRole("alert")).toContainText("92e5a3cc5bc70d81c122a1d64c2b4bd722eed47cfa55e2f2473f755cf499f261");
+    await modelChoice.selectOption("projected");
+    await expect(calculator).toContainText("Box/null-space projection");
+    await expect(calculator).toContainText("separate v3.1 offline study does not validate this combination");
     await page.screenshot({ path: join(qa.evidence, `${viewport}-${width}-lambda-25.png`) });
     const [firstDownload] = await Promise.all([page.waitForEvent("download"),
       page.getByRole("button", { name: "Export browser result JSON" }).click()]);
@@ -98,6 +101,9 @@ test("user changes λ, browser reruns the submitted acquisition and exports both
     expect(first.velocity_m_s).not.toEqual(second.velocity_m_s);
     expect(first.predicted_s).not.toEqual(second.predicted_s);
     expect(first.learned.status).toBe("exploratory-unvalidated");
+    expect(first.projected.diagnostics.max_ray_change_s).toBeLessThan(1e-6);
+    expect(first.projected.predicted_s).toHaveLength(first.request.ray_ids.length);
+    first.projected.predicted_s.forEach((v: number, i: number) => expect(Math.abs(v - first.predicted_s[i])).toBeLessThan(1e-6));
     expect(second.learned.status).toBe("exploratory-unvalidated");
     expect(first.learned.checkpoint_sha256).toBe("23d51c42b079f37c85fe77796556962e9b7f4f2fe179650a329641a6faa9ded1");
     expect(first.learned.onnx_sha256).toBe("92e5a3cc5bc70d81c122a1d64c2b4bd722eed47cfa55e2f2473f755cf499f261");
