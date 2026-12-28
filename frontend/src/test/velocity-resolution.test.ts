@@ -23,4 +23,15 @@ describe("first-arrival resolution", () => {
   it("rejects invalid target indices", () => {
     for (const cell of [-1, 256, .5, NaN]) expect(() => calculateVelocityInBrowser(survey(), cell)).toThrow();
   });
+  it("propagates independent time noise through the fixed-face estimator", () => {
+    const q = survey(), base = calculateVelocityInBrowser(q, 0), step = 1e-7;
+    let variance = 0;
+    for (let r = 0; r < q.times_s.length; r++) {
+      const perturbed = calculateVelocityInBrowser({ ...q, times_s: q.times_s.map((t, i) => t + (i === r ? step : 0)) });
+      const derivative = (perturbed.velocity_m_s[0][0] - base.velocity_m_s[0][0]) / step;
+      variance += (derivative * q.sigma_s[r]) ** 2;
+    }
+    expect(base.point_spread!.target_conditional_noise_std_m_s).toBeCloseTo(Math.sqrt(variance), 3);
+    expect(base.point_spread!.target_on_bound).toBe(false);
+  });
 });

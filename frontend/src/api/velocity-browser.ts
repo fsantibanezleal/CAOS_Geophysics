@@ -44,6 +44,7 @@ export type BrowserVelocityResult = {
     method: "Fixed-active-set linearized slowness resolution column";
     target_cell: number; response: number[][]; diagonal: number;
     free_cells: number; active_cells: number; units: "1";
+    target_conditional_noise_std_m_s: number; target_on_bound: boolean;
   };
   execution: { location: "browser"; uploaded: false; field_truth_known: false; field_validated: false; heldout_advantage: false };
 };
@@ -314,9 +315,25 @@ export function calculateVelocityInBrowser(request: VelocityRequest, targetCell?
     const values = choleskySolve(face, Float64Array.from(free, i => column[i]));
     const response = new Float64Array(CELLS);
     free.forEach((i, j) => { response[i] = values[j]; });
+    // Propagate independent declared time errors through the same fixed-face
+    // inverse. This is sampling variance of the linear estimator, not a prior
+    // or posterior uncertainty estimate. Active targets have zero derivative.
+    const targetFreeIndex = free.indexOf(targetCell);
+    let noiseVariance = 0;
+    if (targetFreeIndex >= 0) {
+      const dual = choleskySolve(face, Float64Array.from(free, (_, i) => i === targetFreeIndex ? 1 : 0));
+      const fullDual = new Float64Array(CELLS);
+      free.forEach((i, j) => { fullDual[i] = dual[j]; });
+      for (let r = 0; r < n; r++) {
+        const sensitivity = rows[r].pairs.reduce((sum, [i, len]) => sum + len * fullDual[i], 0) / (1000 * request.sigma_s[r]);
+        noiseVariance += sensitivity * sensitivity;
+      }
+    }
     result.point_spread = { method: "Fixed-active-set linearized slowness resolution column", target_cell: targetCell,
       response: Array.from({ length: GRID }, (_, z) => Array.from(response.slice(z * GRID, (z + 1) * GRID))),
-      diagonal: response[targetCell], free_cells: free.length, active_cells: CELLS - free.length, units: "1" };
+      diagonal: response[targetCell], free_cells: free.length, active_cells: CELLS - free.length, units: "1",
+      target_conditional_noise_std_m_s: velocity[targetCell] ** 2 / 1000 * Math.sqrt(noiseVariance),
+      target_on_bound: targetFreeIndex < 0 };
   }
   return result;
 }
