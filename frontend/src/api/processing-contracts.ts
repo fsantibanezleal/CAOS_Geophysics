@@ -48,7 +48,9 @@ export interface MethodEligibility {
   dataset_id: string;
   methods: { method_id: string; eligible: true; lane: string; scope: string; qc_job_id?: string }[];
   unavailable: { method_id: string; eligible: false; lane: string; reason: string;
-    reason_fields: string[]; source_eligible?: boolean; reasons?: string[] }[];
+    reason_fields: string[]; source_eligible?: boolean; reasons?: string[];
+    local_recipe?: { schema: string; status: string; required_inputs: string[]; path_contract: string; commands: string[];
+      acceptance: { method_accepted: boolean; field_validated: boolean; online_admitted: boolean } } }[];
 }
 export interface ProcessingRequest {
   schema: "geophysics.processing-request/v1"; job_id: string; project_id: string;
@@ -240,7 +242,7 @@ export function parseEligibility(value: unknown): MethodEligibility {
       const row = processingObject(item, "method");
       const qc = eligible && row.method_id === M06_METHOD;
       keys(row, ["method_id", "eligible", "lane", eligible ? "scope" : "reason",
-        ...(qc ? ["qc_job_id"] : []), ...(!eligible ? ["reason_fields", "source_eligible", "reasons"].filter(key => key in row) : [])], "method");
+        ...(qc ? ["qc_job_id"] : []), ...(!eligible ? ["reason_fields", "source_eligible", "reasons", "local_recipe"].filter(key => key in row) : [])], "method");
       if (qc) processingId(row.qc_job_id);
       const id = processingText(row.method_id, "method ID");
       if (ids.has(id) || row.eligible !== eligible) fail("duplicate or contradictory eligibility");
@@ -253,6 +255,19 @@ export function parseEligibility(value: unknown): MethodEligibility {
       if (!eligible && row.reasons !== undefined) {
         if (!Array.isArray(row.reasons) || row.reasons.length === 0) fail("method source reasons");
         row.reasons.forEach(reason => processingText(reason, "method source reason"));
+      }
+      if (!eligible && row.local_recipe !== undefined) {
+        const recipe = processingObject(row.local_recipe, "local recipe");
+        keys(recipe, ["schema", "status", "required_inputs", "path_contract", "commands", "acceptance"], "local recipe");
+        if (recipe.schema !== "m04-local-recipe/v1" || recipe.status !== "candidate_only" || id !== "M04") fail("local recipe identity");
+        processingText(recipe.path_contract, "local recipe path contract");
+        for (const list of [recipe.required_inputs, recipe.commands]) {
+          if (!Array.isArray(list) || !list.length) fail("local recipe list");
+          list.forEach(item => processingText(item, "local recipe item"));
+        }
+        const acceptance = processingObject(recipe.acceptance, "local recipe acceptance");
+        keys(acceptance, ["method_accepted", "field_validated", "online_admitted"], "local recipe acceptance");
+        if (Object.values(acceptance).some(value => value !== false)) fail("local recipe acceptance");
       }
       if (id === FLAG_METHOD && eligible && row.lane !== "online_processing") fail("gravity method lane");
     }

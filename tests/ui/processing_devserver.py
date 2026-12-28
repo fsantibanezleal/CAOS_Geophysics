@@ -24,7 +24,8 @@ from app.config import Settings
 from app.server import create_app
 
 ROOT = Path(__file__).resolve().parents[2]
-DIST = (ROOT / "frontend" / "dist").resolve()
+DIST = Path(os.environ.get("GEOPHYSICS_QA_DIST", ROOT / "frontend" / "dist")).resolve()
+PUBLIC = (ROOT / "frontend" / "public").resolve()
 ROUTES = {"", "app", "introduction", "methodology", "implementation", "experiments", "benchmark"}
 
 def main() -> None:
@@ -95,6 +96,16 @@ def main() -> None:
         async def identity():
             return {"harness": "real-processing-api-v1", "worker_started": worker is not None,
                     "m02_enabled": qa_m02}
+
+        @app.get("/__qa/eligibility-waveform")
+        async def eligibility_waveform():
+            # Fixed authored controls only; no caller-selected paths or generation parameters.
+            import base64
+            import json
+            from tests.fixtures.waveform_m08.full_workflow import make_case
+            fixture = make_case("nominal1")
+            return {"request": json.loads(fixture["request"]),
+                    **{key: base64.b64encode(fixture[key]).decode("ascii") for key in ("stationxml", "mseed")}}
 
         @app.get("/__qa/m02-prism-survey")
         async def m02_prism_survey():
@@ -173,6 +184,10 @@ def main() -> None:
             candidate = (DIST / path).resolve()
             if candidate.is_relative_to(DIST) and candidate.is_file():
                 return FileResponse(candidate)
+            if os.environ.get("GEOPHYSICS_QA_DIST"):
+                public = (PUBLIC / path).resolve()
+                if public.is_relative_to(PUBLIC) and public.is_file():
+                    return FileResponse(public)
             if path.rstrip("/") in ROUTES:
                 return FileResponse(DIST / "index.html")
             raise HTTPException(404, "Not found")
