@@ -98,6 +98,21 @@ async function loadFixture(page: import("@playwright/test").Page) {
   await page.getByRole("button", { name: "Verify and inspect" }).click();
 }
 
+test("spatial_coverage_links_original_rows", async ({ page }) => {
+  await loadFixture(page);
+  const coverage = page.getByTestId("m04-spatial-coverage");
+  await expect(coverage.getByRole("img", { name: "Magnetic acquisition coverage by partition" })).toBeVisible();
+  await coverage.getByRole("combobox", { name: "Coverage class" }).selectOption("outer");
+  await expect(coverage.locator("svg g")).toHaveCount(4);
+  await coverage.getByRole("combobox", { name: "Coverage row" }).selectOption("QA-L2-S2");
+  await expect(coverage).toContainText("QA-L2-S2");
+  await expect(page.getByTestId("m04-linked-observation-view").locator("p[aria-live=polite]")).toContainText("QA-L2-S2");
+  await expect(page.getByTestId("m04-line-profile").getByRole("combobox", { name: "Source group" })).toHaveValue("QA-L2");
+  await expect(page.getByTestId("m04-residual-spectrum").getByRole("combobox", { name: "Source group" })).toHaveValue("QA-L2");
+  await page.getByTestId("m04-linked-observation-view").locator('svg g[role="button"]').first().focus();
+  await expect(coverage.getByRole("combobox", { name: "Coverage class" })).toHaveValue("all");
+});
+
 test("linked_physical_views", async ({ browser }) => {
   const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
   const page = await context.newPage(), errors: string[] = [], writes: string[] = [];

@@ -6,6 +6,7 @@ import { MagneticModelVolume } from "./MagneticModelVolume";
 import { residualSpectrum } from "../api/magnetic-spectrum";
 import { MagneticSurveyIntakePreview } from "./MagneticSurveyIntakePreview";
 import { MagneticPredictiveVerdict } from "./MagneticPredictiveVerdict";
+import { MagneticCoverageMap } from "./MagneticCoverageMap";
 
 const MAX_VIEW_BYTES = 64 * 1024 ** 2;
 const number = (value: number, es: boolean) => new Intl.NumberFormat(es ? "es-CL" : "en-US", { maximumSignificantDigits: 7 }).format(value);
@@ -179,8 +180,9 @@ export function MagneticSurveyResultWorkbench({ es, onCurated }: { es: boolean; 
           {resolution.singular_values && <details className="processing-provenance"><summary>{t("Whitened free-face singular values", "Valores singulares de la cara libre blanqueada")}</summary><p>{resolution.singular_values.data.map(value => number(Number(value), es)).join(" · ")}</p></details>}
         </section>}
         <section className="project-note" data-testid="m04-coverage"><h2>{t("Survey coverage by source group", "Cobertura por grupo de origen")}</h2>
+          <MagneticCoverageMap rows={view.rows} selected={selectedRow} onSelect={selectRow} es={es}/>
           <div style={{overflowX:"auto"}}><table className="data-table"><thead><tr><th>{t("Group", "Grupo")}</th><th>{t("Usable / original", "Utilizables / originales")}</th><th>{t("Partition", "Partición")}</th></tr></thead><tbody>
-            {groups.map(id => { const rows = view.rows.filter(row => row.group_id === id), usable = rows.filter(row => row.usable).length; return <tr key={id}><td><button className="btn" aria-pressed={group === id} onClick={() => { setSpectrumGroup(id); setSelectedRow(rows[0]); }}>{id}</button></td><td>{usable} / {rows.length}</td><td>{[...new Set(rows.map(row => row.role))].join(" / ")}</td></tr>; })}
+            {groups.map(id => { const rows = view.rows.filter(row => row.group_id === id), usable = rows.filter(row => row.usable).length; return <tr key={id}><td><button className="btn" aria-pressed={group === id} onClick={() => selectRow(rows[0])}>{id}</button></td><td>{usable} / {rows.length}</td><td>{[...new Set(rows.map(row => row.role))].join(" / ")}</td></tr>; })}
           </tbody></table></div>
         </section>
         <section className="project-note" data-testid="m04-line-profile"><h2>{t("Original line samples", "Muestras originales por línea")}</h2>
