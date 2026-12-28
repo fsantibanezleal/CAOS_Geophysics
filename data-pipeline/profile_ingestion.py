@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import tempfile
+from profile_qc import screen_profile
 
 
 class ProfileIngestionError(ValueError):
@@ -40,29 +41,15 @@ def ingest_profile(record: dict, raw_path: Path, root: Path) -> dict:
     if len(raw) > engine.MAX_INPUT_BYTES or len(raw) != record["expected_bytes"] or _sha(raw) != record["sha256"]:
         raise ProfileIngestionError("original byte count or SHA-256 differs from the source ledger")
 
-    if fmt == "pygimli-ert-ohm":
-        survey = engine.parse_ohm_bytes(raw)
-        arrays = {"sensor_xz_m": survey.sensors_xz_m.tolist(), "abmn_zero_based": survey.abmn.tolist(),
-                  "resistance_ohm": survey.resistance_ohm.tolist()}
-        frame = "local x/z metres; z positive upward, vertical datum unknown"
-        quantity = "signed electrode resistance in ohms"
-    else:
-        survey = engine.parse_sgt_bytes(raw)
-        arrays = {"sensor_xy_m": survey.sensor_xy_m.tolist(), "shot_geophone_zero_based": survey.shot_geophone.tolist(),
-                  "time_s": survey.time_s.tolist()}
-        frame = "local x/y metres by provider convention; vertical sign and datum unknown"
-        quantity = "first-arrival time in seconds by provider convention"
-
+    screen = screen_profile(raw, fmt)
     implementation = {"adapter_sha256": _sha(Path(__file__).read_bytes()),
+                      "screen_sha256": _sha(Path(__file__).with_name("profile_qc.py").read_bytes()),
                       "parser_sha256": _sha(Path(engine.__file__).read_bytes())}
     dataset = {
         "schema": "inverse-earth.local-profile-qc/v1",
         "source": {key: record[key] for key in ("source_id", "format", "sha256", "expected_bytes",
                                                   "rights_decision", "rights_statement", "citation")},
-        "implementation": implementation, "coordinate_frame": frame, "quantity": quantity,
-        "arrays": arrays, "qc": engine.qc(survey),
-        "uncertainty": {"status": "not_supplied", "values": None},
-        "inversion_performed": False, "model_eligible": False,
+        "implementation": implementation, **screen,
         "limitations": "QC flags retain all rows. Instrument uncertainty and complete datum are not supplied; "
                        "no geological truth or inversion is inferred. Local use only, no raw redistribution.",
     }

@@ -33,8 +33,8 @@ AIF-010 was exercised against the pinned local originals. Slagdump yielded 38 se
 and 222 measurements, with no reciprocal pairs. Koenigsee yielded 63 sensors and
 714 picks, with no reciprocal pairs. Both derivatives remained ineligible for modelling
 and contained no fabricated uncertainty. The local content-addressed derivative hashes
-were `b2716fac9ff3c709ccc097e96a88ed31becf10621474e8a78306573c09ab8cc3`
-and `92ae95b1f1b9faaa09d8a69e8b1a6f8790aba1a1a52911f7bee12fa2d1a19259`, respectively.
+were `921ad94e6a356cafb4b74a74ec9e57a2d18a37da6f4a87da8c8503be0ecea05e`
+and `79a91c2f82b9178f7b30459241e91d223498e7256ec8e1316e633628143c72c9`, respectively.
 These files remain in the external data root. The hashes identify these exact derivatives
 and change when the bound implementation changes. Focused tests cover dispatch,
 original hash rejection, repeat verification and derivative tampering.

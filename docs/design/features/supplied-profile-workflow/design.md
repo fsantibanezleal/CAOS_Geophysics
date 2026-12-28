@@ -146,3 +146,18 @@ Original-byte bindings and exact selected values export as an inspection sidecar
 not a re-signed producer bundle. Test-first byte/tamper/array/fold controls,
 actual producer files and real browser phone/desktop/theme/language inspection
 are required, independently of the original physical numerical receipts.
+# Browser QC lane
+
+The public workbench also accepts original Wenner `.ohm` and first-arrival `.sgt`
+files up to 1,000,000 bytes for local QC. Visitors declare source, rights,
+coordinate frame, vertical convention and units. The shared `profile_qc.py`
+calls the same strict byte parsers and QC used by local ingestion. The browser
+worker loads Pyodide and NumPy from the runtime CDN, keeps the original in memory,
+and returns a source-bound receipt with all rows, flags and implementation hashes.
+The browser verifies the original hash before displaying or exporting the result.
+Changing inputs cancels the worker and invalidates the displayed result.
+
+This lane produces no inverse, assumed error values, field acceptance or independent
+rights verification. It does not replace the explicit local solver workflow or its
+separate held-out tests. Runtime downloads require network access, while the file
+and its declarations are processed in the browser.
