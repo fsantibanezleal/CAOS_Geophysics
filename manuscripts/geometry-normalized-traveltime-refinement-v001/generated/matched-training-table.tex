@@ -1,0 +1,16 @@
+\begin{table}[htbp]\centering\small
+\caption{Learned-to-reference ratios of mean case errors for the operator-matched synthetic study, by held-out cohort and measurement space.}
+\label{tab:matched-training}\begin{tabular}{lrrr}\toprule
+Cohort & Cases & Velocity & Time \\ \midrule
+In distribution & 160 & 0.889310 & 0.968634 \\
+Family shift & 80 & 0.980306 & 1.002817 \\
+Acquisition shift & 80 & 0.880786 & 0.969806 \\
+Joint shift & 160 & 0.978992 & 0.998331 \\
+\bottomrule\end{tabular}\end{table}
+\begin{table}[htbp]\centering\small
+\caption{Joint-shift ratios and post hoc paired percentile intervals across realizations, conditional on the selected operator-matched checkpoint.}
+\label{tab:matched-intervals}\begin{tabular}{lrrr}\toprule
+Metric & Ratio & Lower & Upper \\ \midrule
+Velocity & 0.978992 & 0.973388 & 0.983939 \\
+Observed-pick time & 0.998331 & 0.983642 & 1.012594 \\
+\bottomrule\end{tabular}\end{table}
