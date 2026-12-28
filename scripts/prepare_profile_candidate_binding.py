@@ -83,12 +83,9 @@ def check_source_contract(raw: bytes) -> None:
         raise ValueError("unsupported profile source contract")
 
 
-def prepare(repo: Path, revision: str, release: Path, release_sha256: str, output: Path) -> dict:
-    repo, release, output = map(plain_path, (repo, release, output))
-    if not re.fullmatch(r"[0-9a-f]{40}", revision) or not re.fullmatch(r"[0-9a-f]{64}", release_sha256):
-        raise ValueError("full revision and release SHA-256 required")
-    if output.exists() or not output.parent.is_dir() or output.is_relative_to(repo):
-        raise ValueError("new output outside the repository required")
+def verify_commit(repo: Path, revision: str) -> None:
+    if not re.fullmatch(r"[0-9a-f]{40}", revision):
+        raise ValueError("full revision required")
     if git(repo, "cat-file", "-t", revision).strip() != b"commit":
         raise ValueError("revision must identify a commit")
     commit_size = int(git(repo, "cat-file", "-s", revision))
@@ -98,18 +95,34 @@ def prepare(repo: Path, revision: str, release: Path, release_sha256: str, outpu
     if (len(commit) != commit_size or hashlib.sha1(
             b"commit " + str(len(commit)).encode() + b"\0" + commit).hexdigest() != revision):
         raise ValueError("Git commit identity differs")
+
+
+def prepare(repo: Path, revision: str, release: Path, release_sha256: str, output: Path,
+            *, base_revision: str | None = None) -> dict:
+    repo, release, output = map(plain_path, (repo, release, output))
+    if not re.fullmatch(r"[0-9a-f]{64}", release_sha256):
+        raise ValueError("release SHA-256 required")
+    if output.exists() or not output.parent.is_dir() or output.is_relative_to(repo):
+        raise ValueError("new output outside the repository required")
+    verify_commit(repo, revision)
+    bound_revision = base_revision or revision
+    if base_revision:
+        verify_commit(repo, base_revision)
+        if base_revision == revision:
+            raise ValueError("overlay must differ from base")
+        git(repo, "merge-base", "--is-ancestor", base_revision, revision)
     if release.stat().st_size > 4 * 1024**2:
         raise ValueError("release manifest exceeds bound")
     raw = release.read_bytes()
     if sha(raw) != release_sha256:
         raise ValueError("release manifest digest differs")
     manifest = json.loads(raw, object_pairs_hook=unique_object)
-    if manifest.get("source_revision") != revision or type(manifest.get("source")) is not dict:
+    if manifest.get("source_revision") != bound_revision or type(manifest.get("source")) is not dict:
         raise ValueError("release source revision differs")
-    blobs = {name: source_blob(repo, revision, name) for name in SOURCE_FILES}
-    check_source_contract(blobs["app/profile_linux_exec.py"])
+    base_blobs = {name: source_blob(repo, bound_revision, name) for name in SOURCE_FILES}
+    check_source_contract(base_blobs["app/profile_linux_exec.py"])
     coverage = {}
-    for name, body in blobs.items():
+    for name, body in base_blobs.items():
         record = manifest["source"].get(name)
         if record is None and name == LEDGER:
             coverage[name] = "git_only"
@@ -118,6 +131,9 @@ def prepare(repo: Path, revision: str, release: Path, release_sha256: str, outpu
             coverage[name] = "release_and_git"
         else:
             raise ValueError("release source binding differs: " + name)
+    blobs = ({name: source_blob(repo, revision, name) for name in SOURCE_FILES}
+             if base_revision else base_blobs)
+    check_source_contract(blobs["app/profile_linux_exec.py"])
     proposal = {
         "schema": "geophysics.profile-candidate-source-proposal/v1",
         "source_revision": revision, "release_sha256": release_sha256,
@@ -125,6 +141,10 @@ def prepare(repo: Path, revision: str, release: Path, release_sha256: str, outpu
         "coverage": coverage, "installation_authorized": False,
         "protected_host_qualified": False, "production_activated": False,
     }
+    if base_revision:
+        proposal.update(schema="geophysics.profile-candidate-overlay/v1", base_revision=base_revision,
+                        qualification_only=True,
+                        overlay_files=sorted(name for name in SOURCE_FILES if blobs[name] != base_blobs[name]))
     output.mkdir()
     source = output / "source"
     for name, body in blobs.items():
@@ -146,9 +166,11 @@ def main() -> None:
     parser.add_argument("--revision", required=True)
     parser.add_argument("--release-manifest", type=Path, required=True)
     parser.add_argument("--release-sha256", required=True)
+    parser.add_argument("--base-revision", help="qualify a Git-bound overlay on the pinned base release only")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
-    proposal = prepare(args.repository, args.revision, args.release_manifest, args.release_sha256, args.output)
+    proposal = prepare(args.repository, args.revision, args.release_manifest, args.release_sha256, args.output,
+                       base_revision=args.base_revision)
     print(json.dumps({"source_revision": proposal["source_revision"], "source_files": len(SOURCE_FILES),
                       "installation_authorized": False}, sort_keys=True))
 

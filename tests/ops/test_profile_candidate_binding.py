@@ -99,3 +99,20 @@ def test_git_replace_cannot_change_the_unbundled_ledger(candidate):
     git("replace", rev, replacement)
     binding.prepare(repo, rev, release, digest(release.read_bytes()), out)
     assert (out / "source" / binding.LEDGER).read_bytes() == bodies[binding.LEDGER]
+
+
+def test_overlay_is_bound_to_both_base_release_and_new_commit(candidate):
+    repo, base, release, bodies, out = candidate
+    (repo / "data-pipeline/ert.py").write_bytes(b"candidate source\n")
+    def git(*args):
+        return subprocess.run(["git","-C",str(repo),*args],capture_output=True,check=True).stdout
+    git("add","data-pipeline/ert.py")
+    git("-c","user.name=Test","-c","user.email=test@example.org","-c","commit.gpgsign=false","commit","-qm","overlay")
+    revision = git("rev-parse","HEAD").decode().strip()
+    result = binding.prepare(repo,revision,release,digest(release.read_bytes()),out,base_revision=base)
+    assert result["qualification_only"] is True and result["production_activated"] is False
+    assert result["base_revision"] == base and result["source_revision"] == revision
+    assert result["overlay_files"] == ["data-pipeline/ert.py"]
+    assert (out/"source/data-pipeline/ert.py").read_bytes() == b"candidate source\n"
+    with pytest.raises(ValueError,match="overlay must differ"):
+        binding.prepare(repo,base,release,digest(release.read_bytes()),out.with_name("other"),base_revision=base)

@@ -238,3 +238,11 @@ global launch lock still serializes launches across installations.
    that no candidate launch or retained custody requires them. Preserve receipts,
    custody and the active installation. A new candidate requires a fresh
    verified installation; do not overwrite an existing candidate binding.
+
+For focused host qualification before a full release build, the proposal tool
+also accepts `--base-revision FULL_BASE_SHA` with `--revision FULL_CANDIDATE_SHA`.
+The pinned release manifest must identify the base revision. The tool verifies
+the base release source against Git, requires the candidate to descend from the
+base, and records every changed source file from the exact candidate commit.
+This produces a qualification-only overlay, not a release manifest or deployment
+approval. Record its digest and changed-file list with the host receipt.
