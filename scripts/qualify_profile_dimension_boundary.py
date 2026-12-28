@@ -17,7 +17,7 @@ CONFIG_SHA = "51743035ff63a6ff02c8c67676f8cb9009dd38016a9ffe762de63f8d9c502c71"
 BINDING_SHA = "cbb6337d13f283afb2e253da0fab8a3ce709e3f895e3ee31a023ca6bcd9eefb0"
 METHODS = {"ert_ohm": (512, 4096), "traveltime_sgt": (1024, 4096)}
 STAGE = "binding"
-STAGES = {"binding","imports","parse","login","admission","execute","export"}
+STAGES = {"binding","imports","parse","setup","startup","login","admission","execute","recovery","export"}
 
 
 def sha(raw):
@@ -104,8 +104,10 @@ def worker(overlay, method):
         require(len(traveltime.shot_splits(parsed, policy="supplied-whole-shot/v1")) == 2)
     async def capture(*_):
         raise ValueError("unexpected_message")
+    STAGE = "setup"
     settings = driver.settings_for(config)
     app = create_app(settings, capture)
+    STAGE = "startup"
     with TestClient(app) as client:
         harness = ApiHarness(client, app, settings, [])
         STAGE = "login"
@@ -124,8 +126,15 @@ def worker(overlay, method):
         require(driver.finish(child) == job)
         state = client.get(path+"/"+job).json()
         if state["state"] == "failed":
+            STAGE = "recovery"
+            import asyncio
+            from app.worker import _worker_lock
+            from app.profile_linux_recovery import recover_job
+            with _worker_lock(settings.data_dir):
+                manifest = asyncio.run(recover_job(settings,job))
             print(json.dumps(dict(method=method, job_id=job, sensors=sensors, measurements=count,
-                                  input_bytes=len(raw), input_sha256=sha(raw), state="failed"),
+                                  input_bytes=len(raw), input_sha256=sha(raw), state="failed",
+                                  archived=True, archive_sha256=sha(canonical_bytes(manifest))),
                              sort_keys=True),flush=True)
             return
         require(state["state"] == "succeeded")

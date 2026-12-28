@@ -32,11 +32,13 @@ claimed. The outer control receipt
 `control-5029b2fc-dimension-ert_ohm-0bf1b61164bd.json` has SHA-256
 `2255d98e6852dd8a0da453ce0cb3379750217dd12ebd4e61700db6b617169003`.
 
-The first traveltime attempt exited before creating an asset or job.
-Its outer receipt has SHA-256
-`923701fd397ec8b51e175ff99bd332ffce708976c5c82eb7812b257475d589ce`.
-The original driver discarded its failure stage. The revised driver records
-fixed stage codes and preserves failed scientific job receipts.
+The traveltime attempts exited before creating an asset or job. Their outer
+receipts have SHA-256 `923701fd397ec8b51e175ff99bd332ffce708976c5c82eb7812b257475d589ce`,
+`114edb1e26578158bf30b4d637ea418a761ff90297669fd2a16523e15d8729ab` and
+`c9646bb7714c39207e7db095f4cf8e7c5ebb95cc7965afa74fed5a66df0b5313`. Startup refused the preserved ERT
+`.job-staging` entry. The exact failed job was then archived under the
+worker lock using `recover_job`, with its state unchanged. The revised
+driver records fixed stages and archives failed jobs before returning.
 
 The ERT upper-dimensional resource gate remains failed. The existing byte-only
 preflight estimate does not bound native solver allocations. Further work
