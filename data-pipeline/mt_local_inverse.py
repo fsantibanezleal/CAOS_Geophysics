@@ -6,7 +6,7 @@ authenticated M05/M06 receipt. It never accepts a geological truth model.
 import numpy as np
 
 from edi import preview_edi
-from electromagnetics import invert_mt, bootstrap_mt
+from electromagnetics import invert_mt, bootstrap_mt, impedance
 
 
 def _fit(h, f, z, sigma, active, initial, beta, seed):
@@ -66,6 +66,20 @@ def preview_inverse(path, options, parameters):
     ]
     uncertainty = bootstrap_mt(run["model"], h, f, sigma, active=active, initial=selected,
                                beta=beta, samples=samples, seed=seed+1)
+    # Zyx was not fitted or used to select a start. Preserve its independent
+    # component comparison with the sign convention used by the 1D model.
+    other = screen["observed"]["yx"]
+    other_z = np.asarray(other["real"]) + 1j*np.asarray(other["imag"])
+    other_sigma = np.asarray(other["sigma_real_imag_ohm"])
+    residual = (impedance(run["model"], h, f) - other_z) / other_sigma
+    component_check = {
+        "component": "sign-corrected Zyx",
+        "training_wrms": float(np.sqrt(np.mean(abs(residual[active])**2)/2)),
+        "withheld_wrms": float(np.sqrt(np.mean(abs(residual[~active])**2)/2)),
+        "real_residual_sigma": residual.real.tolist(),
+        "imag_residual_sigma": residual.imag.tolist(),
+        "used_for_selection": False,
+    }
     result = {key: run[key] for key in ("model", "predicted", "metrics", "solver",
                                        "identifiability", "state", "objective")}
     result["uncertainty"] = uncertainty
@@ -79,6 +93,7 @@ def preview_inverse(path, options, parameters):
             "starts": trials, "selected_start_ohm_m": selected, "halfspace_baseline": baseline,
             "beta_sensitivity": {"beta": alternate_beta, **beta_fit},
             "thickness_sensitivity": thickness_fits,
+            "other_component_check": component_check,
             "uncertainty_limit": "Conditional parametric bootstrap at fixed thickness and noise model; not geological truth or posterior coverage.",
             "acceptance": "Exploratory only; official parser and authenticated M05/M06 gates remain required.",
         },

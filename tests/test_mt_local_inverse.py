@@ -17,6 +17,9 @@ def test_halfspace_preview_matches_independent_analytic_target():
     assert result["inverse"]["model"][0] == pytest.approx(100, rel=1e-8)
     assert result["inverse"]["metrics"]["withheld_component_wrms"] < 1e-8
     assert result["inverse"]["uncertainty"]["completed"] == 20
+    other = result["evaluation_protocol"]["other_component_check"]
+    assert other["withheld_wrms"] < 1e-8 and other["used_for_selection"] is False
+    assert len(result["evaluation_protocol"]["starts"]) == 3
     assert result["official_parser_verified"] is False and result["truth"] is None
     assert result["screen"]["one_d_inversion_eligible"] is False
     assert sum(result["evaluation_protocol"]["training_mask"]) < len(result["screen"]["frequencies_hz"])
