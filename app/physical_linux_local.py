@@ -23,7 +23,9 @@ import threading
 import time
 
 from app.physical_contract import CORRECTION, TRANSFORM, canonical, digest, fields, require, sha, uuid
-from app.physical_dispatcher import PhysicalScientificSupervisor, ScientificBinding, ScientificExecution
+from app.physical_dispatcher import (
+    PhysicalScientificSupervisor, ScientificBinding, ScientificExecution, ScientificStopped,
+)
 
 ROOT = Path(__file__).resolve().parents[1]
 LAUNCHER = ROOT/'scripts/physical_local_child.py'
@@ -98,8 +100,9 @@ def _platform():
     return sys.platform == 'linux' and platform.machine() == 'x86_64'
 
 
-def _run(binding, prepared, files, stop):
+def _run(binding, prepared, files, stop, extinct):
     """Own and reap the only child before returning, including on failure."""
+    extinct.set()  # Preflight has not started a child.
     require(_platform(), 'physical_local_platform')
     request = prepared['request']
     job_id = uuid(request['job_id'])
@@ -119,12 +122,17 @@ def _run(binding, prepared, files, stop):
                str(limits['rss_bytes']), str(limits['cpu_ms']), str(limits['scratch_bytes'])]
     require(not stop.is_set(), 'physical_local_cancelled')
     started = time.monotonic_ns()
-    process = subprocess.Popen(command, cwd=stage, env=env, stdin=subprocess.DEVNULL,
-                               stdout=subprocess.PIPE, stderr=subprocess.PIPE, start_new_session=True,
-                               close_fds=True)
+    selector = selectors.DefaultSelector()
+    extinct.clear()
+    try:
+        process = subprocess.Popen(command, cwd=stage, env=env, stdin=subprocess.DEVNULL,
+                                   stdout=subprocess.PIPE, stderr=subprocess.PIPE, start_new_session=True,
+                                   close_fds=True)
+    except BaseException:
+        selector.close()
+        raise  # No positive termination proof from an uncertain launch.
     buffers = [bytearray(), bytearray()]
     usage = status = None
-    selector = selectors.DefaultSelector()
     try:
         for index, stream in enumerate((process.stdout, process.stderr)):
             os.set_blocking(stream.fileno(), False)
@@ -155,6 +163,7 @@ def _run(binding, prepared, files, stop):
                 pass
             _, status, usage = os.wait4(process.pid, 0)
             process.returncode = os.waitstatus_to_exitcode(status)
+        extinct.set()
         selector.close()
         process.stdout.close()
         process.stderr.close()
@@ -194,28 +203,56 @@ class LinuxLocalScientificSupervisor(PhysicalScientificSupervisor):
     async def execute(self, prepared, files, cancelled):
         request = prepared['request']
         manifest = request['module_manifest']
-        binding = self.authority.authorize(request['method_id'], {digest(manifest): manifest})
-        require(type(binding) is LinuxRuntimeBinding and binding.scientific.manifest == manifest and
-                binding.scientific.admission_receipt_sha256 == request['admission_receipt_sha256'],
-                'physical_local_admission_changed')
+        try:
+            binding = self.authority.authorize(request['method_id'], {digest(manifest): manifest})
+            require(type(binding) is LinuxRuntimeBinding and binding.scientific.manifest == manifest and
+                    binding.scientific.admission_receipt_sha256 == request['admission_receipt_sha256'],
+                    'physical_local_admission_changed')
+        except Exception as error:
+            # No launch has been attempted at this boundary.
+            raise ScientificStopped(digest(request), request['admission_receipt_sha256'],
+                                    'physical_execution_failed') from error
         stop = threading.Event()
-        pending = asyncio.create_task(asyncio.to_thread(_run, binding, prepared, files, stop))
+        extinct = threading.Event()
+        finished = threading.Event()
+
+        def run_owned():
+            try:
+                return _run(binding, prepared, files, stop, extinct)
+            finally:
+                finished.set()
+
+        # Schedule immediately. The executor future is not an independently
+        # cancellable task, and the thread's completion is checked separately.
+        pending = asyncio.get_running_loop().run_in_executor(None, run_owned)
         try:
             while not pending.done():
                 if await cancelled():
                     stop.set()
                 await asyncio.wait((pending,), timeout=0.05)
             return pending.result()
-        except BaseException:
+        except BaseException as error:
+            task_cancelled = isinstance(error, asyncio.CancelledError)
             stop.set()
             # Do not release worker custody while the native child remains live.
-            while not pending.done():
+            while not finished.is_set():
                 try:
                     await asyncio.shield(pending)
                 except asyncio.CancelledError:
+                    try:
+                        await asyncio.sleep(0.01)
+                    except asyncio.CancelledError:
+                        pass
                     continue
                 except BaseException:
                     break
-            if not pending.cancelled():
+            if pending.done() and not pending.cancelled():
                 pending.exception()
+            if extinct.is_set() and isinstance(error, (Exception, asyncio.CancelledError)):
+                code = ('physical_child_interrupted' if task_cancelled else
+                        'physical_cancelled' if str(error) == 'physical_local_cancelled' else
+                        'physical_wall_limit' if str(error) == 'physical_local_wall_limit' else
+                        'physical_execution_failed')
+                raise ScientificStopped(digest(request), binding.scientific.admission_receipt_sha256,
+                                        code, task_cancelled=task_cancelled) from error
             raise

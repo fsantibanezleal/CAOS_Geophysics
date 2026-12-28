@@ -14,6 +14,7 @@ from app.physical_contract import require
 
 _BUSY = 'physical_native_operation_running'
 _NAMES = frozenset(('classify_snapshot','project_inventory','observe_receipt','save_current_tombstone',
+    'retire_incomplete_physical_transaction',
     'reserve_physical_job_transaction','prepare_physical_stage','seal_physical_job_transaction',
     'reserve_stage_publication_transaction','install_stage_publication',
     'prepare_project_deletion','retire_project_forest_relations','retire_project_forest_families','transfer_project_deletion',
@@ -27,6 +28,9 @@ _NAMES = frozenset(('classify_snapshot','project_inventory','observe_receipt','s
 
 def _operation(name):
     require(type(name) is str and name in _NAMES,'physical_async_operation')
+    if name == 'retire_incomplete_physical_transaction':
+        from app.physical_incomplete import retire_incomplete_physical_transaction
+        return retire_incomplete_physical_transaction
     if name in ('reserve_physical_job_transaction','seal_physical_job_transaction'):
         from app import physical_job_intake
         return getattr(physical_job_intake,name)

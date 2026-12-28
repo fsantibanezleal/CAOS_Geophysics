@@ -5,6 +5,7 @@ independent of the module registry and never comes from an HTTP request.
 """
 
 from abc import ABC, abstractmethod
+import asyncio
 from dataclasses import dataclass
 import time
 from uuid import uuid4
@@ -32,6 +33,16 @@ class ScientificExecution:
     metrics: dict
     stdout: bytes
     stderr: bytes
+
+
+class ScientificStopped(Exception):
+    """Supervisor proved the bound child extinct without a publishable result."""
+    def __init__(self, request_sha256, admission_receipt_sha256, error_code, *, task_cancelled=False):
+        super().__init__(error_code)
+        self.request_sha256 = request_sha256
+        self.admission_receipt_sha256 = admission_receipt_sha256
+        self.error_code = error_code
+        self.task_cancelled = task_cancelled
 
 
 class PhysicalScientificSupervisor(ABC):
@@ -162,28 +173,62 @@ async def dispatch_m01_once(settings, sessions, physical, worker_id):
         async def native(operation, **kwargs):
             physical.leases.require_held()
             physical.worker.require_processing_held()
-            await session.execute(text('BEGIN IMMEDIATE'))
-            value = await run_native_transaction(session, operation, files=physical.leases.files, **kwargs)
-            await session.commit()
-            return value
+            try:
+                await session.execute(text('BEGIN IMMEDIATE'))
+                value = await run_native_transaction(session, operation, files=physical.leases.files, **kwargs)
+                await session.commit()
+                return value
+            except BaseException:
+                await session.rollback()
+                raise
 
-        prepared = await native('prepare_physical_stage', owner_id=owner, project_id=project,
-                                job_id=job_id, batch_id=batch)
-        # The supervisor owns cancellation and containment through proven extinction.
-        execution = await physical.scientific_supervisor.execute(
-            prepared, physical.leases.files, lambda: _cancel_requested(sessions, job_id))
-        require(type(execution) is ScientificExecution and
-                execution.request_sha256 == digest(prepared['request']) and
-                execution.admission_receipt_sha256 == binding.admission_receipt_sha256,
-                'physical_dispatch_execution_binding')
-        physical.leases.require_held()
-        physical.worker.require_processing_held()
-        metrics = execution.metrics
-        await excluded_read(complete_physical_stage, physical.leases.files, prepared,
-            version=prepared['proposed_version'], metrics=metrics,
-            stdout=execution.stdout, stderr=execution.stderr)
-        await native('seal_physical_job_transaction', owner_id=owner, project_id=project,
-                     job_id=job_id, batch_id=batch, sealed_us=time.time_ns()//1000)
+        safe_to_retire = True  # No scientific child has been launched yet.
+        try:
+            prepared = await native('prepare_physical_stage', owner_id=owner, project_id=project,
+                                    job_id=job_id, batch_id=batch)
+            safe_to_retire = False
+            execution = await physical.scientific_supervisor.execute(
+                prepared, physical.leases.files, lambda: _cancel_requested(sessions, job_id))
+            require(type(execution) is ScientificExecution and
+                    execution.request_sha256 == digest(prepared['request']) and
+                    execution.admission_receipt_sha256 == binding.admission_receipt_sha256,
+                    'physical_dispatch_execution_binding')
+            safe_to_retire = True
+            physical.leases.require_held()
+            physical.worker.require_processing_held()
+            metrics = execution.metrics
+            await excluded_read(complete_physical_stage, physical.leases.files, prepared,
+                version=prepared['proposed_version'], metrics=metrics,
+                stdout=execution.stdout, stderr=execution.stderr)
+            await native('seal_physical_job_transaction', owner_id=owner, project_id=project,
+                         job_id=job_id, batch_id=batch, sealed_us=time.time_ns()//1000)
+        except (Exception, asyncio.CancelledError) as error:
+            code = 'physical_child_interrupted' if isinstance(error, asyncio.CancelledError) else 'physical_execution_failed'
+            task_cancelled = isinstance(error, asyncio.CancelledError)
+            if isinstance(error, ScientificStopped):
+                require(error.request_sha256 == digest(prepared['request']) and
+                        error.admission_receipt_sha256 == binding.admission_receipt_sha256 and
+                        error.error_code in ('physical_cancelled', 'physical_child_interrupted',
+                                             'physical_execution_failed', 'physical_wall_limit',
+                                             'physical_cpu_limit', 'physical_memory_limit', 'physical_scratch_limit'),
+                        'physical_dispatch_stop_binding')
+                safe_to_retire = True
+                code, task_cancelled = error.error_code, error.task_cancelled
+            if not safe_to_retire:
+                raise  # An unproven child or mismatched receipt retains the reservation.
+            if code == 'physical_cancelled' and not await _cancel_requested(sessions, job_id):
+                code = 'physical_child_interrupted'
+            try:
+                await native('retire_incomplete_physical_transaction', owner_id=owner, project_id=project,
+                    job_id=job_id, batch_id=batch, error_code=code, finished_at=utcnow().isoformat(sep=' '),
+                    finished_us=time.time_ns()//1000)
+            except Exception as recovery_error:
+                error.add_note('Physical custody retained: '+type(recovery_error).__name__)
+                raise error from recovery_error
+            if task_cancelled:
+                raise asyncio.CancelledError() from error
+            await session.refresh(job)
+            return job
         if await _cancel_requested(sessions, job_id):
             terminal_metrics = {k: metrics[k] for k in ('wall_ms', 'cpu_ms', 'peak_rss_bytes')}
             terminal_metrics['scratch_bytes'] = metrics['scratch_peak_bytes']
