@@ -1,0 +1,22 @@
+{
+  "schema": "geophysics.gate-receipt/v1",
+  "requirement": "R-012",
+  "gate": "frontend/e2e/routes-shell.spec.ts",
+  "verdict": "pass",
+  "source_revision": "693582fa8ec4c4057610e4343d2a9c2e30c21c59",
+  "measured_at": "2026-12-28T02:36:52.936944+00:00",
+  "command": [
+    "node",
+    "node_modules/@playwright/test/cli.js",
+    "test",
+    "-c",
+    "playwright.r012-r013.config.ts"
+  ],
+  "gate_sha256": "3af8c42edd07707acf0277399ba02d99515931b2e76a27135eff86537f587984",
+  "outputs": [
+    {
+      "path": "docs/validation/r012-r015-693582fa-results.json",
+      "sha256": "df31a03b74ae8e9bf50aadbe0ccbf67006d78bbe1279e984c3a8d5e8072b7cc5"
+    }
+  ]
+}

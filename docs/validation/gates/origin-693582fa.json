@@ -1,0 +1,21 @@
+{
+  "schema": "geophysics.gate-receipt/v1",
+  "requirement": "R-012",
+  "gate": "scripts/check_single_origin.py::main",
+  "verdict": "pass",
+  "source_revision": "693582fa8ec4c4057610e4343d2a9c2e30c21c59",
+  "measured_at": "2026-12-28T02:36:52.936944+00:00",
+  "command": [
+    "py",
+    "-3.13",
+    "-B",
+    "scripts/check_single_origin.py"
+  ],
+  "gate_sha256": "f64b743976235100b9d8590332f9129cf0b8c3a34124e48202269ca8e8b72fb2",
+  "outputs": [
+    {
+      "path": "docs/validation/r012-r015-693582fa-results.json",
+      "sha256": "df31a03b74ae8e9bf50aadbe0ccbf67006d78bbe1279e984c3a8d5e8072b7cc5"
+    }
+  ]
+}
