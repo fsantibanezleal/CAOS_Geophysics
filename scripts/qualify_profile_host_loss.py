@@ -77,9 +77,9 @@ def process_identity(pid, job):
         raise
 
 
-def intervene(job, mode):
+def intervene(job, mode, worker_unit=None, overlay=None):
     global PHASE
-    require(valid_id(job) and mode in ('guardian', 'launcher', 'child'))
+    require(valid_id(job) and mode in ('guardian', 'launcher', 'child', 'caller'))
     service = 'geophysics-profile-' + job + '.service'
     scope = 'geophysics-profile-guardian-' + job + '.scope'
     deadline = time.monotonic() + 90
@@ -94,7 +94,7 @@ def intervene(job, mode):
                 if os.readlink(f'/proc/{pid}/cwd') != str(CUSTODY/job/'scratch'):
                     time.sleep(.1)
                     continue
-                if mode == 'child':
+                if mode in ('child', 'caller'):
                     PHASE = 'child_identity'
                     fd = os.pidfd_open(pid)
                     try:
@@ -115,8 +115,22 @@ def intervene(job, mode):
                                 re.search(rf'^Uid:\s+{uid}\s+{uid}\s+{uid}\s+{uid}$', status, re.M) and
                                 re.search(r'^NoNewPrivs:\s+1$', status, re.M) and
                                 not select.select([fd], [], [], 0)[0] and show(service)['MainPID'] == str(pid))
-                        PHASE = 'child_signal'
-                        signal.pidfd_send_signal(fd, signal.SIGKILL)
+                        if mode == 'caller':
+                            require(worker_unit == 'geophysics-profile-loss-'+overlay[:12]+'-caller.service')
+                            worker_pid = int(show(worker_unit)['MainPID'])
+                            worker_fd = os.pidfd_open(worker_pid)
+                            try:
+                                worker_args = Path(f'/proc/{worker_pid}/cmdline').read_bytes().rstrip(b'\0').split(b'\0')
+                                require(worker_args[-3:] == [str(Path(__file__).resolve()).encode(), b'worker', overlay.encode()] and
+                                        not select.select([worker_fd], [], [], 0)[0] and
+                                        show(worker_unit)['MainPID'] == str(worker_pid))
+                                PHASE = 'caller_stop'
+                                subprocess.run(['/usr/bin/systemctl','stop',worker_unit], check=True, timeout=30)
+                            finally:
+                                os.close(worker_fd)
+                        else:
+                            PHASE = 'child_signal'
+                            signal.pidfd_send_signal(fd, signal.SIGKILL)
                     finally:
                         os.close(fd)
                     return
@@ -193,7 +207,7 @@ def worker(overlay):
         print(json.dumps(dict(event='done', job_id=job, error_code=state['error']['code'], recovered=recovered)), flush=True)
 
 
-def recover_worker(overlay, interrupted=False):
+def recover_worker(overlay, interrupted=False, dynamic_job=None):
     require(sha(Path(__file__).read_bytes()) == overlay and os.geteuid() != 0)
     sys.path[:0] = [str(BASE/'source'), str(BASE/'source/tests/api')]
     driver = module_at('control_driver', BASE/'source/scripts/profile_host_controls_driver.py')
@@ -204,9 +218,10 @@ def recover_worker(overlay, interrupted=False):
     from app.worker import _worker_lock
     from app.profile_incomplete_recovery import recover_incomplete_job
     settings = driver.settings_for(config)
-    job = INTERRUPTED_JOB if interrupted else LOST_JOB
+    job = dynamic_job or (INTERRUPTED_JOB if interrupted else LOST_JOB)
+    require(valid_id(job))
     with _worker_lock(settings.data_dir):
-        if interrupted:
+        if interrupted or dynamic_job:
             from sqlalchemy import select
             from sqlalchemy.ext.asyncio import async_sessionmaker
             from app.database import make_engine
@@ -220,12 +235,16 @@ def recover_worker(overlay, interrupted=False):
                     await engine.dispose()
             require(asyncio.run(running()) == [job])
             asyncio.run(driver.mark_interrupted(settings))
-        manifest = asyncio.run(recover_incomplete_job(settings, job))
-    require(manifest['job_id'] == job)
+        stage = settings.data_dir/'.job-staging'/job
+        if dynamic_job and (stage/'linux-execution.json').exists():
+            driver.recover(settings, config, job)
+        else:
+            manifest = asyncio.run(recover_incomplete_job(settings, job))
+            require(manifest['job_id'] == job)
     print(json.dumps(dict(job_id=job, archived=True, science_admitted=False)), flush=True)
 
 
-def root(overlay, recovery_only=False, child_only=False, interrupted=False):
+def root(overlay, recovery_only=False, child_only=False, interrupted=False, caller_only=False):
     require(os.geteuid() == 0 and sys.flags.isolated and sys.dont_write_bytecode)
     require(sha(Path(__file__).read_bytes()) == overlay)
     old = BASE.parent/'ha05-b0f6cf91-r3'
@@ -257,7 +276,7 @@ def root(overlay, recovery_only=False, child_only=False, interrupted=False):
         require(any(r['mode'] == 'launcher' and r['job_id'] == LOST_JOB and not r['recovered']
                     for r in json.loads(prior)['controls']))
         require(not (CUSTODY/(LOST_JOB+'.receipt.json')).exists())
-    for mode in (('recover',) if recovery_only else ('child',) if child_only else ('guardian', 'launcher')):
+    for mode in (('recover',) if recovery_only else ('caller',) if caller_only else ('child',) if child_only else ('guardian', 'launcher')):
         cmd = mod.worker_command(BASE, BASE.name, config, account, python, Path('/proc/1/ns/net').stat().st_ino)
         cmd[1] = '--unit=geophysics-profile-loss-' + overlay[:12] + '-' + mode
         cmd = ['--property=RuntimeMaxSec=300' if x == '--property=RuntimeMaxSec=40000' else x for x in cmd]
@@ -280,9 +299,28 @@ def root(overlay, recovery_only=False, child_only=False, interrupted=False):
             first = json.loads(child.stdout.readline())
             require(first['event'] == 'job' and valid_id(first['job_id']))
             job = first['job_id']
-            intervene(job, mode)
+            intervene(job, mode, cmd[1].split('=',1)[1]+'.service', overlay)
             PHASE = 'worker_completion'
             out, err = child.communicate(timeout=90)
+            if mode == 'caller':
+                require(child.returncode != 0)
+                deadline = time.monotonic()+45
+                units = ('geophysics-profile-'+job+'.service', 'geophysics-profile-guardian-'+job+'.scope')
+                while time.monotonic() < deadline and any(show(u).get('ActiveState') not in ('inactive','failed') for u in units):
+                    time.sleep(.2)
+                require(all(show(u).get('ActiveState') in ('inactive','failed') for u in units))
+                recovery_cmd = mod.worker_command(BASE, BASE.name, config, account, python, Path('/proc/1/ns/net').stat().st_ino)
+                recovery_cmd[1] = '--unit=geophysics-profile-loss-recovery-'+overlay[:12]
+                recovery_cmd = ['--property=RuntimeMaxSec=300' if x == '--property=RuntimeMaxSec=40000' else x for x in recovery_cmd]
+                recovery_cmd[-2:] = [str(Path(__file__).resolve()), 'caller-recover-worker', overlay, job]
+                recovered = subprocess.run(recovery_cmd, stdin=subprocess.DEVNULL, capture_output=True, timeout=90)
+                require(recovered.returncode == 0 and json.loads(recovered.stdout) == dict(job_id=job, archived=True, science_admitted=False))
+                receipts = [CUSTODY/(job+suffix) for suffix in ('.recovery.json','.incomplete-recovery.json')]
+                present = [p for p in receipts if p.exists()]
+                require(len(present) == 1)
+                records.append(dict(mode='caller_service_stop', job_id=job, recovered=True,
+                                    receipt_sha256=sha(mod.sealed(present[0],65536))))
+                continue
             require(child.returncode == 0 and len(out) < 4096 and len(err) < 8192)
             done = json.loads(out)
             require(done['event'] == 'done' and done['job_id'] == job)
@@ -297,7 +335,7 @@ def root(overlay, recovery_only=False, child_only=False, interrupted=False):
                 child.wait(timeout=30)
     raw = json.dumps(dict(schema='geophysics.profile-loss/v1', overlay_sha256=overlay, binding_sha256=BINDING_SHA,
                           controls=records, host_admission=False, production_activated=False), sort_keys=True, separators=(',', ':')).encode()
-    path = EVIDENCE/('control-5029b2fc-loss-'+overlay[:12]+('-child' if child_only else '')+'.json')
+    path = EVIDENCE/('control-5029b2fc-loss-'+overlay[:12]+('-caller' if caller_only else '-child' if child_only else '')+'.json')
     fd = os.open(path, os.O_CREAT|os.O_EXCL|os.O_WRONLY|os.O_NOFOLLOW, 0o400)
     with os.fdopen(fd, 'wb') as f:
         f.write(raw); f.flush(); os.fsync(f.fileno())
@@ -307,13 +345,17 @@ def root(overlay, recovery_only=False, child_only=False, interrupted=False):
 if __name__ == '__main__':
     try:
         parser = argparse.ArgumentParser()
-        parser.add_argument('mode', choices=('root','worker','recover-root','recover-worker','child-root','interrupted-root','interrupted-worker'))
+        parser.add_argument('mode', choices=('root','worker','recover-root','recover-worker','child-root','interrupted-root','interrupted-worker','caller-root','caller-recover-worker'))
         parser.add_argument('overlay')
+        parser.add_argument('job', nargs='?')
         args = parser.parse_args()
         require(re.fullmatch('[0-9a-f]{64}', args.overlay))
-        if args.mode in ('root','recover-root','child-root','interrupted-root'):
+        require((args.job is not None) == (args.mode == 'caller-recover-worker'))
+        if args.mode in ('root','recover-root','child-root','interrupted-root','caller-root'):
             root(args.overlay, recovery_only=args.mode in ('recover-root','interrupted-root'),
-                 child_only=args.mode == 'child-root', interrupted=args.mode == 'interrupted-root')
+                 child_only=args.mode == 'child-root', interrupted=args.mode == 'interrupted-root', caller_only=args.mode == 'caller-root')
+        elif args.mode == 'caller-recover-worker':
+            recover_worker(args.overlay, dynamic_job=args.job)
         elif args.mode == 'recover-worker':
             recover_worker(args.overlay)
         elif args.mode == 'interrupted-worker':
