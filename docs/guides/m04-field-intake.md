@@ -94,9 +94,10 @@ selection or refit returns exit code 3 and leaves the solver receipts for
 inspection. Existing results must match their source-bound receipts on resume.
 Development convergence does not establish predictive acceptance. A genuinely
 independent field evaluation and scientific review remain necessary.
-The intake does not certify field validity, evaluate a holdout or admit online
-execution. Only the existing local modelling workflow may consume the prepared
-request after independent review.
+Preparation and verification do not certify field validity or admit online
+execution. After independent review the local modelling workflow may consume
+the prepared request through the separately invoked calibration and evaluation
+commands below.
 
 ## Sealed evaluation and verification
 
