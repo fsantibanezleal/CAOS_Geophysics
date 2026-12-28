@@ -7,10 +7,12 @@ export type FwiPreparation = { id: string; citation: string; rights: "owner-perm
 const reject = (): never => { throw new Error("Unsupported acoustic preparation or declaration"); };
 const sha = async (bytes: Uint8Array<ArrayBuffer>) => Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)),
   n => n.toString(16).padStart(2, "0")).join("");
-const canonical = (value: unknown): string => {
-  if (Array.isArray(value)) return `[${value.map(canonical).join(",")}]`;
+const canonical = (value: unknown, key = ""): string => {
+  if (Array.isArray(value)) return `[${value.map((item, index) => canonical(item,
+    key === "receivers_m" ? "receiver" : key === "receiver" && index === 0 ? "receiver_x" : "")).join(",")}]`;
   if (value !== null && typeof value === "object") return `{${Object.entries(value).sort(([a],[b])=>a<b?-1:a>b?1:0)
-    .map(([key,item])=>`${JSON.stringify(key)}:${canonical(item)}`).join(",")}}`;
+    .map(([key,item])=>`${JSON.stringify(key)}:${canonical(item,key)}`).join(",")}}`;
+  if ((key === "frequency_hz" || key === "receiver_x") && typeof value === "number" && Number.isInteger(value)) return `${value}.0`;
   return JSON.stringify(value).replace(/[\u007f-\uffff]/g, char => `\\u${char.charCodeAt(0).toString(16).padStart(4,"0")}`);
 };
 
@@ -54,8 +56,7 @@ export async function prepareSegyFwi(buffer: ArrayBuffer, qc: SegyQc, initial: A
       wavelet:"Ricker-peak-at-1.5-over-f",amplitude_convention:"Deepwave-scalar-point-source"},
     observed:await descriptor(output,[3,count,samples],"point-source-amplitude"),initial:await descriptor(initialBytes,[96,128],"m/s"),
     parameters:{frequency_hz:p.frequency,beta:p.beta,iterations_per_stage:p.iterations}};
-  // Python's canonical producer serializes the explicitly floating frequency as 8.0.
-  const requestBytes=strToU8(canonical(request).replace(/("frequency_hz":)(\d+)(?=[,}])/, "$1$2.0"));
+  const requestBytes=strToU8(canonical(request));
   const receipt={schema:"geophysics.segy-fwi-browser-preparation/v1",source_sha256:sourceHash,
     request_sha256:await sha(requestBytes),initial_sha256:request.initial.sha256,observed_sha256:request.observed.sha256,
     operator_declarations:{source_and_receiver_depth_m:75,wavelet:"Ricker-peak-at-1.5-over-f",amplitude:"Deepwave-scalar-point-source"},
