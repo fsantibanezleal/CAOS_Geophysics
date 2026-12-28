@@ -33,6 +33,10 @@ test("user magnetic grid comparison runs locally and exports differences",async(
   expect(receipt.compared).toBeGreaterThan(0);
   expect(receipt.rmse).toBeLessThan(1e-7);
   expect(receipt.gridSha256).toMatch(/^[a-f0-9]{64}$/);
+  // A changed scientific parameter must not leave the previous grid visible.
+  await page.getByLabel("Grid spacing [m]").fill("25");
+  await expect(page.getByRole("heading",{name:"Compare a reference grid"})).toHaveCount(0);
+  await expect(page.getByRole("button",{name:"Run locally in this browser"})).toBeEnabled();
 });
 
 test("reference corrections create a local magnetic QC handoff",async({page})=>{
