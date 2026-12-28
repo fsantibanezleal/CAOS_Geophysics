@@ -23,9 +23,10 @@ Las lecciones bilingües conectan la teoría con las implementaciones y la evide
 | `05-ert` | 2 | [Inversión ERT 2D topográfica, verdad sintética y partición espacial retenida](05-ert/02-ert-inversion.ipynb) | [02-ert-inversion](../en/05-ert/02-ert-inversion.ipynb) |
 | `05-ert` | 3 | [Sensibilidad ERT, regularización y límites de evidencia](05-ert/03-ert-method-comparison.ipynb) | [03-ert-method-comparison](../en/05-ert/03-ert-method-comparison.ipynb) |
 | `06-seismology` | 1 | [QC de formas de onda, filtrado y controles de picks](06-seismology/01-waveforms.ipynb) | [01-waveforms](../en/06-seismology/01-waveforms.ipynb) |
-| `06-seismology` | 2 | [M09: tomografía con rayos rectos y Dijkstra](06-seismology/02-traveltime-fwi.ipynb) | [02-traveltime-fwi](../en/06-seismology/02-traveltime-fwi.ipynb) |
+| `06-seismology` | 2 | [Candidatos de inicio STA/LTA en ondas de tres componentes](06-seismology/02-m08-stalta-onset-picking.ipynb) | [02-m08-stalta-onset-picking.ipynb](../en/06-seismology/02-m08-stalta-onset-picking.ipynb) |
+| `06-seismology` | 2 | [M09: tomografía con rayos rectos y Dijkstra](06-seismology/03-traveltime-fwi.ipynb) | [03-traveltime-fwi](../en/06-seismology/03-traveltime-fwi.ipynb) |
 | `06-seismology` | 3 | [M10 FWI en cuatro geologías sísmicas](06-seismology/05-m10-fwi-case-matrix.ipynb) | [05-m10-fwi-case-matrix](../en/06-seismology/05-m10-fwi-case-matrix.ipynb) |
-| `06-seismology` | 3 | [FWI, regularización y controles de cycle-skipping](06-seismology/03-seismic-method-comparison.ipynb) | [03-seismic-method-comparison](../en/06-seismology/03-seismic-method-comparison.ipynb) |
+| `06-seismology` | 3 | [FWI, regularización y controles de cycle-skipping](06-seismology/06-seismic-method-comparison.ipynb) | [06-seismic-method-comparison](../en/06-seismology/06-seismic-method-comparison.ipynb) |
 | `06-seismology` | 3 | [Picking P/S aprendido en trazas STEAD](06-seismology/04-m13-learned-phase-picking.ipynb) | [04-m13-learned-phase-picking](../en/06-seismology/04-m13-learned-phase-picking.ipynb) |
 | `07-joint` | 1 | [Sensibilidad complementaria y ambigüedad](07-joint/01-joint-hypothesis.ipynb) | [01-joint-hypothesis](../en/07-joint/01-joint-hypothesis.ipynb) |
 | `07-joint` | 2 | [Ajustes independientes y barrido de acoplamiento](07-joint/02-joint-objective.ipynb) | [02-joint-objective](../en/07-joint/02-joint-objective.ipynb) |

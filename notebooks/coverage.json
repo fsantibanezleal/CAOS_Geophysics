@@ -22,10 +22,11 @@
       "05-ert/03-ert-method-comparison.ipynb"
     ],
     "M-8": [
+      "06-seismology/02-m08-stalta-onset-picking.ipynb",
       "06-seismology/04-m13-learned-phase-picking.ipynb"
     ],
     "M-9": [
-      "06-seismology/02-traveltime-fwi.ipynb",
+      "06-seismology/03-traveltime-fwi.ipynb",
       "08-learning/04-first-arrival-user-data.ipynb"
     ],
     "M-10": [
@@ -88,10 +89,11 @@
       "05-ert/03-ert-method-comparison.ipynb"
     ],
     "waveform_processing": [
-      "06-seismology/01-waveforms.ipynb"
+      "06-seismology/01-waveforms.ipynb",
+      "06-seismology/02-m08-stalta-onset-picking.ipynb"
     ],
     "traveltime_inversion": [
-      "06-seismology/02-traveltime-fwi.ipynb",
+      "06-seismology/03-traveltime-fwi.ipynb",
       "08-learning/04-first-arrival-user-data.ipynb"
     ],
     "full_waveform_inversion": [

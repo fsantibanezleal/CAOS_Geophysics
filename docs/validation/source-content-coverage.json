@@ -319,8 +319,23 @@
       "content_scope": "Examines waveform QC and controlled classical onset candidates."
     },
     {
-      "en": "notebooks/en/06-seismology/02-traveltime-fwi.ipynb",
-      "es": "notebooks/es/06-seismology/02-traveltime-fwi.ipynb",
+      "en": "notebooks/en/06-seismology/02-m08-stalta-onset-picking.ipynb",
+      "es": "notebooks/es/06-seismology/02-m08-stalta-onset-picking.ipynb",
+      "methods": [
+        "M08"
+      ],
+      "title": "STA/LTA onset candidates on three-component waveforms",
+      "sources": [
+        "https://docs.obspy.org/packages/autogen/obspy.core.stream.stream.html",
+        "https://doi.org/10.1109/ACCESS.2019.2947848",
+        "https://doi.org/10.1093/gji/ggy423",
+        "https://docs.scipy.org/doc/scipy/reference/generated/scipy.signal.welch.html"
+      ],
+      "content_scope": "Compares STA/LTA crossings with direct window sums and a known pulse."
+    },
+    {
+      "en": "notebooks/en/06-seismology/03-traveltime-fwi.ipynb",
+      "es": "notebooks/es/06-seismology/03-traveltime-fwi.ipynb",
       "methods": [
         "M09"
       ],
@@ -335,8 +350,8 @@
       "content_scope": "Compares fixed straight rays with the M09 Dijkstra inverse and demonstrates rights-declared local SGT ingestion, coordinate normalization, QC and fail-closed whole-shot eligibility."
     },
     {
-      "en": "notebooks/en/06-seismology/03-seismic-method-comparison.ipynb",
-      "es": "notebooks/es/06-seismology/03-seismic-method-comparison.ipynb",
+      "en": "notebooks/en/06-seismology/06-seismic-method-comparison.ipynb",
+      "es": "notebooks/es/06-seismology/06-seismic-method-comparison.ipynb",
       "methods": [
         "M10"
       ],
