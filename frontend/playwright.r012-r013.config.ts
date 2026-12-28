@@ -16,7 +16,8 @@ export default defineConfig({
   timeout: 90_000,
   outputDir: resolve(destination, "results"),
   reporter: [["list"], ["json", { outputFile: resolve(destination, "report.json") }]],
-  use: { baseURL: "http://127.0.0.1:18997", viewport: { width: 1440, height: 900 }, trace: "off" },
+  use: { baseURL: "http://127.0.0.1:18997", viewport: { width: 1440, height: 900 }, trace: "off",
+    launchOptions: process.env.GEOPHYSICS_CHROMIUM_EXECUTABLE ? { executablePath: process.env.GEOPHYSICS_CHROMIUM_EXECUTABLE } : undefined },
   webServer: {
     command: "node node_modules/vite/bin/vite.js --host 127.0.0.1 --port 18997 --strictPort",
     cwd: frontend, url: "http://127.0.0.1:18997/", reuseExistingServer: false, timeout: 60_000,
