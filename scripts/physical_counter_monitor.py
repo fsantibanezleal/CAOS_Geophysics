@@ -21,7 +21,14 @@ def monitor(session, counter, lifecycle, *, attempt_id, object_token, clock, wai
     """
     try:
         while True:
-            command = control.poll()
+            from scripts.physical_control_channel import ControlLost
+            try:
+                command = control.poll()
+            except ControlLost:
+                at = clock()
+                session.request_stop('worker_lost', at)
+                lifecycle.stop('worker_lost', at)
+                break
             if command is not None:
                 decision = session.consume_control(command)
                 if decision.computation_failed:
