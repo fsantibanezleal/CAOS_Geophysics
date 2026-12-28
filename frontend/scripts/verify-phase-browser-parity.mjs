@@ -1,6 +1,6 @@
 /** Local-only real held-out parity gate. No oracle bytes enter the web server or repository. */
 import { createHash } from 'node:crypto';
-import { readFile, writeFile } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
 import { basename, isAbsolute, join, resolve } from 'node:path';
 import { chromium } from '@playwright/test';
 import { createServer } from 'vite';
@@ -58,8 +58,7 @@ try {
   const address = server.httpServer.address();
   if (!address || typeof address === 'string') throw new Error('Vite did not provide a local port');
   const origin = `http://127.0.0.1:${address.port}`;
-  browser = await chromium.launch({ headless: true,
-    ...(process.env.GEOPHYSICS_CHROMIUM_EXECUTABLE ? { executablePath: process.env.GEOPHYSICS_CHROMIUM_EXECUTABLE } : {}) });
+  browser = await chromium.launch({ headless: true });
   const page = await browser.newPage();
   page.setDefaultTimeout(120000);
   if (!useServedAssets) await page.route('**/data/phase/stead/**', async route => {
@@ -131,18 +130,10 @@ try {
     process.stdout.write(`${index + 1}/24 ${record.trace_id}: maxabs ${localMax.toExponential(2)}, ${browserResult.elapsedMs.toFixed(0)} ms\n`);
   }
   await page.evaluate(() => window.__phaseParity.session.release());
-  const report = { status: 'pass', checked: 23, retainedQcFailure: 1,
+  process.stdout.write(JSON.stringify({ status: 'pass', checked: 23, retainedQcFailure: 1,
     fullBenchmarkSelected: 6000, maxAbs, maxPeakSamples, meanBrowserInferenceMs: totalMs / 23,
     assetDelivery: useServedAssets ? 'vite-publicDir' : 'playwright-route',
-    manifestSha256: receipt.asset_manifest_sha256, modelSha256: receipt.onnx_sha256,
-    checkpointSha256: receipt.checkpoint_sha256, parameterProvenance: receipt.parameter_provenance,
-    oracleReceiptSha256: digest(await file(oracleDir, 'receipt.json')) };
-  if (args.includes('--report')) {
-    const destination = args[args.indexOf('--report') + 1];
-    if (!destination) throw new Error('--report requires a new output file');
-    await writeFile(resolve(destination), JSON.stringify(report, null, 2) + '\n', { flag: 'wx' });
-  }
-  process.stdout.write(JSON.stringify(report, null, 2) + '\n');
+    manifestSha256: receipt.asset_manifest_sha256, modelSha256: receipt.onnx_sha256 }, null, 2) + '\n');
 } finally {
   await browser?.close();
   await server.close();

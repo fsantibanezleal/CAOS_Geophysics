@@ -61,6 +61,17 @@ def path_id(name: str) -> dict:
     return {"$ref": f"#/components/parameters/{name}"}
 
 
+def physical_lineage_response() -> dict:
+    properties = {"schema": {"const": "geophysics.physical-lineage/v2"}}
+    properties.update({key: {"type": "string"} for key in
+                       ("project_id", "root_dataset_id", "selected_dataset_id")})
+    for key, minimum, maximum in (("nodes", 1, 5), ("edges", 0, 4), ("productions", 0, 4)):
+        properties[key] = {"type": "array", "minItems": minimum, "maxItems": maximum, "items": {"type": "object"}}
+    return {"description": "Owner-scoped physical dataset ancestry, ordered from root to selection.",
+            "content": {"application/json": {"schema": {"type": "object", "additionalProperties": False,
+                        "required": list(properties), "properties": properties}}}}
+
+
 ERROR = {"$ref": "#/components/responses/Error"}
 AUTH_ERROR = {"$ref": "#/components/responses/AuthError"}
 
@@ -168,6 +179,12 @@ paths = {
         "get": operation("getProjectDatasetMethods", "processing", {
             200: response("Available and unavailable methods for this exact dataset.", "Methods"), 404: ERROR}),
     },
+    "/api/projects/{project_id}/datasets/{dataset_id}/lineage": {
+        "parameters": [path_id("project_id"), path_id("dataset_id")],
+        "get": operation("getPhysicalDatasetLineage", "processing", {
+            200: physical_lineage_response(),
+            404: ERROR, 409: ERROR}),
+    },
     "/api/projects/{project_id}/jobs": {
         "parameters": [path_id("project_id")],
         "get": operation("listProjectJobs", "processing", {
@@ -214,6 +231,12 @@ paths = {
             200: response("ZIP containing verified dataset, result and manifest; waveform jobs may carry extra members.", media="application/zip"),
             404: ERROR, 409: ERROR}),
     },
+    "/api/projects/{project_id}/jobs/{job_id}/export/lineage": {
+        "parameters": [path_id("project_id"), path_id("job_id")],
+        "get": operation("exportPhysicalJobLineage", "processing", {
+            200: response("ZIP of verified physical ancestry and producer records, excluding original raw bytes.", media="application/zip"),
+            404: ERROR, 409: ERROR}),
+    },
     "/api/projects/{project_id}/jobs/{job_id}/artifacts/{name}": {
         "parameters": [path_id("project_id"), path_id("job_id"), {
             "name": "name", "in": "path", "required": True, "schema": {"type": "string"}}],
@@ -237,8 +260,8 @@ document = {
         "summary": "OpenAPI description of the implemented authenticated API routes.",
         "description": (
             "Static contract for app/server.py. Email account routes are registered only when "
-            "auth_mode=email. The physical participant adds no routes; it participates in existing "
-            "DELETE/upload/dataset paths. Public pages and browser-local calculations are outside this API. "
+            "auth_mode=email. Physical ancestry and export are owner-scoped processing routes. "
+            "Public pages and browser-local calculations are outside this API. "
             "This contract describes the current implementation; it does not change runtime behavior."
         ),
     },

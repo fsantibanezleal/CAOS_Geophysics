@@ -53,7 +53,7 @@ export function MimirComparison() {
         <tr><th>{t("Selected iteration", "Iteración seleccionada")}</th><td>{row.mimir_selected_iteration}</td><td>{row.classical_selected_iteration}</td></tr>
         <tr><th>{t("Elapsed [s]", "Tiempo [s]")}</th><td>{row.mimir_elapsed_s.toFixed(2)}</td><td>{row.classical_elapsed_s.toFixed(2)}</td></tr>
         <tr><th>{t("Peak host RSS [MiB]", "RSS máximo [MiB]")}</th><td>{(row.mimir_host_peak_rss_bytes / 1048576).toFixed(1)}</td><td>{(row.classical_host_peak_rss_bytes / 1048576).toFixed(1)}</td></tr>
-        <tr><th>{t("Peak GPU allocated [MiB]", "GPU asignada máxima [MiB]")}</th><td>{(row.mimir_gpu_peak_allocated_bytes / 1048576).toFixed(1)}</td><td>—</td></tr>
+        <tr><th>{t("Peak GPU allocated [MiB]", "GPU asignada máxima [MiB]")}</th><td>{(row.mimir_gpu_peak_allocated_bytes / 1048576).toFixed(1)}</td><td>N/A</td></tr>
       </tbody></table></div>
       <button className="btn" type="button" onClick={exportSeed}>{t("Export paired seed and protocol", "Exportar semilla pareada y protocolo")}</button>
     </div>
