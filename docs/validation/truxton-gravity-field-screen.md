@@ -19,11 +19,13 @@ correlated terrain/correction errors also remain unquantified. Consequently
 this is an authentic QC candidate, with modelling ineligible. No field inverse,
 geological truth or M02 acceptance is claimed.
 
-Run the screen against the exact provider files after downloading them locally.
-The script refuses any byte or hash mismatch.
+Acquire the exact provider files in an existing external directory, then run
+the screen. Both commands refuse mismatched bytes. Existing originals are
+verified without being overwritten.
 
 ```powershell
-python -B scripts/screen_truxton_gravity.py E:/_Datos/Truxton_AdjustedGravity_tabular.csv E:/_Datos/Truxton_AdjustedGravity_tabular.xml
+python -B scripts/acquire_truxton_gravity.py --directory E:/_Datos/truxton
+python -B scripts/screen_truxton_gravity.py E:/_Datos/truxton/Truxton_AdjustedGravity_tabular.csv E:/_Datos/truxton/Truxton_AdjustedGravity_tabular.xml
 ```
 
 | Source member | SHA-256 |
