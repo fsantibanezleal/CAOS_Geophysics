@@ -1,0 +1,9 @@
+{
+  "schema": "geophysics.pytest-result/v1",
+  "source_revision": "693582fa8ec4c4057610e4343d2a9c2e30c21c59",
+  "gate": "tests/data/test_catalogue_sources.py::test_rights_links_and_hash_receipts",
+  "passed": 1,
+  "failed": 0,
+  "skipped": 0,
+  "measured_at": "2026-12-28T02:34:17.323508+00:00"
+}

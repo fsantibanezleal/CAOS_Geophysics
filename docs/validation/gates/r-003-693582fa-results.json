@@ -1,0 +1,9 @@
+{
+  "schema": "geophysics.pytest-result/v1",
+  "source_revision": "693582fa8ec4c4057610e4343d2a9c2e30c21c59",
+  "gate": "tests/data/test_formats.py::test_missing_physical_metadata_rejection",
+  "passed": 12,
+  "failed": 0,
+  "skipped": 0,
+  "measured_at": "2026-12-28T02:34:23.725328+00:00"
+}
