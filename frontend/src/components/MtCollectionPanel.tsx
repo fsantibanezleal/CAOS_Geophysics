@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import type { MtLocalOptions } from "../api/mt-local";
-import { MAX_STATIONS, mtSample, nearestFrequency, screenMtCollection, type StationScreen } from "../api/mt-collection";
+import { canExploreStation, MAX_STATIONS, mtSample, nearestFrequency, screenMtCollection, type StationScreen } from "../api/mt-collection";
 import { Plot } from "./ScientificPlots";
+import { MtLocalInversePanel } from "./MtLocalInversePanel";
 
 export function MtCollectionPanel({ es }: { es: boolean }) {
   const t = (en: string, sp: string) => es ? sp : en;
@@ -118,6 +119,13 @@ export function MtCollectionPanel({ es }: { es: boolean }) {
               <td>{sample.frequency_hz.toPrecision(5)}</td><td>{sample.xy_apparent_ohm_m.toPrecision(5)}</td>
               <td>{sample.xy_phase_deg.toPrecision(5)}</td><td>{sample.rotation_deg.toPrecision(5)}</td></tr>;
           })}</tbody></table>
+        {canExploreStation(rows[selected]) && options && files[selected] ? <>
+          <p>{t("Exploratory solver available for this station only. The original file is screened again before fitting. Official M06 admission remains unverified.",
+            "El solver exploratorio está disponible solo para esta estación. El archivo original se controla nuevamente antes del ajuste. La admisión oficial M06 sigue sin verificar.")}</p>
+          <MtLocalInversePanel key={`${selected}:${rows[selected].sha256}`} es={es} file={files[selected]}
+            options={options} screenPassed={true}/>
+        </> : <p>{t("Exploratory inversion requires a unique station, a passing tensor screen and 12 to 64 frequencies.",
+          "La inversión exploratoria requiere una estación única, un control tensorial aprobado y entre 12 y 64 frecuencias.")}</p>}
       </>}
       <button className="btn" onClick={exportReceipt}>{t("Export collection receipt", "Exportar recibo de colección")}</button>
     </section>}

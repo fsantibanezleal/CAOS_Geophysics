@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({ run: vi.fn(), hash: vi.fn() }));
 vi.mock("../api/mt-local", () => ({ runMtLocal: mocks.run }));
 vi.mock("../api/mt-file-identity", () => ({ hashSelectedEdi: mocks.hash }));
-import { nearestFrequency, screenMtCollection } from "../api/mt-collection";
+import { canExploreStation, nearestFrequency, screenMtCollection, type StationScreen } from "../api/mt-collection";
 import type { MtLocalOptions } from "../api/mt-local";
 
 const options: MtLocalOptions = { units: "mt", sign_convention: "+", variance_convention: "complex",
@@ -52,5 +52,16 @@ describe("local EDI collection", () => {
     expect(nearestFrequency([1, 4, 100], 15)).toBe(1);
     expect(nearestFrequency([1, 4, 100], 200)).toBe(2);
     expect(() => nearestFrequency([0, 1], 2)).toThrow();
+  });
+  it("admits only unique passing stations with the solver frequency budget", () => {
+    const p = preview("S1");
+    const row: StationScreen = { filename: "s.edi", sha256: hash, bytes: 200, status: "screened",
+      preview: { ...p, frequencies_hz: Array.from({ length: 12 }, (_, i) => i + 1) }, scores: p.compatibility };
+    expect(canExploreStation(row)).toBe(true);
+    expect(canExploreStation({ ...row, status: "duplicate_station" })).toBe(false);
+    expect(canExploreStation({ ...row, status: "error" })).toBe(false);
+    expect(canExploreStation({ ...row, scores: { ...p.compatibility, passes_screen: false } })).toBe(false);
+    for (const n of [2, 65]) expect(canExploreStation({ ...row,
+      preview: { ...row.preview!, frequencies_hz: Array.from({ length: n }, (_, i) => i + 1) } })).toBe(false);
   });
 });

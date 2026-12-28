@@ -13,6 +13,12 @@ export type StationScreen = {
   scores?: Scores;
 };
 
+/** Local exploratory admission only. Official M06 requires an independent M05 receipt. */
+export function canExploreStation(row: StationScreen | undefined): boolean {
+  return !!row && row.status === "screened" && row.scores?.passes_screen === true && !!row.preview
+    && row.preview.frequencies_hz.length >= 12 && row.preview.frequencies_hz.length <= 64;
+}
+
 const record = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
 const hash = (v: unknown): v is string => typeof v === "string" && /^[a-f0-9]{64}$/.test(v);
 
