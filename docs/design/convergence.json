@@ -17,7 +17,7 @@
       "id": "R-001",
       "verdict": "unresolved",
       "declared_gate": "tests/data/test_catalogue_sources.py::test_rights_links_and_hash_receipts.",
-      "note": "Named local catalogue/receipt test passed; all 13 pinned local objects and receipts verified, plus generated/provider-only records classified. Provider reachability and complete scientific field eligibility remain unverified.",
+      "note": "Named local catalogue/receipt test passed; all 13 pinned local objects and receipts verified, plus generated/provider-only records classified. Provider reachability and complete scientific field eligibility remain unverified. Dated HTTPS link check reached 32 links initially and the remaining provider on retry; this does not verify object bytes or field eligibility.",
       "evidence": [
         {
           "path": "docs/research/potential-source-intake-evidence-2026-10-03.json",
@@ -26,6 +26,10 @@
         {
           "path": "docs/design/features/stead-source-reconciliation/validation.md",
           "sha256": "2f3b94615331d65434f802a3a33fcee7c9481ee517c9f6fd12f8f2d1570f1d98"
+        },
+        {
+          "path": "docs/validation/source-link-reachability.json",
+          "sha256": "8d3e79b48e8e10a2017a512b50e90231e257f2e2bcd4ff5af38cbd0d8709ca9a"
         }
       ],
       "receipts": [
