@@ -87,6 +87,36 @@ This verifies the late dependency boundary, with a deliberately delayed request.
 Receipt `control-5029b2fc-delayed-352fb0b7e702.json` has SHA-256
 `eef3797e1bc5d43eb823663625336f8e04bf9ff29ce28402b07cf0f4e47f388a`.
 
+## Exact-byte boundary
+
+The isolated run at `661ad0d0` completed one authenticated job for each
+method with exactly 1,000,000 original bytes. The fixtures append whitespace
+to the pinned originals and preserve the scientific rows. Both numerical
+results and exported bundles passed verification, and both original downloads
+matched the submitted bytes. One extra byte returned HTTP 413 for each method.
+Invalid UTF-8 was rejected by both scientific parsers.
+
+The root receipt `control-5029b2fc-byte-boundary-98cf1c286721.json` has SHA-256
+`851d9860a26951fc2abfbcfc86d00a2c2330fef3710db3f3578145eb2bf4cd36`.
+Sampled scratch peaks were 147,456 bytes for ERT and 380,928 for traveltime.
+These cases establish the byte boundary with unchanged scientific dimensions.
+They do not establish maximum sensor or measurement dimensions.
+
+## Remaining release gates
+
+The earlier 40-job r3 run has no complete sampled scratch distribution.
+The two new nominal and two byte-boundary cases cannot supply its p95. A
+defensible accepted conservative bound or qualifying source-bound measurements
+are still needed. Complete native CPU accounting remains unadmitted.
+
+The final immutable release and its exact runtime must be bound and qualified.
+Fresh candidate-size, current/rollback and project inventory and service
+reservations must pass the 300-second capacity check. Upper-dimensional and
+malformed scientific cases beyond these byte controls, integrated ownership,
+security, browser, public HTTPS and rollback acceptance remain separate.
+No production activation occurred. There is no external permission failure in
+these isolated runs. The missing release-specific evidence blocks admission.
+
 ## HA-05 sandbox and capacity snapshot
 
 The source-bound binding-only DynamicUser sandbox passed with `cpu.max=200000
