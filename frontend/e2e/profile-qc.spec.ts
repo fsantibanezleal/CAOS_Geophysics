@@ -46,6 +46,10 @@ test("screen both local profile formats, inspect rows and export source-bound QC
     await run.click();
     await expect(page.getByText("Local QC complete", { exact: true }).or(page.getByRole("alert"))).toBeVisible({ timeout: 185000 });
     if (await page.getByRole("alert").count()) throw new Error(await page.getByRole("alert").innerText());
+    if (format === "pygimli-ert-ohm") {
+      await expect(page.getByRole("img", { name: "ERT midpoint and current span reference" }).locator("circle")).toHaveCount(count);
+      await expect(page.getByText(/k = 12\.5664 m/)).toBeVisible();
+    } else await expect(page.getByRole("heading", { name: "Flat-halfspace reference" })).toHaveCount(0);
     await page.getByRole("button", { name: "Next row" }).click();
     await expect(page.getByLabel("Measurement row (zero-based)")).toHaveValue("1");
     const pending = page.waitForEvent("download");
@@ -57,6 +61,11 @@ test("screen both local profile formats, inspect rows and export source-bound QC
     expect(receipt.screen.arrays[format === "pygimli-ert-ohm" ? "resistance_ohm" : "time_s"]).toHaveLength(count);
     expect(receipt.screen.uncertainty.values).toBeNull();
     expect(receipt.model_eligible).toBe(false);
+    if (format === "pygimli-ert-ohm") {
+      expect(receipt.flat_reference.topography_used).toBe(false);
+      expect(receipt.flat_reference.rows).toHaveLength(count);
+      expect(receipt.flat_reference.rows[0].factor_m).toBeCloseTo(4 * Math.PI, 10);
+    } else expect(receipt.flat_reference).toBeUndefined();
     expect(receipt.execution.source_sha256.profile_qc).toMatch(/^[a-f0-9]{64}$/);
   }
   await page.getByLabel("Original profile file").setInputFiles({ name: "invalid.sgt", mimeType: "text/plain", buffer: Buffer.from("invalid") });

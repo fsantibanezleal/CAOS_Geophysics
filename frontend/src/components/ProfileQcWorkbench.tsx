@@ -1,5 +1,7 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { PROFILE_MAX_BYTES, runProfileQc, type ProfileFormat, type ProfileQcResult } from "../api/profile-qc";
+import { flatErtReceipt, flatErtReference } from "../api/ert-flat-reference";
+import { ErtFlatReferenceView } from "./ErtFlatReferenceView";
 import { Plot } from "./ScientificPlots";
 
 export function ProfileQcWorkbench({ es, onCurated }: { es: boolean; onCurated: () => void }) {
@@ -37,6 +39,8 @@ export function ProfileQcWorkbench({ es, onCurated }: { es: boolean; onCurated: 
   const pairs = result?.screen.arrays[ert ? "abmn_zero_based" : "shot_geophone_zero_based"] as number[][] | undefined;
   const sensors = result?.screen.arrays[ert ? "sensor_xz_m" : "sensor_xy_m"] as number[][] | undefined;
   const observations = result?.screen.arrays[ert ? "resistance_ohm" : "time_s"] as number[] | undefined;
+  const flatRows = useMemo(() => ert && sensors && pairs && observations
+    ? flatErtReference(sensors, pairs, observations) : null, [ert, sensors, pairs, observations]);
   const selected = pairs?.[row];
   const flags = result?.screen.qc[ert ? "flagged_rows" : "gross_speed_flag_rows"];
   const reversals = result?.screen.qc.time_reversal_flag_rows;
@@ -49,7 +53,8 @@ export function ProfileQcWorkbench({ es, onCurated }: { es: boolean; onCurated: 
       processing_permission: "operator-declared-not-independently-verified" },
       declarations: { format, horizontal_reference: frame.trim(), vertical_positive: vertical,
         coordinate_unit: "m", observation_unit: ert ? "ohm" : "s" },
-      ...result, raw_uploaded: false, inversion_performed: false, model_eligible: false };
+      ...result, ...(flatRows ? { flat_reference: flatErtReceipt(flatRows) } : {}),
+      raw_uploaded: false, inversion_performed: false, model_eligible: false };
     const url = URL.createObjectURL(new Blob([JSON.stringify(receipt, null, 2)], { type: "application/json" }));
     const a = document.createElement("a"); a.href = url; a.download = "local-profile-qc.json"; a.click();
     setTimeout(() => URL.revokeObjectURL(url), 30000);
@@ -109,6 +114,7 @@ export function ProfileQcWorkbench({ es, onCurated }: { es: boolean; onCurated: 
           <table><thead><tr><th>{t("Role", "Rol")}</th><th>ID</th><th>x [m]</th><th>{ert ? "z [m]" : "y [m]"}</th></tr></thead>
             <tbody>{selected.map((id, i) => <tr key={i}><th>{(ert ? ["A", "B", "M", "N"] : ["S", "G"])[i]}</th><td>{id}</td><td>{sensors[id][0]}</td><td>{sensors[id][1]}</td></tr>)}</tbody></table>
         </section>
+        {flatRows && <ErtFlatReferenceView rows={flatRows} selected={row} onSelect={selectRow} es={es}/>}
         <section className="project-note"><h2>{t("QC and provenance", "QC y procedencia")}</h2>
           <p>{t("Flags retain all rows. Instrument uncertainty is not supplied. No inversion or geological interpretation was performed.", "Las marcas conservan todas las filas. No se proporcionó incertidumbre instrumental. No se realizó inversión ni interpretación geológica.")}</p>
           <p>SHA-256 · <code>{result.source_sha256}</code></p>
