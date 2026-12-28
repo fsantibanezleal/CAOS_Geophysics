@@ -5,7 +5,7 @@ export const MAGNETIC_CORRECTION_COLUMNS = ["easting","northing","line_id","line
 
 export function correctMagneticField(csv:string, independent:boolean) {
   if(!independent) throw new Error("Confirm independent channel errors before propagating uncertainty.");
-  const rows=csvRecords(csv.replace(/^\uFEFF/,"")), header=rows.shift()?.map(v=>v.trim())??[];
+  const rows=csvRecords(csv.replace(/^\uFEFF/,""),25000), header=rows.shift()?.map(v=>v.trim())??[];
   if(header.length!==MAGNETIC_CORRECTION_COLUMNS.length || new Set(header).size!==header.length || MAGNETIC_CORRECTION_COLUMNS.some(k=>!header.includes(k))) throw new Error("CSV must contain exactly the declared correction columns.");
   if(rows.length<1||rows.length>25000)throw new Error("Provide 1–25,000 observations.");
   const seen=new Set<string>();

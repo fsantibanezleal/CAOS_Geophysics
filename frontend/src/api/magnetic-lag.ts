@@ -3,7 +3,7 @@ import { csvRecords } from "./gravity-local-corrections";
 export const LAG_COLUMNS = ["line_id", "line_role", "sample_order", "time_s", "easting_m", "northing_m", "sensor_height_m", "value_nt"] as const;
 export function alignMagneticLag(csv: string, lag: number, maxGap: number) {
   if (!Number.isFinite(lag) || lag < 0 || !Number.isFinite(maxGap) || maxGap <= 0) throw new Error("Invalid lag or navigation gap.");
-  const records = csvRecords(csv.replace(/^\uFEFF/, "")), header = records.shift()?.map(x => x.trim()) ?? [];
+  const records = csvRecords(csv.replace(/^\uFEFF/, ""), 25000), header = records.shift()?.map(x => x.trim()) ?? [];
   if (header.length !== LAG_COLUMNS.length || new Set(header).size !== header.length || LAG_COLUMNS.some(k => !header.includes(k))) throw new Error("Invalid lag CSV columns.");
   if (!records.length || records.length > 25000) throw new Error("Provide 1–25,000 observations.");
   type Nav = { order:number; time:number; x:number; y:number; z:number };
@@ -24,6 +24,7 @@ export function alignMagneticLag(csv: string, lag: number, maxGap: number) {
   const excluded: Array<{row:number;reason:string}> = [];
   for (const r of rows) {
     const line=lines.get(r.key)!, target=r.nav.time-lag;
+    if(!Number.isFinite(target)) throw new Error("Nonfinite navigation time.");
     let lo=0,hi=line.length;
     while(lo<hi){const mid=(lo+hi)>>>1;if(line[mid].time<target)lo=mid+1;else hi=mid;}
     let xyz:Pick<Nav,"x"|"y"|"z">;
@@ -34,6 +35,7 @@ export function alignMagneticLag(csv: string, lag: number, maxGap: number) {
       if(b.time-a.time>maxGap){excluded.push({row:r.index,reason:"navigation_gap"});continue;}
       const f=(target-a.time)/(b.time-a.time);
       xyz={x:a.x+f*(b.x-a.x),y:a.y+f*(b.y-a.y),z:a.z+f*(b.z-a.z)};
+      if(![f,xyz.x,xyz.y,xyz.z].every(Number.isFinite)) throw new Error("Nonfinite interpolated navigation.");
     }
     aligned.push({source_row:r.index,line_id:r.line,line_role:r.role,sample_order:r.nav.order,field_time_s:r.nav.time,navigation_time_s:target,easting_m:xyz.x,northing_m:xyz.y,sensor_height_m:xyz.z,value_nt:r.field});
   }

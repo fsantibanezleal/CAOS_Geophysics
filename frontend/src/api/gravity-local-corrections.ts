@@ -29,10 +29,11 @@ export function normalGravity(latitude: number, height: number): number {
 const columns = ["station_id", "latitude_deg", "longitude_deg", "receiver_height_m", "surface_height_m", "gravity_mgal", "gravity_sigma_mgal", "receiver_sigma_m", "surface_sigma_m", "latitude_sigma_deg"];
 
 /** RFC 4180 quoted fields, including embedded commas and escaped quotes. */
-export function csvRecords(text: string): string[][] {
+export function csvRecords(text: string, maxDataRows = 10000): string[][] {
+  if (!Number.isSafeInteger(maxDataRows) || maxDataRows < 1 || maxDataRows > 25000) throw new Error("Invalid CSV row limit.");
   const rows: string[][] = []; let row: string[] = [], cell = "", quoted = false, closed = false;
   const pushCell = () => { row.push(cell); cell = ""; closed = false; };
-  const pushRow = () => { pushCell(); rows.push(row); row = []; if (rows.length > 10001) throw new Error("Maximum 10,000 stations."); };
+  const pushRow = () => { if (rows.length >= maxDataRows + 1) throw new Error(`Maximum ${maxDataRows.toLocaleString("en-US")} data rows.`); pushCell(); rows.push(row); row = []; };
   for (let i = 0; i < text.length; i++) {
     const ch = text[i];
     if (quoted) { if (ch === '"') { if (text[i+1] === '"') { cell += '"'; i++; } else { quoted = false; closed = true; } } else cell += ch; }

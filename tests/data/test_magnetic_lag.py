@@ -28,3 +28,10 @@ def test_line_boundaries_and_invalid_time():
         align_lag(source([rows[0], rows[0]]), 0, 1)
     with pytest.raises(ValueError):
         align_lag(source(rows), float('nan'), 1)
+
+
+def test_nonfinite_interpolation_is_refused():
+    rows = [('F', 'flight', 0, 0, -1e308, 0, 10, 50),
+            ('F', 'flight', 1, 1, 1e308, 0, 10, 50)]
+    with pytest.raises(ValueError, match='Nonfinite interpolated'):
+        align_lag(source(rows), .5, 1)

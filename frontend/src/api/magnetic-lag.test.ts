@@ -15,4 +15,10 @@ describe("magnetic navigation lag",()=>{
     expect(()=>alignMagneticLag(csv([row,row]),0,1)).toThrow();
     expect(alignMagneticLag(csv([row,["T","tie",0,1,9,9,10,2]]),.5,2).rows).toHaveLength(0);
   });
+  it("accepts surveys above the gravity station limit and rejects nonfinite interpolation",()=>{
+    const rows=Array.from({length:10001},(_,i)=>["F","flight",i,i,i,0,10,50]);
+    expect(alignMagneticLag(csv(rows),0,1).rows).toHaveLength(10001);
+    expect(()=>alignMagneticLag(csv([["F","flight",0,0,-1e308,0,10,50],
+      ["F","flight",1,1,1e308,0,10,50]]),.5,1)).toThrow(/Nonfinite/);
+  });
 });

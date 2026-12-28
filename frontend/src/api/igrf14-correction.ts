@@ -8,7 +8,7 @@ export const IGRF14_INPUT_COLUMNS=[...MAGNETIC_CORRECTION_COLUMNS.filter(c=>c!==
 
 /** Replace only the main-field channel. Coordinates must be explicitly geodetic. */
 export function correctWithIgrf14(csv:string,independent:boolean) {
-  const records=csvRecords(csv.replace(/^\uFEFF/,"")), header=records.shift()?.map(v=>v.trim())??[];
+  const records=csvRecords(csv.replace(/^\uFEFF/,""),25000), header=records.shift()?.map(v=>v.trim())??[];
   if(header.length!==IGRF14_INPUT_COLUMNS.length || new Set(header).size!==header.length ||
     IGRF14_INPUT_COLUMNS.some(c=>!header.includes(c))) throw new Error("CSV must contain exactly the IGRF correction columns.");
   if(records.length<1||records.length>25000)throw new Error("Provide 1–25,000 observations.");

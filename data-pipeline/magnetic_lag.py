@@ -59,6 +59,8 @@ def align_lag(body: bytes, lag_s: float, max_gap_s: float) -> dict:
         line = lines[key]
         order, time, *_ = line[local]
         target = time - lag_s
+        if not math.isfinite(target):
+            raise ValueError('Nonfinite navigation time')
         right = bisect.bisect_left(times[key], target)
         if right < len(line) and line[right][1] == target:
             xyz = line[right][2:]
@@ -72,6 +74,8 @@ def align_lag(body: bytes, lag_s: float, max_gap_s: float) -> dict:
                 continue
             fraction = (target - a[1]) / (b[1] - a[1])
             xyz = tuple(a[j] + fraction * (b[j] - a[j]) for j in range(2, 5))
+            if not all(math.isfinite(v) for v in (fraction, *xyz)):
+                raise ValueError('Nonfinite interpolated navigation')
         aligned.append(dict(source_row=index, line_id=key[1], line_role=key[0], sample_order=order,
                             field_time_s=time, navigation_time_s=target, easting_m=xyz[0], northing_m=xyz[1],
                             sensor_height_m=xyz[2], value_nt=field))
