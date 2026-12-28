@@ -1,8 +1,17 @@
 import { describe, expect, it } from "vitest";
 import { projectVelocitySlowness } from "../api/velocity-bounded-projection";
 import { calculateBoundedProjection, calculateM12PhysicsInBrowser, calculateVelocityInBrowser, parseVelocityRequest } from "../api/velocity-browser";
+import oracle from "./velocity-projection-oracle.json";
 
 describe("box-feasible ray-nullspace projection", () => {
+  it("matches independently solved SciPy constrained quadratic controls", () => {
+    for (const control of oracle) {
+      const rows = control.matrix.map(row => row.map((length, i): [number, number] => [i, length]));
+      const result = projectVelocitySlowness(control.base, control.learned, rows);
+      result.velocity.forEach((v, i) => expect(Math.abs(1/v-control.slowness[i])).toBeLessThan(2e-10));
+      expect(result.diagnostics.max_ray_change_s).toBeLessThan(1e-9);
+    }
+  });
   it("matches the analytic two-cell projection and preserves the ray sum", () => {
     const result = projectVelocitySlowness([2000, 2000], [1800, 2500], [[[0, 1], [1, 1]], [[0, 2], [1, 2]]]);
     const expected = ((1/1800 - 1/2000) - (1/2500 - 1/2000)) / 2;
