@@ -4,6 +4,7 @@ import { ApiClient, ApiHttpError } from "../api/client";
 import { browserJointInputs, inspectJointInputs, JointInputApi, type JointDatasetReceipt, type JointInput,
   type JointMemberReceipt, type JointSourceAttestation } from "../api/joint-input";
 import type { JointFile } from "../api/joint-result";
+import { JointDevelopmentGeometry } from "./JointDevelopmentGeometry";
 
 /** Parent supplies the selected owned project and mounts this in its ONE rail. */
 export function JointNativeInputPanel({ projectId, ownerId, api, onIndexed, onCleared, onSessionExpired }: {
@@ -61,6 +62,7 @@ export function JointNativeInputPanel({ projectId, ownerId, api, onIndexed, onCl
       {([['development',t("Original development directory","Directorio original de desarrollo"),setDevelopment],['sealed',t("Original sealed directory","Directorio original reservado"),setSealed]] as const).map(([role,label,change])=><label className="select-control" key={role}><span>{label}</span><input type="file" multiple {...{webkitdirectory:""} as object} aria-label={label} disabled={locked} onChange={e=>{setInput(null);setProblem("");try {change(e.target.files?browserJointInputs(role,e.target.files):[]);}catch(error){fail(error);}}}/></label>)}
       <button className="btn" disabled={busy||!development.length||!sealed.length||locked} onClick={()=>void inspect()}>{t("Verify opaque original bytes","Verificar bytes originales opacos")}</button>
       {input&&<output>{input.members.length} {t("members verified, native values not decoded","miembros verificados, valores nativos sin decodificar")} · {input.bytes} B</output>}
+      {input&&<JointDevelopmentGeometry input={input} es={es}/>}
     </>}
     {section==="attribution"&&<>
       {field(t("Original provider","Proveedor original"),provider,setProvider,200)}
