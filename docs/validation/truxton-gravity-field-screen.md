@@ -37,3 +37,13 @@ Set `GEOPHYSICS_TRUXTON_SOURCE` to the directory containing the two files
 to run the source-bound test. Any later eligibility decision requires independent
 correction and uncertainty evidence plus a locked spatial holdout and
 alternative-model checks. A station SD alone is insufficient.
+
+## Correlation sensitivity
+
+The separate `truxton_uncertainty.sensitivity` calculation illustrates
+hypothetical equicorrelated errors in the unweighted mean of station gravity.
+For marginal deviations `s_i`, variance is
+`[(1-rho) sum(s_i²) + rho (sum(s_i))²] / n²`. The published marginals give
+0.002362 mGal at rho=0, 0.009047 mGal at rho=0.1, and 0.027718 mGal at
+rho=1. These are scenarios, not measured covariance or propagated CBA errors.
+The calculation cannot qualify an inversion.
