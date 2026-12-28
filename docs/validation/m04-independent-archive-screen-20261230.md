@@ -51,3 +51,12 @@ not a per-row noise covariance or evidence of independent partition errors.
 The published material does not establish a complete source-bound induced-only
 likelihood or a prospectively sealed independent holdout. It is therefore
 excluded from MI-419. No predictive score was computed.
+
+The [Tofua Arc 12 study](https://doi.org/10.1038/s41598-026-46834-x)
+reports a 5 nT uncertainty derived from crossover statistics. Its
+[CC BY archive](https://doi.org/10.5281/zenodo.7483117) lists processed
+grids and inversion outputs. The archive does not list original independent
+flight or ship tracks or crossover records. The study explicitly considers
+remanent magnetization through vector inversion. The gridded outputs therefore
+do not establish the independent induced-only observation contract. No grid
+was treated as a fresh acquisition or scored.
