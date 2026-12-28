@@ -35,6 +35,37 @@ verification. No nominal matrix was repeated.
 
 Each failed intervention was recovered and archived. These are focused controls,
 not a new 40-job distribution or a complete scratch p95. No production service
-or release was activated. Child, launcher and guardian loss, complete resource
-accounting, fresh capacity, upper/malformed scientific controls and integrated
-release acceptance remain separate gates.
+or release was activated. Complete resource accounting, fresh capacity,
+upper/malformed scientific controls and integrated release acceptance remain
+separate gates.
+
+## Independent process loss
+
+The root-controlled probe at `065d1962` used pidfds after verifying the exact
+isolated supervisor and guardian identities. The guardian kill produced
+`profile_extinction_unproved` and recovered the failed stage. The launcher kill
+also produced `profile_extinction_unproved`; it left no execution receipt.
+The manager later showed the exact science unit and guardian scope inactive.
+The existing incomplete-recovery path archived that job without admitting
+science. Its source-bound root receipts are
+
+- `control-5029b2fc-loss-6fcb77f609f9.json`, SHA-256
+  `722ef80af2488b706795419eaaab805363c80dda476d799eec16c49d02a74e50`
+- `control-5029b2fc-loss-fb109bab70f1.json`, SHA-256
+  `006f82bea52ac11bb04094304fdf27705651a9d62b43b32fd9d630a78337b992`
+
+The child-loss probe at `4ed5de2a` verified the actual post-exec scientific argv
+against the root-owned launch packet before signaling its held pidfd. Job
+`fad250d2-cf45-46f8-96c7-87500f2cce6d` failed with `profile_execution_invalid`
+and its stage was recovered. The root receipt
+`control-5029b2fc-loss-8713b21347d5-child.json` has SHA-256
+`220e1fcd5a441ae3653267dee2a9acaf2be4f05f2b0a500c6523e0239f052562`.
+Earlier probe identity checks refused before signaling. Their interrupted jobs
+were recovered without scientific admission, with root receipts
+`control-5029b2fc-loss-fb109bab70f1.json` (launcher),
+`control-5029b2fc-loss-b12a7ecbc243.json` (SHA-256
+`33c8e823a37eafa5b11cfdcc4a2fd0dd6a1d2a89867e1abe46700aaa263cb4e1`), and
+`control-5029b2fc-loss-e2779b35dc33.json` (SHA-256
+`9ebde9340c00e61d87713bb568331e53571d529ecb5f8c13caeb9ed3106a875d`).
+All loss probes ran in the isolated control lane. Interrupted-submission and
+caller-service-stop behavior still require distinct host evidence.
