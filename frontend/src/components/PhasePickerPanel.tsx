@@ -349,6 +349,16 @@ export function PhasePickerPanel() {
       <p className="plot-note">{t("Arrival selection used all 6,000 raw ONNX output samples before display reduction. Solid markers are accepted model picks; dashed markers are STEAD analyst references, not ground truth. A missing marker is an abstention or a missing reference.",
         "Las llegadas se eligieron con las 6.000 muestras originales de ONNX antes de reducir la visualización. Marcas continuas: predicciones aceptadas; discontinuas: referencias de analista STEAD, no verdad física. Marca ausente: abstención o referencia inexistente.")}</p>
       {record && <p className="plot-note">{t("STEAD analyst reference", "Referencia de analista STEAD")}: P {record.analyst_p_s == null ? t("not recorded", "sin registro") : `${formatNumber(record.analyst_p_s, es ? "es-CL" : "en-US", { maximumFractionDigits: 2 })} s`} · S {record.analyst_s_s == null ? t("not recorded", "sin registro") : `${formatNumber(record.analyst_s_s, es ? "es-CL" : "en-US", { maximumFractionDigits: 2 })} s`}.</p>}
+      {record && classical && <div className="table-scroll"><table className="cmp-table"><thead><tr>
+        <th>{t("Pick minus analyst [s]", "Marca menos analista [s]")}</th><th>P</th><th>S</th>
+      </tr></thead><tbody>{(["M08", "M13"] as const).map(method => <tr key={method}><td>{method}</td>
+        {(["P", "S"] as const).map(phase => {
+          const reference = phase === "P" ? record.analyst_p_s : record.analyst_s_s;
+          const sample = scores.picks[phase];
+          const pick = method === "M08" ? classical.picks[phase] : sample === null ? null : sample / PHASE_RATE_HZ;
+          return <td key={phase}>{reference === null || pick === null ? t("Not evaluable", "No evaluable") :
+            `${formatNumber(pick - reference, es ? "es-CL" : "en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: "always" })} s`}</td>;
+        })}</tr>)}</tbody></table></div>}
     </>}
     {benchmark && modelSource === "curated" && <div className="phase-benchmark">
       <h3>{t("Offline held-out P/S benchmark", "Benchmark P/S reservado offline")}</h3>
