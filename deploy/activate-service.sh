@@ -121,6 +121,8 @@ for name in ('api', 'worker'):
     environment_hashes[name + '.env'] = hashlib.sha256(raw).hexdigest()
 if admission.get('service_environment_hashes') != environment_hashes:
     raise ValueError('host admission does not bind candidate release environment hashes')
+from verify_api_qualification import verify_binding
+verify_binding(admission.get('api_qualification'), manifest, digest, environment_hashes)
 active_dir = pathlib.Path('/etc/geophysics/releases') / previous.name
 active_info = active_dir.stat(follow_symlinks=False)
 if (not stat.S_ISDIR(active_info.st_mode) or active_info.st_uid != 0

@@ -190,6 +190,16 @@ needed. Nginx overwrites forwarded headers. Actual socket permissions, cgroup
 limits, descendant shutdown and selected method admission must be measured on
 the deployed operating system, not inferred from these local file tests.
 
+The reviewed host admission must also contain an `api_qualification` object
+with exactly `path`, `sha256`, `runtime_path` and `runtime_sha256`. The paths
+name the root-owned mode0600 `qualification.json` and `runtime.json` in
+their protected evidence directories under `/var/lib/geophysics-deploy`.
+Activation verifies both hashes, the candidate source and bundle, the qualifier
+source hash, the runtime receipt and the candidate environment hashes. The API
+receipt must show stopped transport, successful authenticated workflows and
+deletion of the qualification projects. Transport alone does not satisfy this
+check. Worker controls and capacity remain separately required.
+
 ## 4. Qualified activation and rollback
 
 Only after all non-deployment SDD requirements pass and actual-host admission
