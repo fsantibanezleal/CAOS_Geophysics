@@ -104,7 +104,7 @@ def production_kernel(xyz):
 def regularization_rows():
     from discretize import TensorMesh
     from magnetic_regularization import MagneticRegularizer
-    mesh = TensorMesh(WIDTHS, origin=ORIGIN)
+    mesh = TensorMesh([np.asarray(w, dtype=np.float64) for w in WIDTHS], origin=ORIGIN)
     regularizer = MagneticRegularizer(mesh, np.ones(192, dtype=bool), np.zeros(192), np.array(LENGTHS))
     return np.vstack([np.sqrt(t["alpha"])*t["weights"][:, None]*t["derivative"].toarray()
                       for t in regularizer.terms()]), regularizer
