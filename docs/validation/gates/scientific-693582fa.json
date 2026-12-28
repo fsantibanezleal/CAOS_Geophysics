@@ -1,0 +1,22 @@
+{
+  "schema": "geophysics.gate-receipt/v1",
+  "requirement": "R-014",
+  "gate": "frontend/e2e/scientific-views.spec.ts",
+  "verdict": "pass",
+  "source_revision": "693582fa8ec4c4057610e4343d2a9c2e30c21c59",
+  "measured_at": "2026-12-28T02:36:52.936944+00:00",
+  "command": [
+    "node",
+    "node_modules/@playwright/test/cli.js",
+    "test",
+    "-c",
+    "playwright.r014-r015.config.ts"
+  ],
+  "gate_sha256": "bb880a37f4f0a7efc54f125561dbe585c439784adff6356db858f837d384c382",
+  "outputs": [
+    {
+      "path": "docs/validation/r012-r015-693582fa-results.json",
+      "sha256": "df31a03b74ae8e9bf50aadbe0ccbf67006d78bbe1279e984c3a8d5e8072b7cc5"
+    }
+  ]
+}

@@ -10,7 +10,7 @@ from matplotlib.colors import TwoSlopeNorm
 import numpy as np
 
 
-def render_diagnostics(result, directory):
+def render_diagnostics(result, directory, *, report_pdf=False):
     """Export light/dark SVG and PNG with physical units and explicit masking."""
     directory = Path(directory)
     geometry = result["geometry"]
@@ -104,6 +104,9 @@ def render_diagnostics(result, directory):
                 "Harmonic coefficients are not density. Coverage is not resolution. Original observations are unchanged.",
                 fontsize=10,
             )
+            if report_pdf and theme == "light":
+                fig.savefig(directory / "m01-height-continuation.pdf",
+                            metadata={"CreationDate": None, "ModDate": None})
             _save(fig, directory, f"maps-{theme}")
             plt.close(fig)
 

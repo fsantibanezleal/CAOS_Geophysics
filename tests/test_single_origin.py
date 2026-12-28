@@ -76,9 +76,9 @@ class SingleOriginTests(unittest.TestCase):
         self.write("README.md", "https://fsantibanezleal.github.io/CAOS_Geophysics/")
         self.assertTrue(GUARD.check(self.root))
 
-    def test_legacy_uploader_cannot_bypass_acceptance(self) -> None:
-        uploader = (self.root / "deploy/deploy.ps1").read_text(encoding="utf-8")
-        self.write("deploy/deploy.ps1", uploader.replace("--require-release", ""))
+    def test_static_uploader_is_retired(self) -> None:
+        self.assertEqual(GUARD.check(self.root), [])
+        self.write("deploy/deploy.ps1", 'scp -i $Key $archive "root@$HostName:/tmp/release.tar.gz"')
         self.assertTrue(GUARD.check(self.root))
 
     def test_built_assets_and_deep_link_duplicates(self) -> None:

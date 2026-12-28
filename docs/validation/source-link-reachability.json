@@ -1,0 +1,385 @@
+{
+  "schema": "geophysics.source-link-check/v1",
+  "checked_at_utc": "2026-12-28T06:32:15.727372+00:00",
+  "ledger_sha256": "02efcc822cc16dbf6b7413c343cfa9a800a70ec786fa864d10c94866b1866e79",
+  "links": [
+    {
+      "source_id": "simpeg-gravity",
+      "field": "provider_url",
+      "url": "https://docs.simpeg.xyz/v0.25.2/content/user-guide/tutorials/03-gravity/index.html",
+      "state": "reachable",
+      "http_status": 200,
+      "method": "HEAD",
+      "final_url": "https://docs.simpeg.xyz/v0.25.2/content/user-guide/tutorials/03-gravity/index.html",
+      "byte_identity_verified": false
+    },
+    {
+      "source_id": "simpeg-gravity",
+      "field": "object_url",
+      "url": "https://storage.googleapis.com/simpeg/doc-assets/gravity.tar.gz",
+      "state": "reachable",
+      "http_status": 200,
+      "method": "HEAD",
+      "final_url": "https://storage.googleapis.com/simpeg/doc-assets/gravity.tar.gz",
+      "byte_identity_verified": false
+    },
+    {
+      "source_id": "simpeg-magnetics",
+      "field": "provider_url",
+      "url": "https://github.com/simpeg/user-tutorials/tree/d817cbf587605940d9125d4308a05c88610335e9/assets/04-magnetics",
+      "state": "reachable",
+      "http_status": 200,
+      "method": "HEAD",
+      "final_url": "https://github.com/simpeg/user-tutorials/tree/d817cbf587605940d9125d4308a05c88610335e9/assets/04-magnetics",
+      "byte_identity_verified": false
+    },
+    {
+      "source_id": "simpeg-magnetics",
+      "field": "object_url",
+      "url": "https://raw.githubusercontent.com/simpeg/user-tutorials/d817cbf587605940d9125d4308a05c88610335e9/assets/04-magnetics/inv_magnetics_induced_3d_files.tar.gz",
+      "state": "reachable",
+      "http_status": 200,
+      "method": "HEAD",
+      "final_url": "https://raw.githubusercontent.com/simpeg/user-tutorials/d817cbf587605940d9125d4308a05c88610335e9/assets/04-magnetics/inv_magnetics_induced_3d_files.tar.gz",
+      "byte_identity_verified": false
+    },
+    {
+      "source_id": "original-synthetic",
+      "field": "provider_url",
+      "url": "https://github.com/fsantibanezleal/CAOS_Geophysics",
+      "state": "reachable",
+      "http_status": 200,
+      "method": "HEAD",
+      "final_url": "https://github.com/fsantibanezleal/CAOS_Geophysics",
+      "byte_identity_verified": false
+    },
+    {
+      "source_id": "clear-lake-cl061",
+      "field": "provider_url",
+      "url": "https://data.earthscope.org/app/products/portal/emtf/emtf_item.html?p=2022%2FMT_TF_USGS-GMEG.2022.cl061",
+      "state": "reachable",
+      "http_status": 200,
+      "method": "HEAD",
+      "final_url": "https://data.earthscope.org/app/products/portal/emtf/emtf_item.html?p=2022%2FMT_TF_USGS-GMEG.2022.cl061",
+      "byte_identity_verified": false
+    },
+    {
+      "source_id": "clear-lake-cl061",
+      "field": "object_url",
+      "url": "https://data.earthscope.org/archive/seismology/products/emtf/surveys/2022/MT_TF_USGS-GMEG.2022.cl061/USGS-GMEG.2022.cl061.edi",
+      "state": "reachable",
+      "http_status": 200,
+      "method": "HEAD",
+      "final_url": "https://data.earthscope.org/archive/seismology/products/emtf/surveys/2022/MT_TF_USGS-GMEG.2022.cl061/USGS-GMEG.2022.cl061.edi",
+      "byte_identity_verified": false
+    },
+    {
+      "source_id": "auslamp-nsw-c15",
+      "field": "provider_url",
+      "url": "https://ausmt.auscope.org.au/surveys/auslamp-nsw-2016-21",
+      "state": "reachable",
+      "http_status": 200,
+      "method": "HEAD",
+      "final_url": "https://ausmt.auscope.org.au/surveys/auslamp-nsw-2016-21",
+      "byte_identity_verified": false
+    },
+    {
+      "source_id": "auslamp-nsw-c15",
+      "field": "object_url",
+      "url": "https://ausmt.auscope.org.au/data/edi/auslamp-nsw-2016-21/C15.edi",
+      "state": "reachable",
+      "http_status": 200,
+      "method": "HEAD",
+      "final_url": "https://ausmt.auscope.org.au/data/edi/auslamp-nsw-2016-21/C15.edi",
+      "byte_identity_verified": false
+    },
+    {
+      "source_id": "pygimli-slagdump",
+      "field": "provider_url",
+      "url": "https://www.pygimli.org/_examples_auto/3_ert/plot_02_ert_field_data/",
+      "state": "reachable",
+      "http_status": 200,
+      "method": "HEAD",
+      "final_url": "https://www.pygimli.org/_examples_auto/3_ert/plot_02_ert_field_data/",
+      "byte_identity_verified": false
+    },
+    {
+      "source_id": "pygimli-slagdump",
+      "field": "object_url",
+      "url": "https://raw.githubusercontent.com/gimli-org/example-data/3bab9c6b96a606e2ca12cbdafc8c7da4f1b73c67/ert/slagdump.ohm",
+      "state": "reachable",
+      "http_status": 200,
+      "method": "HEAD",
+      "final_url": "https://raw.githubusercontent.com/gimli-org/example-data/3bab9c6b96a606e2ca12cbdafc8c7da4f1b73c67/ert/slagdump.ohm",
+      "byte_identity_verified": false
+    },
+    {
+      "source_id": "pygimli-koenigsee",
+      "field": "provider_url",
+      "url": "https://www.pygimli.org/_examples_auto/2_seismics/plot_04_koenigsee/",
+      "state": "reachable",
+      "http_status": 200,
+      "method": "HEAD",
+      "final_url": "https://www.pygimli.org/_examples_auto/2_seismics/plot_04_koenigsee/",
+      "byte_identity_verified": false
+    },
+    {
+      "source_id": "pygimli-koenigsee",
+      "field": "object_url",
+      "url": "https://raw.githubusercontent.com/gimli-org/example-data/3bab9c6b96a606e2ca12cbdafc8c7da4f1b73c67/traveltime/koenigsee.sgt",
+      "state": "reachable",
+      "http_status": 200,
+      "method": "HEAD",
+      "final_url": "https://raw.githubusercontent.com/gimli-org/example-data/3bab9c6b96a606e2ca12cbdafc8c7da4f1b73c67/traveltime/koenigsee.sgt",
+      "byte_identity_verified": false
+    },
+    {
+      "source_id": "stead-metadata",
+      "field": "provider_url",
+      "url": "https://github.com/smousavi05/STEAD",
+      "state": "reachable",
+      "http_status": 200,
+      "method": "HEAD",
+      "final_url": "https://github.com/smousavi05/STEAD",
+      "byte_identity_verified": false
+    },
+    {
+      "source_id": "stead-metadata",
+      "field": "object_url",
+      "url": "https://seisbench.gfz-potsdam.de/mirror/datasets/stead/metadata.csv",
+      "state": "reachable",
+      "http_status": 200,
+      "method": "HEAD",
+      "final_url": "https://seisbench.gfz-potsdam.de/mirror/datasets/stead/metadata.csv",
+      "byte_identity_verified": false
+    },
+    {
+      "source_id": "bartlett-fgdc",
+      "field": "provider_url",
+      "url": "https://www.usgs.gov/data/gravity-aeromagnetic-magnetic-potential-and-physical-property-data-bartlett-springs-fault-zone",
+      "state": "reachable",
+      "http_status": 200,
+      "method": "HEAD",
+      "final_url": "https://www.usgs.gov/data/gravity-aeromagnetic-magnetic-potential-and-physical-property-data-bartlett-springs-fault-zone",
+      "byte_identity_verified": false
+    },
+    {
+      "source_id": "bartlett-fgdc",
+      "field": "object_url",
+      "url": "https://data.usgs.gov/datacatalog/metadata/USGS.64188a2ed34eb496d1d1d359.xml",
+      "state": "reachable",
+      "http_status": 200,
+      "method": "HEAD",
+      "final_url": "https://data.usgs.gov/datacatalog/metadata/USGS.64188a2ed34eb496d1d1d359.xml",
+      "byte_identity_verified": false
+    },
+    {
+      "source_id": "clear-lake-author-potentials-v2",
+      "field": "provider_url",
+      "url": "https://zenodo.org/records/16975696",
+      "state": "indeterminate",
+      "method": "HEAD",
+      "error": "TimeoutError",
+      "byte_identity_verified": false
+    },
+    {
+      "source_id": "clear-lake-author-potentials-v2",
+      "field": "object_url",
+      "url": "https://zenodo.org/api/records/16975696/files/Natural_Hydrogen_Zenodo.zip/content",
+      "state": "reachable",
+      "http_status": 200,
+      "method": "HEAD",
+      "final_url": "https://zenodo.org/api/records/16975696/files/Natural_Hydrogen_Zenodo.zip/content",
+      "byte_identity_verified": false
+    },
+    {
+      "source_id": "sparc-northern-palmer-magnetic",
+      "field": "provider_url",
+      "url": "https://data.bas.ac.uk/full-record.php?id=GB/NERC/BAS/PDC/01358",
+      "state": "reachable",
+      "http_status": 200,
+      "method": "HEAD",
+      "final_url": "https://data.bas.ac.uk/full-record.php?id=GB/NERC/BAS/PDC/01358",
+      "byte_identity_verified": false
+    },
+    {
+      "source_id": "sparc-northern-palmer-magnetic",
+      "field": "object_url",
+      "url": "https://ramadda.data.bas.ac.uk/repository/entry/get?entryid=synth%3A5c87409e-fdfd-4732-ad19-9d319a0e5a2b%3AL1NQQVJDX01hZy5YWVo%3D",
+      "state": "reachable",
+      "http_status": 200,
+      "method": "HEAD",
+      "final_url": "https://ramadda.data.bas.ac.uk/repository/entry/get?entryid=synth%3A5c87409e-fdfd-4732-ad19-9d319a0e5a2b%3AL1NQQVJDX01hZy5YWVo%3D",
+      "byte_identity_verified": false
+    },
+    {
+      "source_id": "usgs-amargosa-aeromagnetic",
+      "field": "provider_url",
+      "url": "https://pubs.usgs.gov/of/2000/of00-188/",
+      "state": "reachable",
+      "http_status": 200,
+      "method": "HEAD",
+      "final_url": "https://pubs.usgs.gov/of/2000/of00-188/",
+      "byte_identity_verified": false
+    },
+    {
+      "source_id": "usgs-amargosa-aeromagnetic",
+      "field": "object_url",
+      "url": "https://pubs.usgs.gov/of/2000/of00-188/data/amargosa.xyz.gz",
+      "state": "reachable",
+      "http_status": 200,
+      "method": "HEAD",
+      "final_url": "https://pubs.usgs.gov/of/2000/of00-188/data/amargosa.xyz.gz",
+      "byte_identity_verified": false
+    },
+    {
+      "source_id": "usgs-amargosa-full-1999-local",
+      "field": "provider_url",
+      "url": "https://pubs.usgs.gov/of/2001/ofr-01-0145/html/nevcal.html",
+      "state": "reachable",
+      "http_status": 200,
+      "method": "HEAD",
+      "final_url": "https://pubs.usgs.gov/of/2001/ofr-01-0145/html/nevcal.html",
+      "byte_identity_verified": false
+    },
+    {
+      "source_id": "usgs-amargosa-full-1999-local",
+      "field": "object_url",
+      "url": "https://pubs.usgs.gov/of/2001/ofr-01-0145/data/amargosa-4230/amar_xyz.gz",
+      "state": "reachable",
+      "http_status": 200,
+      "method": "HEAD",
+      "final_url": "https://pubs.usgs.gov/of/2001/ofr-01-0145/data/amargosa-4230/amar_xyz.gz",
+      "byte_identity_verified": false
+    },
+    {
+      "source_id": "usgs-taos-airborne-lines",
+      "field": "provider_url",
+      "url": "https://pubs.usgs.gov/of/2004/1229/A/",
+      "state": "reachable",
+      "http_status": 200,
+      "method": "HEAD",
+      "final_url": "https://pubs.usgs.gov/of/2004/1229/A/",
+      "byte_identity_verified": false
+    },
+    {
+      "source_id": "usgs-taos-airborne-lines",
+      "field": "object_url",
+      "url": "https://pubs.usgs.gov/of/2004/1229/A/Linedata/tlines.asc",
+      "state": "reachable",
+      "http_status": 200,
+      "method": "HEAD",
+      "final_url": "https://pubs.usgs.gov/of/2004/1229/A/Linedata/tlines.asc",
+      "byte_identity_verified": false
+    },
+    {
+      "source_id": "usgs-frenchman-flat-ground-magnetic",
+      "field": "provider_url",
+      "url": "https://pubs.usgs.gov/of/2014/1187/",
+      "state": "reachable",
+      "http_status": 200,
+      "method": "HEAD",
+      "final_url": "https://pubs.usgs.gov/of/2014/1187/",
+      "byte_identity_verified": false
+    },
+    {
+      "source_id": "usgs-frenchman-flat-ground-magnetic",
+      "field": "object_url",
+      "url": "https://pubs.usgs.gov/of/2014/1187/downloads/FF_Mag_858_lines.xyz",
+      "state": "reachable",
+      "http_status": 200,
+      "method": "HEAD",
+      "final_url": "https://pubs.usgs.gov/of/2014/1187/downloads/FF_Mag_858_lines.xyz",
+      "byte_identity_verified": false
+    },
+    {
+      "source_id": "scedc-fdsn-waveforms",
+      "field": "provider_url",
+      "url": "https://service.scedc.caltech.edu/",
+      "state": "reachable",
+      "http_status": 200,
+      "method": "HEAD",
+      "final_url": "https://service.scedc.caltech.edu/",
+      "byte_identity_verified": false
+    },
+    {
+      "source_id": "scedc-fdsn-waveforms",
+      "field": "object_url",
+      "url": "https://service.scedc.caltech.edu/fdsnws/dataselect/1/",
+      "state": "reachable",
+      "http_status": 200,
+      "method": "HEAD",
+      "final_url": "https://service.scedc.caltech.edu/fdsnws/dataselect/1/",
+      "byte_identity_verified": false
+    },
+    {
+      "source_id": "openfwi-benchmark-suite",
+      "field": "provider_url",
+      "url": "https://openfwi-lanl.github.io/",
+      "state": "reachable",
+      "http_status": 200,
+      "method": "HEAD",
+      "final_url": "https://openfwi-lanl.github.io/",
+      "byte_identity_verified": false
+    },
+    {
+      "source_id": "openfwi-benchmark-suite",
+      "field": "object_url",
+      "url": "https://openfwi-lanl.github.io/docs/data.html",
+      "state": "reachable",
+      "http_status": 200,
+      "method": "HEAD",
+      "final_url": "https://openfwi-lanl.github.io/docs/data.html",
+      "byte_identity_verified": false
+    }
+  ],
+  "follow_up": [
+    {
+      "schema": "geophysics.source-link-check/v1",
+      "checked_at_utc": "2026-12-28T06:32:57.260594+00:00",
+      "ledger_sha256": "02efcc822cc16dbf6b7413c343cfa9a800a70ec786fa864d10c94866b1866e79",
+      "links": [
+        {
+          "source_id": "clear-lake-author-potentials-v2",
+          "field": "provider_url",
+          "url": "https://zenodo.org/records/16975696",
+          "state": "reachable",
+          "http_status": 200,
+          "method": "HEAD",
+          "final_url": "https://zenodo.org/records/16975696",
+          "byte_identity_verified": false
+        },
+        {
+          "source_id": "clear-lake-author-potentials-v2",
+          "field": "object_url",
+          "url": "https://zenodo.org/api/records/16975696/files/Natural_Hydrogen_Zenodo.zip/content",
+          "state": "reachable",
+          "http_status": 200,
+          "method": "HEAD",
+          "final_url": "https://zenodo.org/api/records/16975696/files/Natural_Hydrogen_Zenodo.zip/content",
+          "byte_identity_verified": false
+        }
+      ]
+    },
+    {
+      "schema": "geophysics.source-link-check/v1",
+      "checked_at_utc": "2026-12-28T08:29:48.538368+00:00",
+      "ledger_sha256": "bc8421d751f50576e8581516d41206b0918034627be14feb8ae016c8921e4464",
+      "links": [
+        {
+          "source_id": "usgs-truxton-gravity-metadata",
+          "field": "object_url",
+          "url": "https://www.sciencebase.gov/catalog/file/get/5b156f66e4b092d9651e1e30?f=__disk__ed%2F7e%2Fed%2Fed7eed801e9df257aa7465e9a1de507e97792f1e",
+          "state": "reachable",
+          "http_status": 200,
+          "method": "GET",
+          "final_url": "https://www.sciencebase.gov/catalog/file/get/5b156f66e4b092d9651e1e30?f=__disk__ed%2F7e%2Fed%2Fed7eed801e9df257aa7465e9a1de507e97792f1e",
+          "byte_identity_verified": true,
+          "bytes": 19150,
+          "sha256": "4c891947a8134ea1fa18da7edb6ae05fbeffafc03f3d2a6620ba6b12c045ab45",
+          "note": "Bounded GET observed during this review; subsequent HEAD timed out."
+        }
+      ]
+    }
+  ]
+}

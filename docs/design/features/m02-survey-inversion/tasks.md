@@ -51,26 +51,26 @@ inverse, survey admission, legacy-kernel, environment or canonical changes.
 ## Dependency-ordered implementation milestones, pending authority
 
 - [ ] A. M02 worker: strict new survey admission and immutable manifest/asset
-  identity; tests/data/test_gravity_survey.py, M02-01 through M02-05. Obtain M01
+  identity; tests/data/test_gravity_survey.py, SI-001 through SI-005. Obtain M01
   seam review first. Read existing M01 validator, do not rewrite corrections.
 - [ ] B. M02 worker: new forward adaptor with actual required engine, float64
   sensitivities, activity/units/order and independent oracles; numerical gates
-  M02-06, M02-07 and derivative part of M02-08. Include singular-domain policy.
+  SI-006, SI-007 and derivative part of SI-008. Include singular-domain policy.
 - [ ] C. M02 worker: actual bounded L2 and official IRLS, source-pinned objective,
   epsilon/order/stop/state diagnostics and reference optimizer; remaining
-  M02-08, M02-09 and M02-12. Persist failures before quality runs.
+  SI-008, SI-009 and SI-012. Persist failures before quality runs.
 - [ ] D. M02 worker: buffered nested calibration, immutable outer holdout,
   matched methods, synthetic truth exclusion, all-data refit labels and actual
-  uncertainty refits; M02-10, M02-11 and M02-13. Separate calibration from learned
+  uncertainty refits; SI-010, SI-011 and SI-013. Separate calibration from learned
   training, which is not-applicable here.
 - [ ] E. M02 worker: paired local CLI, exclusive export/bundle replay, corruption
   negatives, other-data method docs and resource preflight/cancellation;
-  M02-14, M02-15, M02-16 and M02-19. Main reviews publication/rights seams.
+  SI-014, SI-015, SI-016 and SI-019. Main reviews publication/rights seams.
 - [ ] F. M02 worker plus independent reviewer: full original 48-control/96-outcome
-  matrix, all gates under M02-17, measured resource envelope and independent
+  matrix, all gates under SI-017, measured resource envelope and independent
   full replay at exact source/config; no canonical bake/import implicit.
 - [ ] G. Source owner plus M02 reviewer: admitted measured survey receipt under
-  M02-18. Missing required inputs means blocked, not synthetic substitution.
+  SI-018. Missing required inputs means blocked, not synthetic substitution.
 - [ ] H. Main: separately approved shared API/job upload, UI/course wiki and
   actual-host product acceptance. Local solver completion is not full M02.
 

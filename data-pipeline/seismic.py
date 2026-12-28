@@ -59,6 +59,27 @@ def simulate(v, frequency=8.0, receivers=40, nt=2200, callback=None, *,
         forward_callback=callback, callback_frequency=max(1, round(.024/dt)))[-1]
 
 
+def observation_sample_stride(sample_interval_s, internal_dt=DT):
+    """Return the integer solver-step stride represented by an observation interval."""
+    if not np.isfinite(sample_interval_s) or sample_interval_s <= 0:
+        raise ValueError("Observation sample interval must be finite and positive")
+    ratio = float(sample_interval_s) / float(internal_dt)
+    stride = int(round(ratio))
+    if stride < 1 or not np.isclose(ratio, stride, rtol=0, atol=1e-9):
+        raise ValueError("Observation interval must be an integer multiple of the stable solver interval")
+    return stride
+
+
+def simulate_at_sample_interval(v, frequency, receivers, samples, sample_stride=1):
+    """Propagate at the stable solver interval and sample at the observation interval."""
+    if isinstance(sample_stride, bool) or not isinstance(sample_stride, int) or sample_stride < 1:
+        raise ValueError("sample_stride must be a positive integer")
+    if samples < 1:
+        raise ValueError("At least one observed sample is required")
+    prediction = simulate(v, frequency, receivers, samples * sample_stride)
+    return prediction[..., ::sample_stride]
+
+
 def lowpass(x, cutoff_hz, dt=DT, order=6):
     """Differentiable zero-phase FFT Butterworth amplitude, padded to >=2N.
 
@@ -99,14 +120,16 @@ def _relative_mse(pred, observed):
     return (pred-observed).square().mean()/observed.square().mean().clamp_min(1e-20)
 
 
-def _run_stage(current, observed, active, frequency, grid, cutoff, beta, iterations, *, progress=None):
+def _run_stage(current, observed, active, frequency, grid, cutoff, beta, iterations, *,
+               sample_stride=1, progress=None):
     parameter = _parameterize(current, grid)
     optimizer = torch.optim.LBFGS(
         # max_iter=1 means one accepted update per call. PyTorch otherwise
         # defaults max_eval to 1, leaving strong_wolfe no search iterations.
         [parameter], lr=1., max_iter=1, max_eval=25, history_size=15,
         line_search_fn="strong_wolfe", tolerance_grad=1e-8, tolerance_change=1e-10)
-    target = lowpass(observed, cutoff)
+    sample_dt = DT * sample_stride
+    target = lowpass(observed, cutoff, dt=sample_dt)
     scale = target[:, active].square().mean().clamp_min(1e-20)
     records, frames, frame_indices = [], [], []
     closure_count = 0
@@ -117,8 +140,9 @@ def _run_stage(current, observed, active, frequency, grid, cutoff, beta, iterati
         closure_count += 1
         optimizer.zero_grad()
         v = _control_model(parameter, current.shape)
-        pred = simulate(v, frequency, observed.shape[1], observed.shape[-1])
-        data = (lowpass(pred, cutoff)[:, active]-target[:, active]).square().mean()/scale
+        pred = simulate_at_sample_interval(
+            v, frequency, observed.shape[1], observed.shape[-1], sample_stride)
+        data = (lowpass(pred, cutoff, dt=sample_dt)[:, active]-target[:, active]).square().mean()/scale
         loss = data+beta*physical_roughness(v)
         if not torch.isfinite(loss):
             raise FloatingPointError("Nonfinite FWI objective")
@@ -131,8 +155,9 @@ def _run_stage(current, observed, active, frequency, grid, cutoff, beta, iterati
             optimizer.step(closure)
         with torch.no_grad():
             v = _control_model(parameter, current.shape)
-            pred = simulate(v, frequency, observed.shape[1], observed.shape[-1])
-            data = (lowpass(pred, cutoff)[:, active]-target[:, active]).square().mean()/scale
+            pred = simulate_at_sample_interval(
+                v, frequency, observed.shape[1], observed.shape[-1], sample_stride)
+            data = (lowpass(pred, cutoff, dt=sample_dt)[:, active]-target[:, active]).square().mean()/scale
             roughness = physical_roughness(v)
             record = dict(
                 update=iteration, control_grid=list(grid), cutoff_hz=cutoff,
@@ -150,7 +175,7 @@ def _run_stage(current, observed, active, frequency, grid, cutoff, beta, iterati
 
 
 def invert_observations(observed, initial, frequency=8., *, iterations=DEFAULT_ITERATIONS,
-                        beta=.001, active=None, progress=None):
+                        beta=.001, active=None, sample_stride=1, progress=None):
     """Fit matched FWI schedules; there is deliberately no truth argument.
 
     Shared data-only 3 Hz 1D background; then equal 2D grids, priors, data and
@@ -159,6 +184,8 @@ def invert_observations(observed, initial, frequency=8., *, iterations=DEFAULT_I
     """
     if iterations < 1:
         raise ValueError("At least one optimizer call per stage is required")
+    if isinstance(sample_stride, bool) or not isinstance(sample_stride, int) or sample_stride < 1:
+        raise ValueError("sample_stride must be a positive integer")
     if observed.ndim != 3 or not torch.isfinite(observed).all():
         raise ValueError("Finite [shot,receiver,time] observations required")
     if observed.shape[0] != len(SOURCE_X) or observed.shape[1] < 3 or observed.shape[2] < 1:
@@ -174,12 +201,13 @@ def invert_observations(observed, initial, frequency=8., *, iterations=DEFAULT_I
             or not active.any() or active.all()):
         raise ValueError("Both fitted and withheld receivers are required")
     with torch.no_grad():
-        initial_pred = simulate(initial, frequency, observed.shape[1], observed.shape[-1])
+        initial_pred = simulate_at_sample_interval(
+            initial, frequency, observed.shape[1], observed.shape[-1], sample_stride)
     if initial_pred.shape != observed.shape:
         raise ValueError("Forward acquisition does not match the supplied shot gathers")
     background, bg_records, bg_frames, bg_indices, bg_calls = _run_stage(
         initial, observed, active, frequency, CONTROL_GRIDS[0], CUTOFFS_HZ[0], beta, iterations,
-        progress=progress)
+        sample_stride=sample_stride, progress=progress)
     methods = {}
     for continuation in (False, True):
         current = background.clone()
@@ -190,13 +218,14 @@ def invert_observations(observed, initial, frequency=8., *, iterations=DEFAULT_I
             cutoff = CUTOFFS_HZ[stage] if continuation else None
             current, new_records, new_frames, new_indices, calls = _run_stage(
                 current, observed, active, frequency, CONTROL_GRIDS[stage], cutoff, beta, iterations,
-                progress=progress)
+                sample_stride=sample_stride, progress=progress)
             frame_indices.extend([len(records)+i for i in new_indices])
             records.extend([dict(r, phase=f"spatial-{stage}") for r in new_records])
             frames.extend(new_frames)
             closure_evaluations += calls
         with torch.no_grad():
-            final_pred = simulate(current, frequency, observed.shape[1], observed.shape[-1])
+            final_pred = simulate_at_sample_interval(
+                current, frequency, observed.shape[1], observed.shape[-1], sample_stride)
         key = "fwi-multiscale" if continuation else "fwi-l2"
         methods[key] = dict(
             model_tensor=current, predicted_tensor=final_pred, initial_prediction_tensor=initial_pred,

@@ -1,0 +1,203 @@
+{
+  "schema": "geophysics.browser-gate-results/v1",
+  "source_revision": "693582fa8ec4c4057610e4343d2a9c2e30c21c59",
+  "measured_at": "2026-12-28T02:36:52.936944+00:00",
+  "frontend_source_tree": "afffc4d559c688479b37c7899a083eec126f7a61",
+  "source_hashes_lf_normalized": {
+    "frontend/e2e/routes-shell.spec.ts": "3af8c42edd07707acf0277399ba02d99515931b2e76a27135eff86537f587984",
+    "frontend/e2e/selected-case-reactivity.spec.ts": "22a0b1b34cb265c2b8032beb4eddde6b0eeeb40f60152e06f178d02da6722aff",
+    "frontend/e2e/scientific-views.spec.ts": "bb880a37f4f0a7efc54f125561dbe585c439784adff6356db858f837d384c382",
+    "frontend/e2e/animation-controls.spec.ts": "407c8ecc8e30f5c176c5e85ef67d899f679c54cf37c2a054e2d92331bb887169",
+    "frontend/e2e/visual-matrix.spec.ts": "1bbf08cc67abac0cfccd011c7032ac0f626e381114ced7c2c206cb9a24c79551",
+    "frontend/playwright.r012-r013.config.ts": "a1e663071f4e23eb92939015b0bf3e6d93b9006bac714b5a6252555e33f6ac4c",
+    "frontend/playwright.r014-r015.config.ts": "2b0460e6074aeee378c52054db9bb8e8e8501d2e9dc02e8c6b2abe130e10bec6",
+    "frontend/src/main.tsx": "a17060fdb9ca118fd5bbb04ec0be520e0813c7b3af5d4bdf1c711fc0483245ab",
+    "frontend/src/lib/routes.json": "ed5148c81dad8d305c1efe0b38790a6d90808f78f6687de405b90c17e96d5d6a",
+    "frontend/src/lib/deployment.ts": "48f0cb63899c1c0725e6fab1724021ffaaa030daa2b51006e9aa518dc9a3652a",
+    "frontend/src/styles.css": "8538f607365ddbe1e51860c0680826664adac491ec3194e14a2b0cab4a8f9656",
+    "frontend/vite.config.ts": "f69197c8b09a46b3e8ef87a8b015591fc097c84ee4c33c85431a897853fdedf8",
+    "frontend/package.json": "79d7fd7225f4ed8b11df467445b07a26a249ef4cb25d96e0230a7d05e771abad",
+    "frontend/package-lock.json": "da11089ba05a295c213b0036f6661327c3d3cac1392bc86bc8ae39591591ec48",
+    "scripts/check_single_origin.py": "f64b743976235100b9d8590332f9129cf0b8c3a34124e48202269ca8e8b72fb2"
+  },
+  "served_data_sha256": {
+    "catalog.json": "f333943bd56bf2e44f8f7679ded4c4bc4100a64518b88398e0b30717b6b271a2",
+    "fwi-replay.json": "79721c8b1f167559a96dc481e631b1869c6bdd66dbe2dc5b945dbae5464a0c2a"
+  },
+  "environment": {
+    "server": "local Vite development server",
+    "browser": "Chromium 158.0.8127.18 headless",
+    "distribution": "preinstalled chromium_headless_shell-1254"
+  },
+  "reports": {
+    "r012-r013": {
+      "stats": {
+        "startTime": "2026-12-28T02:34:21.774Z",
+        "duration": 18114.486999999997,
+        "expected": 4,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      },
+      "tests": [
+        {
+          "file": "routes-shell.spec.ts",
+          "title": "six shared-shell routes and architecture · en",
+          "status": "expected"
+        },
+        {
+          "file": "routes-shell.spec.ts",
+          "title": "six shared-shell routes and architecture · es",
+          "status": "expected"
+        },
+        {
+          "file": "selected-case-reactivity.spec.ts",
+          "title": "selected case and experiment reload their linked final-result views",
+          "status": "expected"
+        },
+        {
+          "file": "selected-case-reactivity.spec.ts",
+          "title": "changing the FWI source updates every linked data and residual view",
+          "status": "expected"
+        }
+      ],
+      "raw_report_sha256": "aee0c9b79e14323e97732388723ad3d3b58506e2493fdf379858bfffcda37e32",
+      "command": [
+        "node",
+        "node_modules/@playwright/test/cli.js",
+        "test",
+        "-c",
+        "playwright.r012-r013.config.ts"
+      ]
+    },
+    "r014-r015": {
+      "stats": {
+        "startTime": "2026-12-28T02:34:40.471Z",
+        "duration": 101879.291,
+        "expected": 19,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      },
+      "tests": [
+        {
+          "file": "animation-controls.spec.ts",
+          "title": "FWI playback displays distinct recorded wave and inversion states with physical time",
+          "status": "expected"
+        },
+        {
+          "file": "scientific-views.spec.ts",
+          "title": "physical survey plots expose axes, units and a symmetric signed residual scale",
+          "status": "expected"
+        },
+        {
+          "file": "scientific-views.spec.ts",
+          "title": "angle-step controls alter genuine 3D geometry and are absent from the FWI section",
+          "status": "expected"
+        },
+        {
+          "file": "visual-matrix.spec.ts",
+          "title": "fit_and_pointer_navigation en light desktop no-preference",
+          "status": "expected"
+        },
+        {
+          "file": "visual-matrix.spec.ts",
+          "title": "fit_and_pointer_navigation en light desktop reduce",
+          "status": "expected"
+        },
+        {
+          "file": "visual-matrix.spec.ts",
+          "title": "fit_and_pointer_navigation en light phone no-preference",
+          "status": "expected"
+        },
+        {
+          "file": "visual-matrix.spec.ts",
+          "title": "fit_and_pointer_navigation en light phone reduce",
+          "status": "expected"
+        },
+        {
+          "file": "visual-matrix.spec.ts",
+          "title": "fit_and_pointer_navigation en dark desktop no-preference",
+          "status": "expected"
+        },
+        {
+          "file": "visual-matrix.spec.ts",
+          "title": "fit_and_pointer_navigation en dark desktop reduce",
+          "status": "expected"
+        },
+        {
+          "file": "visual-matrix.spec.ts",
+          "title": "fit_and_pointer_navigation en dark phone no-preference",
+          "status": "expected"
+        },
+        {
+          "file": "visual-matrix.spec.ts",
+          "title": "fit_and_pointer_navigation en dark phone reduce",
+          "status": "expected"
+        },
+        {
+          "file": "visual-matrix.spec.ts",
+          "title": "fit_and_pointer_navigation es light desktop no-preference",
+          "status": "expected"
+        },
+        {
+          "file": "visual-matrix.spec.ts",
+          "title": "fit_and_pointer_navigation es light desktop reduce",
+          "status": "expected"
+        },
+        {
+          "file": "visual-matrix.spec.ts",
+          "title": "fit_and_pointer_navigation es light phone no-preference",
+          "status": "expected"
+        },
+        {
+          "file": "visual-matrix.spec.ts",
+          "title": "fit_and_pointer_navigation es light phone reduce",
+          "status": "expected"
+        },
+        {
+          "file": "visual-matrix.spec.ts",
+          "title": "fit_and_pointer_navigation es dark desktop no-preference",
+          "status": "expected"
+        },
+        {
+          "file": "visual-matrix.spec.ts",
+          "title": "fit_and_pointer_navigation es dark desktop reduce",
+          "status": "expected"
+        },
+        {
+          "file": "visual-matrix.spec.ts",
+          "title": "fit_and_pointer_navigation es dark phone no-preference",
+          "status": "expected"
+        },
+        {
+          "file": "visual-matrix.spec.ts",
+          "title": "fit_and_pointer_navigation es dark phone reduce",
+          "status": "expected"
+        }
+      ],
+      "raw_report_sha256": "72b278b311295b4e83f7f2504f2b4b90449e997ebd0e436db9c3e60a2d6517ad",
+      "command": [
+        "node",
+        "node_modules/@playwright/test/cli.js",
+        "test",
+        "-c",
+        "playwright.r014-r015.config.ts"
+      ]
+    }
+  },
+  "single_origin": {
+    "command": [
+      "py",
+      "-3.13",
+      "-B",
+      "scripts/check_single_origin.py"
+    ],
+    "exit_code": 0
+  },
+  "limits": [
+    "R-013 covers baked case, variant and FWI source changes; full supplied-dataset and physical-control coverage remains unresolved.",
+    "R-014 covers the named scientific and animation checks; full modality coverage remains unresolved.",
+    "R-015 covers the automated 16-state layout and pointer matrix. No live-host, production-build or independent aesthetic acceptance is established."
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "schema": "geophysics.pytest-result/v1",
+  "source_revision": "013ce250f4b99572054af7bafe8fa0eea3530285",
+  "gate": "tests/learning/test_split_and_benchmark.py::test_adversarial_disjoint_groups_and_matched_inputs",
+  "passed": 1,
+  "failed": 0,
+  "skipped": 0,
+  "measured_at": "2026-12-28T02:54:14.012547+00:00"
+}

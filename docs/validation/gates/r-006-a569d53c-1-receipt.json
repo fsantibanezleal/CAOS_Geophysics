@@ -1,0 +1,28 @@
+{
+  "schema": "geophysics.gate-receipt/v1",
+  "requirement": "R-006",
+  "gate": "tests/api/test_gravity_l2_upload.py::test_admission_memory_preflight_does_not_import_solver_engines",
+  "verdict": "pass",
+  "source_revision": "a569d53c3de9489960c2e37302b6105d9f2eb222",
+  "measured_at": "2026-12-28T03:04:58.395810+00:00",
+  "command": [
+    "python",
+    "-B",
+    "-m",
+    "pytest",
+    "-p",
+    "no:cacheprovider",
+    "tests/api/test_gravity_l2_upload.py::test_admission_memory_preflight_does_not_import_solver_engines",
+    "tests/api/test_gravity_l2_upload.py::test_uploaded_user_survey_runs_isolated_inverse_and_parameter_changes_predictions",
+    "tests/api/test_online_mt.py::test_inverse_parameter_effect_and_independent_oracle",
+    "tests/data/test_fwi_user_data.py::test_lineage_and_no_truth",
+    "-q"
+  ],
+  "gate_sha256": "d576e347d25b3c584439d0ef068f248f1627efea4a2096d40575a10e78fa3e9b",
+  "outputs": [
+    {
+      "path": "docs/validation/gates/r-006-a569d53c-1-results.json",
+      "sha256": "fda97458a6d0181816966d08a3e5f324a3d7144db29ac45ea05cb9b2cbf72bd1"
+    }
+  ]
+}

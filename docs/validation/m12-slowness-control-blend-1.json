@@ -1,0 +1,212 @@
+{
+  "schema": "geophysics.m12-slowness-control-summary/v1",
+  "freeze": {
+    "schema": "geophysics.m12-slowness-control-freeze/v1",
+    "sources": {
+      "run_m12_slowness_control_blend.py": "8f9691de12b386f14e57a2c831538b8b3bb126fbb3250f2b60368769d90ada2c",
+      "run_m12_split_concordant_edges.py": "ebc32548caa7c0c710322b55c5446e47b8ad9361c4528109dd91746ccb483e8f",
+      "velocity_validation.py": "2b9ed95d3ba7b1b0f9f80167fa610640dc75c8a142dafb9f7f09791b96a1fd44",
+      "velocity_single_pilot_edges.py": "da16d884136446f25c1708db7fd6646e1a0edff71bda7b4035a1ebba20e5f27f",
+      "velocity_split_concordant_edges.py": "cef073ef3e64eb6d1a35f249e116f871ae9eae7934651631676b6961035c00f3",
+      "slowness-control-blend-protocol.md": "6693dbac84704126736a6fa1e5f66e3b9215c28a53a9bf536d9d721a35c36a62"
+    },
+    "splits": {
+      "development": [
+        64,
+        1507001,
+        [
+          "layered",
+          "lens",
+          "dipping"
+        ],
+        [
+          "A",
+          "B"
+        ]
+      ],
+      "pilot": [
+        48,
+        1517001,
+        [
+          "fault",
+          "salt"
+        ],
+        [
+          "C"
+        ]
+      ],
+      "reserved": [
+        128,
+        1527001,
+        [
+          "fault",
+          "salt"
+        ],
+        [
+          "C"
+        ]
+      ]
+    },
+    "development_manifest": "77d007d108a3064aa31a69013f421d8e94795de4722f82f2d3c103db02b36ca1",
+    "development_scores": {
+      "0.0": [
+        13.396751538013284,
+        0.6708950262385444
+      ],
+      "0.1": [
+        13.384412431693598,
+        0.6616412480306973
+      ],
+      "0.2": [
+        13.384768184952707,
+        0.6527862754980438
+      ],
+      "0.3": [
+        13.397875323287641,
+        0.6443498212566227
+      ],
+      "0.4": [
+        13.423746099782045,
+        0.6363517841210311
+      ],
+      "0.5": [
+        13.462348158965632,
+        0.628812063922235
+      ],
+      "0.6": [
+        13.513605058248524,
+        0.6217503470779219
+      ],
+      "0.7": [
+        13.577397603741565,
+        0.615185864919374
+      ],
+      "0.8": [
+        13.653565917971346,
+        0.6091371287243351
+      ],
+      "0.9": [
+        13.741912128180665,
+        0.6036216475480966
+      ],
+      "1.0": [
+        13.842203548528282,
+        0.5986556371158677
+      ]
+    },
+    "alpha": 0.2,
+    "versions": {
+      "python": "3.12.10",
+      "numpy": "2.2.6",
+      "scipy": "1.17.1"
+    }
+  },
+  "freeze_sha256": "ed9db81265fb6606a397407baa62c28289dec85196280c9d61cf8145577fe9e2",
+  "result_sha256": "30de506a867d62b4758632f7c0f3612a80de456279dd5632110006e299e331d1",
+  "records_sha256": "883060a284c2b39e3edbdeb87b3b81dff20caa3e54426441cbf706cb7a5524ed",
+  "external_run": "E:/_Datos/CAOS_Geophysics/m12-slowness-control-blend-1",
+  "result": {
+    "schema": "geophysics.m12-slowness-control-pilot/v1",
+    "freeze_sha256": "ed9db81265fb6606a397407baa62c28289dec85196280c9d61cf8145577fe9e2",
+    "alpha": 0.2,
+    "pilot_opened": true,
+    "metric_order": [
+      "velocity_rmse_m_s",
+      "noisy_q_time_rmse_ms"
+    ],
+    "means": {
+      "baseline": [
+        91.60435479478728,
+        2.1130621281857995
+      ],
+      "single": [
+        57.97780872482173,
+        0.927697485763423
+      ],
+      "cauchy8": [
+        50.114555390359094,
+        0.9599095076994796
+      ],
+      "tv8": [
+        54.72382091977477,
+        1.0152813588564908
+      ],
+      "blend": [
+        50.9081010971766,
+        0.937435505958293
+      ]
+    },
+    "comparisons": {
+      "baseline": {
+        "ratio": [
+          0.5557388752010893,
+          0.4436384020393863
+        ],
+        "ci95": [
+          [
+            0.5152461046719621,
+            0.5918715052268915
+          ],
+          [
+            0.4272631685573001,
+            0.46054019981624017
+          ]
+        ]
+      },
+      "single": {
+        "ratio": [
+          0.8780618346374582,
+          1.0104969781036501
+        ],
+        "ci95": [
+          [
+            0.8495281775234078,
+            0.9047995147871057
+          ],
+          [
+            0.9901451086221648,
+            1.0316653199814936
+          ]
+        ]
+      },
+      "cauchy8": {
+        "ratio": [
+          1.0158346352798366,
+          0.9765873745796644
+        ],
+        "ci95": [
+          [
+            1.0065436554078993,
+            1.0251687891811345
+          ],
+          [
+            0.972676474918531,
+            0.9806409649131619
+          ]
+        ]
+      },
+      "tv8": {
+        "ratio": [
+          0.9302731468953526,
+          0.9233258325693328
+        ],
+        "ci95": [
+          [
+            0.9152834755523988,
+            0.9444605883270571
+          ],
+          [
+            0.9134660458834599,
+            0.933364031313116
+          ]
+        ]
+      }
+    },
+    "pilot_gate": false,
+    "confirmation_opened": false,
+    "scientific_acceptance": false,
+    "wall_seconds": 1.9111331999883987
+  },
+  "record_count": 48,
+  "receipt_checks": "Source and freeze hashes, seed range, selection, all means, ratios and paired intervals reproduced from saved records."
+}

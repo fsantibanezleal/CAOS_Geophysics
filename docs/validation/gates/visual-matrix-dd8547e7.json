@@ -1,0 +1,22 @@
+{
+  "schema": "geophysics.gate-receipt/v1",
+  "requirement": "R-015",
+  "gate": "frontend/e2e/visual-matrix.spec.ts::fit_and_pointer_navigation",
+  "verdict": "pass",
+  "source_revision": "dd8547e7d4ff0b1719ea5ba546a335693cdb3bc7",
+  "measured_at": "2026-12-28T02:28:08.721288+00:00",
+  "command": [
+    "node",
+    "node_modules/@playwright/test/cli.js",
+    "test",
+    "-c",
+    "playwright.r014-r015.config.ts"
+  ],
+  "gate_sha256": "1bbf08cc67abac0cfccd011c7032ac0f626e381114ced7c2c206cb9a24c79551",
+  "outputs": [
+    {
+      "path": "docs/validation/r014-r015-dd8547e7-results.json",
+      "sha256": "b5a333bb7bb0e8834bb7480000d5936c108815154a43bfa06625a08ccf360a4c"
+    }
+  ]
+}

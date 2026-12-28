@@ -1,0 +1,216 @@
+{
+  "schema": "m06-field-station-provenance/1",
+  "stations": [
+    {
+      "input_file": "EP001.edi",
+      "input_sha256": "a65909debcd4245cfa8fa26d44881dc547119299164ec1113fba0e7104319978",
+      "license": "CC-BY-4.0",
+      "station_id": "au.auslamp-sa-eyre-ki-2014.EP001",
+      "station_record_sha256": "b1afc0c47ed02759a0933df34148ed01b1d5e6e950933377890539724ea888e7"
+    },
+    {
+      "input_file": "EP002.edi",
+      "input_sha256": "79393c7957f12e4b83996a547ff16aa26ba0bbadb423fb61b02f1aa1ddd22753",
+      "license": "CC-BY-4.0",
+      "station_id": "au.auslamp-sa-eyre-ki-2014.EP002",
+      "station_record_sha256": "5f92e9b274216d15ca9ed859ecb1364215279c1b1f6f5d0e2b7514292925daa6"
+    },
+    {
+      "input_file": "EP003.edi",
+      "input_sha256": "5b295eeff5aa70df0686dfac08d95d21925657c567f2abc2efdf77cb49732deb",
+      "license": "CC-BY-4.0",
+      "station_id": "au.auslamp-sa-eyre-ki-2014.EP003",
+      "station_record_sha256": "b94bab9b7036b1c391854000cbee28018c176ad072b9f60f0fea465e899a6568"
+    },
+    {
+      "input_file": "EP004.edi",
+      "input_sha256": "181bfb815069a844450e6a4a29ccb9a5536b0f8681130beb484f970da8437e4e",
+      "license": "CC-BY-4.0",
+      "station_id": "au.auslamp-sa-eyre-ki-2014.EP004",
+      "station_record_sha256": "a6cb9777e03dcaa5148ddd7faea761e4bcba1cec0ec90f66dfb78928faf1be4d"
+    },
+    {
+      "input_file": "EP005.edi",
+      "input_sha256": "ca1bd423e140a2433e845d9a934cae2ec5e47322ee0af26f2f06917ffa5349aa",
+      "license": "CC-BY-4.0",
+      "station_id": "au.auslamp-sa-eyre-ki-2014.EP005",
+      "station_record_sha256": "e0884f80cc7e578dd6612968c2f68f28444a5a4684a6a88be9d0eee3c3362119"
+    },
+    {
+      "input_file": "EP006.edi",
+      "input_sha256": "f0a6259bb09d4314d8a255bd51af95502ec1bf91d23af49767985a988cec35ea",
+      "license": "CC-BY-4.0",
+      "station_id": "au.auslamp-sa-eyre-ki-2014.EP006",
+      "station_record_sha256": "a625dadfbfb30ef25a0a7cbe1a40a107740f5a18b35205393759278ff4ff5b53"
+    },
+    {
+      "input_file": "EP007.edi",
+      "input_sha256": "40809f7fcf4da7d74fd09f0bffdef2c327c3bdd780fea5b234ba9112b3e9134d",
+      "license": "CC-BY-4.0",
+      "station_id": "au.auslamp-sa-eyre-ki-2014.EP007",
+      "station_record_sha256": "1330e6982efdaa24e5f99d6943b3c22d9115464ca4d1eb6b23901338c95b8ae5"
+    },
+    {
+      "input_file": "EP008.edi",
+      "input_sha256": "7fecce4d36ba1bce2ebbc258d15450c5249152ab942ef251e06ddd8b29835213",
+      "license": "CC-BY-4.0",
+      "station_id": "au.auslamp-sa-eyre-ki-2014.EP008",
+      "station_record_sha256": "55ec3156ccf51e100d3d07a17940151c5a89aae288df7cae2612bbf566cd9ab4"
+    },
+    {
+      "input_file": "EP009.edi",
+      "input_sha256": "989cfff05fa7f2b59e967332feff91b3645a6f4b046b853370873cdbc88c1e7a",
+      "license": "CC-BY-4.0",
+      "station_id": "au.auslamp-sa-eyre-ki-2014.EP009",
+      "station_record_sha256": "b6a809f3f097bcb58f78e5ffd10abeb361736343d2a27fa1b3967b56ab29fbd6"
+    },
+    {
+      "input_file": "SA027.edi",
+      "input_sha256": "07ca3184ee3c5be83a1a9c457ebc24340d2d854c2b21ef34be422c903b563a11",
+      "license": "CC-BY-4.0",
+      "station_id": "au.auslamp-sa-eyre-ki-2014.SA027",
+      "station_record_sha256": "697b4a6be6a6dacfd716c25ecd14cbdb7d1edb47764cf4201dee27d58e2f8458"
+    },
+    {
+      "input_file": "SA101.edi",
+      "input_sha256": "c586f2126171ac0ca2ce920f55f34adfe87f66273f63166f31bd4085f2d42ff7",
+      "license": "CC-BY-4.0",
+      "station_id": "au.auslamp-sa-eyre-ki-2014.SA101",
+      "station_record_sha256": "e4105affeb17331654c174c0fee0bf8787f39d40d4f638dd0baa4640d1d98bd2"
+    },
+    {
+      "input_file": "SA136.edi",
+      "input_sha256": "b05576f28ddeabd3a2ecdf9a0cb4e31e123f6576f04206a6125607bb0be1f7ee",
+      "license": "CC-BY-4.0",
+      "station_id": "au.auslamp-sa-eyre-ki-2014.SA136",
+      "station_record_sha256": "1e12049df2501eade00fb1e353eb0e6b3ceafe97afaa5e3cd638125744741495"
+    },
+    {
+      "input_file": "SA137.edi",
+      "input_sha256": "489aaf7e1983841a8eb0a9e33e7cacf62690b9c90910c54c777c156e229e60be",
+      "license": "CC-BY-4.0",
+      "station_id": "au.auslamp-sa-eyre-ki-2014.SA137",
+      "station_record_sha256": "af6fc92c018f598034a711e481c4e8ce9962fe72f26da73a583f8b757c0f30b2"
+    },
+    {
+      "input_file": "SA160.edi",
+      "input_sha256": "d64dfb95a2f5ff50454bd86dc96864d8da46bf045c523799e8169a90a7257776",
+      "license": "CC-BY-4.0",
+      "station_id": "au.auslamp-sa-eyre-ki-2014.SA160",
+      "station_record_sha256": "3d3067c4bdb4ed19a888bff1802c09e2a3dc60d2a7d0026b98f42ebc591584b3"
+    },
+    {
+      "input_file": "SA162.edi",
+      "input_sha256": "6dfba48e4d5c4be575820c084172de6ae20508e116109fe0d62f73339f1f4c36",
+      "license": "CC-BY-4.0",
+      "station_id": "au.auslamp-sa-eyre-ki-2014.SA162",
+      "station_record_sha256": "182a9e4dc9ecddedd490a8280a99a22d993b195bd16ae952969925b1fc180213"
+    },
+    {
+      "input_file": "SA163.edi",
+      "input_sha256": "ddadcac649cc8c9b2b1ccd1005b506a97db8834d2ec3a674627fec9916578a70",
+      "license": "CC-BY-4.0",
+      "station_id": "au.auslamp-sa-eyre-ki-2014.SA163",
+      "station_record_sha256": "343b7d24255dcb6c44fef96c49e50d10aab9945012061b188379542d9168aebe"
+    },
+    {
+      "input_file": "SA164.edi",
+      "input_sha256": "80a458dbb75836a14874cd643fd9240ebe3878b4fce46d3d2a15c6b6f7f7710c",
+      "license": "CC-BY-4.0",
+      "station_id": "au.auslamp-sa-eyre-ki-2014.SA164",
+      "station_record_sha256": "376f6252699fac17e3b797b57a7289a8396c1fc210b054f5a9a3b3c715058496"
+    },
+    {
+      "input_file": "SA165.edi",
+      "input_sha256": "a7df45f5cf9320d67a3826696dd2364a35806a86a79241811222a0518b830968",
+      "license": "CC-BY-4.0",
+      "station_id": "au.auslamp-sa-eyre-ki-2014.SA165",
+      "station_record_sha256": "c42feb8385d2b7460e705cab6cb03cbe912c53dcd9e2e7fe5c11cb66001a6be5"
+    },
+    {
+      "input_file": "SA166.edi",
+      "input_sha256": "f15e2768856b13353a48e9216487d2675140a3fb7d67e967a12fe5e2caf9dfaa",
+      "license": "CC-BY-4.0",
+      "station_id": "au.auslamp-sa-eyre-ki-2014.SA166",
+      "station_record_sha256": "d0eeed0c0613feefc6922faa4d9b7a56ce4069278ced8fac64b513d1293cb116"
+    },
+    {
+      "input_file": "SA167.edi",
+      "input_sha256": "bb456f70ef87058cafd128c23ace22e3c08c2a4ecae0157f364c954393fd76bd",
+      "license": "CC-BY-4.0",
+      "station_id": "au.auslamp-sa-eyre-ki-2014.SA167",
+      "station_record_sha256": "10b915d01e82241a7347430e5f6c462361586d3f409385099f567912be8fdbc4"
+    },
+    {
+      "input_file": "SA168.edi",
+      "input_sha256": "3e14bcb5d19206083669eb27c5ddfa5e4243118dba47153be167c76d60b55fa9",
+      "license": "CC-BY-4.0",
+      "station_id": "au.auslamp-sa-eyre-ki-2014.SA168",
+      "station_record_sha256": "f7aefac42f4ef9ac23d74e7df9c6521f55894d35deb1acce378bf03fb1fb6582"
+    },
+    {
+      "input_file": "SA170.edi",
+      "input_sha256": "621d70dabae20867eb68c9a243ca78e3b0c90dc6ecc129041c225ea1b3f511e0",
+      "license": "CC-BY-4.0",
+      "station_id": "au.auslamp-sa-eyre-ki-2014.SA170",
+      "station_record_sha256": "1b8dbff554072c4c5f7ca36cc4b85147c3097e60d82209a98a92bd6ad8b812b7"
+    },
+    {
+      "input_file": "SA171.edi",
+      "input_sha256": "4fc0b952f3722b6271a55ac8cc813dedc544ae743a22aa4bf0bf30c77c721d39",
+      "license": "CC-BY-4.0",
+      "station_id": "au.auslamp-sa-eyre-ki-2014.SA171",
+      "station_record_sha256": "72434f60a655659b68233ed26d5f49d44c3e0edcf5fcaf2acd242d0e475866b8"
+    },
+    {
+      "input_file": "SA172.edi",
+      "input_sha256": "e9fad95af2ae8a5936586a2df25ecc36002527942192064cee9f0bc424222059",
+      "license": "CC-BY-4.0",
+      "station_id": "au.auslamp-sa-eyre-ki-2014.SA172",
+      "station_record_sha256": "746e78970e267eb638344fc448058e925e49c0b952019f77488b0c28952af70f"
+    },
+    {
+      "input_file": "SA173.edi",
+      "input_sha256": "a3ec3d91579697c9830b0c94a320afb179f853569bafcbd0a9ef82e6eb23973f",
+      "license": "CC-BY-4.0",
+      "station_id": "au.auslamp-sa-eyre-ki-2014.SA173",
+      "station_record_sha256": "87c3f100b476974290056f3b163665c0dbffa00d22437a18bcaf69745000e4f4"
+    },
+    {
+      "input_file": "SA174.edi",
+      "input_sha256": "a44e97dbdca9198f45fcd7e80c5a74b720e20d4d2e292cfab8860e3411a1fdbb",
+      "license": "CC-BY-4.0",
+      "station_id": "au.auslamp-sa-eyre-ki-2014.SA174",
+      "station_record_sha256": "500be49eeb63f870332ebd0efa2dc3069f4863e28a614748a079d7a95196a802"
+    },
+    {
+      "input_file": "SA175.edi",
+      "input_sha256": "757618efd56fc90fd9348c579ceeb61afcc027d6115777682e282797d0e713a2",
+      "license": "CC-BY-4.0",
+      "station_id": "au.auslamp-sa-eyre-ki-2014.SA175",
+      "station_record_sha256": "88ab07026d46bf56e923fcb40bd6dd0d648a489ceb38d8cd6436625a300ca13e"
+    },
+    {
+      "input_file": "SA201.edi",
+      "input_sha256": "b3c6cc0b804049a06a0010e9fe9f34bd81c327c071a5d9ea35459a212db0b63d",
+      "license": "CC-BY-4.0",
+      "station_id": "au.auslamp-sa-eyre-ki-2014.SA201",
+      "station_record_sha256": "c152f9382f650658768640bfce199e57487972705c8b8f7185581a7e8b90ca30"
+    },
+    {
+      "input_file": "SA203.edi",
+      "input_sha256": "64014137726b74d95e36f46848a8efbddaafdce39e6926f7878cadfe45efc25b",
+      "license": "CC-BY-4.0",
+      "station_id": "au.auslamp-sa-eyre-ki-2014.SA203",
+      "station_record_sha256": "69538004c189bb1c1e68becaee1129ba291f8fa79fd0172c9ddb280e6ee42ed6"
+    },
+    {
+      "input_file": "SA204.edi",
+      "input_sha256": "af0732e83fd3ef338c137531d88e80207f92ca6650d12e1293911ac3b366b38a",
+      "license": "CC-BY-4.0",
+      "station_id": "au.auslamp-sa-eyre-ki-2014.SA204",
+      "station_record_sha256": "9c9e6e802541bc0ef5dcb75f521b1dd200cff7e2bd5176b6812a6e7c9246135f"
+    }
+  ],
+  "survey_id": "auslamp-sa-eyre-ki-2014"
+}

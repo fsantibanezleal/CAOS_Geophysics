@@ -1,0 +1,9 @@
+{
+  "schema": "geophysics.pytest-result/v1",
+  "source_revision": "693582fa8ec4c4057610e4343d2a9c2e30c21c59",
+  "gate": "tests/data/test_provenance.py::test_raw_immutable_and_owner_scoped",
+  "passed": 1,
+  "failed": 0,
+  "skipped": 0,
+  "measured_at": "2026-12-28T02:34:21.152714+00:00"
+}

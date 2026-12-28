@@ -1,0 +1,42 @@
+{
+  "schema": "magnetic-supplied-pipeline-config-1",
+  "source": {
+    "id": "control",
+    "sha256": "efb469f3d06da0ea7a44826c6bbaf18e0f4ead27a8a5f28972915c9d714ef357",
+    "citation": "Authored planar control",
+    "rights": "local_processing",
+    "kind": "authored_synthetic",
+    "processing_evidence": "Authored field before leveling",
+    "height_reference": "local datum metres",
+    "height_kind": "common_datum_elevation",
+    "height_evidence": "Authored constant height",
+    "crs": "EPSG:26711"
+  },
+  "mode": "prelevel_anomaly",
+  "mapping": {
+    "easting": "easting",
+    "northing": "northing",
+    "value": "value",
+    "line_id": "line_id",
+    "line_role": "line_role",
+    "sensor_height_m": "sensor_height_m",
+    "sample_order": "sample_order"
+  },
+  "settings": {
+    "grid_spacing_m": 10,
+    "holdout_fraction": 0.2,
+    "seed": "supplied-control"
+  },
+  "reference_correction": null,
+  "tie_leveling": {
+    "heldout_tie_ids": [
+      "tie1"
+    ],
+    "max_height_difference_m": 0,
+    "max_segment_length_m": 11,
+    "reference_evidence": "Authored common datum and fixed ties",
+    "common_vertical_datum": true,
+    "fixed_reference_ties": true
+  },
+  "upstream": []
+}

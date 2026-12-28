@@ -20,11 +20,11 @@ import tracemalloc
 
 ROOT = Path(__file__).resolve().parents[2]
 MODULE = ROOT / "data-pipeline/gravity_station_json.py"
-CORE_SHA = "7863699269b491c2895bcf030d3fb65cf27ac32a652fce91112bc2c7c9c73321"
+CORE_SHA = "dc6d529bdaef766012d076a5786fefd8388f6e6ad310c6239aa91ca43da425fe"
 SOURCE_PINS = {
     "gravity_processing.py": CORE_SHA,
-    "gravity_station_adapter.py": "b770b16ef87e83dd92f65a90472145ef93a525a9cedf7f55ee3e6f20f8a10cf8",
-    "gravity_transforms.py": "d11d0f207c89c308c9f8711da2a31b84b8adaeb0c12597a5ecc89ce527fdecf0",
+    "gravity_station_adapter.py": "77e855b63bf31bd292ef8302253a06e49db3e0a332f936e0a06b53b478e492fd",
+    "gravity_transforms.py": "ed95fb8251dd63eaef38f2a91ffacc521c4aee016db0a144578971c1a8e07685",
     "edi.py": "1a6226f34cd36e3e30f6406a296c6f4e3bc38aa93ca5bda1d4f4428d3852b543",
 }
 RAW_CAP = 16 * 1024 * 1024
@@ -250,7 +250,7 @@ def rejected(boundary, raw, code=None):
     return error
 
 
-def test_exact_bytes_and_native_return(boundary, monkeypatch):
+def test_adversarial_exact_bytes_and_native_return(boundary, monkeypatch):
     class Hostile:
         def __len__(self):
             pytest.fail("Non-exact input method called")
@@ -272,7 +272,7 @@ def test_exact_bytes_and_native_return(boundary, monkeypatch):
     assert second["stations"][0]["value_mgal"] == 980000
 
 
-def test_actual_raw_byte_boundary(boundary, monkeypatch):
+def test_adversarial_actual_raw_byte_boundary(boundary, monkeypatch):
     assert boundary.load_gravity_stations_json(profile_raw("raw-upper")) == survey()
     monkeypatch.setattr(boundary, "_scan", lambda _: pytest.fail("Raw excess reached scanner"))
     rejected(boundary, profile_raw("raw-over"), "gravity_json_limit")
@@ -280,7 +280,7 @@ def test_actual_raw_byte_boundary(boundary, monkeypatch):
     rejected(boundary, b"", "gravity_json_invalid")
 
 
-def test_scanner_bounds_before_materialization(boundary, monkeypatch):
+def test_adversarial_scanner_bounds_before_materialization(boundary, monkeypatch):
     monkeypatch.setattr(boundary, "_materialize", lambda _: pytest.fail("Hostile input reached final materializer"))
     positives = [b"[" * 16 + b"0" + b"]" * 16,
                  b"[" + b"0," * 199998 + b"0]", b'{"' + b"x" * 128 + b'":0}',
@@ -295,7 +295,7 @@ def test_scanner_bounds_before_materialization(boundary, monkeypatch):
         rejected(boundary, raw, "gravity_json_limit")
 
 
-def test_strict_grammar_encoding_duplicates_and_nonfinite(boundary, monkeypatch):
+def test_adversarial_strict_grammar_encoding_duplicates_and_nonfinite(boundary, monkeypatch):
     malformed = [b"{", b"[", b"[1,]", b'{"x":1,}', b"[1 2]", b'{"x" 1}', b'{"x":}',
                  b"truefalse", b"{} []", b"{}//comment", b"+1", b"01", b"-01", b"1.", b".1", b"1e+",
                  b"NaN", b"Infinity", b"-Infinity", b"1e400", b"-1e400", b"\xef\xbb\xbf{}",
@@ -315,7 +315,7 @@ def test_strict_grammar_encoding_duplicates_and_nonfinite(boundary, monkeypatch)
         rejected(boundary, raw, "gravity_json_contract")
 
 
-def test_numeric_unicode_semantics_and_integer_bounds(boundary):
+def test_adversarial_numeric_unicode_semantics_and_integer_bounds(boundary):
     for token in (b"1", b"1.0", b"1e0", b"-0", b"-0.0", b"0e-999", b"-1e-999", b"5e-324",
                   b"1.7976931348623157e308", b"9007199254740991", b"-9007199254740991", b"9007199254740992.0"):
         raw = encoded(survey()).replace(b'"value_mgal":980000', b'"value_mgal":' + token)
@@ -338,7 +338,7 @@ def test_numeric_unicode_semantics_and_integer_bounds(boundary):
     assert boundary.load_gravity_stations_json(encoded(obj)) == boundary.load_gravity_stations_json(encoded(obj, ascii=False)) == obj
 
 
-def test_canonical_precount_and_scientific_vectors(boundary, monkeypatch):
+def test_adversarial_canonical_precount_and_scientific_vectors(boundary, monkeypatch):
     vectors = [(1, "2bfd14f43d17fc7cea24e0917a8879b4b2f880b8baeec1b9d90fbaad655e71bd"),
                (1.0, "3b6b06ecd1c968c8e738e0f11c4bb361fca80a9a694de22fe66a05286afbd081"),
                (-0.0, "a8a313cade05001e69f7ddb5db01e1e2d06fb8f6913ab492cc4506d4e65d465a"),
@@ -366,7 +366,7 @@ def test_canonical_precount_and_scientific_vectors(boundary, monkeypatch):
     rejected(boundary, encoded(survey()), "gravity_json_invalid")
 
 
-def test_exact_root_metadata_and_station_contract(boundary):
+def test_adversarial_exact_root_metadata_and_station_contract(boundary):
     for count in (1, 400):
         assert boundary.load_gravity_stations_json(encoded(survey(count))) == survey(count)
     for count in (0, 401):
@@ -421,7 +421,7 @@ def test_exact_root_metadata_and_station_contract(boundary):
     rejected(boundary, encoded(obj), "gravity_json_contract")
 
 
-def test_exact_history_shapes_without_numerical_replay(boundary):
+def test_adversarial_exact_history_shapes_without_numerical_replay(boundary):
     for state in ("observed_absolute", "gravity_disturbance", "bouguer_disturbance", "terrain_adjusted_disturbance"):
         obj = history_root(state=state)
         assert boundary.load_gravity_stations_json(encoded(obj)) == obj
@@ -454,7 +454,7 @@ def test_exact_history_shapes_without_numerical_replay(boundary):
     assert boundary.load_gravity_stations_json(encoded(base)) == base
 
 
-def test_safe_typed_errors_and_no_decoder_context(boundary, monkeypatch):
+def test_adversarial_safe_typed_errors_and_no_decoder_context(boundary, monkeypatch):
     valid_raw = encoded(survey())
     for raw in (b'{"' + PRIVATE.encode() + b'":', b'{"x":0,"x":1}', encoded({PRIVATE: 0}), b"1e400"):
         error = rejected(boundary, raw)
@@ -475,7 +475,7 @@ def test_safe_typed_errors_and_no_decoder_context(boundary, monkeypatch):
         rejected(boundary, valid_raw, "gravity_json_invalid")
 
 
-def test_stdlib_only_no_io_hooks_or_global_changes(boundary):
+def test_adversarial_stdlib_only_no_io_hooks_or_global_changes(boundary):
     import ast
     tree = ast.parse(MODULE.read_text())
     imports = {node.module.split('.')[0] for node in ast.walk(tree) if isinstance(node, ast.ImportFrom)}
@@ -519,7 +519,7 @@ assert not any(n in sys.modules for n in ("numpy","scipy","boule","harmonica","g
     assert child.stdout == child.stderr == b""
 
 
-def test_structural_acceptance_is_not_scientific_admission(boundary):
+def test_adversarial_structural_acceptance_is_not_scientific_admission(boundary):
     for name, pin in SOURCE_PINS.items():
         assert sha256((ROOT / "data-pipeline" / name).read_bytes()).hexdigest() == pin
     pins = {"boule": "0.5.0", "harmonica": "0.7.0", "numpy": "2.2.6", "scipy": "1.15.2"}
@@ -567,7 +567,7 @@ def test_structural_acceptance_is_not_scientific_admission(boundary):
             core.process_survey(native, cfg)
 
 
-def test_raw_and_supplied_source_hash_domains(boundary):
+def test_adversarial_raw_and_supplied_source_hash_domains(boundary):
     obj = survey()
     obj["metadata"]["source_citation"] += "\u00e1"
     raws = [encoded(obj), encoded(obj, ascii=False, sort=False), json.dumps(obj, indent=2).encode()]
@@ -587,7 +587,7 @@ def test_raw_and_supplied_source_hash_domains(boundary):
     assert sha256(a).digest() != sha256(b).digest()
 
 
-def test_local_resource_and_legacy_regression_evidence(boundary, tmp_path):
+def test_adversarial_local_resource_and_legacy_regression_evidence(boundary, tmp_path):
     profiles = ("nominal", "upper400", "canonical-upper", "raw-upper", "raw-upper-astral", "malformed", "overflow", "raw-over",
                 "canonical-over", "depth-over", "nodes-over", "unique-keys-upper",
                 "unique-keys-canonical-over", "unique-keys-nodes-over", "unique-keys-root-invalid")
@@ -633,7 +633,7 @@ def test_local_resource_and_legacy_regression_evidence(boundary, tmp_path):
         assert sha256((ROOT / "data-pipeline" / name).read_bytes()).hexdigest() == pin
 
 
-def test_local_only_scope_and_nonclaims(boundary):
+def test_adversarial_local_only_scope_and_nonclaims(boundary):
     assert set(boundary.load_gravity_stations_json(encoded(survey()))) == set(survey())
     import ast
     tree = ast.parse(MODULE.read_text())

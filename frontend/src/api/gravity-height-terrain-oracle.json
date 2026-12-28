@@ -1,0 +1,141 @@
+{
+  "stations": [
+    {
+      "station_id": "control-0",
+      "latitude_deg": 45.0,
+      "longitude_deg": 0.0,
+      "receiver_height_m": 0,
+      "surface_height_m": 0,
+      "original_value": 980619.7769343781,
+      "value_mgal": 980619.7769343781,
+      "gravity_sigma": 0.1,
+      "receiver_sigma_m": 0.2,
+      "surface_sigma_m": 0.3,
+      "latitude_sigma_deg": 0.001,
+      "geoid_m": 0,
+      "geoid_sigma_m": 0.7
+    },
+    {
+      "station_id": "control-1",
+      "latitude_deg": 45.0,
+      "longitude_deg": 1.0,
+      "receiver_height_m": 1234,
+      "surface_height_m": 1200,
+      "original_value": 980620.7769343781,
+      "value_mgal": 980620.7769343781,
+      "gravity_sigma": 0.1,
+      "receiver_sigma_m": 0.2,
+      "surface_sigma_m": 0.3,
+      "latitude_sigma_deg": 0.001,
+      "geoid_m": 32,
+      "geoid_sigma_m": 0.7
+    },
+    {
+      "station_id": "control-2",
+      "latitude_deg": 45.0,
+      "longitude_deg": 2.0,
+      "receiver_height_m": 5000,
+      "surface_height_m": 4100,
+      "original_value": 980621.7769343781,
+      "value_mgal": 980621.7769343781,
+      "gravity_sigma": 0.1,
+      "receiver_sigma_m": 0.2,
+      "surface_sigma_m": 0.3,
+      "latitude_sigma_deg": 0.001,
+      "geoid_m": -20,
+      "geoid_sigma_m": 0.7
+    },
+    {
+      "station_id": "control-3",
+      "latitude_deg": 45.0,
+      "longitude_deg": 3.0,
+      "receiver_height_m": 100,
+      "surface_height_m": 50,
+      "original_value": 980622.7769343781,
+      "value_mgal": 980622.7769343781,
+      "gravity_sigma": 0.1,
+      "receiver_sigma_m": 0.2,
+      "surface_sigma_m": 0.3,
+      "latitude_sigma_deg": 0.001,
+      "geoid_m": 12,
+      "geoid_sigma_m": 0.7
+    }
+  ],
+  "terrain": {
+    "kind": "additive_residual_to_plate",
+    "unit": "mGal",
+    "height_reference": "WGS84_ellipsoid",
+    "density_kg_m3": 2670.0,
+    "source_sha256": "9cf38b7e170411dabac11899620ae68a94050a6a6c9d368b16bc3b52f71e85ad",
+    "method": "Synthetic signed residual control, not a DEM calculation",
+    "station_ids": [
+      "control-0",
+      "control-1",
+      "control-2",
+      "control-3"
+    ],
+    "additions_mgal": [
+      -2,
+      0,
+      3.5,
+      1
+    ],
+    "sigma_mgal": [
+      0.2,
+      0,
+      0.5,
+      0.1
+    ]
+  },
+  "cases": [
+    {
+      "target": "gravity_disturbance",
+      "model": "independent_first_order",
+      "values": [
+        -3.3512478694319725e-06,
+        391.5204298100434,
+        1536.8303617500933,
+        37.55778166290838
+      ],
+      "sigma": [
+        0.26201716979033707,
+        0.26190624278294683,
+        0.2615806341390588,
+        0.26200764241302393
+      ]
+    },
+    {
+      "target": "bouguer_disturbance",
+      "model": "conservative_marginals",
+      "values": [
+        -3.3512478694319725e-06,
+        253.57492233483137,
+        1079.9978369945209,
+        30.615718786720763
+      ],
+      "sigma": [
+        0.4234273286172041,
+        1.4565718966168946,
+        3.844783319698168,
+        0.47541448308406564
+      ]
+    },
+    {
+      "target": "terrain_adjusted_disturbance",
+      "model": "conservative_marginals",
+      "values": [
+        -2.0000033512478694,
+        253.57492233483137,
+        1083.4978369945209,
+        31.615718786720763
+      ],
+      "sigma": [
+        0.6234273286172041,
+        1.4565718966168946,
+        4.344783319698168,
+        0.5754144830840656
+      ]
+    }
+  ],
+  "engine": "gravity_processing.process_survey"
+}

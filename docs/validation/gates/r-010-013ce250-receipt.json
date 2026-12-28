@@ -1,0 +1,25 @@
+{
+  "schema": "geophysics.gate-receipt/v1",
+  "requirement": "R-010",
+  "gate": "tests/learning/test_split_and_benchmark.py::test_adversarial_disjoint_groups_and_matched_inputs",
+  "verdict": "pass",
+  "source_revision": "013ce250f4b99572054af7bafe8fa0eea3530285",
+  "measured_at": "2026-12-28T02:54:14.012547+00:00",
+  "command": [
+    "python",
+    "-B",
+    "-m",
+    "pytest",
+    "-p",
+    "no:cacheprovider",
+    "tests/learning/test_split_and_benchmark.py::test_adversarial_disjoint_groups_and_matched_inputs",
+    "-q"
+  ],
+  "gate_sha256": "681c1fffc2c711e7e5785929f07e82d90205e9e67565709784ef24aeab62f3d2",
+  "outputs": [
+    {
+      "path": "docs/validation/gates/r-010-013ce250-results.json",
+      "sha256": "e1d5d61d5dbf3a078a8c490740cd357b02b811ed109e3881941b8069c4fe05ab"
+    }
+  ]
+}

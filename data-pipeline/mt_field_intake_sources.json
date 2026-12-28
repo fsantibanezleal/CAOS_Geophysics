@@ -1,0 +1,30 @@
+{
+  "schema": "inverse-earth/m06-intake-sources/v1",
+  "selection": "Bounded intake: first three Paralana station IDs; USGS mp107, mp109 and mp346 (public station records). Not a population census.",
+  "paralana": {
+    "survey_url": "https://ausmt.auscope.org.au/surveys/paralana-2012",
+    "doi": "https://doi.org/10.4225/41/5a618c3ae30ab",
+    "citation": "Adelaide University (2012), Paralana Broadband and Long Period MT Survey 2012, version 1.0.1; transfer functions accessed through AusMT.",
+    "license": "CC-BY-4.0",
+    "stations": [
+      {"id": "PLB01", "file": "PL01sdr.edi", "sha256": "234232d6d20686f6789f60edb4821e0bf3530f463cbb3ca42dcc2d81b5b669b5", "bytes": 18400, "station_sha256": "01227e80815e8dd591f240a696e649f60e149273bcd1eef790cfd461eadd8bf7"},
+      {"id": "PLB02", "file": "PL02cdr.edi", "sha256": "74300bfcd86727a43160f7aaa7da2ce6c07dc0d4390c1df34749baed67923547", "bytes": 22562, "station_sha256": "b8f96b57610d35260d9a1084ee0c94f487ba8f8504c373f64781f4ccf6b0c503"},
+      {"id": "PLB03", "file": "PL03cdr.edi", "sha256": "d7811348afab6771ff6b209fd521c0f0d4c9d4ac1b65d558c9fd37069a73b1c8", "bytes": 22571, "station_sha256": "22a3d10db0340e0475adb34e5f4954dac7e72e89d121e31c6ffedb23756d6984"}
+    ]
+  },
+  "mountain_pass": {
+    "catalog_url": "https://www.sciencebase.gov/catalog/item/5b4008bfe4b060350a10c69e?format=json",
+    "archive_url": "https://www.sciencebase.gov/catalog/file/get/5b4008bfe4b060350a10c69e?f=__disk__ba%2F55%2Fa8%2Fba55a8a9b540ec6b2fbcb9ecade97f98bdd4c430",
+    "archive_file": "mountain_pass_edis.zip",
+    "archive_bytes": 392405,
+    "archive_sha256": "380b2e4f6606aa2f2d7e452c4ac2df8cd21359d49fde33799baecc72dcc29f88",
+    "doi": "https://doi.org/10.5066/P9JNPLPJ",
+    "citation": "Peacock and Denton (2019), Magnetotelluric data from Mountain Pass, CA, 2015; USGS. Station mp346: https://data.usgs.gov/datacatalog/data/USGS%3A5c81b10be4b09388244766c5; mp109: https://data.usgs.gov/datacatalog/data/USGS%3A5c818b3ae4b0938824476593.",
+    "license": "USGS public domain",
+    "stations": [
+      {"id": "mp107", "file": "mp107.edi", "bytes": 19697, "sha256": "155f4ad68a89332c39572721b87f7457984fe99e2c194dfe1fac94dc9741653f"},
+      {"id": "mp109", "file": "mp109.edi", "bytes": 19678, "sha256": "65cbf825cb8d70574944176af799238737e64b4a304a1acfdd531a6b7cef4329"},
+      {"id": "mp346", "file": "mp346.edi", "bytes": 16943, "sha256": "ee881e4f12df360a6928ec0d71e6f1617ed4674f5be1cb6681378798c21bff86"}
+    ]
+  }
+}

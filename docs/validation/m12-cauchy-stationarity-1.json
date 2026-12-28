@@ -1,0 +1,193 @@
+{
+  "schema": "geophysics.m12-cauchy-stationarity-summary/v1",
+  "freeze": {
+    "schema": "geophysics.m12-cauchy-stationarity-freeze/v1",
+    "sources": {
+      "run_m12_cauchy_stationarity.py": "ab128b472309b3e653e7bf0aeea50b0e0cd00699697c3bb3f0b446f413b16620",
+      "run_m12_split_concordant_edges.py": "ebc32548caa7c0c710322b55c5446e47b8ad9361c4528109dd91746ccb483e8f",
+      "velocity_validation.py": "2b9ed95d3ba7b1b0f9f80167fa610640dc75c8a142dafb9f7f09791b96a1fd44",
+      "cauchy-stationarity-protocol.md": "7144ef38f4b0e8ea19f52b7ec28e2eb926c31457be6523a52402af735d46cd2f",
+      "velocity_cauchy_stationarity.py": "493652db809e3ab4d95f9482bb6a4fd81f10026fbdd6ca05655a8a3871c5dbc9",
+      "velocity_single_pilot_edges.py": "da16d884136446f25c1708db7fd6646e1a0edff71bda7b4035a1ebba20e5f27f",
+      "velocity_split_concordant_edges.py": "cef073ef3e64eb6d1a35f249e116f871ae9eae7934651631676b6961035c00f3"
+    },
+    "splits": {
+      "development": [
+        48,
+        1607001,
+        [
+          "layered",
+          "lens",
+          "dipping"
+        ],
+        [
+          "A",
+          "B"
+        ]
+      ],
+      "pilot": [
+        48,
+        1617001,
+        [
+          "fault",
+          "salt"
+        ],
+        [
+          "C"
+        ]
+      ],
+      "reserved": [
+        128,
+        1627001,
+        [
+          "fault",
+          "salt"
+        ],
+        [
+          "C"
+        ]
+      ]
+    },
+    "development_manifest": "798b3eb5dff3790086b67a7692b9bd149ebe9225daad7c8d71dfa03b0cc5c8fc",
+    "development": {
+      "means": {
+        "quadratic": {
+          "errors": [
+            14.064848482479746,
+            0.7334783714137316
+          ],
+          "clean_time_ms": 0.6047360925831398,
+          "objective": 1.936858234390441,
+          "projected_step_inf": 0.0015415070132442912,
+          "bound_fraction": 0.0
+        },
+        "single": {
+          "errors": [
+            14.34225151423662,
+            0.5996415747940554
+          ],
+          "clean_time_ms": 0.5791465807825057,
+          "objective": 1.9614343210360936,
+          "projected_step_inf": 0.0031879506969748144,
+          "bound_fraction": 0.0
+        },
+        "cauchy8": {
+          "errors": [
+            13.779081733689054,
+            0.6800516818101885
+          ],
+          "clean_time_ms": 0.5698961315214875,
+          "objective": 1.9181427109407683,
+          "projected_step_inf": 6.993443984956969e-06,
+          "bound_fraction": 0.0
+        },
+        "tv8": {
+          "errors": [
+            13.765890203750395,
+            0.6658902008981836
+          ],
+          "clean_time_ms": 0.5658114129305988,
+          "objective": 1.9193547329632927,
+          "projected_step_inf": 0.0005093206432903865,
+          "bound_fraction": 0.0
+        },
+        "safeguarded": {
+          "errors": [
+            13.781247607555178,
+            0.6800458418613053
+          ],
+          "clean_time_ms": 0.5699001246374106,
+          "objective": 1.918141588444431,
+          "projected_step_inf": 5.900815556021442e-08,
+          "bound_fraction": 0.0
+        }
+      },
+      "comparisons": {
+        "quadratic": {
+          "ratio": [
+            0.9798361940921124,
+            0.9271518675466346
+          ]
+        },
+        "single": {
+          "ratio": [
+            0.9608845301503345,
+            1.134087212173146
+          ]
+        },
+        "cauchy8": {
+          "ratio": [
+            1.0001571856461835,
+            0.9999914124925512
+          ]
+        },
+        "tv8": {
+          "ratio": [
+            1.0011156128356014,
+            1.0212582208658845
+          ]
+        }
+      },
+      "stops": {
+        "stationary": 48,
+        "update_cap": 0,
+        "line_search_failed": 0
+      }
+    },
+    "pilot_eligible": false,
+    "versions": {
+      "python": "3.12.10",
+      "numpy": "2.2.6",
+      "scipy": "1.15.2"
+    }
+  },
+  "receipt_sha256": {
+    "freeze.json": "8c6d46a04e048e760aaef09cde231bb5058d4a0686c652ab9dc72a8f0f46ed2d",
+    "development.json": "99f5be2b15740b3f74595693ff4a08b92559cb55160426580db59e316a4585a7",
+    "result.json": "e252c606e9d4d54df9f503bde1bfa5240c8318d8cab98766436a2221efe17765"
+  },
+  "operators": {
+    "A": {
+      "shape": [
+        128,
+        256
+      ],
+      "rank": 128,
+      "nullity": 128,
+      "rank_tolerance": 3.756608437336208e-11,
+      "largest_singular": 660.8695452564143,
+      "smallest_singular": 1.759175034278408
+    },
+    "B": {
+      "shape": [
+        128,
+        256
+      ],
+      "rank": 128,
+      "nullity": 128,
+      "rank_tolerance": 3.749082825835697e-11,
+      "largest_singular": 659.5456256802645,
+      "smallest_singular": 2.0109102242311443
+    },
+    "C": {
+      "shape": [
+        128,
+        256
+      ],
+      "rank": 128,
+      "nullity": 128,
+      "rank_tolerance": 3.754700189386771e-11,
+      "largest_singular": 660.5338427269606,
+      "smallest_singular": 2.0595635707865374
+    }
+  },
+  "updates_range": [
+    2,
+    33
+  ],
+  "pilot_opened": false,
+  "pilot_gate": false,
+  "confirmation_opened": false,
+  "scientific_acceptance": false,
+  "wall_seconds": 1.0367895000090357
+}

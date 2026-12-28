@@ -1,0 +1,341 @@
+{
+  "schema": "caos-geophysics.msw-sensitivity/v1",
+  "input_file_sha256": "4ad807dabcccf5a12a02eb790c793d46af3437d67b02a6ec1f7efd5982f31181",
+  "source_sha256": "637379fb0dbcdc51a2e93de0d4d6b3684c148069d9d2f00834f9a092961f25e6",
+  "source_profile_line_id": "A",
+  "continuation_height_m": 60.96,
+  "source_channel": "Diurnal_nT (provider-defined observed minus base anomaly)",
+  "acceptance": {
+    "max_equation_residual": 0.25,
+    "max_design_condition_number": 10000000000.0
+  },
+  "study": {
+    "source_count_and_stride_matrix": [
+      {
+        "segment_index": 0,
+        "sources": 1,
+        "stride_and_window_advance": 4,
+        "start_offset_samples": 0,
+        "attempted_windows": 7919,
+        "accepted_windows": 6835,
+        "rejected_windows": 1084,
+        "rejection_reasons": {
+          "root_not_below_observation_surface": 968,
+          "large_equation_residual": 116
+        },
+        "candidate_roots_unclustered": 6835,
+        "depth_quantiles_m": {
+          "p05": 16.66243794593922,
+          "median": 78.27052831003527,
+          "p95": 209.8152221237192
+        },
+        "maximum_accepted_forward_residual": 0.09860791081966576,
+        "maximum_accepted_equation_residual": 0.24647261238154128,
+        "maximum_design_condition_number": 450.64150607593916
+      },
+      {
+        "segment_index": 0,
+        "sources": 1,
+        "stride_and_window_advance": 8,
+        "start_offset_samples": 0,
+        "attempted_windows": 3949,
+        "accepted_windows": 3325,
+        "rejected_windows": 624,
+        "rejection_reasons": {
+          "large_equation_residual": 381,
+          "root_not_below_observation_surface": 243
+        },
+        "candidate_roots_unclustered": 3325,
+        "depth_quantiles_m": {
+          "p05": 19.410037315995034,
+          "median": 79.23455519294303,
+          "p95": 205.4465611099399
+        },
+        "maximum_accepted_forward_residual": 0.11663867201263567,
+        "maximum_accepted_equation_residual": 0.24869142530221502,
+        "maximum_design_condition_number": 214.28325140817358
+      },
+      {
+        "segment_index": 0,
+        "sources": 1,
+        "stride_and_window_advance": 16,
+        "start_offset_samples": 0,
+        "attempted_windows": 1964,
+        "accepted_windows": 1459,
+        "rejected_windows": 505,
+        "rejection_reasons": {
+          "large_equation_residual": 492,
+          "root_not_below_observation_surface": 13
+        },
+        "candidate_roots_unclustered": 1459,
+        "depth_quantiles_m": {
+          "p05": 27.117331783762214,
+          "median": 81.288306491866,
+          "p95": 179.30617191043103
+        },
+        "maximum_accepted_forward_residual": 0.12125457109632061,
+        "maximum_accepted_equation_residual": 0.2496909669375235,
+        "maximum_design_condition_number": 142.7608295358279
+      },
+      {
+        "segment_index": 0,
+        "sources": 2,
+        "stride_and_window_advance": 4,
+        "start_offset_samples": 0,
+        "attempted_windows": 7919,
+        "accepted_windows": 6755,
+        "rejected_windows": 1164,
+        "rejection_reasons": {
+          "root_not_below_observation_surface": 1164
+        },
+        "candidate_roots_unclustered": 13510,
+        "depth_quantiles_m": {
+          "p05": 20.415493053068868,
+          "median": 60.38724046912939,
+          "p95": 178.71853026662987
+        },
+        "maximum_accepted_forward_residual": 1.8544126922958045e-05,
+        "maximum_accepted_equation_residual": 0.01981639285248393,
+        "maximum_design_condition_number": 9862858.982227156
+      },
+      {
+        "segment_index": 0,
+        "sources": 2,
+        "stride_and_window_advance": 8,
+        "start_offset_samples": 0,
+        "attempted_windows": 3949,
+        "accepted_windows": 3366,
+        "rejected_windows": 583,
+        "rejection_reasons": {
+          "root_not_below_observation_surface": 583
+        },
+        "candidate_roots_unclustered": 6732,
+        "depth_quantiles_m": {
+          "p05": 20.459742462421556,
+          "median": 60.27455044378,
+          "p95": 177.35797802221765
+        },
+        "maximum_accepted_forward_residual": 0.00023792715627529465,
+        "maximum_accepted_equation_residual": 0.04399565010103124,
+        "maximum_design_condition_number": 1297896.6575985986
+      },
+      {
+        "segment_index": 0,
+        "sources": 2,
+        "stride_and_window_advance": 16,
+        "start_offset_samples": 0,
+        "attempted_windows": 1964,
+        "accepted_windows": 1680,
+        "rejected_windows": 284,
+        "rejection_reasons": {
+          "root_not_below_observation_surface": 284
+        },
+        "candidate_roots_unclustered": 3360,
+        "depth_quantiles_m": {
+          "p05": 18.620705662025756,
+          "median": 59.57105499959057,
+          "p95": 171.1035402624189
+        },
+        "maximum_accepted_forward_residual": 0.007924189331752294,
+        "maximum_accepted_equation_residual": 0.09925048635441065,
+        "maximum_design_condition_number": 110679.59359491387
+      },
+      {
+        "segment_index": 0,
+        "sources": 3,
+        "stride_and_window_advance": 4,
+        "start_offset_samples": 0,
+        "attempted_windows": 7919,
+        "accepted_windows": 5266,
+        "rejected_windows": 2653,
+        "rejection_reasons": {
+          "root_not_below_observation_surface": 2653
+        },
+        "candidate_roots_unclustered": 15798,
+        "depth_quantiles_m": {
+          "p05": 12.767579888318174,
+          "median": 55.961164283096636,
+          "p95": 133.03008551377212
+        },
+        "maximum_accepted_forward_residual": 4.399883986448903e-08,
+        "maximum_accepted_equation_residual": 0.00032059974112900324,
+        "maximum_design_condition_number": 6367518671.744178
+      },
+      {
+        "segment_index": 0,
+        "sources": 3,
+        "stride_and_window_advance": 8,
+        "start_offset_samples": 0,
+        "attempted_windows": 3949,
+        "accepted_windows": 2615,
+        "rejected_windows": 1334,
+        "rejection_reasons": {
+          "root_not_below_observation_surface": 1334
+        },
+        "candidate_roots_unclustered": 7845,
+        "depth_quantiles_m": {
+          "p05": 12.722036980923782,
+          "median": 55.88507645447348,
+          "p95": 131.04223798511578
+        },
+        "maximum_accepted_forward_residual": 7.497040988874984e-06,
+        "maximum_accepted_equation_residual": 0.0013738473777020071,
+        "maximum_design_condition_number": 364776839.92601347
+      },
+      {
+        "segment_index": 0,
+        "sources": 3,
+        "stride_and_window_advance": 16,
+        "start_offset_samples": 0,
+        "attempted_windows": 1964,
+        "accepted_windows": 1284,
+        "rejected_windows": 680,
+        "rejection_reasons": {
+          "root_not_below_observation_surface": 680
+        },
+        "candidate_roots_unclustered": 3852,
+        "depth_quantiles_m": {
+          "p05": 12.996299547300415,
+          "median": 55.79721711873735,
+          "p95": 127.12279419401757
+        },
+        "maximum_accepted_forward_residual": 9.709669809890956e-05,
+        "maximum_accepted_equation_residual": 0.013381947553587799,
+        "maximum_design_condition_number": 34076921.26271156
+      }
+    ],
+    "stride16_window_start_offset": [
+      {
+        "segment_index": 0,
+        "sources": 3,
+        "stride_and_window_advance": 16,
+        "start_offset_samples": 0,
+        "attempted_windows": 1964,
+        "accepted_windows": 1284,
+        "rejected_windows": 680,
+        "rejection_reasons": {
+          "root_not_below_observation_surface": 680
+        },
+        "candidate_roots_unclustered": 3852,
+        "depth_quantiles_m": {
+          "p05": 12.996299547300415,
+          "median": 55.79721711873735,
+          "p95": 127.12279419401757
+        },
+        "maximum_accepted_forward_residual": 9.709669809890956e-05,
+        "maximum_accepted_equation_residual": 0.013381947553587799,
+        "maximum_design_condition_number": 34076921.26271156
+      },
+      {
+        "segment_index": 0,
+        "sources": 3,
+        "stride_and_window_advance": 16,
+        "start_offset_samples": 8,
+        "attempted_windows": 1964,
+        "accepted_windows": 1286,
+        "rejected_windows": 678,
+        "rejection_reasons": {
+          "root_not_below_observation_surface": 678
+        },
+        "candidate_roots_unclustered": 3858,
+        "depth_quantiles_m": {
+          "p05": 12.460435736989245,
+          "median": 55.78808506951606,
+          "p95": 125.80397647698405
+        },
+        "maximum_accepted_forward_residual": 0.00010189476719798615,
+        "maximum_accepted_equation_residual": 0.017369445851069257,
+        "maximum_design_condition_number": 39720076.86989721
+      }
+    ],
+    "seeded_complex_noise_on_64_spaced_windows": [
+      {
+        "complex_noise_rms_fraction": 0.0,
+        "seed": 20261213,
+        "sampled_windows": 64,
+        "clean_accepted_windows": 46,
+        "accepted_fraction": 0.71875,
+        "rejection_counts": {
+          "root_not_below_observation_surface": 18
+        },
+        "median_forward_residual": 2.2029839030773194e-06,
+        "matched_root_shift_over_window_half_span": null
+      },
+      {
+        "complex_noise_rms_fraction": 0.005,
+        "seed": 20261213,
+        "sampled_windows": 64,
+        "clean_accepted_windows": null,
+        "accepted_fraction": 0.4375,
+        "rejection_counts": {
+          "root_not_below_observation_surface": 36
+        },
+        "median_forward_residual": 0.008722679696261872,
+        "matched_root_shift_over_window_half_span": {
+          "median_horizontal": 1.466241045557887,
+          "p95_horizontal": 6.333826975216838,
+          "median_depth": 1.937253979328539,
+          "p95_depth": 4.562006675446614,
+          "matched_roots": 57
+        }
+      },
+      {
+        "complex_noise_rms_fraction": 0.01,
+        "seed": 20261213,
+        "sampled_windows": 64,
+        "clean_accepted_windows": null,
+        "accepted_fraction": 0.421875,
+        "rejection_counts": {
+          "root_not_below_observation_surface": 37
+        },
+        "median_forward_residual": 0.016435930476262857,
+        "matched_root_shift_over_window_half_span": {
+          "median_horizontal": 1.6651148331826968,
+          "p95_horizontal": 6.60651546854992,
+          "median_depth": 2.1573319371290793,
+          "p95_depth": 5.4199774652683,
+          "matched_roots": 63
+        }
+      },
+      {
+        "complex_noise_rms_fraction": 0.02,
+        "seed": 20261213,
+        "sampled_windows": 64,
+        "clean_accepted_windows": null,
+        "accepted_fraction": 0.375,
+        "rejection_counts": {
+          "large_equation_residual": 1,
+          "root_not_below_observation_surface": 39
+        },
+        "median_forward_residual": 0.035127231997688184,
+        "matched_root_shift_over_window_half_span": {
+          "median_horizontal": 1.6308036007939215,
+          "p95_horizontal": 6.918247881815878,
+          "median_depth": 2.3018905028986496,
+          "p95_depth": 6.7029961806594445,
+          "matched_roots": 63
+        }
+      },
+      {
+        "complex_noise_rms_fraction": 0.05,
+        "seed": 20261213,
+        "sampled_windows": 64,
+        "clean_accepted_windows": null,
+        "accepted_fraction": 0.21875,
+        "rejection_counts": {
+          "large_equation_residual": 16,
+          "root_not_below_observation_surface": 34
+        },
+        "median_forward_residual": 0.10221692720315384,
+        "matched_root_shift_over_window_half_span": {
+          "median_horizontal": 1.802502681538714,
+          "p95_horizontal": 5.395540043644364,
+          "median_depth": 2.2057399165470164,
+          "p95_depth": 5.539803234570781,
+          "matched_roots": 36
+        }
+      }
+    ]
+  },
+  "interpretation": "Sensitivity on a measured traverse without depth truth; candidate stability is not accuracy or geological validation."
+}

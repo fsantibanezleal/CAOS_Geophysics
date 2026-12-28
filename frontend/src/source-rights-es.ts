@@ -1,0 +1,22 @@
+/** Spanish explanations of the ledger decisions. The original statements remain available. */
+export const sourceRightsEs: Record<string, string> = {
+  "usgs-truxton-gravity": "USGS identifica la publicación como CC0 1.0. Cite la fuente y conserve sus metadatos. La desviación de gravedad no representa la incertidumbre CBA.",
+  "usgs-truxton-gravity-metadata": "USGS identifica la publicación como CC0 1.0. Los metadatos describen las columnas físicas y la desviación estándar de gravedad.",
+  "simpeg-gravity": "Solo comparación local. No se ha establecido permiso para redistribuir las observaciones originales o derivadas.",
+  "simpeg-magnetics": "Solo comparación local. No se ha establecido permiso para redistribuir las observaciones magnéticas originales o derivadas.",
+  "original-synthetic": "Contenido sintético original bajo CC BY 4.0. Cada resultado conserva su procedencia de generación.",
+  "clear-lake-cl061": "USGS identifica la publicación como CC0 1.0. El archivo EDI solicita citar la fuente. El proyecto publica el control de calidad atribuido.",
+  "auslamp-nsw-c15": "Los registros de AusMT identifican la licencia CC BY 4.0 y requieren atribución a Geoscience Australia. Los originales se conservan localmente.",
+  "pygimli-slagdump": "El repositorio no declara una licencia de redistribución de los datos originales. El usuario los obtiene del proveedor para uso local.",
+  "pygimli-koenigsee": "El repositorio no declara una licencia de redistribución de los datos originales. El usuario los obtiene del proveedor para uso local.",
+  "stead-metadata": "El repositorio oficial de STEAD declara CC BY 4.0. Se enlaza al proveedor y se conserva el hash del perfil agregado, sin replicar metadatos ni formas de onda.",
+  "bartlett-fgdc": "USGS identifica la publicación asociada como CC0 1.0. Este recurso contiene solo metadatos.",
+  "clear-lake-author-potentials-v2": "Zenodo declara CC BY 4.0 para la versión 2. Se deben conservar autores, DOI de versión, referencias USGS y avisos de modificaciones. La licencia del código no determina la de los datos.",
+  "sparc-northern-palmer-magnetic": "Licencia británica Open Government Licence v3. Cite a Ferraccioli y Jones, siga la política de NERC y conserve el aviso de ausencia de garantía.",
+  "usgs-amargosa-aeromagnetic": "USGS identifica los archivos comprimidos como de dominio público. Cite el informe y los datos sin atribuir respaldo ni garantía de precisión a USGS.",
+  "usgs-amargosa-full-1999-local": "El archivo se distribuye públicamente, pero el informe no establece la licencia contractual de redistribución. Solo se permite procesamiento local privado. Cite a USGS y Sander Geophysics Limited.",
+  "usgs-taos-airborne-lines": "El informe ofrece archivos públicamente sin una licencia de redistribución explícita. Conserve los originales y derivados localmente hasta confirmar los derechos.",
+  "usgs-frenchman-flat-ground-magnetic": "Los datos producidos por USGS son generalmente de dominio público. Cite el informe y revise el material que pueda tener derechos de terceros.",
+  "scedc-fdsn-waveforms": "SCEDC documenta el acceso y la cita sin conceder una licencia general de redistribución. Conserve la respuesta y los metadatos de consulta localmente y cite las redes utilizadas.",
+  "openfwi-benchmark-suite": "OpenFWI declara CC BY-NC-SA 4.0 para los datos y BSD-3-Clause para el código separado. La licencia no comercial no autoriza a esta aplicación a replicar los datos.",
+};

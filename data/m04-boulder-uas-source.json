@@ -1,0 +1,26 @@
+{
+  "schema": "m04-boulder-uas-source-1",
+  "id": "usgs-boulder-uas-processed",
+  "citation": "Phelps, G., 2022, Uncrewed aerial system aeromagnetic test survey at the Boulder Magnetic Observatory - processed data, USGS data release, https://doi.org/10.5066/P92MXMM5",
+  "metadata_url": "https://data.usgs.gov/datacatalog/data/USGS%3A6230be1cd34ec9f19eeaf489",
+  "rights": "USGS public domain / CC0",
+  "archive": {
+    "name": "BOUdata_processed.zip",
+    "url": "https://www.sciencebase.gov/catalog/file/get/6230be1cd34ec9f19eeaf489?f=__disk__16%2F15%2F40%2F1615406a42c891cb2bab94858b8890d0c8f02c4d",
+    "bytes": 2173555,
+    "sha256": "e4856b3b872008a60583a3e170e167bbf748ba22de06f19f0a733a3275d49521"
+  },
+  "metadata": {
+    "name": "metadata_BOU_processed.xml",
+    "url": "https://www.sciencebase.gov/catalog/file/get/6230be1cd34ec9f19eeaf489?f=__disk__c2%2F71%2Fc0%2Fc271c0f0c24a3c37db9cf287fecec297404265bc",
+    "bytes": 15467,
+    "sha256": "cbdfec483193b0aebdd7579cefee40939efaddaef2d635ccebf53ee7fc38289d"
+  },
+  "members": {
+    "BOUdata_processedF25a.csv": {"bytes": 1566685, "sha256": "1dbf4cb24641a5d8130140a41ddfff6a3055ddc0ea08168957bc6ec4b9780203", "rows": 12274},
+    "BOUdata_processedF25b.csv": {"bytes": 1564874, "sha256": "47e94790bf6f6b90727069c4f3408fb7998856d10b10abe6faccccb7e14c0ffe", "rows": 12268},
+    "BOUdata_processedF40a.csv": {"bytes": 1591044, "sha256": "2bad13ae66766ddc840c650b1ff33a6af7670a97895027f762c4be94c769f374", "rows": 12463},
+    "BOUdata_processedF40b.csv": {"bytes": 1575603, "sha256": "410f4e28c4eb5701978aef220f1f9e3e0d27a500c5e6a035791e23891eb64037", "rows": 12366}
+  },
+  "interpretation": "TMI is Mag1Data minus resampled Diurnal according to USGS metadata. Altitude is GPS mean sea level. No independent per-row uncertainty, regional field model, remanence characterization or geological truth is asserted."
+}

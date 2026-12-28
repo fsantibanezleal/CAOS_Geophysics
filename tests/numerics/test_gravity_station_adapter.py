@@ -700,3 +700,106 @@ def test_fresh_lazy_core_real_worked_control():
         "full_method_accepted": False,
         "field_source_verified": False,
     }
+
+
+def test_adversarial_GA_001_provider_csv_cannot_enter_scientific_adapter():
+    req = request()
+    req["dataset"] = {"schema_version": "gravity-station-csv/v1", "CBA": "already reduced"}
+    rehash(req)
+    reject(req, "scientific_contract")
+
+
+def test_adversarial_GA_002_object_hook_is_rejected_before_core(monkeypatch):
+    class Hook:
+        def __deepcopy__(self, memo):
+            pytest.fail("custom object copy hook executed")
+
+    req = request()
+    req["dataset"]["metadata"]["rights"] = Hook()
+    monkeypatch.setattr(core, "process_survey", lambda *args: pytest.fail("core ran before native validation"))
+    with pytest.raises(adapter.GravityStationAdapterError):
+        adapter.run_station_corrections(req)
+
+
+def test_adversarial_GA_003_mismatched_parent_hash_refuses_before_core(monkeypatch):
+    req = request()
+    req["input_dataset_sha256"] = "0" * 64
+    monkeypatch.setattr(core, "process_survey", lambda *args: pytest.fail("stale parent reached core"))
+    reject(req, "input_identity")
+
+
+def test_adversarial_GA_004_core_is_called_once_on_unchanged_inputs(monkeypatch):
+    req = request(survey(3))
+    before = deepcopy(req)
+    calls = []
+    original = core.process_survey
+
+    def counted(dataset, cfg):
+        calls.append((deepcopy(dataset), deepcopy(cfg)))
+        return original(dataset, cfg)
+
+    monkeypatch.setattr(core, "process_survey", counted)
+    result = adapter.run_station_corrections(req)
+    assert len(calls) == 1 and calls[0] == (before["dataset"], before["config"])
+    assert req == before
+    assert result["correction_result"]["processing"]["full_method_accepted"] is False
+
+
+def test_adversarial_GA_005_reapplying_same_target_refuses():
+    first = adapter.run_station_corrections(request())
+    prior = first["correction_result"]["dataset"]
+    repeated = request(prior, config("gravity_disturbance"))
+    with pytest.raises(adapter.GravityStationAdapterError):
+        adapter.run_station_corrections(repeated)
+
+
+def test_adversarial_GA_006_unknown_height_datum_is_not_inferred():
+    req = request()
+    req["dataset"]["metadata"]["height_datum"] = "unknown_local_datum"
+    rehash(req)
+    with pytest.raises(adapter.GravityStationAdapterError):
+        adapter.run_station_corrections(req)
+
+
+def test_adversarial_GA_007_outlier_and_false_acceptance_flags_are_preserved():
+    data = survey(7)
+    data["stations"][-1]["original_value"] += 100.0
+    data["stations"][-1]["value_mgal"] += 100.0
+    result = adapter.run_station_corrections(request(data))
+    qc = result["correction_result"]["qc"]
+    assert qc["outlier_flag"] == [False] * 6 + [True]
+    assert qc["excluded_station_ids"] == []
+    assert len(result["correction_result"]["dataset"]["stations"]) == 7
+    assert result["receipt"]["acceptance"] == {
+        "host_approved": False, "full_method_accepted": False, "field_source_verified": False,
+    }
+
+
+def test_adversarial_GA_008_private_exception_text_is_not_returned(monkeypatch):
+    monkeypatch.setattr(core, "process_survey", lambda *args: (_ for _ in ()).throw(RuntimeError(PRIVATE)))
+    with pytest.raises(adapter.GravityStationAdapterError) as caught:
+        adapter.run_station_corrections(request())
+    assert PRIVATE not in str(caught.value)
+    assert PRIVATE not in json.dumps(caught.value.to_record())
+    assert caught.value.__suppress_context__ is True
+
+
+def test_adversarial_GA_009_changed_core_fingerprint_fails_closed(monkeypatch):
+    monkeypatch.setattr(adapter, "CORE_SHA256", "0" * 64)
+    with pytest.raises(adapter.GravityStationAdapterError):
+        adapter.run_station_corrections(request())
+
+
+def test_adversarial_GA_010_modified_core_result_receipt_refuses(monkeypatch):
+    forged = core.process_survey(request()["dataset"], config())
+    forged["qc"]["derived_mgal"][0] += 1.0
+    monkeypatch.setattr(core, "process_survey", lambda *args: forged)
+    with pytest.raises(adapter.GravityStationAdapterError):
+        adapter.run_station_corrections(request())
+
+
+def test_adversarial_GA_011_forward_only_result_never_authorizes_host_or_field():
+    result = adapter.run_station_corrections(request())
+    assert result["receipt"]["acceptance"] == {
+        "host_approved": False, "full_method_accepted": False, "field_source_verified": False,
+    }

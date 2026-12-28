@@ -1,0 +1,18 @@
+{
+  "schema": "geophysics.gate-receipt/v1",
+  "requirement": "R-015",
+  "gate": "frontend/e2e/visual-matrix.spec.ts::fit_and_pointer_navigation",
+  "gate_sha256": "1bbf08cc67abac0cfccd011c7032ac0f626e381114ced7c2c206cb9a24c79551",
+  "verdict": "pass",
+  "source_revision": "f1cb37ccdc493706715e29c8fbfa4a82c91e7ddf",
+  "command": [
+    "$env:CAOS_VISUAL_MATRIX_OUTPUT=D:\\_Datos\\CAOS_Geophysics\\validation\\r015-visual-matrix-head-f1cb37c-2026-12-12; npm run test:e2e:visual-matrix"
+  ],
+  "measured_at": "2026-12-12T20:13:05Z",
+  "outputs": [
+    {
+      "path": "docs/validation/r015-playwright-report-head-f1cb37c-2026-12-12.json",
+      "sha256": "8dfc1bcad5e30806527cdaa8cee22706b21164c5df6c602858c131984f7ada59"
+    }
+  ]
+}

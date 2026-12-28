@@ -1,3 +1,19 @@
+# Adversarial validation matrix
+
+Legacy requirement IDs are retained in this conversion mapping: R-FE-API-01 → FEAPI-001, R-FE-API-02 → FEAPI-002, R-FE-API-03 → FEAPI-003, R-FE-API-04 → FEAPI-004, R-FE-API-05 → FEAPI-005, R-FE-API-06 → FEAPI-006, R-FE-API-07 → FEAPI-007.
+
+| requirement | adversarial check | gate |
+| --- | --- | --- |
+| FEAPI-001 | Add a private storage key, change the owner-view version, invent a scientific-QC success, or alter the owner/project URL; require the strict parser to reject the payload. | `tests/adversarial/test_frontend_specs_adversarial.py::test_adversarial_api_frontend_lifecycle_contract` |
+| FEAPI-002 | Remove the same-origin CSRF token or expire the internal account; require the protected request to fail while the public client remains usable. | `tests/adversarial/test_frontend_specs_adversarial.py::test_adversarial_api_frontend_lifecycle_contract` |
+| FEAPI-003 | Return a foreign project or selected-project mismatch; require the UI to show only the API-owned selection and never advertise raw upload as solver execution. | `tests/adversarial/test_frontend_specs_adversarial.py::test_adversarial_api_frontend_lifecycle_contract` |
+| FEAPI-004 | Omit rights, physical units, CRS or format geometry and mismatch declared bytes/hash; require field-specific refusal without a success receipt. | `tests/adversarial/test_frontend_specs_adversarial.py::test_adversarial_api_frontend_lifecycle_contract` |
+| FEAPI-005 | Alter a stored raw byte or project identity and attempt a foreign download/export/delete; require digest/ownership refusal and no success-shaped receipt. | `tests/adversarial/test_frontend_specs_adversarial.py::test_adversarial_api_frontend_lifecycle_contract` |
+| FEAPI-006 | Plant expired auth, rejected metadata, quota and deletion refusal responses; require actionable errors and preserved draft input where supported. | `tests/adversarial/test_frontend_specs_adversarial.py::test_adversarial_api_frontend_lifecycle_contract` |
+| FEAPI-007 | Exercise six-route EN/ES desktop/phone navigation and attempt to add a route or override shared tokens; require the fixed shell contract. | `tests/adversarial/test_frontend_specs_adversarial.py::test_adversarial_api_frontend_lifecycle_contract` |
+
+## Historical validation receipt
+
 # Local validation receipt
 
 Date: 2026-09-28. Branch: `task/geophysics-api-lifecycle-ui`. This is a branch-local integration receipt, not a release/cutover or scientific dataset verdict.

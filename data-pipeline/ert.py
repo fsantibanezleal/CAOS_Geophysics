@@ -19,8 +19,9 @@ import tempfile
 import time
 
 import numpy as np
+from profile_mesh import parameter_mesh
 
-from sources import ROOT, SourceError, acquire_source
+from sources import SourceError, acquire_source, local_data_root
 
 SOURCE_ID = "pygimli-slagdump"
 COUNT_SENSOR = re.compile(r"^(\d+)# Number of sensors$")
@@ -72,6 +73,21 @@ def parse_ohm(path: Path) -> Survey:
         lines = path.read_text(encoding="utf-8").splitlines()
     except (OSError, UnicodeError) as error:
         raise ERTError(f"{path}: cannot read UTF-8 .ohm: {error}") from error
+    return _parse_ohm_lines(lines)
+
+
+def parse_ohm_bytes(raw: bytes) -> Survey:
+    """Use the identical grammar on bounded immutable original bytes."""
+    if type(raw) is not bytes or len(raw) > MAX_INPUT_BYTES:
+        raise ERTError(".ohm original exceeds byte boundary")
+    try:
+        lines = raw.decode("utf-8").splitlines()
+    except UnicodeError as error:
+        raise ERTError(".ohm original is not UTF-8") from error
+    return _parse_ohm_lines(lines)
+
+
+def _parse_ohm_lines(lines: list[str]) -> Survey:
     index = 0
     comments = []
     while index < len(lines) and lines[index].startswith("#"):
@@ -247,17 +263,102 @@ def factors(path: Path, survey: Survey) -> tuple[object, object, object, np.ndar
     relative = np.abs(independent_flat - library_flat) / independent_flat
     if not np.all(np.isfinite(relative)) or np.max(relative) > 1e-5:
         raise ERTError(f"flat analytical factor oracle failed: max relative error {np.max(relative):.3g}")
-    topographic = np.asarray(ert.createGeometricFactors(data, numerical=True))
+    topographic = numerical_geometric_factors_batched(pg, ert, data)
     if (topographic.shape != independent_flat.shape or not np.all(np.isfinite(topographic))
             or np.any(topographic <= 0)):
         raise ERTError("topographic numerical factor is nonfinite, nonpositive or wrong shape")
     return pg, ert, data, independent_flat, topographic
 
 
+def _ert_sensor_anchors(data):
+    # BERT's 2.5D Fourier quadrature uses the minimum and maximum distance
+    # across *all* sensors. Preserve those extrema in every subset, including
+    # sensors not used by its measurement rows.
+    positions = [data.sensorPosition(i) for i in range(data.sensorCount())]
+    xyz = np.asarray([[p.x(), p.y(), p.z()] for p in positions], dtype=float)
+    if len(xyz) < 2 or not np.all(np.isfinite(xyz)):
+        raise ERTError("invalid geometric factor sensors")
+    nearest, farthest = (math.inf, None), (-math.inf, None)
+    for i in range(len(xyz)-1):
+        distances = np.sum((xyz[i+1:] - xyz[i])**2, axis=1)
+        lo, hi = int(np.argmin(distances)), int(np.argmax(distances))
+        if distances[lo] < nearest[0]:
+            nearest = (float(distances[lo]), (i, i+1+lo))
+        if distances[hi] > farthest[0]:
+            farthest = (float(distances[hi]), (i, i+1+hi))
+    if nearest[0] <= 0:
+        raise ERTError("duplicate geometric factor sensors")
+    return positions, sorted(set(nearest[1] + farthest[1]))
+
+
+def _ert_row_subset(pg, data, start, stop, positions, anchors):
+    subset = pg.DataContainerERT(data)
+    valid = np.zeros(data.size())
+    valid[start:stop] = 1
+    subset["valid"] = valid
+    subset.removeInvalid()
+    subset.removeUnusedSensors()
+    if subset.size() != stop-start or subset.sensorCount() > 4*(stop-start):
+        raise ERTError("ERT batch identity")
+    present = {tuple((p.x(), p.y(), p.z())) for p in subset.sensors()}
+    for i in anchors:
+        p = positions[i]
+        key = (p.x(), p.y(), p.z())
+        if key not in present:
+            subset.createSensor(p)
+            present.add(key)
+    return subset
+
+
+def numerical_geometric_factors_batched(pg, ert, data, *, batch_rows=32, refined_mesh=None):
+    """Solve bounded schemes on the same full-survey refined mesh.
+
+    Matches pyGIMLi's numerical factors using homogeneous calcOnly simulation.
+    """
+    if type(batch_rows) is not int or not 1 <= batch_rows <= 32:
+        raise ERTError("geometric factor batch must contain 1..32 rows")
+    count = data.size()
+    if count < 1:
+        raise ERTError("empty geometric factor scheme")
+    mesh = refined_mesh
+    if mesh is None:
+        mesh = ert.createInversionMesh(data).createH2().createP2()
+    positions, anchors = _ert_sensor_anchors(data)
+    result = np.empty(count, dtype=float)
+    from pygimli.physics.ert.ertModelling import ERTModelling
+    forward = ERTModelling(sr=False, verbose=False)
+    forward._core.setThreadCount(1)
+    homogeneous = pg.Vector(mesh.cellCount(), 1.0)
+    for start in range(0, count, batch_rows):
+        stop = min(start+batch_rows, count)
+        subset = _ert_row_subset(pg, data, start, stop, positions, anchors)
+        forward.data = subset
+        if start == 0:
+            forward.setMesh(mesh, ignoreRegionManager=True)
+            forward.setComplex(False)
+        forward.mapERTModel(homogeneous, 0)
+        fields = pg.core.DataMap()
+        forward.calculate(fields)
+        voltage = np.asarray(fields.data(subset), dtype=float)
+        if voltage.shape != (stop-start,) or not np.all(np.isfinite(voltage)) or np.any(voltage <= 0):
+            raise ERTError("invalid geometric factor batch response")
+        result[start:stop] = 1.0 / voltage
+        del fields, subset
+    return result
+
+
 def _rmse_log(predicted: np.ndarray, observed: np.ndarray) -> float:
     if not np.all(np.isfinite(predicted)) or np.any(predicted <= 0):
         return math.inf
     return float(np.sqrt(np.mean((np.log(predicted) - np.log(observed)) ** 2)))
+
+
+def assumed_resistance_sigma(resistance_ohm: np.ndarray) -> np.ndarray:
+    """Return the disclosed local error floor; it is not a source-calibrated uncertainty."""
+    values = np.asarray(resistance_ohm, dtype=float)
+    if values.ndim != 1 or not len(values) or not np.isfinite(values).all() or np.any(values <= 0):
+        raise ERTError("assumed weighting requires a finite positive resistance vector")
+    return np.maximum(0.03 * np.abs(values), 0.001)
 
 
 def _mesh_sha256(mesh) -> str:
@@ -288,13 +389,76 @@ def inverse_verdict(*, engine_converged: bool, improvement: float) -> tuple[str,
     return "passed", None
 
 
+def _bounded_ert_fop(*, batch_rows=32):
+    """Bound native SR forward and sensitivity work without changing the model."""
+    if type(batch_rows) is not int or not 1 <= batch_rows <= 32:
+        raise ERTError("ERT inverse batch must contain 1..32 rows")
+    import pygimli as pg
+    from pygimli.physics.ert.ertModelling import ERTModelling
+
+    class BatchedERT(ERTModelling):
+        def _blocks(self):
+            data = self.data
+            positions, anchors = _ert_sensor_anchors(data)
+            for start in range(0, data.size(), batch_rows):
+                stop = min(start+batch_rows, data.size())
+                yield start, stop, _ert_row_subset(pg, data, start, stop, positions, anchors)
+
+        def response(self, model):
+            self.mesh()
+            full = self.data
+            result = np.empty(full.size())
+            try:
+                for start, stop, subset in self._blocks():
+                    self._core.setData(subset)
+                    block = np.asarray(self._core.response(model), dtype=float)
+                    if block.shape != (stop-start,) or not np.isfinite(block).all():
+                        raise ERTError("invalid ERT forward block")
+                    result[start:stop] = block
+            finally:
+                self._core.setData(full)
+            return pg.Vector(result)
+
+        def createJacobian(self, model):
+            self.mesh()
+            full = self.data
+            # The inversion framework still requires the assembled Jacobian.
+            # Refuse an oversized allocation before calling the native allocator.
+            if full.size() * len(model) * 8 > 512 * 1024**2:
+                raise ERTError("ERT assembled Jacobian exceeds 512 MiB budget")
+            jac = pg.Matrix(full.size(), len(model))
+            try:
+                for start, stop, subset in self._blocks():
+                    self._core.setData(subset)
+                    self._core.createJacobian(model)
+                    block = self._core.jacobian()
+                    if block.rows() != stop-start or block.cols() != len(model):
+                        raise ERTError("invalid ERT Jacobian block shape")
+                    for i in range(stop-start):
+                        jac.setRow(start+i, block.row(i))
+            finally:
+                self._core.setData(full)
+            self.setJacobian(jac)
+            self._batch_jacobian = jac
+            self.jacobian = lambda: self._batch_jacobian
+
+    forward = BatchedERT(sr=True, verbose=False)
+    forward._core.setThreadCount(1)
+    return forward
+
+
+def _bounded_ert_manager(ert, data):
+    """Use bounded native workers and measurement blocks for the SR inverse."""
+    return ert.ERTManager(data, fop=_bounded_ert_fop(), sr=True)
+
+
 def _sensitivity_variant(ert, train, full, held: np.ndarray, observed: np.ndarray,
                          topographic_k: np.ndarray, options: dict,
                          *, error_scale: float = 1.0) -> dict:
     """Run one declared perturbation; never choose the primary model from it."""
     variant = train.copy()
     variant["err"] = np.asarray(train["err"]) * error_scale
-    manager = ert.ERTManager(variant, sr=True)
+    manager = _bounded_ert_manager(ert, variant)
     mapped_model = np.asarray(manager.invert(variant, verbose=False, **options), dtype=float)
     if not np.all(np.isfinite(mapped_model)) or np.any(mapped_model <= 0):
         raise ERTError("sensitivity inverse returned invalid resistivity")
@@ -337,7 +501,7 @@ def run(path: Path, *, source_sha256: str, allow_inverse: bool = True) -> dict:
         raise ERTError("positive resistance produced nonpositive apparent resistivity")
     training, held = holdout_indices(survey)
     blocked_training, blocked_held = blocked_holdout_indices(survey)
-    sigma_r = np.maximum(0.03 * np.abs(resistance), 0.001)
+    sigma_r = assumed_resistance_sigma(resistance)
     full["k"] = topo_k
     full["rhoa"] = apparent
     full["err"] = sigma_r / resistance
@@ -389,7 +553,7 @@ def run(path: Path, *, source_sha256: str, allow_inverse: bool = True) -> dict:
          "blocked_split_sha256": report["blocked_split"]["sha256"]},
         sort_keys=True).encode()).hexdigest()
     try:
-        mgr = ert.ERTManager(train, sr=True)
+        mgr = _bounded_ert_manager(ert, train)
         model = np.asarray(mgr.invert(train, verbose=False, **INVERSE_OPTIONS), dtype=float)
         if model.size < 2 or not np.all(np.isfinite(model)) or np.any(model <= 0):
             raise ERTError("inverse returned a nonfinite or nonpositive resistivity model")
@@ -426,6 +590,7 @@ def run(path: Path, *, source_sha256: str, allow_inverse: bool = True) -> dict:
         report["inverse"] = {
             "mesh_cells": int(mgr.fop.paraDomain.cellCount()), "model_resistivity_ohm_m": model.tolist(),
             "model_cell_center_xz_m": cell_centers,
+            "parameter_mesh": parameter_mesh(mgr.fop.paraDomain),
             "parameter_mesh_sha256": parameter_mesh_sha256,
             "forward_mesh_sha256": forward_mesh_sha256,
             "model_range_ohm_m": [float(np.min(model)), float(np.max(model))],
@@ -478,9 +643,9 @@ def run(path: Path, *, source_sha256: str, allow_inverse: bool = True) -> dict:
     return report
 
 
-def run_source(*, root: Path = ROOT, qc_only: bool = False) -> dict:
+def run_source(*, root: Path | None = None, qc_only: bool = False) -> dict:
     """Reverify the ignored ledger asset and retain only an ignored local result."""
-    root = Path(root).resolve()
+    root = local_data_root(root)
     record, raw_path, receipt = acquire_source(SOURCE_ID, root=root)
     if receipt["validation_status"] != "hash-verified":
         raise ERTError("Slagdump acquisition receipt is not hash-verified")
@@ -553,9 +718,10 @@ def run_source(*, root: Path = ROOT, qc_only: bool = False) -> dict:
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--qc-only", action="store_true", help="Validate source geometry without an inverse")
+    parser.add_argument("--data-root", type=Path, help="External working-data root; otherwise GEOPHYSICS_LOCAL_DATA_ROOT")
     args = parser.parse_args(argv)
     try:
-        result = run_source(qc_only=args.qc_only)
+        result = run_source(root=args.data_root, qc_only=args.qc_only)
     except (SourceError, ERTError, OSError) as error:
         print(f"M07 Slagdump failed: {error}", file=sys.stderr)
         return 2

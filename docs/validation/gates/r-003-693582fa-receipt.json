@@ -1,0 +1,25 @@
+{
+  "schema": "geophysics.gate-receipt/v1",
+  "requirement": "R-003",
+  "gate": "tests/data/test_formats.py::test_missing_physical_metadata_rejection",
+  "verdict": "pass",
+  "source_revision": "693582fa8ec4c4057610e4343d2a9c2e30c21c59",
+  "measured_at": "2026-12-28T02:34:23.725328+00:00",
+  "command": [
+    "python",
+    "-B",
+    "-m",
+    "pytest",
+    "-p",
+    "no:cacheprovider",
+    "tests/data/test_formats.py::test_missing_physical_metadata_rejection",
+    "-q"
+  ],
+  "gate_sha256": "20a82b0fc1b5e419595773b7ba844f490b3d58b6f7d59f80de89a52aabb1ee19",
+  "outputs": [
+    {
+      "path": "docs/validation/gates/r-003-693582fa-results.json",
+      "sha256": "ac37d371cfbd9893ce729081547c5f6327874363817a9305c8986b96fc25d63f"
+    }
+  ]
+}

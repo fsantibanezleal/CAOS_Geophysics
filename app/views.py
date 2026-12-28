@@ -17,6 +17,10 @@ class UploadLocationView(BaseModel):
     filename: str
 
 
+class ReferencedUploadLocationView(UploadLocationView):
+    exact_url: str
+
+
 class SourceRecordView(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -24,7 +28,7 @@ class SourceRecordView(BaseModel):
     source_id: str
     version: int
     provider: str
-    location: UploadLocationView
+    location: ReferencedUploadLocationView | UploadLocationView
     doi: str | None
     citation: str | None
     retrieved_at: datetime
@@ -70,13 +74,13 @@ def stored_utc(value: datetime) -> datetime:
 
 
 def source_view(source: SourceRecord) -> SourceRecordView:
-    if source.exact_url is not None:
-        raise RuntimeError("reviewed URL source projection is not implemented")
+    location = (ReferencedUploadLocationView(filename=source.original_filename, exact_url=source.exact_url)
+                if source.exact_url is not None else UploadLocationView(filename=source.original_filename))
     return SourceRecordView(
         source_id=source.id,
         version=source.version,
         provider=source.provider,
-        location=UploadLocationView(filename=source.original_filename),
+        location=location,
         doi=source.doi,
         citation=source.citation,
         retrieved_at=stored_utc(source.retrieved_at),

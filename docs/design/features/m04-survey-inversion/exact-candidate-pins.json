@@ -1,0 +1,37 @@
+{
+  "schema": "m04-exact-candidate-pins-1",
+  "sources": {
+    "magnetic_calibration.py": "726af9b6e43afdbbdaa81c5de7d7f44c677d6884bbead7721461fbf535978604",
+    "magnetic_exact_candidate.py": "c59b4535d26674651851865686992071ca2381c1ea15ecb4757d7bbb1631ca7d",
+    "magnetic_fit_assembly.py": "7e84a484f2c70511dd7612eb5d4c6db7593dc40639948bbe4c4cf62f1cf924c1",
+    "magnetic_forward.py": "d42dac128182e2f5014800309cdfb39ce1eb9add4d498736bba306170e7a3c5e",
+    "magnetic_inverse.py": "c4b1bb54be29372219d594919c270d6b7e3d618a64fe9bdad9ac93828ec56d27",
+    "magnetic_likelihood.py": "579f95f491a9c93820cdb5c51604e5b443c18b99d5846b5bfc0e776840432119",
+    "magnetic_nonlinear_objective.py": "d587bb0f0475a1f3535f74b6ea64b015652f4d7b48d373e767d8a79acd9f9664",
+    "magnetic_optimizer_adapter.py": "07cda3d81b78933ae5686a0eb211cda48dbd73d7f742f225ec403ecfb5d4d599",
+    "magnetic_original_optimizer.py": "dba3db5ec798b43542f8fa13e11393b264f9189078fc9d9240e435e72b2f9308",
+    "magnetic_quantity.py": "3e5fefd8cf64e96b7904d659e113686a209fa7fbdd53c637dfc2e7c95957cf90",
+    "magnetic_regularization.py": "d43eb3ca394f9157f52c5db51b4a7a9e095ed0b204155da406a10ee1414975a2",
+    "magnetic_survey.py": "4168ced64eaa73f4fb0c7d81e4d1716a3366f38b9cf1bffd2c4af5d899061209",
+    "magnetic_survey_json.py": "d0261b22623a992a23b6f04398430c22d71581999ff944bf7cfb888138090b5c",
+    "physical_conditioned_optimizer.py": "cc2eb86c657a09f406d91cdc11c4ae30418ff76e1b2b2649233fe80917d338f5",
+    "physical_nonlinear_optimizer.py": "b111000d118e1aaeecce7bee0d3101b2c6dec2b5eb50ada8c3d59db5b1343919",
+    "physical_original_optimizer.py": "5ee513494115c5f8036f01d018cdfc5694df581454b3be4b49375bf38cbe2027",
+    "physical_original_quadratic.py": "03a1f7f58a11945d005d99eeed195056247d2fcfa0c7671b4d8a4a68e7bd2873",
+    "physical_original_terminal.py": "6f3e76cd0fdd0f3b8b2408ed136febe158195bffc840b76f05581fbc9adb5524",
+    "physical_owned_spd.py": "f5bd0381bea21e95b4635fdf75711cdddacec274430774b02723f1f9f35411b5",
+    "physical_reduced_optimizer.py": "3d026d44b32f644ded036e5f309e3fe1eb1b3bbb627798647cd5ee43fe2e6887"
+  },
+  "vendor": {
+    "simpeg.optimization": "0ac858cc310b32bb9aa59c78aaaa9c79b5f28438db52fb06ec73d976b63196a4",
+    "simpeg.regularization": "aae7dbd3cb4887246f38c8ceba4fe8fbeeb5592110341635e06fdb70246a92b5"
+  },
+  "versions": {
+    "choclo": "0.3.2",
+    "discretize": "0.12.0",
+    "geoana": "0.8.1",
+    "numpy": "2.2.6",
+    "scipy": "1.15.2",
+    "simpeg": "0.25.2"
+  }
+}

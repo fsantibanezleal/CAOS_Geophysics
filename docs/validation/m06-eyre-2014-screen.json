@@ -1,0 +1,551 @@
+{
+  "all_frequencies": true,
+  "inversion_performed": false,
+  "manifest_sha256": "196bff1ad937d9e50de1185e5e38c646cfdac468f5a704fb046aefcb998b6dcc",
+  "results": [
+    {
+      "frame_status": "rejected_untyped_measurement_headers",
+      "frequency_count": 23,
+      "inversion_performed": false,
+      "parser_agreement": "all_frequency_impedance_variance_mt_metadata_1.0.10",
+      "source_bytes": 10948,
+      "source_sha256": "a65909debcd4245cfa8fa26d44881dc547119299164ec1113fba0e7104319978",
+      "station_id": "au.auslamp-sa-eyre-ki-2014.EP001",
+      "status": "tensor_ineligible",
+      "tensor_pass": false,
+      "tensor_wrms": {
+        "antisymmetry": 17.16876976715767,
+        "xx": 88.15779021594017,
+        "yy": 14.626952882718598
+      },
+      "tipper_status": "not_validated_legacy_layout",
+      "untyped_measurement_headers": 5
+    },
+    {
+      "frame_status": "rejected_untyped_measurement_headers",
+      "frequency_count": 23,
+      "inversion_performed": false,
+      "parser_agreement": "all_frequency_impedance_variance_mt_metadata_1.0.10",
+      "source_bytes": 10948,
+      "source_sha256": "79393c7957f12e4b83996a547ff16aa26ba0bbadb423fb61b02f1aa1ddd22753",
+      "station_id": "au.auslamp-sa-eyre-ki-2014.EP002",
+      "status": "tensor_ineligible",
+      "tensor_pass": false,
+      "tensor_wrms": {
+        "antisymmetry": 48.10723429757052,
+        "xx": 33.91079203134455,
+        "yy": 83.74157181919803
+      },
+      "tipper_status": "not_validated_legacy_layout",
+      "untyped_measurement_headers": 5
+    },
+    {
+      "frame_status": "rejected_untyped_measurement_headers",
+      "frequency_count": 21,
+      "inversion_performed": false,
+      "parser_agreement": "all_frequency_impedance_variance_mt_metadata_1.0.10",
+      "source_bytes": 10317,
+      "source_sha256": "5b295eeff5aa70df0686dfac08d95d21925657c567f2abc2efdf77cb49732deb",
+      "station_id": "au.auslamp-sa-eyre-ki-2014.EP003",
+      "status": "tensor_ineligible",
+      "tensor_pass": false,
+      "tensor_wrms": {
+        "antisymmetry": 17.074927962916274,
+        "xx": 12.603123699458425,
+        "yy": 25.191247514861765
+      },
+      "tipper_status": "not_validated_legacy_layout",
+      "untyped_measurement_headers": 5
+    },
+    {
+      "frame_status": "rejected_untyped_measurement_headers",
+      "frequency_count": 23,
+      "inversion_performed": false,
+      "parser_agreement": "all_frequency_impedance_variance_mt_metadata_1.0.10",
+      "source_bytes": 11098,
+      "source_sha256": "181bfb815069a844450e6a4a29ccb9a5536b0f8681130beb484f970da8437e4e",
+      "station_id": "au.auslamp-sa-eyre-ki-2014.EP004",
+      "status": "tensor_ineligible",
+      "tensor_pass": false,
+      "tensor_wrms": {
+        "antisymmetry": 48.808795983411606,
+        "xx": 33.23274755228046,
+        "yy": 27.5184553731678
+      },
+      "tipper_status": "not_validated_legacy_layout",
+      "untyped_measurement_headers": 5
+    },
+    {
+      "frame_status": "rejected_untyped_measurement_headers",
+      "frequency_count": 23,
+      "inversion_performed": false,
+      "parser_agreement": "all_frequency_impedance_variance_mt_metadata_1.0.10",
+      "source_bytes": 10945,
+      "source_sha256": "ca1bd423e140a2433e845d9a934cae2ec5e47322ee0af26f2f06917ffa5349aa",
+      "station_id": "au.auslamp-sa-eyre-ki-2014.EP005",
+      "status": "tensor_ineligible",
+      "tensor_pass": false,
+      "tensor_wrms": {
+        "antisymmetry": 25.700679502192752,
+        "xx": 96.53022485298364,
+        "yy": 132.75303158899487
+      },
+      "tipper_status": "not_validated_legacy_layout",
+      "untyped_measurement_headers": 5
+    },
+    {
+      "frame_status": "rejected_untyped_measurement_headers",
+      "frequency_count": 23,
+      "inversion_performed": false,
+      "parser_agreement": "all_frequency_impedance_variance_mt_metadata_1.0.10",
+      "source_bytes": 10950,
+      "source_sha256": "f0a6259bb09d4314d8a255bd51af95502ec1bf91d23af49767985a988cec35ea",
+      "station_id": "au.auslamp-sa-eyre-ki-2014.EP006",
+      "status": "tensor_ineligible",
+      "tensor_pass": false,
+      "tensor_wrms": {
+        "antisymmetry": 25.97022147876467,
+        "xx": 7.311975293173231,
+        "yy": 79.41271215645445
+      },
+      "tipper_status": "not_validated_legacy_layout",
+      "untyped_measurement_headers": 5
+    },
+    {
+      "frame_status": "rejected_untyped_measurement_headers",
+      "frequency_count": 23,
+      "inversion_performed": false,
+      "parser_agreement": "all_frequency_impedance_variance_mt_metadata_1.0.10",
+      "source_bytes": 10946,
+      "source_sha256": "40809f7fcf4da7d74fd09f0bffdef2c327c3bdd780fea5b234ba9112b3e9134d",
+      "station_id": "au.auslamp-sa-eyre-ki-2014.EP007",
+      "status": "tensor_ineligible",
+      "tensor_pass": false,
+      "tensor_wrms": {
+        "antisymmetry": 73.72253164025153,
+        "xx": 43.3115748319991,
+        "yy": 171.03092783352432
+      },
+      "tipper_status": "not_validated_legacy_layout",
+      "untyped_measurement_headers": 5
+    },
+    {
+      "frame_status": "rejected_untyped_measurement_headers",
+      "frequency_count": 23,
+      "inversion_performed": false,
+      "parser_agreement": "all_frequency_impedance_variance_mt_metadata_1.0.10",
+      "source_bytes": 10947,
+      "source_sha256": "7fecce4d36ba1bce2ebbc258d15450c5249152ab942ef251e06ddd8b29835213",
+      "station_id": "au.auslamp-sa-eyre-ki-2014.EP008",
+      "status": "tensor_ineligible",
+      "tensor_pass": false,
+      "tensor_wrms": {
+        "antisymmetry": 12.474815198481895,
+        "xx": 141.3562568262305,
+        "yy": 97.97749945689772
+      },
+      "tipper_status": "not_validated_legacy_layout",
+      "untyped_measurement_headers": 5
+    },
+    {
+      "frame_status": "rejected_untyped_measurement_headers",
+      "frequency_count": 23,
+      "inversion_performed": false,
+      "parser_agreement": "all_frequency_impedance_variance_mt_metadata_1.0.10",
+      "source_bytes": 10950,
+      "source_sha256": "989cfff05fa7f2b59e967332feff91b3645a6f4b046b853370873cdbc88c1e7a",
+      "station_id": "au.auslamp-sa-eyre-ki-2014.EP009",
+      "status": "tensor_ineligible",
+      "tensor_pass": false,
+      "tensor_wrms": {
+        "antisymmetry": 15.596761492150035,
+        "xx": 7.010342198881184,
+        "yy": 38.00318398445848
+      },
+      "tipper_status": "not_validated_legacy_layout",
+      "untyped_measurement_headers": 5
+    },
+    {
+      "frame_status": "rejected_untyped_measurement_headers",
+      "frequency_count": 21,
+      "inversion_performed": false,
+      "parser_agreement": "all_frequency_impedance_variance_mt_metadata_1.0.10",
+      "source_bytes": 10320,
+      "source_sha256": "07ca3184ee3c5be83a1a9c457ebc24340d2d854c2b21ef34be422c903b563a11",
+      "station_id": "au.auslamp-sa-eyre-ki-2014.SA027",
+      "status": "tensor_ineligible",
+      "tensor_pass": false,
+      "tensor_wrms": {
+        "antisymmetry": 5.497928392471091,
+        "xx": 6.242193679402579,
+        "yy": 9.364084615184249
+      },
+      "tipper_status": "not_validated_legacy_layout",
+      "untyped_measurement_headers": 5
+    },
+    {
+      "frame_status": "rejected_untyped_measurement_headers",
+      "frequency_count": 23,
+      "inversion_performed": false,
+      "parser_agreement": "all_frequency_impedance_variance_mt_metadata_1.0.10",
+      "source_bytes": 10949,
+      "source_sha256": "c586f2126171ac0ca2ce920f55f34adfe87f66273f63166f31bd4085f2d42ff7",
+      "station_id": "au.auslamp-sa-eyre-ki-2014.SA101",
+      "status": "tensor_ineligible",
+      "tensor_pass": false,
+      "tensor_wrms": {
+        "antisymmetry": 288.3555520623192,
+        "xx": 106.55823066876009,
+        "yy": 414.87806840456676
+      },
+      "tipper_status": "not_validated_legacy_layout",
+      "untyped_measurement_headers": 5
+    },
+    {
+      "frame_status": "rejected_untyped_measurement_headers",
+      "frequency_count": 23,
+      "inversion_performed": false,
+      "parser_agreement": "all_frequency_impedance_variance_mt_metadata_1.0.10",
+      "source_bytes": 10949,
+      "source_sha256": "b05576f28ddeabd3a2ecdf9a0cb4e31e123f6576f04206a6125607bb0be1f7ee",
+      "station_id": "au.auslamp-sa-eyre-ki-2014.SA136",
+      "status": "tensor_ineligible",
+      "tensor_pass": false,
+      "tensor_wrms": {
+        "antisymmetry": 40.159254538963374,
+        "xx": 37.69597859117438,
+        "yy": 11.788746078694201
+      },
+      "tipper_status": "not_validated_legacy_layout",
+      "untyped_measurement_headers": 5
+    },
+    {
+      "frame_status": "rejected_untyped_measurement_headers",
+      "frequency_count": 23,
+      "inversion_performed": false,
+      "parser_agreement": "all_frequency_impedance_variance_mt_metadata_1.0.10",
+      "source_bytes": 10949,
+      "source_sha256": "489aaf7e1983841a8eb0a9e33e7cacf62690b9c90910c54c777c156e229e60be",
+      "station_id": "au.auslamp-sa-eyre-ki-2014.SA137",
+      "status": "tensor_ineligible",
+      "tensor_pass": false,
+      "tensor_wrms": {
+        "antisymmetry": 11.429972163194531,
+        "xx": 46.22579736485021,
+        "yy": 9.524689022186278
+      },
+      "tipper_status": "not_validated_legacy_layout",
+      "untyped_measurement_headers": 5
+    },
+    {
+      "frame_status": "rejected_untyped_measurement_headers",
+      "frequency_count": 23,
+      "inversion_performed": false,
+      "parser_agreement": "all_frequency_impedance_variance_mt_metadata_1.0.10",
+      "source_bytes": 10948,
+      "source_sha256": "d64dfb95a2f5ff50454bd86dc96864d8da46bf045c523799e8169a90a7257776",
+      "station_id": "au.auslamp-sa-eyre-ki-2014.SA160",
+      "status": "tensor_ineligible",
+      "tensor_pass": false,
+      "tensor_wrms": {
+        "antisymmetry": 41.040776269958236,
+        "xx": 41.049457347956746,
+        "yy": 28.968822971847047
+      },
+      "tipper_status": "not_validated_legacy_layout",
+      "untyped_measurement_headers": 5
+    },
+    {
+      "frame_status": "rejected_untyped_measurement_headers",
+      "frequency_count": 23,
+      "inversion_performed": false,
+      "parser_agreement": "all_frequency_impedance_variance_mt_metadata_1.0.10",
+      "source_bytes": 10950,
+      "source_sha256": "6dfba48e4d5c4be575820c084172de6ae20508e116109fe0d62f73339f1f4c36",
+      "station_id": "au.auslamp-sa-eyre-ki-2014.SA162",
+      "status": "tensor_ineligible",
+      "tensor_pass": false,
+      "tensor_wrms": {
+        "antisymmetry": 25.765918011026926,
+        "xx": 88.95210996124648,
+        "yy": 55.11869329742457
+      },
+      "tipper_status": "not_validated_legacy_layout",
+      "untyped_measurement_headers": 5
+    },
+    {
+      "frame_status": "rejected_untyped_measurement_headers",
+      "frequency_count": 21,
+      "inversion_performed": false,
+      "parser_agreement": "all_frequency_impedance_variance_mt_metadata_1.0.10",
+      "source_bytes": 10318,
+      "source_sha256": "ddadcac649cc8c9b2b1ccd1005b506a97db8834d2ec3a674627fec9916578a70",
+      "station_id": "au.auslamp-sa-eyre-ki-2014.SA163",
+      "status": "tensor_ineligible",
+      "tensor_pass": false,
+      "tensor_wrms": {
+        "antisymmetry": 31.25380039933667,
+        "xx": 25.93316143786037,
+        "yy": 7.372738430833953
+      },
+      "tipper_status": "not_validated_legacy_layout",
+      "untyped_measurement_headers": 5
+    },
+    {
+      "frame_status": "rejected_untyped_measurement_headers",
+      "frequency_count": 23,
+      "inversion_performed": false,
+      "parser_agreement": "all_frequency_impedance_variance_mt_metadata_1.0.10",
+      "source_bytes": 10947,
+      "source_sha256": "80a458dbb75836a14874cd643fd9240ebe3878b4fce46d3d2a15c6b6f7f7710c",
+      "station_id": "au.auslamp-sa-eyre-ki-2014.SA164",
+      "status": "tensor_ineligible",
+      "tensor_pass": false,
+      "tensor_wrms": {
+        "antisymmetry": 36.01122041439691,
+        "xx": 59.036461990484064,
+        "yy": 4.648105267003614
+      },
+      "tipper_status": "not_validated_legacy_layout",
+      "untyped_measurement_headers": 5
+    },
+    {
+      "frame_status": "rejected_untyped_measurement_headers",
+      "frequency_count": 23,
+      "inversion_performed": false,
+      "parser_agreement": "all_frequency_impedance_variance_mt_metadata_1.0.10",
+      "source_bytes": 10950,
+      "source_sha256": "a7df45f5cf9320d67a3826696dd2364a35806a86a79241811222a0518b830968",
+      "station_id": "au.auslamp-sa-eyre-ki-2014.SA165",
+      "status": "tensor_ineligible",
+      "tensor_pass": false,
+      "tensor_wrms": {
+        "antisymmetry": 34.32040803808918,
+        "xx": 21.43175665713625,
+        "yy": 47.18210343832973
+      },
+      "tipper_status": "not_validated_legacy_layout",
+      "untyped_measurement_headers": 5
+    },
+    {
+      "frame_status": "rejected_untyped_measurement_headers",
+      "frequency_count": 23,
+      "inversion_performed": false,
+      "parser_agreement": "all_frequency_impedance_variance_mt_metadata_1.0.10",
+      "source_bytes": 10949,
+      "source_sha256": "f15e2768856b13353a48e9216487d2675140a3fb7d67e967a12fe5e2caf9dfaa",
+      "station_id": "au.auslamp-sa-eyre-ki-2014.SA166",
+      "status": "tensor_ineligible",
+      "tensor_pass": false,
+      "tensor_wrms": {
+        "antisymmetry": 8.362293493819815,
+        "xx": 68.28300423837517,
+        "yy": 14.98951628924882
+      },
+      "tipper_status": "not_validated_legacy_layout",
+      "untyped_measurement_headers": 5
+    },
+    {
+      "frame_status": "rejected_untyped_measurement_headers",
+      "frequency_count": 23,
+      "inversion_performed": false,
+      "parser_agreement": "all_frequency_impedance_variance_mt_metadata_1.0.10",
+      "source_bytes": 10947,
+      "source_sha256": "bb456f70ef87058cafd128c23ace22e3c08c2a4ecae0157f364c954393fd76bd",
+      "station_id": "au.auslamp-sa-eyre-ki-2014.SA167",
+      "status": "tensor_ineligible",
+      "tensor_pass": false,
+      "tensor_wrms": {
+        "antisymmetry": 54.32568701020682,
+        "xx": 14.506786543032764,
+        "yy": 28.780355935448927
+      },
+      "tipper_status": "not_validated_legacy_layout",
+      "untyped_measurement_headers": 5
+    },
+    {
+      "frame_status": "rejected_untyped_measurement_headers",
+      "frequency_count": 23,
+      "inversion_performed": false,
+      "parser_agreement": "all_frequency_impedance_variance_mt_metadata_1.0.10",
+      "source_bytes": 10948,
+      "source_sha256": "3e14bcb5d19206083669eb27c5ddfa5e4243118dba47153be167c76d60b55fa9",
+      "station_id": "au.auslamp-sa-eyre-ki-2014.SA168",
+      "status": "tensor_ineligible",
+      "tensor_pass": false,
+      "tensor_wrms": {
+        "antisymmetry": 82.09268151253805,
+        "xx": 94.70481745341812,
+        "yy": 20.797471135400833
+      },
+      "tipper_status": "not_validated_legacy_layout",
+      "untyped_measurement_headers": 5
+    },
+    {
+      "frame_status": "rejected_untyped_measurement_headers",
+      "frequency_count": 23,
+      "inversion_performed": false,
+      "parser_agreement": "all_frequency_impedance_variance_mt_metadata_1.0.10",
+      "source_bytes": 10945,
+      "source_sha256": "621d70dabae20867eb68c9a243ca78e3b0c90dc6ecc129041c225ea1b3f511e0",
+      "station_id": "au.auslamp-sa-eyre-ki-2014.SA170",
+      "status": "tensor_ineligible",
+      "tensor_pass": false,
+      "tensor_wrms": {
+        "antisymmetry": 24.20180663322266,
+        "xx": 75.40593981715934,
+        "yy": 37.92021530645612
+      },
+      "tipper_status": "not_validated_legacy_layout",
+      "untyped_measurement_headers": 5
+    },
+    {
+      "frame_status": "rejected_untyped_measurement_headers",
+      "frequency_count": 21,
+      "inversion_performed": false,
+      "parser_agreement": "all_frequency_impedance_variance_mt_metadata_1.0.10",
+      "source_bytes": 10319,
+      "source_sha256": "4fc0b952f3722b6271a55ac8cc813dedc544ae743a22aa4bf0bf30c77c721d39",
+      "station_id": "au.auslamp-sa-eyre-ki-2014.SA171",
+      "status": "tensor_ineligible",
+      "tensor_pass": false,
+      "tensor_wrms": {
+        "antisymmetry": 13.385565101144726,
+        "xx": 57.53942218209163,
+        "yy": 17.912727575762677
+      },
+      "tipper_status": "not_validated_legacy_layout",
+      "untyped_measurement_headers": 5
+    },
+    {
+      "frame_status": "rejected_untyped_measurement_headers",
+      "frequency_count": 21,
+      "inversion_performed": false,
+      "parser_agreement": "all_frequency_impedance_variance_mt_metadata_1.0.10",
+      "source_bytes": 10316,
+      "source_sha256": "e9fad95af2ae8a5936586a2df25ecc36002527942192064cee9f0bc424222059",
+      "station_id": "au.auslamp-sa-eyre-ki-2014.SA172",
+      "status": "tensor_ineligible",
+      "tensor_pass": false,
+      "tensor_wrms": {
+        "antisymmetry": 61.53014005197707,
+        "xx": 70.78796921449774,
+        "yy": 52.198708150293484
+      },
+      "tipper_status": "not_validated_legacy_layout",
+      "untyped_measurement_headers": 5
+    },
+    {
+      "frame_status": "rejected_untyped_measurement_headers",
+      "frequency_count": 23,
+      "inversion_performed": false,
+      "parser_agreement": "all_frequency_impedance_variance_mt_metadata_1.0.10",
+      "source_bytes": 10951,
+      "source_sha256": "a3ec3d91579697c9830b0c94a320afb179f853569bafcbd0a9ef82e6eb23973f",
+      "station_id": "au.auslamp-sa-eyre-ki-2014.SA173",
+      "status": "tensor_ineligible",
+      "tensor_pass": false,
+      "tensor_wrms": {
+        "antisymmetry": 10.015968838022175,
+        "xx": 37.85778719806673,
+        "yy": 73.55999449251478
+      },
+      "tipper_status": "not_validated_legacy_layout",
+      "untyped_measurement_headers": 5
+    },
+    {
+      "frame_status": "rejected_untyped_measurement_headers",
+      "frequency_count": 23,
+      "inversion_performed": false,
+      "parser_agreement": "all_frequency_impedance_variance_mt_metadata_1.0.10",
+      "source_bytes": 10951,
+      "source_sha256": "a44e97dbdca9198f45fcd7e80c5a74b720e20d4d2e292cfab8860e3411a1fdbb",
+      "station_id": "au.auslamp-sa-eyre-ki-2014.SA174",
+      "status": "tensor_ineligible",
+      "tensor_pass": false,
+      "tensor_wrms": {
+        "antisymmetry": 16.395298251843784,
+        "xx": 28.930670451305573,
+        "yy": 45.38627767045413
+      },
+      "tipper_status": "not_validated_legacy_layout",
+      "untyped_measurement_headers": 5
+    },
+    {
+      "frame_status": "rejected_untyped_measurement_headers",
+      "frequency_count": 23,
+      "inversion_performed": false,
+      "parser_agreement": "all_frequency_impedance_variance_mt_metadata_1.0.10",
+      "source_bytes": 10949,
+      "source_sha256": "757618efd56fc90fd9348c579ceeb61afcc027d6115777682e282797d0e713a2",
+      "station_id": "au.auslamp-sa-eyre-ki-2014.SA175",
+      "status": "tensor_ineligible",
+      "tensor_pass": false,
+      "tensor_wrms": {
+        "antisymmetry": 38.247703216034935,
+        "xx": 55.078336713235196,
+        "yy": 45.131135907601355
+      },
+      "tipper_status": "not_validated_legacy_layout",
+      "untyped_measurement_headers": 5
+    },
+    {
+      "frame_status": "rejected_untyped_measurement_headers",
+      "frequency_count": 23,
+      "inversion_performed": false,
+      "parser_agreement": "all_frequency_impedance_variance_mt_metadata_1.0.10",
+      "source_bytes": 10948,
+      "source_sha256": "b3c6cc0b804049a06a0010e9fe9f34bd81c327c071a5d9ea35459a212db0b63d",
+      "station_id": "au.auslamp-sa-eyre-ki-2014.SA201",
+      "status": "tensor_ineligible",
+      "tensor_pass": false,
+      "tensor_wrms": {
+        "antisymmetry": 28.29371131591348,
+        "xx": 30.467592115275416,
+        "yy": 90.22868727531586
+      },
+      "tipper_status": "not_validated_legacy_layout",
+      "untyped_measurement_headers": 5
+    },
+    {
+      "frame_status": "rejected_untyped_measurement_headers",
+      "frequency_count": 23,
+      "inversion_performed": false,
+      "parser_agreement": "all_frequency_impedance_variance_mt_metadata_1.0.10",
+      "source_bytes": 10948,
+      "source_sha256": "64014137726b74d95e36f46848a8efbddaafdce39e6926f7878cadfe45efc25b",
+      "station_id": "au.auslamp-sa-eyre-ki-2014.SA203",
+      "status": "tensor_ineligible",
+      "tensor_pass": false,
+      "tensor_wrms": {
+        "antisymmetry": 29.48356191810051,
+        "xx": 28.231226655898663,
+        "yy": 35.891262468259576
+      },
+      "tipper_status": "not_validated_legacy_layout",
+      "untyped_measurement_headers": 5
+    },
+    {
+      "frame_status": "rejected_untyped_measurement_headers",
+      "frequency_count": 23,
+      "inversion_performed": false,
+      "parser_agreement": "all_frequency_impedance_variance_mt_metadata_1.0.10",
+      "source_bytes": 10950,
+      "source_sha256": "af0732e83fd3ef338c137531d88e80207f92ca6650d12e1293911ac3b366b38a",
+      "station_id": "au.auslamp-sa-eyre-ki-2014.SA204",
+      "status": "tensor_ineligible",
+      "tensor_pass": false,
+      "tensor_wrms": {
+        "antisymmetry": 26.84844140225394,
+        "xx": 128.77713823019974,
+        "yy": 82.8120231100943
+      },
+      "tipper_status": "not_validated_legacy_layout",
+      "untyped_measurement_headers": 5
+    }
+  ],
+  "runtime_eligible": false,
+  "schema": "m06-field-candidate-screen/1",
+  "survey_id": "auslamp-sa-eyre-ki-2014",
+  "threshold_wrms": 3.0
+}

@@ -1,0 +1,480 @@
+{
+  "schema": "geophysics.m13-browser-resource/v1",
+  "measuredAt": "2026-12-28T04:42:43.749Z",
+  "browser": "158.0.8127.18",
+  "source": {
+    "src/phase-picker.ts": "a80b53975cbb900f1ca08e1d93be76806cbe086db041d8b7444bc400999bfc89",
+    "src/phase-runtime.ts": "a4108d4b0e6cc81d036a56417237a44ac9cec4c8fbb7123971a92746cac2adaf",
+    "scripts/benchmark-phase-browser.mjs": "8c7a847181a8aa668aabdaf652157bc811f7cdb344d8fbb06b921d7bc85df16f",
+    "../scripts/sample_browser_rss.py": "42c061d403f91b6159fc1ab6d5d8414c3091fc623282fd7d3911c124ad412481"
+  },
+  "profiles": [
+    {
+      "name": "desktop",
+      "width": 1440,
+      "height": 900,
+      "cpuSlowdown": 1,
+      "manifestSha256": "ef20c5466113ca283872e70b11954ca99f6ba5b30da5c3d0192b5dfd09673ca7",
+      "modelSha256": "4e5962ed0a9037e545991c218ae770ae7aff2c01f1e6a919c338705780ce5f4c",
+      "modelBytes": 5739696,
+      "startupMs": 927.9000000059605,
+      "heapBefore": 35100000,
+      "heapAfter": 35100000,
+      "records": [
+        {
+          "id": "B917.PB_20110107214856_EV",
+          "inferenceMs": 109.19999998807907,
+          "picks": {
+            "P": 699,
+            "S": 1278
+          },
+          "heapBytes": 35100000
+        },
+        {
+          "id": "B093.PB_20111211064029_EV",
+          "inferenceMs": 110.90000000596046,
+          "picks": {
+            "P": 702,
+            "S": 935
+          },
+          "heapBytes": 35100000
+        },
+        {
+          "id": "BBGB.NC_20110929163129_EV",
+          "inferenceMs": 102.59999999403954,
+          "picks": {
+            "P": 899,
+            "S": 1258
+          },
+          "heapBytes": 35100000
+        },
+        {
+          "id": "BBGB.NC_20110309162307_EV",
+          "inferenceMs": 103.69999998807907,
+          "picks": {
+            "P": 500,
+            "S": 912
+          },
+          "heapBytes": 35100000
+        },
+        {
+          "id": "BBR.CI_20160306010500_EV",
+          "inferenceMs": 99.19999998807907,
+          "picks": {
+            "P": 400,
+            "S": 1382
+          },
+          "heapBytes": 35100000
+        },
+        {
+          "id": "LMR2.CI_20130325173024_EV",
+          "inferenceMs": 113.80000001192093,
+          "picks": {
+            "P": 496,
+            "S": 1082
+          },
+          "heapBytes": 35100000
+        },
+        {
+          "id": "BDM.BK_20160112043452_EV",
+          "inferenceMs": 101.69999998807907,
+          "picks": {
+            "P": 699,
+            "S": 1120
+          },
+          "heapBytes": 35100000
+        },
+        {
+          "id": "SAO.BK_20131207235848_EV",
+          "inferenceMs": 101,
+          "picks": {
+            "P": 700,
+            "S": 1062
+          },
+          "heapBytes": 35100000
+        },
+        {
+          "id": "CRY.AZ_20120529154839_EV",
+          "inferenceMs": 83.90000000596046,
+          "picks": {
+            "P": 600,
+            "S": 943
+          },
+          "heapBytes": 35100000
+        },
+        {
+          "id": "CRY.AZ_20160919195008_EV",
+          "inferenceMs": 82.19999998807907,
+          "picks": {
+            "P": 902,
+            "S": 1410
+          },
+          "heapBytes": 35100000
+        },
+        {
+          "id": "AMKA.AV_20140624152547_EV",
+          "inferenceMs": 83.40000000596046,
+          "picks": {
+            "P": 503,
+            "S": 1841
+          },
+          "heapBytes": 35100000
+        },
+        {
+          "id": "AMKA.AV_20140624064806_EV",
+          "inferenceMs": 121.7000000178814,
+          "picks": {
+            "P": 676,
+            "S": 3114
+          },
+          "heapBytes": 35100000
+        },
+        {
+          "id": "KS21.GS_20150613095259_EV",
+          "inferenceMs": 88.09999999403954,
+          "picks": {
+            "P": 600,
+            "S": 670
+          },
+          "heapBytes": 35100000
+        },
+        {
+          "id": "KS21.GS_20150816095043_EV",
+          "inferenceMs": 47.599999994039536,
+          "picks": {
+            "P": 402,
+            "S": 650
+          },
+          "heapBytes": 35100000
+        },
+        {
+          "id": "WAX.AK_20121110113339_EV",
+          "inferenceMs": 125,
+          "picks": {
+            "P": 399,
+            "S": 1070
+          },
+          "heapBytes": 35100000
+        },
+        {
+          "id": "MCK.AK_20090715002945_EV",
+          "inferenceMs": 142.39999997615814,
+          "picks": {
+            "P": 703,
+            "S": 1938
+          },
+          "heapBytes": 35100000
+        },
+        {
+          "id": "LBR.NC_201804052102_NO",
+          "inferenceMs": 142.60000002384186,
+          "picks": {
+            "P": null,
+            "S": null
+          },
+          "heapBytes": 35100000
+        },
+        {
+          "id": "CHR.NC_200511172121_NO",
+          "inferenceMs": 120.7000000178814,
+          "picks": {
+            "P": null,
+            "S": null
+          },
+          "heapBytes": 35100000
+        },
+        {
+          "id": "AMKA.AV_20180115183754_NO",
+          "inferenceMs": 90.80000001192093,
+          "picks": {
+            "P": null,
+            "S": null
+          },
+          "heapBytes": 35100000
+        },
+        {
+          "id": "TIN.CI_20180115085612_NO",
+          "inferenceMs": 93.69999998807907,
+          "picks": {
+            "P": null,
+            "S": null
+          },
+          "heapBytes": 35100000
+        },
+        {
+          "id": "SOF.CI_201405251100_NO",
+          "inferenceMs": 104.30000001192093,
+          "picks": {
+            "P": null,
+            "S": null
+          },
+          "heapBytes": 35100000
+        },
+        {
+          "id": "B901.PB_201609191259_NO",
+          "inferenceMs": 98.60000002384186,
+          "picks": {
+            "P": null,
+            "S": null
+          },
+          "heapBytes": 35100000
+        },
+        {
+          "id": "B900.PB_201607240537_NO",
+          "inferenceMs": 121,
+          "picks": {
+            "P": null,
+            "S": null
+          },
+          "heapBytes": 35100000
+        }
+      ],
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.8127.18 Safari/537.36",
+      "inferenceMedianMs": 102.59999999403954,
+      "inferenceP95Ms": 142.39999997615814,
+      "browserProcessRss": {
+        "sample_interval_ms": 50,
+        "samples": 55,
+        "peak_summed_rss_bytes": 461107200,
+        "elapsed_s": 4.155999999988126
+      }
+    },
+    {
+      "name": "phone-emulated",
+      "width": 390,
+      "height": 844,
+      "cpuSlowdown": 4,
+      "manifestSha256": "ef20c5466113ca283872e70b11954ca99f6ba5b30da5c3d0192b5dfd09673ca7",
+      "modelSha256": "4e5962ed0a9037e545991c218ae770ae7aff2c01f1e6a919c338705780ce5f4c",
+      "modelBytes": 5739696,
+      "startupMs": 1385.5,
+      "heapBefore": 35100000,
+      "heapAfter": 35100000,
+      "records": [
+        {
+          "id": "B917.PB_20110107214856_EV",
+          "inferenceMs": 283.90000000596046,
+          "picks": {
+            "P": 699,
+            "S": 1278
+          },
+          "heapBytes": 35100000
+        },
+        {
+          "id": "B093.PB_20111211064029_EV",
+          "inferenceMs": 170.5,
+          "picks": {
+            "P": 702,
+            "S": 935
+          },
+          "heapBytes": 35100000
+        },
+        {
+          "id": "BBGB.NC_20110929163129_EV",
+          "inferenceMs": 198.90000000596046,
+          "picks": {
+            "P": 899,
+            "S": 1258
+          },
+          "heapBytes": 35100000
+        },
+        {
+          "id": "BBGB.NC_20110309162307_EV",
+          "inferenceMs": 215.5,
+          "picks": {
+            "P": 500,
+            "S": 912
+          },
+          "heapBytes": 35100000
+        },
+        {
+          "id": "BBR.CI_20160306010500_EV",
+          "inferenceMs": 206.7999999821186,
+          "picks": {
+            "P": 400,
+            "S": 1382
+          },
+          "heapBytes": 35100000
+        },
+        {
+          "id": "LMR2.CI_20130325173024_EV",
+          "inferenceMs": 328.30000001192093,
+          "picks": {
+            "P": 496,
+            "S": 1082
+          },
+          "heapBytes": 35100000
+        },
+        {
+          "id": "BDM.BK_20160112043452_EV",
+          "inferenceMs": 240.30000001192093,
+          "picks": {
+            "P": 699,
+            "S": 1120
+          },
+          "heapBytes": 35100000
+        },
+        {
+          "id": "SAO.BK_20131207235848_EV",
+          "inferenceMs": 165.7000000178814,
+          "picks": {
+            "P": 700,
+            "S": 1062
+          },
+          "heapBytes": 35100000
+        },
+        {
+          "id": "CRY.AZ_20120529154839_EV",
+          "inferenceMs": 264.10000002384186,
+          "picks": {
+            "P": 600,
+            "S": 943
+          },
+          "heapBytes": 35100000
+        },
+        {
+          "id": "CRY.AZ_20160919195008_EV",
+          "inferenceMs": 180.40000000596046,
+          "picks": {
+            "P": 902,
+            "S": 1410
+          },
+          "heapBytes": 35100000
+        },
+        {
+          "id": "AMKA.AV_20140624152547_EV",
+          "inferenceMs": 218.5,
+          "picks": {
+            "P": 503,
+            "S": 1841
+          },
+          "heapBytes": 35100000
+        },
+        {
+          "id": "AMKA.AV_20140624064806_EV",
+          "inferenceMs": 235,
+          "picks": {
+            "P": 676,
+            "S": 3114
+          },
+          "heapBytes": 35100000
+        },
+        {
+          "id": "KS21.GS_20150613095259_EV",
+          "inferenceMs": 166.19999998807907,
+          "picks": {
+            "P": 600,
+            "S": 670
+          },
+          "heapBytes": 35100000
+        },
+        {
+          "id": "KS21.GS_20150816095043_EV",
+          "inferenceMs": 170.80000001192093,
+          "picks": {
+            "P": 402,
+            "S": 650
+          },
+          "heapBytes": 35100000
+        },
+        {
+          "id": "WAX.AK_20121110113339_EV",
+          "inferenceMs": 158.09999999403954,
+          "picks": {
+            "P": 399,
+            "S": 1070
+          },
+          "heapBytes": 35100000
+        },
+        {
+          "id": "MCK.AK_20090715002945_EV",
+          "inferenceMs": 301.5,
+          "picks": {
+            "P": 703,
+            "S": 1938
+          },
+          "heapBytes": 35100000
+        },
+        {
+          "id": "LBR.NC_201804052102_NO",
+          "inferenceMs": 207.59999999403954,
+          "picks": {
+            "P": null,
+            "S": null
+          },
+          "heapBytes": 35100000
+        },
+        {
+          "id": "CHR.NC_200511172121_NO",
+          "inferenceMs": 264.40000000596046,
+          "picks": {
+            "P": null,
+            "S": null
+          },
+          "heapBytes": 35100000
+        },
+        {
+          "id": "AMKA.AV_20180115183754_NO",
+          "inferenceMs": 298.40000000596046,
+          "picks": {
+            "P": null,
+            "S": null
+          },
+          "heapBytes": 35100000
+        },
+        {
+          "id": "TIN.CI_20180115085612_NO",
+          "inferenceMs": 232.89999997615814,
+          "picks": {
+            "P": null,
+            "S": null
+          },
+          "heapBytes": 35100000
+        },
+        {
+          "id": "SOF.CI_201405251100_NO",
+          "inferenceMs": 175.90000000596046,
+          "picks": {
+            "P": null,
+            "S": null
+          },
+          "heapBytes": 35100000
+        },
+        {
+          "id": "B901.PB_201609191259_NO",
+          "inferenceMs": 163.59999999403954,
+          "picks": {
+            "P": null,
+            "S": null
+          },
+          "heapBytes": 35100000
+        },
+        {
+          "id": "B900.PB_201607240537_NO",
+          "inferenceMs": 163.30000001192093,
+          "picks": {
+            "P": null,
+            "S": null
+          },
+          "heapBytes": 35100000
+        }
+      ],
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.8127.18 Safari/537.36",
+      "inferenceMedianMs": 207.59999999403954,
+      "inferenceP95Ms": 301.5,
+      "browserProcessRss": {
+        "sample_interval_ms": 50,
+        "samples": 92,
+        "peak_summed_rss_bytes": 477712384,
+        "elapsed_s": 7.23399999999674
+      }
+    }
+  ],
+  "limitations": [
+    "Phone viewport and 4x CPU throttling are emulation on the same host, not a physical phone.",
+    "Chromium performance.memory measures exposed JS heap, not WASM allocator capacity or total process RSS.",
+    "Optional process-tree RSS sampling sums resident pages and may double-count shared pages. It includes the browser baseline and is not an exact high-water mark.",
+    "Startup includes local Vite module loading, manifest/model fetch and session initialization; inference excludes fetch and rendering.",
+    "Only the 23 curated QC-valid traces were inferred; one rejected trace was retained without inference. This is not population accuracy."
+  ]
+}

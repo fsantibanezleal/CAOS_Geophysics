@@ -1,0 +1,465 @@
+{
+  "status": "complete_descriptive_paired_analysis_not_product_acceptance",
+  "source": {
+    "mimir_commit": "c7fb9c6a5839662ad2dd4a60869dec2dd74927a0",
+    "neural_product_commit": "600a54ecce855335088c39d5a730c8f39e4bfa12",
+    "classical_product_commit": "0681711c3eeb6c3763a042ca7696a10f92adae7b",
+    "neural_runner_sha256": "bca73e3351f0841f04b33664d939f0c8f4bdd5d5acda1ce0e5a2488829d1e45f",
+    "classical_runner_sha256": "59c0de1c27742123a21a30482a7858ae8994805a05b261898c3e8d0b91b259ca",
+    "split_algorithm_sha256": "fdb3ef6fdd6a79a67ec21dc4f487bb5beea578f9d8d27f6bf3c634c126eca8e2",
+    "neural_manifest_sha256": "df4c313bd13c7e555ff684e5d29e5d4744f485de1fdd4b96b3a9410de0e51fcc",
+    "classical_manifest_sha256": "a83cb8f76ce81882b1026c837bbc271415cc0d8081e2e9ee9ff9bad0639f9254",
+    "neural_results_sha256": "e6559eef6128dd995c5a1785bcbf077bf5b2f6b779bd459430f1e80654d53f01",
+    "classical_results_sha256": "36c591eb87a6e88de85309c713abf51891c7f1b624fce27aa9163003c0b9d0cd"
+  },
+  "protocol": {
+    "benchmarks": [
+      "gaussian_anomaly",
+      "layered",
+      "curvefault_lookalike"
+    ],
+    "seeds": [
+      20260507,
+      20260524,
+      20260541,
+      20260558,
+      20260575
+    ],
+    "n_per_benchmark": 5,
+    "pairing": "same benchmark and seed; source-group split sizes and split-seed settings must match",
+    "primary_metrics": [
+      "independent_fmm_test_tt_rmse_s",
+      "post_selection_velocity_rmse_km_s"
+    ],
+    "interval": "paired-seed bootstrap percentile interval for ratio of arithmetic means; descriptive with five seeds, not a significance claim",
+    "mimir_selection": "observation-only validation travel-time RMSE; no truth supplied to checkpoint selection",
+    "classical_selection": "observation-only validation travel-time RMSE; fixed upstream CLI damping and smoothing defaults",
+    "test_operator": "independent pinned scikit-fmm eikonal prediction for both inferred models",
+    "truth_usage": "synthetic velocity errors and truth-grid FMM diagnostics are post-selection diagnostics only"
+  },
+  "benchmarks": {
+    "gaussian_anomaly": {
+      "n": 5,
+      "metrics": {
+        "independent_fmm_test_tt_rmse_s": {
+          "mimir": {
+            "mean": 0.1520676342703091,
+            "sd_population": 0.012273086820467917,
+            "sd_sample": 0.013721728212161508
+          },
+          "classical": {
+            "mean": 0.15155452261194594,
+            "sd_population": 0.005240306783353434,
+            "sd_sample": 0.005858841095265771
+          },
+          "paired": {
+            "ratio_of_means": 1.0033856571847544,
+            "paired_mean_difference": 0.0005131116583631634,
+            "paired_difference_sd": 0.010719539561360947,
+            "bootstrap_percentile_95_low": 0.9485419268105723,
+            "bootstrap_percentile_95_high": 1.0569125441891176,
+            "bootstrap_replicates": 50000,
+            "seed_count": 5
+          }
+        },
+        "post_selection_velocity_rmse_km_s": {
+          "mimir": {
+            "mean": 0.15760363787412643,
+            "sd_population": 0.040730103961232535,
+            "sd_sample": 0.0455376405939747
+          },
+          "classical": {
+            "mean": 0.1364129821651629,
+            "sd_population": 0.01969480399092928,
+            "sd_sample": 0.02201946026362601
+          },
+          "paired": {
+            "ratio_of_means": 1.1553419284046353,
+            "paired_mean_difference": 0.021190655708963516,
+            "paired_difference_sd": 0.0395861033779096,
+            "bootstrap_percentile_95_low": 0.9618961071738794,
+            "bootstrap_percentile_95_high": 1.4030563833165717,
+            "bootstrap_replicates": 50000,
+            "seed_count": 5
+          }
+        }
+      },
+      "seed_rows": [
+        {
+          "seed": 20260507,
+          "mimir_test_fmm_rmse_s": 0.1325590553685193,
+          "classical_test_fmm_rmse_s": 0.14384973690451122,
+          "mimir_velocity_rmse_km_s": 0.12340277433395386,
+          "classical_velocity_rmse_km_s": 0.10260802975365342,
+          "mimir_straight_ray_test_rmse_s_diagnostic": 0.14247524738311768,
+          "mimir_selected_iteration": 501,
+          "classical_selected_iteration": 5,
+          "mimir_elapsed_s": 215.79845970000315,
+          "classical_elapsed_s": 21.799181199996383,
+          "mimir_host_peak_rss_bytes": 1421078528,
+          "classical_host_peak_rss_bytes": 716115968,
+          "mimir_gpu_peak_allocated_bytes": 110377984,
+          "mimir_gpu_peak_reserved_bytes": 138412032
+        },
+        {
+          "seed": 20260524,
+          "mimir_test_fmm_rmse_s": 0.1474926646379606,
+          "classical_test_fmm_rmse_s": 0.15668117530400472,
+          "mimir_velocity_rmse_km_s": 0.16778269410133362,
+          "classical_velocity_rmse_km_s": 0.16332137521747203,
+          "mimir_straight_ray_test_rmse_s_diagnostic": 0.1487276405096054,
+          "mimir_selected_iteration": 401,
+          "classical_selected_iteration": 6,
+          "mimir_elapsed_s": 183.98011980000592,
+          "classical_elapsed_s": 43.16261040000245,
+          "mimir_host_peak_rss_bytes": 1418424320,
+          "classical_host_peak_rss_bytes": 739827712,
+          "mimir_gpu_peak_allocated_bytes": 108350976,
+          "mimir_gpu_peak_reserved_bytes": 138412032
+        },
+        {
+          "seed": 20260541,
+          "mimir_test_fmm_rmse_s": 0.1638241388332122,
+          "classical_test_fmm_rmse_s": 0.15744476651851988,
+          "mimir_velocity_rmse_km_s": 0.15118542313575745,
+          "classical_velocity_rmse_km_s": 0.14126920435226775,
+          "mimir_straight_ray_test_rmse_s_diagnostic": 0.16174758970737457,
+          "mimir_selected_iteration": 401,
+          "classical_selected_iteration": 5,
+          "mimir_elapsed_s": 196.00359229999594,
+          "classical_elapsed_s": 20.960380499993335,
+          "mimir_host_peak_rss_bytes": 1420709888,
+          "classical_host_peak_rss_bytes": 756932608,
+          "mimir_gpu_peak_allocated_bytes": 108350976,
+          "mimir_gpu_peak_reserved_bytes": 140509184
+        },
+        {
+          "seed": 20260558,
+          "mimir_test_fmm_rmse_s": 0.14994155745569807,
+          "classical_test_fmm_rmse_s": 0.14750286987766414,
+          "mimir_velocity_rmse_km_s": 0.11574079841375351,
+          "classical_velocity_rmse_km_s": 0.13258930335553473,
+          "mimir_straight_ray_test_rmse_s_diagnostic": 0.14594964683055878,
+          "mimir_selected_iteration": 401,
+          "classical_selected_iteration": 7,
+          "mimir_elapsed_s": 210.86220380000304,
+          "classical_elapsed_s": 24.786700399999972,
+          "mimir_host_peak_rss_bytes": 1420361728,
+          "classical_host_peak_rss_bytes": 734429184,
+          "mimir_gpu_peak_allocated_bytes": 111294976,
+          "mimir_gpu_peak_reserved_bytes": 140509184
+        },
+        {
+          "seed": 20260575,
+          "mimir_test_fmm_rmse_s": 0.1665207550561553,
+          "classical_test_fmm_rmse_s": 0.1522940644550297,
+          "mimir_velocity_rmse_km_s": 0.22990649938583374,
+          "classical_velocity_rmse_km_s": 0.14227699814688666,
+          "mimir_straight_ray_test_rmse_s_diagnostic": 0.15534664690494537,
+          "mimir_selected_iteration": 1201,
+          "classical_selected_iteration": 4,
+          "mimir_elapsed_s": 202.1375781000097,
+          "classical_elapsed_s": 18.24121510000259,
+          "mimir_host_peak_rss_bytes": 1417383936,
+          "classical_host_peak_rss_bytes": 749502464,
+          "mimir_gpu_peak_allocated_bytes": 108350976,
+          "mimir_gpu_peak_reserved_bytes": 140509184
+        }
+      ],
+      "resource_summary": {
+        "mimir": {
+          "elapsed_s_median": 202.1375781000097,
+          "host_peak_rss_bytes_max": 1421078528,
+          "gpu_peak_allocated_bytes_max": 111294976,
+          "gpu_peak_reserved_bytes_max": 140509184
+        },
+        "classical": {
+          "elapsed_s_median": 21.799181199996383,
+          "host_peak_rss_bytes_max": 756932608
+        }
+      }
+    },
+    "layered": {
+      "n": 5,
+      "metrics": {
+        "independent_fmm_test_tt_rmse_s": {
+          "mimir": {
+            "mean": 0.16534579896232746,
+            "sd_population": 0.014665616872549785,
+            "sd_sample": 0.016396658129494594
+          },
+          "classical": {
+            "mean": 0.17308896371104837,
+            "sd_population": 0.0203934365350958,
+            "sd_sample": 0.022800555193650988
+          },
+          "paired": {
+            "ratio_of_means": 0.9552648269265324,
+            "paired_mean_difference": -0.007743164748720904,
+            "paired_difference_sd": 0.01844840016857857,
+            "bootstrap_percentile_95_low": 0.875443753882208,
+            "bootstrap_percentile_95_high": 1.0504812456372816,
+            "bootstrap_replicates": 50000,
+            "seed_count": 5
+          }
+        },
+        "post_selection_velocity_rmse_km_s": {
+          "mimir": {
+            "mean": 0.29806595742702485,
+            "sd_population": 0.06577307096269985,
+            "sd_sample": 0.07353652888075721
+          },
+          "classical": {
+            "mean": 0.5352866197151488,
+            "sd_population": 0.056533938262129484,
+            "sd_sample": 0.06320686449494893
+          },
+          "paired": {
+            "ratio_of_means": 0.5568343135227998,
+            "paired_mean_difference": -0.23722066228812394,
+            "paired_difference_sd": 0.06139057547379164,
+            "bootstrap_percentile_95_low": 0.49180309641316744,
+            "bootstrap_percentile_95_high": 0.6566419900968017,
+            "bootstrap_replicates": 50000,
+            "seed_count": 5
+          }
+        }
+      },
+      "seed_rows": [
+        {
+          "seed": 20260507,
+          "mimir_test_fmm_rmse_s": 0.16257915662354247,
+          "classical_test_fmm_rmse_s": 0.1434689767074506,
+          "mimir_velocity_rmse_km_s": 0.41996243596076965,
+          "classical_velocity_rmse_km_s": 0.5700309714347609,
+          "mimir_straight_ray_test_rmse_s_diagnostic": 0.14726018905639648,
+          "mimir_selected_iteration": 5101,
+          "classical_selected_iteration": 16,
+          "mimir_elapsed_s": 214.71750490000704,
+          "classical_elapsed_s": 40.74102549999952,
+          "mimir_host_peak_rss_bytes": 1418121216,
+          "classical_host_peak_rss_bytes": 744800256,
+          "mimir_gpu_peak_allocated_bytes": 111294976,
+          "mimir_gpu_peak_reserved_bytes": 140509184
+        },
+        {
+          "seed": 20260524,
+          "mimir_test_fmm_rmse_s": 0.15421926458991747,
+          "classical_test_fmm_rmse_s": 0.1868659857502832,
+          "mimir_velocity_rmse_km_s": 0.2531246840953827,
+          "classical_velocity_rmse_km_s": 0.52503317250733,
+          "mimir_straight_ray_test_rmse_s_diagnostic": 0.15197309851646423,
+          "mimir_selected_iteration": 101,
+          "classical_selected_iteration": 12,
+          "mimir_elapsed_s": 227.9722061999928,
+          "classical_elapsed_s": 40.62232100000256,
+          "mimir_host_peak_rss_bytes": 1418604544,
+          "classical_host_peak_rss_bytes": 749871104,
+          "mimir_gpu_peak_allocated_bytes": 108350976,
+          "mimir_gpu_peak_reserved_bytes": 140509184
+        },
+        {
+          "seed": 20260541,
+          "mimir_test_fmm_rmse_s": 0.17718786858092936,
+          "classical_test_fmm_rmse_s": 0.1823470319080251,
+          "mimir_velocity_rmse_km_s": 0.25442832708358765,
+          "classical_velocity_rmse_km_s": 0.5196861183758922,
+          "mimir_straight_ray_test_rmse_s_diagnostic": 0.16221082210540771,
+          "mimir_selected_iteration": 201,
+          "classical_selected_iteration": 6,
+          "mimir_elapsed_s": 179.69424079998862,
+          "classical_elapsed_s": 21.310492399992654,
+          "mimir_host_peak_rss_bytes": 1418797056,
+          "classical_host_peak_rss_bytes": 785420288,
+          "mimir_gpu_peak_allocated_bytes": 108350976,
+          "mimir_gpu_peak_reserved_bytes": 140509184
+        },
+        {
+          "seed": 20260558,
+          "mimir_test_fmm_rmse_s": 0.14635124534998908,
+          "classical_test_fmm_rmse_s": 0.15511031618111257,
+          "mimir_velocity_rmse_km_s": 0.24754907190799713,
+          "classical_velocity_rmse_km_s": 0.4460321248741007,
+          "mimir_straight_ray_test_rmse_s_diagnostic": 0.15086618065834045,
+          "mimir_selected_iteration": 301,
+          "classical_selected_iteration": 11,
+          "mimir_elapsed_s": 179.92536540000583,
+          "classical_elapsed_s": 39.52268449999974,
+          "mimir_host_peak_rss_bytes": 1418944512,
+          "classical_host_peak_rss_bytes": 833507328,
+          "mimir_gpu_peak_allocated_bytes": 111294976,
+          "mimir_gpu_peak_reserved_bytes": 140509184
+        },
+        {
+          "seed": 20260575,
+          "mimir_test_fmm_rmse_s": 0.1863914596672589,
+          "classical_test_fmm_rmse_s": 0.19765250800837034,
+          "mimir_velocity_rmse_km_s": 0.3152652680873871,
+          "classical_velocity_rmse_km_s": 0.61565071138366,
+          "mimir_straight_ray_test_rmse_s_diagnostic": 0.17868244647979736,
+          "mimir_selected_iteration": 301,
+          "classical_selected_iteration": 12,
+          "mimir_elapsed_s": 174.42495100000815,
+          "classical_elapsed_s": 39.11288339999737,
+          "mimir_host_peak_rss_bytes": 1419014144,
+          "classical_host_peak_rss_bytes": 763092992,
+          "mimir_gpu_peak_allocated_bytes": 108350976,
+          "mimir_gpu_peak_reserved_bytes": 140509184
+        }
+      ],
+      "resource_summary": {
+        "mimir": {
+          "elapsed_s_median": 179.92536540000583,
+          "host_peak_rss_bytes_max": 1419014144,
+          "gpu_peak_allocated_bytes_max": 111294976,
+          "gpu_peak_reserved_bytes_max": 140509184
+        },
+        "classical": {
+          "elapsed_s_median": 39.52268449999974,
+          "host_peak_rss_bytes_max": 833507328
+        }
+      }
+    },
+    "curvefault_lookalike": {
+      "n": 5,
+      "metrics": {
+        "independent_fmm_test_tt_rmse_s": {
+          "mimir": {
+            "mean": 0.15431222987856835,
+            "sd_population": 0.023128944042353418,
+            "sd_sample": 0.025858945563245507
+          },
+          "classical": {
+            "mean": 0.1537542303819269,
+            "sd_population": 0.01297327380693723,
+            "sd_sample": 0.014504561061514563
+          },
+          "paired": {
+            "ratio_of_means": 1.003629165163491,
+            "paired_mean_difference": 0.0005579994966414537,
+            "paired_difference_sd": 0.027591821116079253,
+            "bootstrap_percentile_95_low": 0.8706694797087117,
+            "bootstrap_percentile_95_high": 1.1405471290236173,
+            "bootstrap_replicates": 50000,
+            "seed_count": 5
+          }
+        },
+        "post_selection_velocity_rmse_km_s": {
+          "mimir": {
+            "mean": 0.33231080770492555,
+            "sd_population": 0.038177558877247296,
+            "sd_sample": 0.04268380843226276
+          },
+          "classical": {
+            "mean": 0.5438978763144259,
+            "sd_population": 0.04987691203589443,
+            "sd_sample": 0.055764082910018685
+          },
+          "paired": {
+            "ratio_of_means": 0.6109801530330256,
+            "paired_mean_difference": -0.21158706860950033,
+            "paired_difference_sd": 0.06755623107680907,
+            "bootstrap_percentile_95_low": 0.5396687812250105,
+            "bootstrap_percentile_95_high": 0.6901059714133665,
+            "bootstrap_replicates": 50000,
+            "seed_count": 5
+          }
+        }
+      },
+      "seed_rows": [
+        {
+          "seed": 20260507,
+          "mimir_test_fmm_rmse_s": 0.12325483232922368,
+          "classical_test_fmm_rmse_s": 0.13670295357474696,
+          "mimir_velocity_rmse_km_s": 0.2887539267539978,
+          "classical_velocity_rmse_km_s": 0.5727517115340143,
+          "mimir_straight_ray_test_rmse_s_diagnostic": 0.1304894983768463,
+          "mimir_selected_iteration": 301,
+          "classical_selected_iteration": 18,
+          "mimir_elapsed_s": 171.42515969999658,
+          "classical_elapsed_s": 38.401355200010585,
+          "mimir_host_peak_rss_bytes": 1418735616,
+          "classical_host_peak_rss_bytes": 829542400,
+          "mimir_gpu_peak_allocated_bytes": 111294976,
+          "mimir_gpu_peak_reserved_bytes": 140509184
+        },
+        {
+          "seed": 20260524,
+          "mimir_test_fmm_rmse_s": 0.17654220923574468,
+          "classical_test_fmm_rmse_s": 0.15117181520037065,
+          "mimir_velocity_rmse_km_s": 0.38426095247268677,
+          "classical_velocity_rmse_km_s": 0.5217487811411722,
+          "mimir_straight_ray_test_rmse_s_diagnostic": 0.13727131485939026,
+          "mimir_selected_iteration": 4401,
+          "classical_selected_iteration": 8,
+          "mimir_elapsed_s": 169.09193490000325,
+          "classical_elapsed_s": 25.415963899999042,
+          "mimir_host_peak_rss_bytes": 1416671232,
+          "classical_host_peak_rss_bytes": 859496448,
+          "mimir_gpu_peak_allocated_bytes": 108350976,
+          "mimir_gpu_peak_reserved_bytes": 140509184
+        },
+        {
+          "seed": 20260541,
+          "mimir_test_fmm_rmse_s": 0.1852941006391996,
+          "classical_test_fmm_rmse_s": 0.15192703799719673,
+          "mimir_velocity_rmse_km_s": 0.3606983721256256,
+          "classical_velocity_rmse_km_s": 0.5307547363979018,
+          "mimir_straight_ray_test_rmse_s_diagnostic": 0.16967983543872833,
+          "mimir_selected_iteration": 501,
+          "classical_selected_iteration": 5,
+          "mimir_elapsed_s": 168.97065969998948,
+          "classical_elapsed_s": 19.119904400009545,
+          "mimir_host_peak_rss_bytes": 1416622080,
+          "classical_host_peak_rss_bytes": 725950464,
+          "mimir_gpu_peak_allocated_bytes": 108350976,
+          "mimir_gpu_peak_reserved_bytes": 140509184
+        },
+        {
+          "seed": 20260558,
+          "mimir_test_fmm_rmse_s": 0.1409198213466014,
+          "classical_test_fmm_rmse_s": 0.15202492043694915,
+          "mimir_velocity_rmse_km_s": 0.2893303334712982,
+          "classical_velocity_rmse_km_s": 0.47321871048951475,
+          "mimir_straight_ray_test_rmse_s_diagnostic": 0.14827845990657806,
+          "mimir_selected_iteration": 401,
+          "classical_selected_iteration": 19,
+          "mimir_elapsed_s": 172.14949869998964,
+          "classical_elapsed_s": 37.91548250000051,
+          "mimir_host_peak_rss_bytes": 1416470528,
+          "classical_host_peak_rss_bytes": 790614016,
+          "mimir_gpu_peak_allocated_bytes": 111294976,
+          "mimir_gpu_peak_reserved_bytes": 140509184
+        },
+        {
+          "seed": 20260575,
+          "mimir_test_fmm_rmse_s": 0.14555018584207244,
+          "classical_test_fmm_rmse_s": 0.17694442470037103,
+          "mimir_velocity_rmse_km_s": 0.3385104537010193,
+          "classical_velocity_rmse_km_s": 0.6210154420095263,
+          "mimir_straight_ray_test_rmse_s_diagnostic": 0.13569478690624237,
+          "mimir_selected_iteration": 801,
+          "classical_selected_iteration": 7,
+          "mimir_elapsed_s": 160.90534360001038,
+          "classical_elapsed_s": 22.744069899999886,
+          "mimir_host_peak_rss_bytes": 1416531968,
+          "classical_host_peak_rss_bytes": 827842560,
+          "mimir_gpu_peak_allocated_bytes": 108350976,
+          "mimir_gpu_peak_reserved_bytes": 140509184
+        }
+      ],
+      "resource_summary": {
+        "mimir": {
+          "elapsed_s_median": 169.09193490000325,
+          "host_peak_rss_bytes_max": 1418735616,
+          "gpu_peak_allocated_bytes_max": 111294976,
+          "gpu_peak_reserved_bytes_max": 140509184
+        },
+        "classical": {
+          "elapsed_s_median": 25.415963899999042,
+          "host_peak_rss_bytes_max": 859496448
+        }
+      }
+    }
+  }
+}

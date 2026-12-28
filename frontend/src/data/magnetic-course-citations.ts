@@ -1,0 +1,12 @@
+import type { Citation } from "@fasl-work/caos-app-shell";
+
+/** Merge into the existing root registry when the parent mounts this course. */
+export const MAGNETIC_CITATIONS: Citation[] = [
+  {id:"nabh1972analytic",label:"Nabighian 1972 analytic signal",citation:"Nabighian, M. N. The analytic signal of two-dimensional magnetic bodies with polygonal cross-section: its properties and use for automated anomaly interpretation. Geophysics 37(3), 507–517 (1972).",doi:"10.1190/1.1440276"},
+  {id:"usgsanalytic2002",label:"USGS analytic-signal least-squares depth fit",citation:"Phillips, J. D. Processing and interpretation of aeromagnetic data for the Santa Cruz Basin-Patahonia Mountains area, southeastern Arizona. USGS Open-File Report 02-98 (2002). Describes least-squares fit to a 2-D analytic-signal source and its thick-source/minimum-depth assumption.",url:"https://pubs.usgs.gov/of/2002/0098/intro.htm"},
+  {id:"phillips2000sources",label:"Phillips 2000 source-parameter imaging",citation:"Phillips, J. D. Locating magnetic contacts: a comparison of the horizontal gradient, analytic signal, and local wavenumber methods. SEG Technical Program Expanded Abstracts (2000).",doi:"10.1190/1.1816078"},
+  {id:"simpeg0252magnetic",label:"SimPEG 0.25.2 magnetic simulation",citation:"SimPEG developers. Simulation3DIntegral, scalar induced magnetization and component Jacobian. Version 0.25.2, official source.",url:"https://raw.githubusercontent.com/simpeg/simpeg/v0.25.2/simpeg/potential_fields/magnetics/simulation.py"},
+  {id:"simpeg0252regularization",label:"SimPEG 0.25.2 WeightedLeastSquares",citation:"SimPEG developers. WeightedLeastSquares, explicit alpha coefficients, active-cell regularization mesh and reference model. Version 0.25.2, official source.",url:"https://raw.githubusercontent.com/simpeg/simpeg/v0.25.2/simpeg/regularization/base.py"},
+  {id:"simpeg0252sparse",label:"SimPEG 0.25.2 Sparse",citation:"SimPEG developers. SparseSmallness and Sparse, component gradients and model-dependent IRLS weights. Version 0.25.2, official source.",url:"https://raw.githubusercontent.com/simpeg/simpeg/v0.25.2/simpeg/regularization/sparse.py"},
+  {id:"choclo032magnetic",label:"Choclo 0.3.2 magnetic components",citation:"Choclo developers. Independent rectangular-prism magnetic component functions. Version 0.3.2, official source. Component checks do not supply field-survey truth.",url:"https://raw.githubusercontent.com/fatiando/choclo/v0.3.2/choclo/prism/_magnetic.py"},
+];

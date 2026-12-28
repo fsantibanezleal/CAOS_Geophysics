@@ -1,0 +1,2533 @@
+{
+  "schema": "geophysics.bs1-sirt-exploratory/v1",
+  "primary_receipt_sha256": "fe0697531923f24ed0dafc7fba1469eb1ba9b2459615fedce3336934b9370ae0",
+  "source_sha256": {
+    "velocity_validation.py": "2b9ed95d3ba7b1b0f9f80167fa610640dc75c8a142dafb9f7f09791b96a1fd44",
+    "velocity_physics_refinement.py": "aa85618783b014df20612e72ca0451f68e658e5dc12ebb4336d1f54259cf4b3e"
+  },
+  "candidate_iterations": [
+    1,
+    5,
+    20,
+    50,
+    100
+  ],
+  "validation_mean_case_rmse_m_s": {
+    "1": 133.45452704454902,
+    "5": 104.81614588421553,
+    "20": 104.43461594981832,
+    "50": 104.88374961682516,
+    "100": 105.31025116380076
+  },
+  "selected_iterations": 20,
+  "cohorts": {
+    "id_test": {
+      "manifest_sha256": "60ddec165d5edc598e04647ac4035cce1ab111cd2813a8204fecbee5d23b91e1",
+      "per_case": [
+        {
+          "id": "m12-physics-v2:id_test:137001:layered:A",
+          "velocity_rmse_m_s": 152.20407886329573,
+          "time_rmse_ms": 1.6333703549390852
+        },
+        {
+          "id": "m12-physics-v2:id_test:137002:lens:A",
+          "velocity_rmse_m_s": 61.91299977868823,
+          "time_rmse_ms": 0.8685243392830038
+        },
+        {
+          "id": "m12-physics-v2:id_test:137003:dipping:A",
+          "velocity_rmse_m_s": 131.09075884924115,
+          "time_rmse_ms": 1.7501666999554686
+        },
+        {
+          "id": "m12-physics-v2:id_test:137004:layered:B",
+          "velocity_rmse_m_s": 170.259106204285,
+          "time_rmse_ms": 2.296158594303511
+        },
+        {
+          "id": "m12-physics-v2:id_test:137005:lens:B",
+          "velocity_rmse_m_s": 73.99395781829402,
+          "time_rmse_ms": 1.1237243652453974
+        },
+        {
+          "id": "m12-physics-v2:id_test:137006:dipping:B",
+          "velocity_rmse_m_s": 172.04550721597593,
+          "time_rmse_ms": 2.456947853825336
+        },
+        {
+          "id": "m12-physics-v2:id_test:137007:layered:A",
+          "velocity_rmse_m_s": 151.216654734387,
+          "time_rmse_ms": 1.7686005612210085
+        },
+        {
+          "id": "m12-physics-v2:id_test:137008:lens:A",
+          "velocity_rmse_m_s": 53.36157971121825,
+          "time_rmse_ms": 0.8007961559133363
+        },
+        {
+          "id": "m12-physics-v2:id_test:137009:dipping:A",
+          "velocity_rmse_m_s": 116.13901372196918,
+          "time_rmse_ms": 1.3102502247237628
+        },
+        {
+          "id": "m12-physics-v2:id_test:137010:layered:B",
+          "velocity_rmse_m_s": 122.38323139267106,
+          "time_rmse_ms": 1.9175849616475302
+        },
+        {
+          "id": "m12-physics-v2:id_test:137011:lens:B",
+          "velocity_rmse_m_s": 60.22390915986694,
+          "time_rmse_ms": 0.8351117138672873
+        },
+        {
+          "id": "m12-physics-v2:id_test:137012:dipping:B",
+          "velocity_rmse_m_s": 174.25279909894675,
+          "time_rmse_ms": 2.493435701067761
+        },
+        {
+          "id": "m12-physics-v2:id_test:137013:layered:A",
+          "velocity_rmse_m_s": 163.15813313755788,
+          "time_rmse_ms": 1.7910474965057852
+        },
+        {
+          "id": "m12-physics-v2:id_test:137014:lens:A",
+          "velocity_rmse_m_s": 78.17012033989006,
+          "time_rmse_ms": 0.9507071559358827
+        },
+        {
+          "id": "m12-physics-v2:id_test:137015:dipping:A",
+          "velocity_rmse_m_s": 156.63004044956725,
+          "time_rmse_ms": 1.6848702107517557
+        },
+        {
+          "id": "m12-physics-v2:id_test:137016:layered:B",
+          "velocity_rmse_m_s": 124.17618378086645,
+          "time_rmse_ms": 1.7149441996395136
+        },
+        {
+          "id": "m12-physics-v2:id_test:137017:lens:B",
+          "velocity_rmse_m_s": 50.437533416404925,
+          "time_rmse_ms": 0.9711475050899122
+        },
+        {
+          "id": "m12-physics-v2:id_test:137018:dipping:B",
+          "velocity_rmse_m_s": 174.82669288486505,
+          "time_rmse_ms": 2.397645415279808
+        },
+        {
+          "id": "m12-physics-v2:id_test:137019:layered:A",
+          "velocity_rmse_m_s": 93.11670466463326,
+          "time_rmse_ms": 1.2134321017588858
+        },
+        {
+          "id": "m12-physics-v2:id_test:137020:lens:A",
+          "velocity_rmse_m_s": 75.82498237600764,
+          "time_rmse_ms": 1.2256412831662162
+        },
+        {
+          "id": "m12-physics-v2:id_test:137021:dipping:A",
+          "velocity_rmse_m_s": 106.51651214761071,
+          "time_rmse_ms": 1.4450608873430193
+        },
+        {
+          "id": "m12-physics-v2:id_test:137022:layered:B",
+          "velocity_rmse_m_s": 176.69029924285235,
+          "time_rmse_ms": 2.3640281885938546
+        },
+        {
+          "id": "m12-physics-v2:id_test:137023:lens:B",
+          "velocity_rmse_m_s": 54.38935416665644,
+          "time_rmse_ms": 0.8611024626976079
+        },
+        {
+          "id": "m12-physics-v2:id_test:137024:dipping:B",
+          "velocity_rmse_m_s": 132.64876768467505,
+          "time_rmse_ms": 1.9329845855629921
+        },
+        {
+          "id": "m12-physics-v2:id_test:137025:layered:A",
+          "velocity_rmse_m_s": 165.62314614051672,
+          "time_rmse_ms": 1.9756551445819768
+        },
+        {
+          "id": "m12-physics-v2:id_test:137026:lens:A",
+          "velocity_rmse_m_s": 68.47102977952257,
+          "time_rmse_ms": 0.9402265231782074
+        },
+        {
+          "id": "m12-physics-v2:id_test:137027:dipping:A",
+          "velocity_rmse_m_s": 113.63109887627873,
+          "time_rmse_ms": 1.3177278011585165
+        },
+        {
+          "id": "m12-physics-v2:id_test:137028:layered:B",
+          "velocity_rmse_m_s": 97.52298626134447,
+          "time_rmse_ms": 1.4286246481510183
+        },
+        {
+          "id": "m12-physics-v2:id_test:137029:lens:B",
+          "velocity_rmse_m_s": 51.113686252306145,
+          "time_rmse_ms": 0.9337738536577808
+        },
+        {
+          "id": "m12-physics-v2:id_test:137030:dipping:B",
+          "velocity_rmse_m_s": 104.0308950575411,
+          "time_rmse_ms": 1.764896903860668
+        },
+        {
+          "id": "m12-physics-v2:id_test:137031:layered:A",
+          "velocity_rmse_m_s": 145.99094138099198,
+          "time_rmse_ms": 1.900342429697693
+        },
+        {
+          "id": "m12-physics-v2:id_test:137032:lens:A",
+          "velocity_rmse_m_s": 46.69738828819842,
+          "time_rmse_ms": 0.7523911510994967
+        },
+        {
+          "id": "m12-physics-v2:id_test:137033:dipping:A",
+          "velocity_rmse_m_s": 134.89030794035162,
+          "time_rmse_ms": 1.7127272367699982
+        },
+        {
+          "id": "m12-physics-v2:id_test:137034:layered:B",
+          "velocity_rmse_m_s": 164.98246491125698,
+          "time_rmse_ms": 2.2210350508068273
+        },
+        {
+          "id": "m12-physics-v2:id_test:137035:lens:B",
+          "velocity_rmse_m_s": 44.72095548911355,
+          "time_rmse_ms": 0.7350502102731649
+        },
+        {
+          "id": "m12-physics-v2:id_test:137036:dipping:B",
+          "velocity_rmse_m_s": 154.7020270563149,
+          "time_rmse_ms": 2.095986622693937
+        },
+        {
+          "id": "m12-physics-v2:id_test:137037:layered:A",
+          "velocity_rmse_m_s": 139.2537482719967,
+          "time_rmse_ms": 1.622278129303368
+        },
+        {
+          "id": "m12-physics-v2:id_test:137038:lens:A",
+          "velocity_rmse_m_s": 87.80618272516345,
+          "time_rmse_ms": 1.1771718462252143
+        },
+        {
+          "id": "m12-physics-v2:id_test:137039:dipping:A",
+          "velocity_rmse_m_s": 152.89237608363646,
+          "time_rmse_ms": 1.8363691615357796
+        },
+        {
+          "id": "m12-physics-v2:id_test:137040:layered:B",
+          "velocity_rmse_m_s": 145.9611447579394,
+          "time_rmse_ms": 1.9829295552343529
+        },
+        {
+          "id": "m12-physics-v2:id_test:137041:lens:B",
+          "velocity_rmse_m_s": 55.732283876081674,
+          "time_rmse_ms": 1.0334068797308016
+        },
+        {
+          "id": "m12-physics-v2:id_test:137042:dipping:B",
+          "velocity_rmse_m_s": 89.15077847705734,
+          "time_rmse_ms": 1.4927109476887455
+        },
+        {
+          "id": "m12-physics-v2:id_test:137043:layered:A",
+          "velocity_rmse_m_s": 163.01366685222354,
+          "time_rmse_ms": 1.8399294059802243
+        },
+        {
+          "id": "m12-physics-v2:id_test:137044:lens:A",
+          "velocity_rmse_m_s": 92.77449151988955,
+          "time_rmse_ms": 1.0473486322185808
+        },
+        {
+          "id": "m12-physics-v2:id_test:137045:dipping:A",
+          "velocity_rmse_m_s": 139.93757190852392,
+          "time_rmse_ms": 1.6177583404496643
+        },
+        {
+          "id": "m12-physics-v2:id_test:137046:layered:B",
+          "velocity_rmse_m_s": 92.63105556126136,
+          "time_rmse_ms": 1.384280698529227
+        },
+        {
+          "id": "m12-physics-v2:id_test:137047:lens:B",
+          "velocity_rmse_m_s": 49.89758164700861,
+          "time_rmse_ms": 0.8532155050408964
+        },
+        {
+          "id": "m12-physics-v2:id_test:137048:dipping:B",
+          "velocity_rmse_m_s": 86.37330860728507,
+          "time_rmse_ms": 1.355784558151165
+        },
+        {
+          "id": "m12-physics-v2:id_test:137049:layered:A",
+          "velocity_rmse_m_s": 124.3519055905547,
+          "time_rmse_ms": 1.5292281562620516
+        },
+        {
+          "id": "m12-physics-v2:id_test:137050:lens:A",
+          "velocity_rmse_m_s": 105.07763442357839,
+          "time_rmse_ms": 1.6798312610414101
+        },
+        {
+          "id": "m12-physics-v2:id_test:137051:dipping:A",
+          "velocity_rmse_m_s": 177.2769815741814,
+          "time_rmse_ms": 2.2741610032569626
+        },
+        {
+          "id": "m12-physics-v2:id_test:137052:layered:B",
+          "velocity_rmse_m_s": 97.63269722029762,
+          "time_rmse_ms": 1.4089818524499942
+        },
+        {
+          "id": "m12-physics-v2:id_test:137053:lens:B",
+          "velocity_rmse_m_s": 53.23577454775228,
+          "time_rmse_ms": 0.8583289209378198
+        },
+        {
+          "id": "m12-physics-v2:id_test:137054:dipping:B",
+          "velocity_rmse_m_s": 193.41609886030622,
+          "time_rmse_ms": 2.5975387344169
+        },
+        {
+          "id": "m12-physics-v2:id_test:137055:layered:A",
+          "velocity_rmse_m_s": 167.64424392247494,
+          "time_rmse_ms": 2.069626739975355
+        },
+        {
+          "id": "m12-physics-v2:id_test:137056:lens:A",
+          "velocity_rmse_m_s": 89.65056228166387,
+          "time_rmse_ms": 1.3121807338227272
+        },
+        {
+          "id": "m12-physics-v2:id_test:137057:dipping:A",
+          "velocity_rmse_m_s": 158.71902927554126,
+          "time_rmse_ms": 2.0472777143658707
+        },
+        {
+          "id": "m12-physics-v2:id_test:137058:layered:B",
+          "velocity_rmse_m_s": 102.28602952570635,
+          "time_rmse_ms": 1.537818416271734
+        },
+        {
+          "id": "m12-physics-v2:id_test:137059:lens:B",
+          "velocity_rmse_m_s": 47.18578418457446,
+          "time_rmse_ms": 0.8762329135694495
+        },
+        {
+          "id": "m12-physics-v2:id_test:137060:dipping:B",
+          "velocity_rmse_m_s": 126.09680978935872,
+          "time_rmse_ms": 2.0859944147964917
+        },
+        {
+          "id": "m12-physics-v2:id_test:137061:layered:A",
+          "velocity_rmse_m_s": 78.34135959677748,
+          "time_rmse_ms": 0.9633999826235907
+        },
+        {
+          "id": "m12-physics-v2:id_test:137062:lens:A",
+          "velocity_rmse_m_s": 87.71803808266698,
+          "time_rmse_ms": 1.2750601828168093
+        },
+        {
+          "id": "m12-physics-v2:id_test:137063:dipping:A",
+          "velocity_rmse_m_s": 154.29622933425006,
+          "time_rmse_ms": 1.7818817710446457
+        },
+        {
+          "id": "m12-physics-v2:id_test:137064:layered:B",
+          "velocity_rmse_m_s": 156.23759720448516,
+          "time_rmse_ms": 2.5099073816983593
+        },
+        {
+          "id": "m12-physics-v2:id_test:137065:lens:B",
+          "velocity_rmse_m_s": 88.04817706225867,
+          "time_rmse_ms": 1.423328871705159
+        },
+        {
+          "id": "m12-physics-v2:id_test:137066:dipping:B",
+          "velocity_rmse_m_s": 125.74902214827706,
+          "time_rmse_ms": 1.851470602379524
+        },
+        {
+          "id": "m12-physics-v2:id_test:137067:layered:A",
+          "velocity_rmse_m_s": 135.88407846292282,
+          "time_rmse_ms": 1.6277076600832514
+        },
+        {
+          "id": "m12-physics-v2:id_test:137068:lens:A",
+          "velocity_rmse_m_s": 69.10685242821029,
+          "time_rmse_ms": 0.9487859180491448
+        },
+        {
+          "id": "m12-physics-v2:id_test:137069:dipping:A",
+          "velocity_rmse_m_s": 160.4212115630636,
+          "time_rmse_ms": 1.992681034970857
+        },
+        {
+          "id": "m12-physics-v2:id_test:137070:layered:B",
+          "velocity_rmse_m_s": 84.70219418072189,
+          "time_rmse_ms": 1.2275660129877684
+        },
+        {
+          "id": "m12-physics-v2:id_test:137071:lens:B",
+          "velocity_rmse_m_s": 58.07988850006675,
+          "time_rmse_ms": 0.8802113801881192
+        },
+        {
+          "id": "m12-physics-v2:id_test:137072:dipping:B",
+          "velocity_rmse_m_s": 158.07928839172754,
+          "time_rmse_ms": 2.011778622455561
+        },
+        {
+          "id": "m12-physics-v2:id_test:137073:layered:A",
+          "velocity_rmse_m_s": 175.33136433329898,
+          "time_rmse_ms": 1.9974247571434445
+        },
+        {
+          "id": "m12-physics-v2:id_test:137074:lens:A",
+          "velocity_rmse_m_s": 67.2774753359254,
+          "time_rmse_ms": 0.8616998278760301
+        },
+        {
+          "id": "m12-physics-v2:id_test:137075:dipping:A",
+          "velocity_rmse_m_s": 120.86710026220574,
+          "time_rmse_ms": 1.428023589521841
+        },
+        {
+          "id": "m12-physics-v2:id_test:137076:layered:B",
+          "velocity_rmse_m_s": 116.46750795157506,
+          "time_rmse_ms": 1.8138744813579921
+        },
+        {
+          "id": "m12-physics-v2:id_test:137077:lens:B",
+          "velocity_rmse_m_s": 83.42514080668052,
+          "time_rmse_ms": 1.338352191963258
+        },
+        {
+          "id": "m12-physics-v2:id_test:137078:dipping:B",
+          "velocity_rmse_m_s": 102.09927086345911,
+          "time_rmse_ms": 1.6130370235786662
+        },
+        {
+          "id": "m12-physics-v2:id_test:137079:layered:A",
+          "velocity_rmse_m_s": 110.08606398125627,
+          "time_rmse_ms": 1.4550186976151431
+        },
+        {
+          "id": "m12-physics-v2:id_test:137080:lens:A",
+          "velocity_rmse_m_s": 85.95786707892255,
+          "time_rmse_ms": 0.9526341455383246
+        },
+        {
+          "id": "m12-physics-v2:id_test:137081:dipping:A",
+          "velocity_rmse_m_s": 82.67362624713869,
+          "time_rmse_ms": 1.1873353420587245
+        },
+        {
+          "id": "m12-physics-v2:id_test:137082:layered:B",
+          "velocity_rmse_m_s": 109.81091688636079,
+          "time_rmse_ms": 1.6102660832369489
+        },
+        {
+          "id": "m12-physics-v2:id_test:137083:lens:B",
+          "velocity_rmse_m_s": 95.71060140665672,
+          "time_rmse_ms": 1.6561080582295455
+        },
+        {
+          "id": "m12-physics-v2:id_test:137084:dipping:B",
+          "velocity_rmse_m_s": 118.14533646512439,
+          "time_rmse_ms": 1.6851910099013716
+        },
+        {
+          "id": "m12-physics-v2:id_test:137085:layered:A",
+          "velocity_rmse_m_s": 177.74461142088563,
+          "time_rmse_ms": 2.0093207292409745
+        },
+        {
+          "id": "m12-physics-v2:id_test:137086:lens:A",
+          "velocity_rmse_m_s": 53.84617377135341,
+          "time_rmse_ms": 0.7186655187048633
+        },
+        {
+          "id": "m12-physics-v2:id_test:137087:dipping:A",
+          "velocity_rmse_m_s": 148.85006761438024,
+          "time_rmse_ms": 1.6596466978498932
+        },
+        {
+          "id": "m12-physics-v2:id_test:137088:layered:B",
+          "velocity_rmse_m_s": 82.43457342656468,
+          "time_rmse_ms": 1.2462234164392931
+        },
+        {
+          "id": "m12-physics-v2:id_test:137089:lens:B",
+          "velocity_rmse_m_s": 69.56151650424191,
+          "time_rmse_ms": 0.9957802795675443
+        },
+        {
+          "id": "m12-physics-v2:id_test:137090:dipping:B",
+          "velocity_rmse_m_s": 167.6542738576921,
+          "time_rmse_ms": 2.273351086627533
+        },
+        {
+          "id": "m12-physics-v2:id_test:137091:layered:A",
+          "velocity_rmse_m_s": 163.67719587070766,
+          "time_rmse_ms": 1.7748592805298649
+        },
+        {
+          "id": "m12-physics-v2:id_test:137092:lens:A",
+          "velocity_rmse_m_s": 62.66739623323723,
+          "time_rmse_ms": 0.8618095195681253
+        },
+        {
+          "id": "m12-physics-v2:id_test:137093:dipping:A",
+          "velocity_rmse_m_s": 89.20811289220968,
+          "time_rmse_ms": 1.34589104169747
+        },
+        {
+          "id": "m12-physics-v2:id_test:137094:layered:B",
+          "velocity_rmse_m_s": 95.73499896261028,
+          "time_rmse_ms": 1.5794112685468735
+        },
+        {
+          "id": "m12-physics-v2:id_test:137095:lens:B",
+          "velocity_rmse_m_s": 44.2144907894053,
+          "time_rmse_ms": 0.9252792490757544
+        },
+        {
+          "id": "m12-physics-v2:id_test:137096:dipping:B",
+          "velocity_rmse_m_s": 116.11500566595747,
+          "time_rmse_ms": 1.7441304211261408
+        },
+        {
+          "id": "m12-physics-v2:id_test:137097:layered:A",
+          "velocity_rmse_m_s": 133.7650790953963,
+          "time_rmse_ms": 1.593341599682924
+        },
+        {
+          "id": "m12-physics-v2:id_test:137098:lens:A",
+          "velocity_rmse_m_s": 55.86496357344246,
+          "time_rmse_ms": 0.8476730345867145
+        },
+        {
+          "id": "m12-physics-v2:id_test:137099:dipping:A",
+          "velocity_rmse_m_s": 95.30597297111127,
+          "time_rmse_ms": 1.2140411194997287
+        },
+        {
+          "id": "m12-physics-v2:id_test:137100:layered:B",
+          "velocity_rmse_m_s": 117.95059800836188,
+          "time_rmse_ms": 1.7878225772191516
+        },
+        {
+          "id": "m12-physics-v2:id_test:137101:lens:B",
+          "velocity_rmse_m_s": 75.69004800560086,
+          "time_rmse_ms": 1.092873712308561
+        },
+        {
+          "id": "m12-physics-v2:id_test:137102:dipping:B",
+          "velocity_rmse_m_s": 147.04033028502784,
+          "time_rmse_ms": 2.0657981032825536
+        },
+        {
+          "id": "m12-physics-v2:id_test:137103:layered:A",
+          "velocity_rmse_m_s": 77.30070987228395,
+          "time_rmse_ms": 1.1213332046421431
+        },
+        {
+          "id": "m12-physics-v2:id_test:137104:lens:A",
+          "velocity_rmse_m_s": 55.252777240979576,
+          "time_rmse_ms": 0.8275265724862721
+        },
+        {
+          "id": "m12-physics-v2:id_test:137105:dipping:A",
+          "velocity_rmse_m_s": 112.11744384884977,
+          "time_rmse_ms": 1.423191983464012
+        },
+        {
+          "id": "m12-physics-v2:id_test:137106:layered:B",
+          "velocity_rmse_m_s": 128.5972870287818,
+          "time_rmse_ms": 1.7327888597903667
+        },
+        {
+          "id": "m12-physics-v2:id_test:137107:lens:B",
+          "velocity_rmse_m_s": 48.31466722698549,
+          "time_rmse_ms": 0.8121440197876787
+        },
+        {
+          "id": "m12-physics-v2:id_test:137108:dipping:B",
+          "velocity_rmse_m_s": 100.70103461793633,
+          "time_rmse_ms": 1.5880164832562627
+        },
+        {
+          "id": "m12-physics-v2:id_test:137109:layered:A",
+          "velocity_rmse_m_s": 85.53849344374959,
+          "time_rmse_ms": 1.1310746769416304
+        },
+        {
+          "id": "m12-physics-v2:id_test:137110:lens:A",
+          "velocity_rmse_m_s": 48.608799472874715,
+          "time_rmse_ms": 0.7942311618797941
+        },
+        {
+          "id": "m12-physics-v2:id_test:137111:dipping:A",
+          "velocity_rmse_m_s": 127.12074305737987,
+          "time_rmse_ms": 1.5933330342057253
+        },
+        {
+          "id": "m12-physics-v2:id_test:137112:layered:B",
+          "velocity_rmse_m_s": 91.54712445620864,
+          "time_rmse_ms": 1.4959441917469811
+        },
+        {
+          "id": "m12-physics-v2:id_test:137113:lens:B",
+          "velocity_rmse_m_s": 96.51960216358113,
+          "time_rmse_ms": 1.6011522208378237
+        },
+        {
+          "id": "m12-physics-v2:id_test:137114:dipping:B",
+          "velocity_rmse_m_s": 146.56987580964605,
+          "time_rmse_ms": 2.376428821249294
+        },
+        {
+          "id": "m12-physics-v2:id_test:137115:layered:A",
+          "velocity_rmse_m_s": 88.71083800346256,
+          "time_rmse_ms": 1.1103241147633858
+        },
+        {
+          "id": "m12-physics-v2:id_test:137116:lens:A",
+          "velocity_rmse_m_s": 51.12308932987962,
+          "time_rmse_ms": 0.7025419985244961
+        },
+        {
+          "id": "m12-physics-v2:id_test:137117:dipping:A",
+          "velocity_rmse_m_s": 150.52567873312236,
+          "time_rmse_ms": 1.8317011910922243
+        },
+        {
+          "id": "m12-physics-v2:id_test:137118:layered:B",
+          "velocity_rmse_m_s": 160.53515100201906,
+          "time_rmse_ms": 2.075252453248588
+        },
+        {
+          "id": "m12-physics-v2:id_test:137119:lens:B",
+          "velocity_rmse_m_s": 46.19523982309385,
+          "time_rmse_ms": 0.8568086761168053
+        },
+        {
+          "id": "m12-physics-v2:id_test:137120:dipping:B",
+          "velocity_rmse_m_s": 106.36002099184,
+          "time_rmse_ms": 1.663716821580248
+        },
+        {
+          "id": "m12-physics-v2:id_test:137121:layered:A",
+          "velocity_rmse_m_s": 103.32687919233396,
+          "time_rmse_ms": 1.3025169862728094
+        },
+        {
+          "id": "m12-physics-v2:id_test:137122:lens:A",
+          "velocity_rmse_m_s": 74.11342849923389,
+          "time_rmse_ms": 0.886231501301632
+        },
+        {
+          "id": "m12-physics-v2:id_test:137123:dipping:A",
+          "velocity_rmse_m_s": 93.8857603104158,
+          "time_rmse_ms": 1.1889637562557958
+        },
+        {
+          "id": "m12-physics-v2:id_test:137124:layered:B",
+          "velocity_rmse_m_s": 109.07883497730649,
+          "time_rmse_ms": 1.5648292212934496
+        },
+        {
+          "id": "m12-physics-v2:id_test:137125:lens:B",
+          "velocity_rmse_m_s": 68.52764981463127,
+          "time_rmse_ms": 1.0250319449558283
+        },
+        {
+          "id": "m12-physics-v2:id_test:137126:dipping:B",
+          "velocity_rmse_m_s": 165.92980324574359,
+          "time_rmse_ms": 2.3009626100618963
+        },
+        {
+          "id": "m12-physics-v2:id_test:137127:layered:A",
+          "velocity_rmse_m_s": 138.38420817764498,
+          "time_rmse_ms": 1.6803058600020644
+        },
+        {
+          "id": "m12-physics-v2:id_test:137128:lens:A",
+          "velocity_rmse_m_s": 64.56838197834607,
+          "time_rmse_ms": 0.9943622228395187
+        },
+        {
+          "id": "m12-physics-v2:id_test:137129:dipping:A",
+          "velocity_rmse_m_s": 161.80699202250605,
+          "time_rmse_ms": 1.9257720763349901
+        },
+        {
+          "id": "m12-physics-v2:id_test:137130:layered:B",
+          "velocity_rmse_m_s": 185.825183984678,
+          "time_rmse_ms": 2.327676741334217
+        },
+        {
+          "id": "m12-physics-v2:id_test:137131:lens:B",
+          "velocity_rmse_m_s": 77.57405851090972,
+          "time_rmse_ms": 1.0030220756316268
+        },
+        {
+          "id": "m12-physics-v2:id_test:137132:dipping:B",
+          "velocity_rmse_m_s": 181.07625852410584,
+          "time_rmse_ms": 2.1623763521099266
+        },
+        {
+          "id": "m12-physics-v2:id_test:137133:layered:A",
+          "velocity_rmse_m_s": 187.8913306178465,
+          "time_rmse_ms": 2.0810938736685003
+        },
+        {
+          "id": "m12-physics-v2:id_test:137134:lens:A",
+          "velocity_rmse_m_s": 87.64082426935148,
+          "time_rmse_ms": 1.2224947410666018
+        },
+        {
+          "id": "m12-physics-v2:id_test:137135:dipping:A",
+          "velocity_rmse_m_s": 164.84659280536846,
+          "time_rmse_ms": 1.9314735684486288
+        },
+        {
+          "id": "m12-physics-v2:id_test:137136:layered:B",
+          "velocity_rmse_m_s": 75.26310102618594,
+          "time_rmse_ms": 1.2404130232993846
+        },
+        {
+          "id": "m12-physics-v2:id_test:137137:lens:B",
+          "velocity_rmse_m_s": 80.47550352894488,
+          "time_rmse_ms": 1.3582362449061127
+        },
+        {
+          "id": "m12-physics-v2:id_test:137138:dipping:B",
+          "velocity_rmse_m_s": 116.0917540408847,
+          "time_rmse_ms": 1.753000027409516
+        },
+        {
+          "id": "m12-physics-v2:id_test:137139:layered:A",
+          "velocity_rmse_m_s": 88.31767029586153,
+          "time_rmse_ms": 1.1917369613934126
+        },
+        {
+          "id": "m12-physics-v2:id_test:137140:lens:A",
+          "velocity_rmse_m_s": 83.72668138733675,
+          "time_rmse_ms": 1.1936288349844961
+        },
+        {
+          "id": "m12-physics-v2:id_test:137141:dipping:A",
+          "velocity_rmse_m_s": 85.50569643193944,
+          "time_rmse_ms": 1.1249381983277469
+        },
+        {
+          "id": "m12-physics-v2:id_test:137142:layered:B",
+          "velocity_rmse_m_s": 125.52294198263922,
+          "time_rmse_ms": 1.6773122023267264
+        },
+        {
+          "id": "m12-physics-v2:id_test:137143:lens:B",
+          "velocity_rmse_m_s": 95.17422342589809,
+          "time_rmse_ms": 1.5962179813548798
+        },
+        {
+          "id": "m12-physics-v2:id_test:137144:dipping:B",
+          "velocity_rmse_m_s": 126.94364711684611,
+          "time_rmse_ms": 1.7988003738496423
+        },
+        {
+          "id": "m12-physics-v2:id_test:137145:layered:A",
+          "velocity_rmse_m_s": 90.43567507866246,
+          "time_rmse_ms": 1.1101867077029708
+        },
+        {
+          "id": "m12-physics-v2:id_test:137146:lens:A",
+          "velocity_rmse_m_s": 72.09805370725631,
+          "time_rmse_ms": 0.9036697870081397
+        },
+        {
+          "id": "m12-physics-v2:id_test:137147:dipping:A",
+          "velocity_rmse_m_s": 84.865748869076,
+          "time_rmse_ms": 1.1356643197147027
+        },
+        {
+          "id": "m12-physics-v2:id_test:137148:layered:B",
+          "velocity_rmse_m_s": 146.37434196455436,
+          "time_rmse_ms": 1.9934963003214083
+        },
+        {
+          "id": "m12-physics-v2:id_test:137149:lens:B",
+          "velocity_rmse_m_s": 82.50781045901199,
+          "time_rmse_ms": 1.148844128221858
+        },
+        {
+          "id": "m12-physics-v2:id_test:137150:dipping:B",
+          "velocity_rmse_m_s": 89.0575151866058,
+          "time_rmse_ms": 1.3519860268959005
+        },
+        {
+          "id": "m12-physics-v2:id_test:137151:layered:A",
+          "velocity_rmse_m_s": 98.08537687342901,
+          "time_rmse_ms": 1.3395319255545484
+        },
+        {
+          "id": "m12-physics-v2:id_test:137152:lens:A",
+          "velocity_rmse_m_s": 72.08171582312636,
+          "time_rmse_ms": 0.8505547213526843
+        },
+        {
+          "id": "m12-physics-v2:id_test:137153:dipping:A",
+          "velocity_rmse_m_s": 122.2761065133971,
+          "time_rmse_ms": 1.5986556752064627
+        },
+        {
+          "id": "m12-physics-v2:id_test:137154:layered:B",
+          "velocity_rmse_m_s": 70.14903414869958,
+          "time_rmse_ms": 1.0500838789669338
+        },
+        {
+          "id": "m12-physics-v2:id_test:137155:lens:B",
+          "velocity_rmse_m_s": 66.12040956721476,
+          "time_rmse_ms": 0.9840425827632262
+        },
+        {
+          "id": "m12-physics-v2:id_test:137156:dipping:B",
+          "velocity_rmse_m_s": 172.2008708800308,
+          "time_rmse_ms": 2.374782798381233
+        },
+        {
+          "id": "m12-physics-v2:id_test:137157:layered:A",
+          "velocity_rmse_m_s": 76.70165529976765,
+          "time_rmse_ms": 0.9316733652538696
+        },
+        {
+          "id": "m12-physics-v2:id_test:137158:lens:A",
+          "velocity_rmse_m_s": 78.86574880306655,
+          "time_rmse_ms": 1.1041431636038412
+        },
+        {
+          "id": "m12-physics-v2:id_test:137159:dipping:A",
+          "velocity_rmse_m_s": 119.91534012906317,
+          "time_rmse_ms": 1.6329189766129546
+        },
+        {
+          "id": "m12-physics-v2:id_test:137160:layered:B",
+          "velocity_rmse_m_s": 102.66461880288053,
+          "time_rmse_ms": 1.4830724311274166
+        }
+      ],
+      "paired_ratios": {
+        "velocity_rmse_m_s": {
+          "learned_mean": 51.155745170137884,
+          "sirt_mean": 108.65888257297448,
+          "ratio": 0.47079211527674303,
+          "ci95": [
+            0.445816251470327,
+            0.49857014043908765
+          ]
+        },
+        "time_rmse_ms": {
+          "learned_mean": 4.1052885809969855,
+          "sirt_mean": 1.4824811440863195,
+          "ratio": 2.76920121201754,
+          "ci95": [
+            2.6106600528950232,
+            2.9432721937990824
+          ]
+        }
+      },
+      "mean_velocity_rmse_m_s": 108.65888257297448,
+      "mean_time_rmse_ms": 1.4824811440863195
+    },
+    "family_only": {
+      "manifest_sha256": "7384666220093c86c423037c6ba960c5568e3fbb8762e362ddd6c302d0ea5efd",
+      "per_case": [
+        {
+          "id": "m12-physics-v2:family_only:147001:fault:A",
+          "velocity_rmse_m_s": 261.02354220342613,
+          "time_rmse_ms": 3.2851873838406926
+        },
+        {
+          "id": "m12-physics-v2:family_only:147002:salt:A",
+          "velocity_rmse_m_s": 186.06836643895517,
+          "time_rmse_ms": 2.698841940943809
+        },
+        {
+          "id": "m12-physics-v2:family_only:147003:fault:B",
+          "velocity_rmse_m_s": 230.30115699785793,
+          "time_rmse_ms": 3.1939077382269283
+        },
+        {
+          "id": "m12-physics-v2:family_only:147004:salt:B",
+          "velocity_rmse_m_s": 259.7227055076909,
+          "time_rmse_ms": 3.375205484294748
+        },
+        {
+          "id": "m12-physics-v2:family_only:147005:fault:A",
+          "velocity_rmse_m_s": 259.25723983722884,
+          "time_rmse_ms": 3.0573044495529027
+        },
+        {
+          "id": "m12-physics-v2:family_only:147006:salt:A",
+          "velocity_rmse_m_s": 249.34073423054627,
+          "time_rmse_ms": 3.4919944778785
+        },
+        {
+          "id": "m12-physics-v2:family_only:147007:fault:B",
+          "velocity_rmse_m_s": 194.7423340435335,
+          "time_rmse_ms": 2.8183570555457504
+        },
+        {
+          "id": "m12-physics-v2:family_only:147008:salt:B",
+          "velocity_rmse_m_s": 262.9052101680966,
+          "time_rmse_ms": 3.4848491673776043
+        },
+        {
+          "id": "m12-physics-v2:family_only:147009:fault:A",
+          "velocity_rmse_m_s": 171.2925086130567,
+          "time_rmse_ms": 2.2276794170658234
+        },
+        {
+          "id": "m12-physics-v2:family_only:147010:salt:A",
+          "velocity_rmse_m_s": 283.5725395745274,
+          "time_rmse_ms": 3.206811706362648
+        },
+        {
+          "id": "m12-physics-v2:family_only:147011:fault:B",
+          "velocity_rmse_m_s": 278.6170282462329,
+          "time_rmse_ms": 4.237126483709586
+        },
+        {
+          "id": "m12-physics-v2:family_only:147012:salt:B",
+          "velocity_rmse_m_s": 212.78287851797242,
+          "time_rmse_ms": 3.091712767091509
+        },
+        {
+          "id": "m12-physics-v2:family_only:147013:fault:A",
+          "velocity_rmse_m_s": 204.28732308464038,
+          "time_rmse_ms": 2.8023632252557475
+        },
+        {
+          "id": "m12-physics-v2:family_only:147014:salt:A",
+          "velocity_rmse_m_s": 330.4770557913504,
+          "time_rmse_ms": 3.6096262278583
+        },
+        {
+          "id": "m12-physics-v2:family_only:147015:fault:B",
+          "velocity_rmse_m_s": 205.4273431898628,
+          "time_rmse_ms": 3.165183381151031
+        },
+        {
+          "id": "m12-physics-v2:family_only:147016:salt:B",
+          "velocity_rmse_m_s": 268.95570973742196,
+          "time_rmse_ms": 3.842163970020811
+        },
+        {
+          "id": "m12-physics-v2:family_only:147017:fault:A",
+          "velocity_rmse_m_s": 145.83700879896563,
+          "time_rmse_ms": 2.070632206931516
+        },
+        {
+          "id": "m12-physics-v2:family_only:147018:salt:A",
+          "velocity_rmse_m_s": 214.7304447054891,
+          "time_rmse_ms": 2.3502997161410994
+        },
+        {
+          "id": "m12-physics-v2:family_only:147019:fault:B",
+          "velocity_rmse_m_s": 163.40539213162418,
+          "time_rmse_ms": 2.602108286535091
+        },
+        {
+          "id": "m12-physics-v2:family_only:147020:salt:B",
+          "velocity_rmse_m_s": 325.2267094843413,
+          "time_rmse_ms": 3.912427352315435
+        },
+        {
+          "id": "m12-physics-v2:family_only:147021:fault:A",
+          "velocity_rmse_m_s": 244.83586673100694,
+          "time_rmse_ms": 3.0698948889223554
+        },
+        {
+          "id": "m12-physics-v2:family_only:147022:salt:A",
+          "velocity_rmse_m_s": 211.38689466707604,
+          "time_rmse_ms": 2.8904365603739826
+        },
+        {
+          "id": "m12-physics-v2:family_only:147023:fault:B",
+          "velocity_rmse_m_s": 179.16295274114452,
+          "time_rmse_ms": 2.6070543402215045
+        },
+        {
+          "id": "m12-physics-v2:family_only:147024:salt:B",
+          "velocity_rmse_m_s": 235.54578872223954,
+          "time_rmse_ms": 3.213004541581158
+        },
+        {
+          "id": "m12-physics-v2:family_only:147025:fault:A",
+          "velocity_rmse_m_s": 286.39832082570626,
+          "time_rmse_ms": 3.777088024027799
+        },
+        {
+          "id": "m12-physics-v2:family_only:147026:salt:A",
+          "velocity_rmse_m_s": 238.32062053870294,
+          "time_rmse_ms": 2.953716766402742
+        },
+        {
+          "id": "m12-physics-v2:family_only:147027:fault:B",
+          "velocity_rmse_m_s": 164.32774709506424,
+          "time_rmse_ms": 2.7410824273478496
+        },
+        {
+          "id": "m12-physics-v2:family_only:147028:salt:B",
+          "velocity_rmse_m_s": 273.918570539574,
+          "time_rmse_ms": 3.370193919119574
+        },
+        {
+          "id": "m12-physics-v2:family_only:147029:fault:A",
+          "velocity_rmse_m_s": 143.55504311153993,
+          "time_rmse_ms": 1.9978182468470065
+        },
+        {
+          "id": "m12-physics-v2:family_only:147030:salt:A",
+          "velocity_rmse_m_s": 364.56739288315976,
+          "time_rmse_ms": 3.99494644951136
+        },
+        {
+          "id": "m12-physics-v2:family_only:147031:fault:B",
+          "velocity_rmse_m_s": 230.89764406805094,
+          "time_rmse_ms": 3.068691785453287
+        },
+        {
+          "id": "m12-physics-v2:family_only:147032:salt:B",
+          "velocity_rmse_m_s": 273.6246713062403,
+          "time_rmse_ms": 3.562119432454075
+        },
+        {
+          "id": "m12-physics-v2:family_only:147033:fault:A",
+          "velocity_rmse_m_s": 292.36986388163945,
+          "time_rmse_ms": 3.525658461494464
+        },
+        {
+          "id": "m12-physics-v2:family_only:147034:salt:A",
+          "velocity_rmse_m_s": 273.8614760461326,
+          "time_rmse_ms": 3.1442710659231072
+        },
+        {
+          "id": "m12-physics-v2:family_only:147035:fault:B",
+          "velocity_rmse_m_s": 229.55973626666957,
+          "time_rmse_ms": 2.8345304629813977
+        },
+        {
+          "id": "m12-physics-v2:family_only:147036:salt:B",
+          "velocity_rmse_m_s": 326.72175100458685,
+          "time_rmse_ms": 4.37537092339357
+        },
+        {
+          "id": "m12-physics-v2:family_only:147037:fault:A",
+          "velocity_rmse_m_s": 256.96838205549676,
+          "time_rmse_ms": 3.6760988443026257
+        },
+        {
+          "id": "m12-physics-v2:family_only:147038:salt:A",
+          "velocity_rmse_m_s": 233.4044043017217,
+          "time_rmse_ms": 3.232849031333471
+        },
+        {
+          "id": "m12-physics-v2:family_only:147039:fault:B",
+          "velocity_rmse_m_s": 263.56045133853604,
+          "time_rmse_ms": 3.429927665216373
+        },
+        {
+          "id": "m12-physics-v2:family_only:147040:salt:B",
+          "velocity_rmse_m_s": 258.9075859272472,
+          "time_rmse_ms": 3.160338868485412
+        },
+        {
+          "id": "m12-physics-v2:family_only:147041:fault:A",
+          "velocity_rmse_m_s": 220.65282779610246,
+          "time_rmse_ms": 3.3398978335138114
+        },
+        {
+          "id": "m12-physics-v2:family_only:147042:salt:A",
+          "velocity_rmse_m_s": 265.1469195801755,
+          "time_rmse_ms": 2.9355307505233394
+        },
+        {
+          "id": "m12-physics-v2:family_only:147043:fault:B",
+          "velocity_rmse_m_s": 284.3257938309574,
+          "time_rmse_ms": 4.01526392908057
+        },
+        {
+          "id": "m12-physics-v2:family_only:147044:salt:B",
+          "velocity_rmse_m_s": 282.0316568081414,
+          "time_rmse_ms": 3.448901728341602
+        },
+        {
+          "id": "m12-physics-v2:family_only:147045:fault:A",
+          "velocity_rmse_m_s": 176.1923672241977,
+          "time_rmse_ms": 2.4222121864579966
+        },
+        {
+          "id": "m12-physics-v2:family_only:147046:salt:A",
+          "velocity_rmse_m_s": 215.68378107004378,
+          "time_rmse_ms": 2.810619824557059
+        },
+        {
+          "id": "m12-physics-v2:family_only:147047:fault:B",
+          "velocity_rmse_m_s": 266.5966079315959,
+          "time_rmse_ms": 3.847892740425331
+        },
+        {
+          "id": "m12-physics-v2:family_only:147048:salt:B",
+          "velocity_rmse_m_s": 236.9824870827215,
+          "time_rmse_ms": 3.3040452554805664
+        },
+        {
+          "id": "m12-physics-v2:family_only:147049:fault:A",
+          "velocity_rmse_m_s": 288.52015061905956,
+          "time_rmse_ms": 4.064713240069579
+        },
+        {
+          "id": "m12-physics-v2:family_only:147050:salt:A",
+          "velocity_rmse_m_s": 313.6157508956702,
+          "time_rmse_ms": 3.0936407921813385
+        },
+        {
+          "id": "m12-physics-v2:family_only:147051:fault:B",
+          "velocity_rmse_m_s": 272.99804044794405,
+          "time_rmse_ms": 4.327656122727524
+        },
+        {
+          "id": "m12-physics-v2:family_only:147052:salt:B",
+          "velocity_rmse_m_s": 220.43959579097537,
+          "time_rmse_ms": 3.319342829771673
+        },
+        {
+          "id": "m12-physics-v2:family_only:147053:fault:A",
+          "velocity_rmse_m_s": 161.70887082136642,
+          "time_rmse_ms": 2.3042042390646493
+        },
+        {
+          "id": "m12-physics-v2:family_only:147054:salt:A",
+          "velocity_rmse_m_s": 276.90901013626086,
+          "time_rmse_ms": 3.035919657408721
+        },
+        {
+          "id": "m12-physics-v2:family_only:147055:fault:B",
+          "velocity_rmse_m_s": 172.1453729995518,
+          "time_rmse_ms": 2.77458598650529
+        },
+        {
+          "id": "m12-physics-v2:family_only:147056:salt:B",
+          "velocity_rmse_m_s": 288.19051556389746,
+          "time_rmse_ms": 3.607174677355449
+        },
+        {
+          "id": "m12-physics-v2:family_only:147057:fault:A",
+          "velocity_rmse_m_s": 170.56286315349362,
+          "time_rmse_ms": 2.559306635217945
+        },
+        {
+          "id": "m12-physics-v2:family_only:147058:salt:A",
+          "velocity_rmse_m_s": 263.92944103912237,
+          "time_rmse_ms": 3.2587555976354907
+        },
+        {
+          "id": "m12-physics-v2:family_only:147059:fault:B",
+          "velocity_rmse_m_s": 173.90500916702175,
+          "time_rmse_ms": 2.370806562299571
+        },
+        {
+          "id": "m12-physics-v2:family_only:147060:salt:B",
+          "velocity_rmse_m_s": 271.9829604557621,
+          "time_rmse_ms": 3.5475624521787226
+        },
+        {
+          "id": "m12-physics-v2:family_only:147061:fault:A",
+          "velocity_rmse_m_s": 204.15018386316106,
+          "time_rmse_ms": 2.828298246486463
+        },
+        {
+          "id": "m12-physics-v2:family_only:147062:salt:A",
+          "velocity_rmse_m_s": 265.4598961493419,
+          "time_rmse_ms": 3.2805894506273106
+        },
+        {
+          "id": "m12-physics-v2:family_only:147063:fault:B",
+          "velocity_rmse_m_s": 208.78402834000812,
+          "time_rmse_ms": 2.9907505589280476
+        },
+        {
+          "id": "m12-physics-v2:family_only:147064:salt:B",
+          "velocity_rmse_m_s": 263.10960840437707,
+          "time_rmse_ms": 3.5594690881869178
+        },
+        {
+          "id": "m12-physics-v2:family_only:147065:fault:A",
+          "velocity_rmse_m_s": 224.61140333197247,
+          "time_rmse_ms": 2.71515732185497
+        },
+        {
+          "id": "m12-physics-v2:family_only:147066:salt:A",
+          "velocity_rmse_m_s": 235.56499270415617,
+          "time_rmse_ms": 3.1348121700250693
+        },
+        {
+          "id": "m12-physics-v2:family_only:147067:fault:B",
+          "velocity_rmse_m_s": 186.63897266118528,
+          "time_rmse_ms": 2.7256457832570815
+        },
+        {
+          "id": "m12-physics-v2:family_only:147068:salt:B",
+          "velocity_rmse_m_s": 200.7960138958718,
+          "time_rmse_ms": 2.7394475484689758
+        },
+        {
+          "id": "m12-physics-v2:family_only:147069:fault:A",
+          "velocity_rmse_m_s": 165.43946683924847,
+          "time_rmse_ms": 2.5687990169819965
+        },
+        {
+          "id": "m12-physics-v2:family_only:147070:salt:A",
+          "velocity_rmse_m_s": 237.11031920484598,
+          "time_rmse_ms": 2.986059060139415
+        },
+        {
+          "id": "m12-physics-v2:family_only:147071:fault:B",
+          "velocity_rmse_m_s": 254.8688423103558,
+          "time_rmse_ms": 3.982979357551
+        },
+        {
+          "id": "m12-physics-v2:family_only:147072:salt:B",
+          "velocity_rmse_m_s": 277.15807442201793,
+          "time_rmse_ms": 3.528318832526304
+        },
+        {
+          "id": "m12-physics-v2:family_only:147073:fault:A",
+          "velocity_rmse_m_s": 205.83305811736662,
+          "time_rmse_ms": 2.8181953838696456
+        },
+        {
+          "id": "m12-physics-v2:family_only:147074:salt:A",
+          "velocity_rmse_m_s": 343.23697396893186,
+          "time_rmse_ms": 3.5831643951561487
+        },
+        {
+          "id": "m12-physics-v2:family_only:147075:fault:B",
+          "velocity_rmse_m_s": 254.10932236776222,
+          "time_rmse_ms": 3.7321628256200503
+        },
+        {
+          "id": "m12-physics-v2:family_only:147076:salt:B",
+          "velocity_rmse_m_s": 267.3864249363084,
+          "time_rmse_ms": 3.76424448538143
+        },
+        {
+          "id": "m12-physics-v2:family_only:147077:fault:A",
+          "velocity_rmse_m_s": 158.0858352381464,
+          "time_rmse_ms": 2.136410682330205
+        },
+        {
+          "id": "m12-physics-v2:family_only:147078:salt:A",
+          "velocity_rmse_m_s": 281.42659360869186,
+          "time_rmse_ms": 3.4663934872841624
+        },
+        {
+          "id": "m12-physics-v2:family_only:147079:fault:B",
+          "velocity_rmse_m_s": 282.9775409341517,
+          "time_rmse_ms": 4.13730024113169
+        },
+        {
+          "id": "m12-physics-v2:family_only:147080:salt:B",
+          "velocity_rmse_m_s": 331.7919572759796,
+          "time_rmse_ms": 3.9507453790982687
+        }
+      ],
+      "paired_ratios": {
+        "velocity_rmse_m_s": {
+          "learned_mean": 213.44001982462765,
+          "sirt_mean": 242.0115990792787,
+          "ratio": 0.8819412814784489,
+          "ci95": [
+            0.8400802869509574,
+            0.9222631785156857
+          ]
+        },
+        "time_rmse_ms": {
+          "learned_mean": 13.493814787035069,
+          "sirt_mean": 3.2020731437399257,
+          "ratio": 4.214086993426608,
+          "ci95": [
+            4.121673836059016,
+            4.306970487215129
+          ]
+        }
+      },
+      "mean_velocity_rmse_m_s": 242.0115990792787,
+      "mean_time_rmse_ms": 3.2020731437399257
+    },
+    "acquisition_only": {
+      "manifest_sha256": "aa6b993a75f5849aeb030459f2866a924ff46e60691b93922f6172a9452ad6b8",
+      "per_case": [
+        {
+          "id": "m12-physics-v2:acquisition_only:157001:layered:C",
+          "velocity_rmse_m_s": 90.89409188890657,
+          "time_rmse_ms": 1.1095376793867435
+        },
+        {
+          "id": "m12-physics-v2:acquisition_only:157002:lens:C",
+          "velocity_rmse_m_s": 68.926722773768,
+          "time_rmse_ms": 0.8930627349958864
+        },
+        {
+          "id": "m12-physics-v2:acquisition_only:157003:dipping:C",
+          "velocity_rmse_m_s": 125.08847960353967,
+          "time_rmse_ms": 1.9335120921795816
+        },
+        {
+          "id": "m12-physics-v2:acquisition_only:157004:layered:C",
+          "velocity_rmse_m_s": 114.1607071915285,
+          "time_rmse_ms": 1.6611425175605867
+        },
+        {
+          "id": "m12-physics-v2:acquisition_only:157005:lens:C",
+          "velocity_rmse_m_s": 43.632009957121824,
+          "time_rmse_ms": 0.8362180483921051
+        },
+        {
+          "id": "m12-physics-v2:acquisition_only:157006:dipping:C",
+          "velocity_rmse_m_s": 92.75721896850693,
+          "time_rmse_ms": 1.393515881694328
+        },
+        {
+          "id": "m12-physics-v2:acquisition_only:157007:layered:C",
+          "velocity_rmse_m_s": 127.25840078286056,
+          "time_rmse_ms": 1.5830052276120254
+        },
+        {
+          "id": "m12-physics-v2:acquisition_only:157008:lens:C",
+          "velocity_rmse_m_s": 46.42975378876423,
+          "time_rmse_ms": 0.8275462949064619
+        },
+        {
+          "id": "m12-physics-v2:acquisition_only:157009:dipping:C",
+          "velocity_rmse_m_s": 167.0169528506272,
+          "time_rmse_ms": 2.098913293444593
+        },
+        {
+          "id": "m12-physics-v2:acquisition_only:157010:layered:C",
+          "velocity_rmse_m_s": 135.64017499810652,
+          "time_rmse_ms": 1.760716965213922
+        },
+        {
+          "id": "m12-physics-v2:acquisition_only:157011:lens:C",
+          "velocity_rmse_m_s": 62.921748136250805,
+          "time_rmse_ms": 0.9048931325272123
+        },
+        {
+          "id": "m12-physics-v2:acquisition_only:157012:dipping:C",
+          "velocity_rmse_m_s": 150.43262687521027,
+          "time_rmse_ms": 2.2929731163647733
+        },
+        {
+          "id": "m12-physics-v2:acquisition_only:157013:layered:C",
+          "velocity_rmse_m_s": 121.01272574098945,
+          "time_rmse_ms": 1.758888090839395
+        },
+        {
+          "id": "m12-physics-v2:acquisition_only:157014:lens:C",
+          "velocity_rmse_m_s": 92.04496794341928,
+          "time_rmse_ms": 1.340126403663103
+        },
+        {
+          "id": "m12-physics-v2:acquisition_only:157015:dipping:C",
+          "velocity_rmse_m_s": 84.17945544519121,
+          "time_rmse_ms": 1.199801577190067
+        },
+        {
+          "id": "m12-physics-v2:acquisition_only:157016:layered:C",
+          "velocity_rmse_m_s": 101.16869194263987,
+          "time_rmse_ms": 1.4651106984908062
+        },
+        {
+          "id": "m12-physics-v2:acquisition_only:157017:lens:C",
+          "velocity_rmse_m_s": 78.47171286770184,
+          "time_rmse_ms": 1.03316548766274
+        },
+        {
+          "id": "m12-physics-v2:acquisition_only:157018:dipping:C",
+          "velocity_rmse_m_s": 85.37467943761958,
+          "time_rmse_ms": 1.2880600172489487
+        },
+        {
+          "id": "m12-physics-v2:acquisition_only:157019:layered:C",
+          "velocity_rmse_m_s": 147.9670452780936,
+          "time_rmse_ms": 2.151129390896328
+        },
+        {
+          "id": "m12-physics-v2:acquisition_only:157020:lens:C",
+          "velocity_rmse_m_s": 40.91266507321335,
+          "time_rmse_ms": 0.7351369941753406
+        },
+        {
+          "id": "m12-physics-v2:acquisition_only:157021:dipping:C",
+          "velocity_rmse_m_s": 91.22421163973966,
+          "time_rmse_ms": 1.4790795953766342
+        },
+        {
+          "id": "m12-physics-v2:acquisition_only:157022:layered:C",
+          "velocity_rmse_m_s": 158.91220889139885,
+          "time_rmse_ms": 2.2983441299388483
+        },
+        {
+          "id": "m12-physics-v2:acquisition_only:157023:lens:C",
+          "velocity_rmse_m_s": 57.785621304423564,
+          "time_rmse_ms": 1.0343583975253785
+        },
+        {
+          "id": "m12-physics-v2:acquisition_only:157024:dipping:C",
+          "velocity_rmse_m_s": 147.69623383820593,
+          "time_rmse_ms": 2.0151635757019126
+        },
+        {
+          "id": "m12-physics-v2:acquisition_only:157025:layered:C",
+          "velocity_rmse_m_s": 154.80288005457285,
+          "time_rmse_ms": 2.260023320544112
+        },
+        {
+          "id": "m12-physics-v2:acquisition_only:157026:lens:C",
+          "velocity_rmse_m_s": 81.19998932437538,
+          "time_rmse_ms": 1.277767511781724
+        },
+        {
+          "id": "m12-physics-v2:acquisition_only:157027:dipping:C",
+          "velocity_rmse_m_s": 175.16563512343873,
+          "time_rmse_ms": 2.570030908920584
+        },
+        {
+          "id": "m12-physics-v2:acquisition_only:157028:layered:C",
+          "velocity_rmse_m_s": 148.7061701019203,
+          "time_rmse_ms": 2.167973409296715
+        },
+        {
+          "id": "m12-physics-v2:acquisition_only:157029:lens:C",
+          "velocity_rmse_m_s": 70.86641247948288,
+          "time_rmse_ms": 1.1127934927901475
+        },
+        {
+          "id": "m12-physics-v2:acquisition_only:157030:dipping:C",
+          "velocity_rmse_m_s": 90.53418358230884,
+          "time_rmse_ms": 1.3987098139976262
+        },
+        {
+          "id": "m12-physics-v2:acquisition_only:157031:layered:C",
+          "velocity_rmse_m_s": 117.07746266671539,
+          "time_rmse_ms": 1.5566175358892596
+        },
+        {
+          "id": "m12-physics-v2:acquisition_only:157032:lens:C",
+          "velocity_rmse_m_s": 52.3883984069238,
+          "time_rmse_ms": 0.820693529942496
+        },
+        {
+          "id": "m12-physics-v2:acquisition_only:157033:dipping:C",
+          "velocity_rmse_m_s": 199.31822879826515,
+          "time_rmse_ms": 2.560351895517405
+        },
+        {
+          "id": "m12-physics-v2:acquisition_only:157034:layered:C",
+          "velocity_rmse_m_s": 148.521972129965,
+          "time_rmse_ms": 1.9979739604237645
+        },
+        {
+          "id": "m12-physics-v2:acquisition_only:157035:lens:C",
+          "velocity_rmse_m_s": 81.52028984480648,
+          "time_rmse_ms": 1.4653780472593787
+        },
+        {
+          "id": "m12-physics-v2:acquisition_only:157036:dipping:C",
+          "velocity_rmse_m_s": 142.08104193349388,
+          "time_rmse_ms": 2.196159443232318
+        },
+        {
+          "id": "m12-physics-v2:acquisition_only:157037:layered:C",
+          "velocity_rmse_m_s": 88.83344928397261,
+          "time_rmse_ms": 1.3948792180577438
+        },
+        {
+          "id": "m12-physics-v2:acquisition_only:157038:lens:C",
+          "velocity_rmse_m_s": 49.28571638393482,
+          "time_rmse_ms": 0.8570776858028061
+        },
+        {
+          "id": "m12-physics-v2:acquisition_only:157039:dipping:C",
+          "velocity_rmse_m_s": 136.94274561766292,
+          "time_rmse_ms": 2.033699439464203
+        },
+        {
+          "id": "m12-physics-v2:acquisition_only:157040:layered:C",
+          "velocity_rmse_m_s": 121.3953003394869,
+          "time_rmse_ms": 1.768148477999349
+        },
+        {
+          "id": "m12-physics-v2:acquisition_only:157041:lens:C",
+          "velocity_rmse_m_s": 46.53952218860401,
+          "time_rmse_ms": 0.7690086825879057
+        },
+        {
+          "id": "m12-physics-v2:acquisition_only:157042:dipping:C",
+          "velocity_rmse_m_s": 108.35812463351239,
+          "time_rmse_ms": 1.6659697917534173
+        },
+        {
+          "id": "m12-physics-v2:acquisition_only:157043:layered:C",
+          "velocity_rmse_m_s": 114.25992124685756,
+          "time_rmse_ms": 1.7672855540069115
+        },
+        {
+          "id": "m12-physics-v2:acquisition_only:157044:lens:C",
+          "velocity_rmse_m_s": 78.5750368958692,
+          "time_rmse_ms": 1.027429117201352
+        },
+        {
+          "id": "m12-physics-v2:acquisition_only:157045:dipping:C",
+          "velocity_rmse_m_s": 194.9606627732438,
+          "time_rmse_ms": 2.8921167513721477
+        },
+        {
+          "id": "m12-physics-v2:acquisition_only:157046:layered:C",
+          "velocity_rmse_m_s": 121.01119429076786,
+          "time_rmse_ms": 1.6319523453202793
+        },
+        {
+          "id": "m12-physics-v2:acquisition_only:157047:lens:C",
+          "velocity_rmse_m_s": 51.162033420714,
+          "time_rmse_ms": 0.6858332168345098
+        },
+        {
+          "id": "m12-physics-v2:acquisition_only:157048:dipping:C",
+          "velocity_rmse_m_s": 100.20604588480732,
+          "time_rmse_ms": 1.5687771623577116
+        },
+        {
+          "id": "m12-physics-v2:acquisition_only:157049:layered:C",
+          "velocity_rmse_m_s": 136.32815593177577,
+          "time_rmse_ms": 1.8451756455849895
+        },
+        {
+          "id": "m12-physics-v2:acquisition_only:157050:lens:C",
+          "velocity_rmse_m_s": 51.805836357391414,
+          "time_rmse_ms": 1.030726510552089
+        },
+        {
+          "id": "m12-physics-v2:acquisition_only:157051:dipping:C",
+          "velocity_rmse_m_s": 152.10293062913001,
+          "time_rmse_ms": 1.998665863027408
+        },
+        {
+          "id": "m12-physics-v2:acquisition_only:157052:layered:C",
+          "velocity_rmse_m_s": 104.96180225147816,
+          "time_rmse_ms": 1.5885457350673677
+        },
+        {
+          "id": "m12-physics-v2:acquisition_only:157053:lens:C",
+          "velocity_rmse_m_s": 72.60015787767144,
+          "time_rmse_ms": 1.041271335978089
+        },
+        {
+          "id": "m12-physics-v2:acquisition_only:157054:dipping:C",
+          "velocity_rmse_m_s": 164.0821336698768,
+          "time_rmse_ms": 2.1384692259813107
+        },
+        {
+          "id": "m12-physics-v2:acquisition_only:157055:layered:C",
+          "velocity_rmse_m_s": 77.16220376236116,
+          "time_rmse_ms": 1.1081065024243282
+        },
+        {
+          "id": "m12-physics-v2:acquisition_only:157056:lens:C",
+          "velocity_rmse_m_s": 61.46669559684285,
+          "time_rmse_ms": 1.0174823061214258
+        },
+        {
+          "id": "m12-physics-v2:acquisition_only:157057:dipping:C",
+          "velocity_rmse_m_s": 208.5990564624366,
+          "time_rmse_ms": 2.636257358159549
+        },
+        {
+          "id": "m12-physics-v2:acquisition_only:157058:layered:C",
+          "velocity_rmse_m_s": 140.92604701342873,
+          "time_rmse_ms": 1.8648022813967173
+        },
+        {
+          "id": "m12-physics-v2:acquisition_only:157059:lens:C",
+          "velocity_rmse_m_s": 47.92434675130682,
+          "time_rmse_ms": 0.8981824700496254
+        },
+        {
+          "id": "m12-physics-v2:acquisition_only:157060:dipping:C",
+          "velocity_rmse_m_s": 199.07230305875015,
+          "time_rmse_ms": 2.7218919028843707
+        },
+        {
+          "id": "m12-physics-v2:acquisition_only:157061:layered:C",
+          "velocity_rmse_m_s": 183.71067089357632,
+          "time_rmse_ms": 2.2762001043386992
+        },
+        {
+          "id": "m12-physics-v2:acquisition_only:157062:lens:C",
+          "velocity_rmse_m_s": 79.04998422618321,
+          "time_rmse_ms": 1.2104240338551664
+        },
+        {
+          "id": "m12-physics-v2:acquisition_only:157063:dipping:C",
+          "velocity_rmse_m_s": 177.67390189648907,
+          "time_rmse_ms": 2.6233329785926482
+        },
+        {
+          "id": "m12-physics-v2:acquisition_only:157064:layered:C",
+          "velocity_rmse_m_s": 85.14593156927063,
+          "time_rmse_ms": 1.2709798105900714
+        },
+        {
+          "id": "m12-physics-v2:acquisition_only:157065:lens:C",
+          "velocity_rmse_m_s": 80.01771275303786,
+          "time_rmse_ms": 1.0320308655398485
+        },
+        {
+          "id": "m12-physics-v2:acquisition_only:157066:dipping:C",
+          "velocity_rmse_m_s": 191.12216777286523,
+          "time_rmse_ms": 2.1782853247762057
+        },
+        {
+          "id": "m12-physics-v2:acquisition_only:157067:layered:C",
+          "velocity_rmse_m_s": 100.51167132459138,
+          "time_rmse_ms": 1.4392733579393624
+        },
+        {
+          "id": "m12-physics-v2:acquisition_only:157068:lens:C",
+          "velocity_rmse_m_s": 70.38114765964185,
+          "time_rmse_ms": 0.9879815648886204
+        },
+        {
+          "id": "m12-physics-v2:acquisition_only:157069:dipping:C",
+          "velocity_rmse_m_s": 165.0373799810335,
+          "time_rmse_ms": 2.483990038996275
+        },
+        {
+          "id": "m12-physics-v2:acquisition_only:157070:layered:C",
+          "velocity_rmse_m_s": 101.32050099552566,
+          "time_rmse_ms": 1.5236906120010207
+        },
+        {
+          "id": "m12-physics-v2:acquisition_only:157071:lens:C",
+          "velocity_rmse_m_s": 78.3917605951293,
+          "time_rmse_ms": 1.1142961278391676
+        },
+        {
+          "id": "m12-physics-v2:acquisition_only:157072:dipping:C",
+          "velocity_rmse_m_s": 120.8986026316226,
+          "time_rmse_ms": 1.6819440059920423
+        },
+        {
+          "id": "m12-physics-v2:acquisition_only:157073:layered:C",
+          "velocity_rmse_m_s": 129.92462981719746,
+          "time_rmse_ms": 1.888439218359657
+        },
+        {
+          "id": "m12-physics-v2:acquisition_only:157074:lens:C",
+          "velocity_rmse_m_s": 63.20791742583696,
+          "time_rmse_ms": 0.9720138825693085
+        },
+        {
+          "id": "m12-physics-v2:acquisition_only:157075:dipping:C",
+          "velocity_rmse_m_s": 151.08133500078782,
+          "time_rmse_ms": 1.9826523491848163
+        },
+        {
+          "id": "m12-physics-v2:acquisition_only:157076:layered:C",
+          "velocity_rmse_m_s": 183.67377792078278,
+          "time_rmse_ms": 2.202606566048906
+        },
+        {
+          "id": "m12-physics-v2:acquisition_only:157077:lens:C",
+          "velocity_rmse_m_s": 43.98623834184717,
+          "time_rmse_ms": 0.7140719990789844
+        },
+        {
+          "id": "m12-physics-v2:acquisition_only:157078:dipping:C",
+          "velocity_rmse_m_s": 184.6229517961036,
+          "time_rmse_ms": 2.7097727004580214
+        },
+        {
+          "id": "m12-physics-v2:acquisition_only:157079:layered:C",
+          "velocity_rmse_m_s": 183.4475379753257,
+          "time_rmse_ms": 2.1769662393100355
+        },
+        {
+          "id": "m12-physics-v2:acquisition_only:157080:lens:C",
+          "velocity_rmse_m_s": 53.33395521347003,
+          "time_rmse_ms": 0.9751890392483081
+        }
+      ],
+      "paired_ratios": {
+        "velocity_rmse_m_s": {
+          "learned_mean": 54.20749313485768,
+          "sirt_mean": 111.86491212220372,
+          "ratio": 0.48457994653086756,
+          "ci95": [
+            0.44518739793493683,
+            0.5311290713212449
+          ]
+        },
+        "time_rmse_ms": {
+          "learned_mean": 4.406211405783585,
+          "sirt_mean": 1.5984221201522002,
+          "ratio": 2.7566006189679295,
+          "ci95": [
+            2.536651090286341,
+            3.014612380776426
+          ]
+        }
+      },
+      "mean_velocity_rmse_m_s": 111.86491212220372,
+      "mean_time_rmse_ms": 1.5984221201522002
+    },
+    "joint_ood": {
+      "manifest_sha256": "5fca68e9d78989cbaba440f73224fec680accfcac279261f40f87c4ad35f96ff",
+      "per_case": [
+        {
+          "id": "m12-physics-v2:joint_ood:167001:fault:C",
+          "velocity_rmse_m_s": 261.7698049693059,
+          "time_rmse_ms": 3.381668441744875
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167002:salt:C",
+          "velocity_rmse_m_s": 240.1671662992205,
+          "time_rmse_ms": 3.299469194080152
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167003:fault:C",
+          "velocity_rmse_m_s": 284.19074315405425,
+          "time_rmse_ms": 3.7742294175240314
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167004:salt:C",
+          "velocity_rmse_m_s": 266.26175563410163,
+          "time_rmse_ms": 3.3454971142050933
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167005:fault:C",
+          "velocity_rmse_m_s": 168.00825061634208,
+          "time_rmse_ms": 2.385841948125647
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167006:salt:C",
+          "velocity_rmse_m_s": 187.1800435992713,
+          "time_rmse_ms": 2.966880178382973
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167007:fault:C",
+          "velocity_rmse_m_s": 288.10532653247145,
+          "time_rmse_ms": 3.904622855663561
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167008:salt:C",
+          "velocity_rmse_m_s": 239.94609971755415,
+          "time_rmse_ms": 2.9037692436175977
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167009:fault:C",
+          "velocity_rmse_m_s": 206.35965108983032,
+          "time_rmse_ms": 2.8371811778590352
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167010:salt:C",
+          "velocity_rmse_m_s": 264.93263874432034,
+          "time_rmse_ms": 3.257063866413752
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167011:fault:C",
+          "velocity_rmse_m_s": 152.5336810632103,
+          "time_rmse_ms": 2.2298623662067945
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167012:salt:C",
+          "velocity_rmse_m_s": 223.60794987198398,
+          "time_rmse_ms": 3.514373671359717
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167013:fault:C",
+          "velocity_rmse_m_s": 268.6160983970723,
+          "time_rmse_ms": 4.01358716612214
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167014:salt:C",
+          "velocity_rmse_m_s": 279.0674900609679,
+          "time_rmse_ms": 4.153949609587323
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167015:fault:C",
+          "velocity_rmse_m_s": 228.4778978155606,
+          "time_rmse_ms": 3.128244962756599
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167016:salt:C",
+          "velocity_rmse_m_s": 327.3836310707792,
+          "time_rmse_ms": 4.289380289864611
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167017:fault:C",
+          "velocity_rmse_m_s": 188.04783454322083,
+          "time_rmse_ms": 2.8044535260271655
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167018:salt:C",
+          "velocity_rmse_m_s": 230.08134045522232,
+          "time_rmse_ms": 3.8830830335199567
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167019:fault:C",
+          "velocity_rmse_m_s": 230.67897628624385,
+          "time_rmse_ms": 3.3405990491168382
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167020:salt:C",
+          "velocity_rmse_m_s": 283.970064309855,
+          "time_rmse_ms": 3.9947717136980794
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167021:fault:C",
+          "velocity_rmse_m_s": 219.34907101330296,
+          "time_rmse_ms": 2.9422184478077833
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167022:salt:C",
+          "velocity_rmse_m_s": 249.7872675424895,
+          "time_rmse_ms": 3.1931078630586196
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167023:fault:C",
+          "velocity_rmse_m_s": 176.41268650220348,
+          "time_rmse_ms": 2.9134938320920676
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167024:salt:C",
+          "velocity_rmse_m_s": 351.3345472261227,
+          "time_rmse_ms": 3.868122894061325
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167025:fault:C",
+          "velocity_rmse_m_s": 209.73250559479578,
+          "time_rmse_ms": 3.4948096488645155
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167026:salt:C",
+          "velocity_rmse_m_s": 291.0941214530819,
+          "time_rmse_ms": 3.684779098001516
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167027:fault:C",
+          "velocity_rmse_m_s": 176.3332879329756,
+          "time_rmse_ms": 2.530175586134216
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167028:salt:C",
+          "velocity_rmse_m_s": 230.41982035981954,
+          "time_rmse_ms": 2.746119211223922
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167029:fault:C",
+          "velocity_rmse_m_s": 188.53326708177528,
+          "time_rmse_ms": 2.978559320141934
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167030:salt:C",
+          "velocity_rmse_m_s": 218.90066274876295,
+          "time_rmse_ms": 3.115366427614693
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167031:fault:C",
+          "velocity_rmse_m_s": 282.6271294336117,
+          "time_rmse_ms": 3.9456651267123926
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167032:salt:C",
+          "velocity_rmse_m_s": 246.63911049833126,
+          "time_rmse_ms": 3.5864784090681976
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167033:fault:C",
+          "velocity_rmse_m_s": 162.25722160913082,
+          "time_rmse_ms": 2.3295166231993742
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167034:salt:C",
+          "velocity_rmse_m_s": 290.96987693550693,
+          "time_rmse_ms": 3.87833319441116
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167035:fault:C",
+          "velocity_rmse_m_s": 179.11075423035837,
+          "time_rmse_ms": 2.658952592902987
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167036:salt:C",
+          "velocity_rmse_m_s": 227.8715784450122,
+          "time_rmse_ms": 2.8323950511911535
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167037:fault:C",
+          "velocity_rmse_m_s": 171.7619919151321,
+          "time_rmse_ms": 2.327296468873804
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167038:salt:C",
+          "velocity_rmse_m_s": 209.8949345210737,
+          "time_rmse_ms": 3.471075473372728
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167039:fault:C",
+          "velocity_rmse_m_s": 189.45138273855903,
+          "time_rmse_ms": 3.0116938604001153
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167040:salt:C",
+          "velocity_rmse_m_s": 247.5771354859604,
+          "time_rmse_ms": 2.9821978841429417
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167041:fault:C",
+          "velocity_rmse_m_s": 256.93800549312,
+          "time_rmse_ms": 3.7785309566729612
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167042:salt:C",
+          "velocity_rmse_m_s": 241.73638567464945,
+          "time_rmse_ms": 3.1716231350567434
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167043:fault:C",
+          "velocity_rmse_m_s": 235.3477929337824,
+          "time_rmse_ms": 3.4253421735984437
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167044:salt:C",
+          "velocity_rmse_m_s": 250.11742058865556,
+          "time_rmse_ms": 3.516105933265762
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167045:fault:C",
+          "velocity_rmse_m_s": 162.5649638023321,
+          "time_rmse_ms": 2.2485147277396718
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167046:salt:C",
+          "velocity_rmse_m_s": 216.3663657008538,
+          "time_rmse_ms": 2.816022231662943
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167047:fault:C",
+          "velocity_rmse_m_s": 165.25708480341282,
+          "time_rmse_ms": 2.247078024789344
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167048:salt:C",
+          "velocity_rmse_m_s": 294.77550433899546,
+          "time_rmse_ms": 3.489734932537292
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167049:fault:C",
+          "velocity_rmse_m_s": 212.83875209645942,
+          "time_rmse_ms": 3.1003681424108214
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167050:salt:C",
+          "velocity_rmse_m_s": 194.46464556906352,
+          "time_rmse_ms": 3.3345396969089807
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167051:fault:C",
+          "velocity_rmse_m_s": 215.49395728455934,
+          "time_rmse_ms": 3.2427425293545835
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167052:salt:C",
+          "velocity_rmse_m_s": 215.09017084618353,
+          "time_rmse_ms": 3.5744209271034584
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167053:fault:C",
+          "velocity_rmse_m_s": 172.05985542798555,
+          "time_rmse_ms": 2.5413014069627002
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167054:salt:C",
+          "velocity_rmse_m_s": 226.3873215550711,
+          "time_rmse_ms": 3.7806981412636094
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167055:fault:C",
+          "velocity_rmse_m_s": 213.3441330566896,
+          "time_rmse_ms": 3.2144894980221665
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167056:salt:C",
+          "velocity_rmse_m_s": 262.0950397350344,
+          "time_rmse_ms": 3.815424585992795
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167057:fault:C",
+          "velocity_rmse_m_s": 265.48075817366004,
+          "time_rmse_ms": 3.7033222608563166
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167058:salt:C",
+          "velocity_rmse_m_s": 274.0723851202151,
+          "time_rmse_ms": 4.127102299615782
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167059:fault:C",
+          "velocity_rmse_m_s": 234.56421952376843,
+          "time_rmse_ms": 3.694333159746835
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167060:salt:C",
+          "velocity_rmse_m_s": 238.52947267214475,
+          "time_rmse_ms": 3.2005586213066346
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167061:fault:C",
+          "velocity_rmse_m_s": 166.60440038534185,
+          "time_rmse_ms": 2.2382211308187254
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167062:salt:C",
+          "velocity_rmse_m_s": 199.145842509085,
+          "time_rmse_ms": 2.7345451173589037
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167063:fault:C",
+          "velocity_rmse_m_s": 258.6783876610163,
+          "time_rmse_ms": 3.4667100967478497
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167064:salt:C",
+          "velocity_rmse_m_s": 312.6736831135171,
+          "time_rmse_ms": 3.933178092990604
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167065:fault:C",
+          "velocity_rmse_m_s": 195.90948387024918,
+          "time_rmse_ms": 2.721801804768103
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167066:salt:C",
+          "velocity_rmse_m_s": 242.27858952793042,
+          "time_rmse_ms": 2.678041232878369
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167067:fault:C",
+          "velocity_rmse_m_s": 261.81918425702196,
+          "time_rmse_ms": 3.772194295965926
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167068:salt:C",
+          "velocity_rmse_m_s": 183.0193967617129,
+          "time_rmse_ms": 2.651725361762778
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167069:fault:C",
+          "velocity_rmse_m_s": 172.22634356213734,
+          "time_rmse_ms": 2.5961570469347133
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167070:salt:C",
+          "velocity_rmse_m_s": 226.48581743530698,
+          "time_rmse_ms": 3.4223592116100185
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167071:fault:C",
+          "velocity_rmse_m_s": 176.0733387869418,
+          "time_rmse_ms": 2.334588482019349
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167072:salt:C",
+          "velocity_rmse_m_s": 206.60882270420214,
+          "time_rmse_ms": 3.1622578774868537
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167073:fault:C",
+          "velocity_rmse_m_s": 201.85414377947413,
+          "time_rmse_ms": 3.0020088775160025
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167074:salt:C",
+          "velocity_rmse_m_s": 289.89315818578,
+          "time_rmse_ms": 4.351690957723023
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167075:fault:C",
+          "velocity_rmse_m_s": 159.0782383491004,
+          "time_rmse_ms": 2.3968090826256816
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167076:salt:C",
+          "velocity_rmse_m_s": 185.1754865741892,
+          "time_rmse_ms": 2.3161659013768783
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167077:fault:C",
+          "velocity_rmse_m_s": 167.44994530275372,
+          "time_rmse_ms": 2.2722267094394617
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167078:salt:C",
+          "velocity_rmse_m_s": 279.34976881800264,
+          "time_rmse_ms": 3.542817055895974
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167079:fault:C",
+          "velocity_rmse_m_s": 151.59383960649876,
+          "time_rmse_ms": 2.145964983196447
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167080:salt:C",
+          "velocity_rmse_m_s": 235.06174532599914,
+          "time_rmse_ms": 3.607779614499691
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167081:fault:C",
+          "velocity_rmse_m_s": 276.4132175753956,
+          "time_rmse_ms": 3.6622312031683553
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167082:salt:C",
+          "velocity_rmse_m_s": 259.59582220048185,
+          "time_rmse_ms": 3.736113551277666
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167083:fault:C",
+          "velocity_rmse_m_s": 194.10798147614037,
+          "time_rmse_ms": 2.717823542024941
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167084:salt:C",
+          "velocity_rmse_m_s": 179.35990841241605,
+          "time_rmse_ms": 2.8917146105514426
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167085:fault:C",
+          "velocity_rmse_m_s": 259.46224489755343,
+          "time_rmse_ms": 3.394763761980985
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167086:salt:C",
+          "velocity_rmse_m_s": 271.88870386453215,
+          "time_rmse_ms": 3.843697119403979
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167087:fault:C",
+          "velocity_rmse_m_s": 168.31545601605592,
+          "time_rmse_ms": 2.6540027851754386
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167088:salt:C",
+          "velocity_rmse_m_s": 282.28501979680817,
+          "time_rmse_ms": 3.5414935958784226
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167089:fault:C",
+          "velocity_rmse_m_s": 206.74486053778506,
+          "time_rmse_ms": 2.71842744624872
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167090:salt:C",
+          "velocity_rmse_m_s": 316.73080138991946,
+          "time_rmse_ms": 4.071551290251208
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167091:fault:C",
+          "velocity_rmse_m_s": 174.3126315540529,
+          "time_rmse_ms": 2.7550759377111365
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167092:salt:C",
+          "velocity_rmse_m_s": 196.18351162378693,
+          "time_rmse_ms": 3.268701987043134
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167093:fault:C",
+          "velocity_rmse_m_s": 245.78203361802608,
+          "time_rmse_ms": 3.7975674554747707
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167094:salt:C",
+          "velocity_rmse_m_s": 250.70841696692045,
+          "time_rmse_ms": 3.450006601296875
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167095:fault:C",
+          "velocity_rmse_m_s": 213.76916070580606,
+          "time_rmse_ms": 3.1850773868516327
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167096:salt:C",
+          "velocity_rmse_m_s": 272.3487546509791,
+          "time_rmse_ms": 3.069070050904012
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167097:fault:C",
+          "velocity_rmse_m_s": 195.86177568983052,
+          "time_rmse_ms": 2.7113058576876554
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167098:salt:C",
+          "velocity_rmse_m_s": 258.730728278018,
+          "time_rmse_ms": 3.833327124352801
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167099:fault:C",
+          "velocity_rmse_m_s": 173.70719727895084,
+          "time_rmse_ms": 2.520196009980867
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167100:salt:C",
+          "velocity_rmse_m_s": 187.43564889124647,
+          "time_rmse_ms": 2.693077646304239
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167101:fault:C",
+          "velocity_rmse_m_s": 236.1429143275322,
+          "time_rmse_ms": 3.411847587267539
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167102:salt:C",
+          "velocity_rmse_m_s": 214.63475442665876,
+          "time_rmse_ms": 2.6713669933455684
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167103:fault:C",
+          "velocity_rmse_m_s": 157.59142629160255,
+          "time_rmse_ms": 2.419702605593001
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167104:salt:C",
+          "velocity_rmse_m_s": 279.4505222698228,
+          "time_rmse_ms": 3.6534924352073013
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167105:fault:C",
+          "velocity_rmse_m_s": 264.5984616236672,
+          "time_rmse_ms": 3.5125858479736936
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167106:salt:C",
+          "velocity_rmse_m_s": 164.54157350771283,
+          "time_rmse_ms": 3.014433311962437
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167107:fault:C",
+          "velocity_rmse_m_s": 156.99606107850738,
+          "time_rmse_ms": 2.278886492273369
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167108:salt:C",
+          "velocity_rmse_m_s": 258.4828674452789,
+          "time_rmse_ms": 3.7430669116794286
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167109:fault:C",
+          "velocity_rmse_m_s": 240.1864947104747,
+          "time_rmse_ms": 3.439753674167904
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167110:salt:C",
+          "velocity_rmse_m_s": 262.4347227397657,
+          "time_rmse_ms": 3.1365293468896724
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167111:fault:C",
+          "velocity_rmse_m_s": 142.3143733231699,
+          "time_rmse_ms": 2.2897848561416456
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167112:salt:C",
+          "velocity_rmse_m_s": 262.0017290290189,
+          "time_rmse_ms": 3.638730094619283
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167113:fault:C",
+          "velocity_rmse_m_s": 234.7915719648341,
+          "time_rmse_ms": 3.3733509083629296
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167114:salt:C",
+          "velocity_rmse_m_s": 253.66869518330887,
+          "time_rmse_ms": 3.346639804926537
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167115:fault:C",
+          "velocity_rmse_m_s": 262.2674660597166,
+          "time_rmse_ms": 3.6819950816499674
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167116:salt:C",
+          "velocity_rmse_m_s": 226.53394618954977,
+          "time_rmse_ms": 3.1160655674959834
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167117:fault:C",
+          "velocity_rmse_m_s": 198.63488501816428,
+          "time_rmse_ms": 2.787390497069563
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167118:salt:C",
+          "velocity_rmse_m_s": 232.0469241070434,
+          "time_rmse_ms": 2.9582861212146976
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167119:fault:C",
+          "velocity_rmse_m_s": 255.31231921290845,
+          "time_rmse_ms": 4.01912821994049
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167120:salt:C",
+          "velocity_rmse_m_s": 215.24798554068806,
+          "time_rmse_ms": 3.576345605130478
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167121:fault:C",
+          "velocity_rmse_m_s": 203.40495031251558,
+          "time_rmse_ms": 3.034317558525259
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167122:salt:C",
+          "velocity_rmse_m_s": 248.77150079690375,
+          "time_rmse_ms": 3.0449633517030783
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167123:fault:C",
+          "velocity_rmse_m_s": 150.447733836902,
+          "time_rmse_ms": 2.2305776882788124
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167124:salt:C",
+          "velocity_rmse_m_s": 229.77544962670373,
+          "time_rmse_ms": 3.6329898551584026
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167125:fault:C",
+          "velocity_rmse_m_s": 154.35267727312046,
+          "time_rmse_ms": 2.4292117923657854
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167126:salt:C",
+          "velocity_rmse_m_s": 267.9233363857733,
+          "time_rmse_ms": 3.792839197248462
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167127:fault:C",
+          "velocity_rmse_m_s": 203.37455149777355,
+          "time_rmse_ms": 2.7214646083459204
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167128:salt:C",
+          "velocity_rmse_m_s": 297.20291139132246,
+          "time_rmse_ms": 3.5682987203254664
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167129:fault:C",
+          "velocity_rmse_m_s": 189.23800448968672,
+          "time_rmse_ms": 2.8065500892170947
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167130:salt:C",
+          "velocity_rmse_m_s": 173.78642914089738,
+          "time_rmse_ms": 2.632740491336482
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167131:fault:C",
+          "velocity_rmse_m_s": 228.65249564207306,
+          "time_rmse_ms": 3.334796765142887
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167132:salt:C",
+          "velocity_rmse_m_s": 196.3513562038185,
+          "time_rmse_ms": 2.9767003708072277
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167133:fault:C",
+          "velocity_rmse_m_s": 158.10475486512942,
+          "time_rmse_ms": 2.4817538794718
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167134:salt:C",
+          "velocity_rmse_m_s": 191.1305055793658,
+          "time_rmse_ms": 3.1829347022542165
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167135:fault:C",
+          "velocity_rmse_m_s": 164.8697768536415,
+          "time_rmse_ms": 2.3556319560402668
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167136:salt:C",
+          "velocity_rmse_m_s": 230.89404922354484,
+          "time_rmse_ms": 3.4361015881060784
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167137:fault:C",
+          "velocity_rmse_m_s": 164.95265800442886,
+          "time_rmse_ms": 2.485595749797991
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167138:salt:C",
+          "velocity_rmse_m_s": 256.63332112548244,
+          "time_rmse_ms": 2.8739999345492375
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167139:fault:C",
+          "velocity_rmse_m_s": 152.27075409038463,
+          "time_rmse_ms": 2.426294663261146
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167140:salt:C",
+          "velocity_rmse_m_s": 229.5192851676395,
+          "time_rmse_ms": 3.20818505845693
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167141:fault:C",
+          "velocity_rmse_m_s": 144.88513652819944,
+          "time_rmse_ms": 2.1857553799559075
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167142:salt:C",
+          "velocity_rmse_m_s": 209.48955817502855,
+          "time_rmse_ms": 2.9871130394910588
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167143:fault:C",
+          "velocity_rmse_m_s": 205.38078106945258,
+          "time_rmse_ms": 2.9499574952683143
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167144:salt:C",
+          "velocity_rmse_m_s": 189.75600924305843,
+          "time_rmse_ms": 2.936696371482266
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167145:fault:C",
+          "velocity_rmse_m_s": 219.69637480857767,
+          "time_rmse_ms": 3.0345369333734524
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167146:salt:C",
+          "velocity_rmse_m_s": 295.30425133319187,
+          "time_rmse_ms": 3.965472393429138
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167147:fault:C",
+          "velocity_rmse_m_s": 164.4588595792328,
+          "time_rmse_ms": 2.2084938976864663
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167148:salt:C",
+          "velocity_rmse_m_s": 194.68711021813456,
+          "time_rmse_ms": 3.1061551352943013
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167149:fault:C",
+          "velocity_rmse_m_s": 251.1326758636884,
+          "time_rmse_ms": 3.4802945627519892
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167150:salt:C",
+          "velocity_rmse_m_s": 219.74743340525353,
+          "time_rmse_ms": 3.254010075667783
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167151:fault:C",
+          "velocity_rmse_m_s": 213.54633989504754,
+          "time_rmse_ms": 2.8766995036093737
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167152:salt:C",
+          "velocity_rmse_m_s": 283.1417197140365,
+          "time_rmse_ms": 3.861712756517275
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167153:fault:C",
+          "velocity_rmse_m_s": 234.11748887748567,
+          "time_rmse_ms": 3.6436942798914767
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167154:salt:C",
+          "velocity_rmse_m_s": 238.14744624989677,
+          "time_rmse_ms": 3.239785574941914
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167155:fault:C",
+          "velocity_rmse_m_s": 146.6682583091527,
+          "time_rmse_ms": 2.3342041598799836
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167156:salt:C",
+          "velocity_rmse_m_s": 309.4596904299828,
+          "time_rmse_ms": 3.779845665559898
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167157:fault:C",
+          "velocity_rmse_m_s": 152.11373604396044,
+          "time_rmse_ms": 2.427396974935079
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167158:salt:C",
+          "velocity_rmse_m_s": 235.07739480524862,
+          "time_rmse_ms": 3.217343047911853
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167159:fault:C",
+          "velocity_rmse_m_s": 152.0332056967659,
+          "time_rmse_ms": 2.251036393373364
+        },
+        {
+          "id": "m12-physics-v2:joint_ood:167160:salt:C",
+          "velocity_rmse_m_s": 301.6714097146797,
+          "time_rmse_ms": 3.9680090423066274
+        }
+      ],
+      "paired_ratios": {
+        "velocity_rmse_m_s": {
+          "learned_mean": 206.8369515727968,
+          "sirt_mean": 223.19839749595502,
+          "ratio": 0.9266955045075772,
+          "ci95": [
+            0.8953279712324574,
+            0.9572311848208562
+          ]
+        },
+        "time_rmse_ms": {
+          "learned_mean": 12.947946294417694,
+          "sirt_mean": 3.151357186173965,
+          "ratio": 4.108688901158069,
+          "ci95": [
+            4.054239892032923,
+            4.165137876443975
+          ]
+        }
+      },
+      "mean_velocity_rmse_m_s": 223.19839749595502,
+      "mean_time_rmse_ms": 3.151357186173965
+    }
+  }
+}

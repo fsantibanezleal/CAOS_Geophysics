@@ -32,5 +32,6 @@ systemd-run --unit="$STATE" --wait --pipe \
   "$REPO/.venv/bin/python" -m pytest -s -q -x -o addopts= -p no:cacheprovider \
   --basetemp="/var/lib/$STATE/measurements" \
   tests/api/test_host_admission.py tests/api/test_online_mt_benchmark.py \
+  tests/api/test_worker_operational_admission.py \
   tests/api/test_online_mt.py::test_preflight_cancel_timeout_and_memory \
   tests/api/test_job_limits.py

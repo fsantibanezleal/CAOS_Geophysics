@@ -1,0 +1,519 @@
+{
+  "created_utc": "2026-12-13T14:00:43.395592+00:00",
+  "datasets": [
+    {
+      "bytes": 67638,
+      "path": "data/synthetic/gaussian_anomaly.npz",
+      "sha256": "888503c1a40cb5a55864b76c7cc42081a8f4d0030b0416e421cf35f624380c9d"
+    },
+    {
+      "bytes": 67602,
+      "path": "data/synthetic/layered.npz",
+      "sha256": "3710db161fcb760640f7606bccc8f0f6351a7e2341d7e8fe4f50ab0ba0b7956b"
+    },
+    {
+      "bytes": 67654,
+      "path": "data/synthetic/curvefault_lookalike.npz",
+      "sha256": "00caa544294a695e7e5c4d2beced89c0cb14cfdf03098cf54ab44160efd82d06"
+    }
+  ],
+  "experiment": "Pinned MIMIR-TGV2 author-protocol source reproduction",
+  "hardware": {
+    "gpu": {
+      "compute_capability": "8.9",
+      "driver": "617.71",
+      "memory_total": "8188 MiB",
+      "name": "NVIDIA GeForce RTX 4070 Laptop GPU"
+    },
+    "packages": {
+      "cudnn": "91002",
+      "numpy": "2.2.6",
+      "psutil": "7.2.2",
+      "scikit-image": "0.26.0",
+      "scipy": "1.15.2",
+      "torch": "2.14.0+cu126",
+      "torch_cuda": "12.6"
+    },
+    "platform": "Windows-11-10.0.26300-SP0",
+    "python": "3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]"
+  },
+  "interpretation": [
+    "The pinned author script completed all 15 runs. Recomputed means are close to the rounded Table 1 means; both population and sample standard deviations are retained so the spread differences remain visible.",
+    "This confirms a source-level numerical reproduction only; checkpoint selection uses the synthetic truth grid, so these scores are not leakage-safe evaluation evidence.",
+    "The model/data operator mismatch and the paper's selection protocol remain visible limitations; no independent test-set or field-generalization claim follows.",
+    "The measured 51.2-minute run is on an RTX 4070 Laptop GPU with CUDA and is not directly comparable to the paper's Apple M4 Pro/Metal time."
+  ],
+  "outputs": {
+    "best_overall_checkpoints": [
+      {
+        "bytes": 918643,
+        "path": "models/tgv/gaussian_anomaly/best_overall.pt",
+        "sha256": "11cc89d06405a2f9e809f1b77d201f648180af1d7826760240a8816797cf01eb"
+      },
+      {
+        "bytes": 918899,
+        "path": "models/tgv/layered/best_overall.pt",
+        "sha256": "fd5681138a8cfab1d31975e8642aba66eaa9e913ba3f9d3e1ea767ecb861e005"
+      },
+      {
+        "bytes": 918643,
+        "path": "models/tgv/curvefault_lookalike/best_overall.pt",
+        "sha256": "4e7575f485fa31eb26c990d3c53edec98afad232143858285edcb606590958f2"
+      }
+    ],
+    "per_seed_csv": {
+      "bytes": 1960,
+      "path": "logs/tgv/results_per_seed.csv",
+      "sha256": "8685245cb6a1614a29570ab5020388af0b8e9b80c3e1bb40600f6317a76d578f"
+    },
+    "seed_history_archives": [
+      {
+        "bytes": 6720,
+        "path": "logs/tgv/gaussian_anomaly/seed_20260507/history.npz",
+        "sha256": "8b14abb5d462668521cb33e6c2b947c4b71846883b23d7523c0c27899db9f47e"
+      },
+      {
+        "bytes": 6720,
+        "path": "logs/tgv/gaussian_anomaly/seed_20260524/history.npz",
+        "sha256": "9d8faf2e8a3e78b474429da3e74ca4906f8c7291f76227ff124687d029ab9b55"
+      },
+      {
+        "bytes": 6720,
+        "path": "logs/tgv/gaussian_anomaly/seed_20260541/history.npz",
+        "sha256": "b2e70d7f5f1d49696bac824b15097d7117c602cd3a44e683c6d54881b8894dcf"
+      },
+      {
+        "bytes": 6720,
+        "path": "logs/tgv/gaussian_anomaly/seed_20260558/history.npz",
+        "sha256": "6389f7dd0aedc9130be45c005cc892cfa200c13e2ce54769ebabf9c9957b4d20"
+      },
+      {
+        "bytes": 6720,
+        "path": "logs/tgv/gaussian_anomaly/seed_20260575/history.npz",
+        "sha256": "23a4e6e57d0a3d535f7215560de1c63d88eeaad6854c05e22873963b06b76f59"
+      },
+      {
+        "bytes": 6720,
+        "path": "logs/tgv/layered/seed_20260507/history.npz",
+        "sha256": "e3f7a296621442ce36d73463d09341fadab55415dd279d45a17fc50eb8b999a4"
+      },
+      {
+        "bytes": 6720,
+        "path": "logs/tgv/layered/seed_20260524/history.npz",
+        "sha256": "fffbb7dfb7a151fa9158ed6a3efc85e208262b4828e27b802007ceab6b9925e0"
+      },
+      {
+        "bytes": 6720,
+        "path": "logs/tgv/layered/seed_20260541/history.npz",
+        "sha256": "7dde095412c27f236b04498c9c47ace6a68176ff473d40e7656b2a8ffcb3be43"
+      },
+      {
+        "bytes": 6720,
+        "path": "logs/tgv/layered/seed_20260558/history.npz",
+        "sha256": "2aa50a993526336c074ac6fa094f22b5fe901906ac7c4603ed246b10a8f9ddee"
+      },
+      {
+        "bytes": 6720,
+        "path": "logs/tgv/layered/seed_20260575/history.npz",
+        "sha256": "e8649052c29042be55ba321a9d5f2b3a0ca7ccc0aedc08955b59172528d30986"
+      },
+      {
+        "bytes": 6720,
+        "path": "logs/tgv/curvefault_lookalike/seed_20260507/history.npz",
+        "sha256": "cff17d23f8bafb0c3dd46f1b1f6094a969403f1d5468bf3f98dfd9be3db25d3e"
+      },
+      {
+        "bytes": 6720,
+        "path": "logs/tgv/curvefault_lookalike/seed_20260524/history.npz",
+        "sha256": "a01af86913942d66aeff38576ecfd39650babcf506f81bdd03406a74e79cdfaa"
+      },
+      {
+        "bytes": 6720,
+        "path": "logs/tgv/curvefault_lookalike/seed_20260541/history.npz",
+        "sha256": "cc2cca36b72e17e499cb7b4d020b68e2f3233c1c6f88e3c2da5f6c81e8ccebbe"
+      },
+      {
+        "bytes": 6720,
+        "path": "logs/tgv/curvefault_lookalike/seed_20260558/history.npz",
+        "sha256": "619441feb1a534550ab6e2745bf2585a016bf9388cec8533551619c31755f007"
+      },
+      {
+        "bytes": 6720,
+        "path": "logs/tgv/curvefault_lookalike/seed_20260575/history.npz",
+        "sha256": "010bf6a9a34767540f3b3c9b2c10b35b82ddf21c02a52fc4d61debce345c78cb"
+      }
+    ],
+    "summary_csv": {
+      "bytes": 496,
+      "path": "logs/tgv/results_summary.csv",
+      "sha256": "d60ebedf6d726c961b5e20de5424a4411cef7e7b75e26df4adb386aee444a763"
+    }
+  },
+  "per_seed_metrics": [
+    {
+      "benchmark": "gaussian_anomaly",
+      "final_logged_velocity_rmse_km_s": 0.39093372225761414,
+      "seed": 20260507,
+      "training_elapsed_s": 224.0560121536255,
+      "truth_selected_iteration": 400,
+      "truth_selected_pearson": 0.9171251058578491,
+      "truth_selected_ssim": 0.8987171830500815,
+      "truth_selected_velocity_rmse_km_s": 0.13829630613327026
+    },
+    {
+      "benchmark": "gaussian_anomaly",
+      "final_logged_velocity_rmse_km_s": 0.39836621284484863,
+      "seed": 20260524,
+      "training_elapsed_s": 221.55813598632812,
+      "truth_selected_iteration": 400,
+      "truth_selected_pearson": 0.9424536228179932,
+      "truth_selected_ssim": 0.9091208655666485,
+      "truth_selected_velocity_rmse_km_s": 0.1152091771364212
+    },
+    {
+      "benchmark": "gaussian_anomaly",
+      "final_logged_velocity_rmse_km_s": 0.42528313398361206,
+      "seed": 20260541,
+      "training_elapsed_s": 199.24409174919128,
+      "truth_selected_iteration": 400,
+      "truth_selected_pearson": 0.9314770698547363,
+      "truth_selected_ssim": 0.9051628081476903,
+      "truth_selected_velocity_rmse_km_s": 0.12424622476100922
+    },
+    {
+      "benchmark": "gaussian_anomaly",
+      "final_logged_velocity_rmse_km_s": 0.42306846380233765,
+      "seed": 20260558,
+      "training_elapsed_s": 181.5463411808014,
+      "truth_selected_iteration": 500,
+      "truth_selected_pearson": 0.9664717316627502,
+      "truth_selected_ssim": 0.9355416503689584,
+      "truth_selected_velocity_rmse_km_s": 0.09506251662969589
+    },
+    {
+      "benchmark": "gaussian_anomaly",
+      "final_logged_velocity_rmse_km_s": 0.42872896790504456,
+      "seed": 20260575,
+      "training_elapsed_s": 196.1447298526764,
+      "truth_selected_iteration": 400,
+      "truth_selected_pearson": 0.9363827109336853,
+      "truth_selected_ssim": 0.9138642240619025,
+      "truth_selected_velocity_rmse_km_s": 0.12381245940923691
+    },
+    {
+      "benchmark": "layered",
+      "final_logged_velocity_rmse_km_s": 0.4002039134502411,
+      "seed": 20260507,
+      "training_elapsed_s": 206.03525733947754,
+      "truth_selected_iteration": 900,
+      "truth_selected_pearson": 0.9551469087600708,
+      "truth_selected_ssim": 0.7102415021694145,
+      "truth_selected_velocity_rmse_km_s": 0.23522812128067017
+    },
+    {
+      "benchmark": "layered",
+      "final_logged_velocity_rmse_km_s": 0.34226149320602417,
+      "seed": 20260524,
+      "training_elapsed_s": 198.13561606407166,
+      "truth_selected_iteration": 900,
+      "truth_selected_pearson": 0.9570546746253967,
+      "truth_selected_ssim": 0.7122052420161963,
+      "truth_selected_velocity_rmse_km_s": 0.23302344977855682
+    },
+    {
+      "benchmark": "layered",
+      "final_logged_velocity_rmse_km_s": 0.40110108256340027,
+      "seed": 20260541,
+      "training_elapsed_s": 186.65833640098572,
+      "truth_selected_iteration": 1000,
+      "truth_selected_pearson": 0.9613854289054871,
+      "truth_selected_ssim": 0.7078156934314578,
+      "truth_selected_velocity_rmse_km_s": 0.21722978353500366
+    },
+    {
+      "benchmark": "layered",
+      "final_logged_velocity_rmse_km_s": 0.42098405957221985,
+      "seed": 20260558,
+      "training_elapsed_s": 194.53366589546204,
+      "truth_selected_iteration": 100,
+      "truth_selected_pearson": 0.9589335322380066,
+      "truth_selected_ssim": 0.6873967769281041,
+      "truth_selected_velocity_rmse_km_s": 0.2245030701160431
+    },
+    {
+      "benchmark": "layered",
+      "final_logged_velocity_rmse_km_s": 0.308115690946579,
+      "seed": 20260575,
+      "training_elapsed_s": 195.07608008384705,
+      "truth_selected_iteration": 600,
+      "truth_selected_pearson": 0.9606781005859375,
+      "truth_selected_ssim": 0.7131920001974811,
+      "truth_selected_velocity_rmse_km_s": 0.2177927941083908
+    },
+    {
+      "benchmark": "curvefault_lookalike",
+      "final_logged_velocity_rmse_km_s": 0.40615764260292053,
+      "seed": 20260507,
+      "training_elapsed_s": 193.00602102279663,
+      "truth_selected_iteration": 600,
+      "truth_selected_pearson": 0.9245147705078125,
+      "truth_selected_ssim": 0.7225620407972548,
+      "truth_selected_velocity_rmse_km_s": 0.28485795855522156
+    },
+    {
+      "benchmark": "curvefault_lookalike",
+      "final_logged_velocity_rmse_km_s": 0.3319356143474579,
+      "seed": 20260524,
+      "training_elapsed_s": 208.57422804832458,
+      "truth_selected_iteration": 900,
+      "truth_selected_pearson": 0.9240177273750305,
+      "truth_selected_ssim": 0.7179620650153156,
+      "truth_selected_velocity_rmse_km_s": 0.2873503267765045
+    },
+    {
+      "benchmark": "curvefault_lookalike",
+      "final_logged_velocity_rmse_km_s": 0.4704960584640503,
+      "seed": 20260541,
+      "training_elapsed_s": 219.87886762619019,
+      "truth_selected_iteration": 500,
+      "truth_selected_pearson": 0.9344000816345215,
+      "truth_selected_ssim": 0.7567606556810713,
+      "truth_selected_velocity_rmse_km_s": 0.26571956276893616
+    },
+    {
+      "benchmark": "curvefault_lookalike",
+      "final_logged_velocity_rmse_km_s": 0.46197426319122314,
+      "seed": 20260558,
+      "training_elapsed_s": 205.2798044681549,
+      "truth_selected_iteration": 700,
+      "truth_selected_pearson": 0.9195361733436584,
+      "truth_selected_ssim": 0.7645576532461597,
+      "truth_selected_velocity_rmse_km_s": 0.29488006234169006
+    },
+    {
+      "benchmark": "curvefault_lookalike",
+      "final_logged_velocity_rmse_km_s": 0.4268462061882019,
+      "seed": 20260575,
+      "training_elapsed_s": 226.4216570854187,
+      "truth_selected_iteration": 500,
+      "truth_selected_pearson": 0.9167340993881226,
+      "truth_selected_ssim": 0.6920264415559078,
+      "truth_selected_velocity_rmse_km_s": 0.3000364601612091
+    }
+  ],
+  "protocol": {
+    "benchmarks": [
+      "gaussian_anomaly",
+      "layered",
+      "curvefault_lookalike"
+    ],
+    "checkpoint_selection": "upstream validation selects minimum velocity-grid RMSE against the exact truth grid",
+    "device": "CUDA",
+    "elapsed_wall_minutes_from_upstream_console": 51.2,
+    "iterations_per_run": 8000,
+    "metrics_are_independent_test_metrics": false,
+    "operator_note": "upstream TGV data loss uses straight-ray quadrature while synthetic observations are generated with FMM",
+    "runs": 15,
+    "seeds": [
+      20260507,
+      20260524,
+      20260541,
+      20260558,
+      20260575
+    ],
+    "selection_is_oracle": true,
+    "sum_per_seed_training_elapsed_s": 3056.1488449573517,
+    "training_config": {
+      "auxiliary_field": {
+        "activation": "tanh",
+        "depth": 3,
+        "fourier_dim": 32,
+        "fourier_scale": 2.0,
+        "hidden": 64
+      },
+      "data_loss": "Huber",
+      "gradient_clip": 1.0,
+      "huber_delta_s": 0.05,
+      "learning_rate": 0.005,
+      "lr_schedule": "cosine",
+      "optimizer": "Adam",
+      "ray_quadrature_points_argument": 64,
+      "smoothness_grid": [
+        64,
+        64
+      ],
+      "smoothness_weight": 1.0,
+      "tgv_alpha_0": 1.0,
+      "tgv_alpha_1": 2.0,
+      "validation_every_iterations": 100,
+      "velocity_field": {
+        "activation": "tanh",
+        "depth": 4,
+        "fourier_dim": 64,
+        "fourier_scale": 4.0,
+        "hidden": 128
+      },
+      "warmup_iterations": 200
+    }
+  },
+  "published_table_comparison": {
+    "benchmarks": {
+      "curvefault_lookalike": {
+        "local_best_pearson_mean": 0.9238405704498291,
+        "local_best_pearson_population_std": 0.006016958902177378,
+        "local_best_pearson_sample_std": 0.0067271645615455625,
+        "local_best_rmse_mean": 0.2865688741207123,
+        "local_best_rmse_population_std": 0.011736127194023492,
+        "local_best_rmse_sample_std": 0.013121389099210196,
+        "local_best_ssim_mean": 0.7307737712591418,
+        "local_best_ssim_population_std": 0.026644311727869324,
+        "local_best_ssim_sample_std": 0.029789246118605343,
+        "paper_table_1": {
+          "best_rmse_mean": 0.286,
+          "best_rmse_std": 0.01,
+          "best_ssim_mean": 0.732,
+          "best_ssim_std": 0.027
+        }
+      },
+      "gaussian_anomaly": {
+        "local_best_pearson_mean": 0.9387820482254028,
+        "local_best_pearson_population_std": 0.016176165862133964,
+        "local_best_pearson_sample_std": 0.018085503241521517,
+        "local_best_rmse_mean": 0.1193253368139267,
+        "local_best_rmse_population_std": 0.014211785940349652,
+        "local_best_rmse_sample_std": 0.0158892597221488,
+        "local_best_ssim_mean": 0.9124813462390563,
+        "local_best_ssim_population_std": 0.012553851967214124,
+        "local_best_ssim_sample_std": 0.014035633189080122,
+        "paper_table_1": {
+          "best_rmse_mean": 0.118,
+          "best_rmse_std": 0.015,
+          "best_ssim_mean": 0.911,
+          "best_ssim_std": 0.013
+        }
+      },
+      "layered": {
+        "local_best_pearson_mean": 0.9586397290229798,
+        "local_best_pearson_population_std": 0.002301840030711092,
+        "local_best_pearson_sample_std": 0.0025735353910001026,
+        "local_best_rmse_mean": 0.2255554437637329,
+        "local_best_rmse_population_std": 0.007483510438213986,
+        "local_best_rmse_sample_std": 0.008366819025087856,
+        "local_best_ssim_mean": 0.7061702429485307,
+        "local_best_ssim_population_std": 0.009565061149469156,
+        "local_best_ssim_sample_std": 0.010694063469577653,
+        "paper_table_1": {
+          "best_rmse_mean": 0.226,
+          "best_rmse_std": 0.007,
+          "best_ssim_mean": 0.708,
+          "best_ssim_std": 0.008
+        }
+      }
+    },
+    "source": "Kurosawa (2026), arXiv:2605.09960v1, Table 1",
+    "url": "https://arxiv.org/abs/2605.09960",
+    "values_are_rounded_as_published": true
+  },
+  "recomputed_summary": {
+    "curvefault_lookalike": {
+      "best_pearson": {
+        "mean": 0.9238405704498291,
+        "population_std": 0.006016958902177378,
+        "sample_std": 0.0067271645615455625
+      },
+      "best_rmse": {
+        "mean": 0.2865688741207123,
+        "population_std": 0.011736127194023492,
+        "sample_std": 0.013121389099210196
+      },
+      "best_ssim": {
+        "mean": 0.7307737712591418,
+        "population_std": 0.026644311727869324,
+        "sample_std": 0.029789246118605343
+      }
+    },
+    "gaussian_anomaly": {
+      "best_pearson": {
+        "mean": 0.9387820482254028,
+        "population_std": 0.016176165862133964,
+        "sample_std": 0.018085503241521517
+      },
+      "best_rmse": {
+        "mean": 0.1193253368139267,
+        "population_std": 0.014211785940349652,
+        "sample_std": 0.0158892597221488
+      },
+      "best_ssim": {
+        "mean": 0.9124813462390563,
+        "population_std": 0.012553851967214124,
+        "sample_std": 0.014035633189080122
+      }
+    },
+    "layered": {
+      "best_pearson": {
+        "mean": 0.9586397290229798,
+        "population_std": 0.002301840030711092,
+        "sample_std": 0.0025735353910001026
+      },
+      "best_rmse": {
+        "mean": 0.2255554437637329,
+        "population_std": 0.007483510438213986,
+        "sample_std": 0.008366819025087856
+      },
+      "best_ssim": {
+        "mean": 0.7061702429485307,
+        "population_std": 0.009565061149469156,
+        "sample_std": 0.010694063469577653
+      }
+    }
+  },
+  "schema_version": "1.0.0",
+  "source": {
+    "commit": "c7fb9c6a5839662ad2dd4a60869dec2dd74927a0",
+    "files": [
+      {
+        "bytes": 19382,
+        "path": "scripts/40_train_tgv.py",
+        "sha256": "fb38b5f3fdfc39a8f0a9ffc2211b6ea28f19837a5c52042ae3e1041335d9cff4"
+      },
+      {
+        "bytes": 4796,
+        "path": "src/mimir/training/tgv_trainer.py",
+        "sha256": "3f752b807efb458324bdc82663a6286aa4c5aff1285c892fa3ad8a46bccb03cd"
+      },
+      {
+        "bytes": 11571,
+        "path": "src/mimir/training/trainer.py",
+        "sha256": "31de70c62c19b21fb9efa194374e27e32dbe1cbef4774daf9972ac0a79b84fc9"
+      },
+      {
+        "bytes": 5856,
+        "path": "src/mimir/physics/ray_tracing.py",
+        "sha256": "bf25add3b0e67faca58898b4d266e897e2546528e99f79d4aa6f486f6054bfd9"
+      },
+      {
+        "bytes": 8875,
+        "path": "src/mimir/data/acquisition.py",
+        "sha256": "056b14af99a5977083d60f7d898b080f2974241b48bb37db3ee38967850a011b"
+      },
+      {
+        "bytes": 5697,
+        "path": "src/mimir/data/benchmarks.py",
+        "sha256": "eb32e2df34ffacaab64b74043278e91b7ab39f69e7d9097c3a6fdd56942beca6"
+      },
+      {
+        "bytes": 1082,
+        "path": "LICENSE",
+        "sha256": "9b8d09fc018254bdd84f277d399081b4d021f87071bb8641ea06990cef834b07"
+      },
+      {
+        "bytes": 1720,
+        "path": "pyproject.toml",
+        "sha256": "bf50449cab9ce68aaa68f586c46cb65ac28ea5b056b3980ffd653edd5784495f"
+      }
+    ],
+    "repository": "https://github.com/ISAO9/mimir",
+    "working_tree_clean": true
+  },
+  "status": "completed_source_reproduction_not_leakage_safe_evaluation"
+}

@@ -10,7 +10,7 @@ export interface SourceRecord {
   source_id: string;
   version: number;
   provider: string;
-  location: { kind: "upload"; filename: string };
+  location: { kind: "upload"; filename: string; exact_url?: string };
   doi: string | null;
   citation: string | null;
   retrieved_at: string;
@@ -309,9 +309,16 @@ export function parseSourceRecord(value: unknown): SourceRecord {
   integer(source.version, "source.version", 1);
   nonempty(source.provider, "source.provider");
   const location = object(source.location, "source.location");
-  exactKeys(location, ["kind", "filename"], "source.location");
+  exactKeys(location, Object.hasOwn(location, "exact_url") ? ["kind", "filename", "exact_url"] : ["kind", "filename"], "source.location");
   choice(location.kind, ["upload"] as const, "source.location.kind");
   nonempty(location.filename, "source.location.filename");
+  if (Object.hasOwn(location, "exact_url")) {
+    const value = nonempty(location.exact_url, "source.location.exact_url");
+    let url: URL;
+    try { url = new URL(value); } catch { return fail("source.location.exact_url", "invalid URL"); }
+    if (url.protocol !== "https:" || url.username || url.password || url.hash || url.port || /[\s\\]/.test(value))
+      fail("source.location.exact_url", "expected HTTPS URL without credentials or fragment");
+  }
   if (source.doi !== null) nonempty(source.doi, "source.doi");
   if (source.citation !== null) nonempty(source.citation, "source.citation");
   timestamp(source.retrieved_at, "source.retrieved_at");

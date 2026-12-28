@@ -1,0 +1,321 @@
+{
+  "schema": "inverse-earth.usgs-frenchman-flat-profile-bundle/v1",
+  "source_id": "usgs-frenchman-flat-ground-magnetic",
+  "citation": "Phillips, J.D., Burton, B.L., Curry-Elrod, E., and Drellack, S., 2014, A ground-based magnetic survey of Frenchman Flat, Nevada National Security Site and Nevada Test and Training Range, Nevada\u2014Data release and preliminary interpretation: U.S. Geological Survey Open-File Report 2014\u20131187, https://doi.org/10.3133/ofr20141187.",
+  "source_url": "https://pubs.usgs.gov/of/2014/1187/downloads/FF_Mag_858_lines.xyz",
+  "rights_decision": "mirror",
+  "source_bytes": 161769397,
+  "source_sha256": "637379fb0dbcdc51a2e93de0d4d6b3684c148069d9d2f00834f9a092961f25e6",
+  "normalized_csv_bytes": 118396443,
+  "normalized_csv_sha256": "2a2472ec7289d51b310f99a7b1009a7f018219e356d3c03d0b8b9696a693e436",
+  "records": 622185,
+  "profile_count": 29,
+  "fields": [
+    "source_line_number",
+    "survey_line_id",
+    "source_date_section",
+    "x_NCS27CZ_USft",
+    "y_NCS27CZ_USft",
+    "NGVD29_USft",
+    "SensorElev29_ft",
+    "Diurnal_nT",
+    "Mag_nT",
+    "BaseMag_nT",
+    "Dist",
+    "Dist1",
+    "Operator",
+    "SensorHt_m",
+    "TopConsoleHt_m",
+    "AcqDir",
+    "Time_UTC",
+    "x_UTMmNAD27",
+    "y_UTMmNAD27",
+    "NAVD88_USft",
+    "DATE",
+    "Notes",
+    "Diurnal_nT_qc",
+    "Mag_nT_qc"
+  ],
+  "profile_order": "Each profile CSV retains every normalized row in original provider order; source_line_number is strictly increasing within the original archive.",
+  "channel_closure": {
+    "equation": "Mag_nT - BaseMag_nT - Diurnal_nT",
+    "definition": "Source report defines Diurnal_nT as observed minus base. This residual is independently recomputed, not substituted into source rows.",
+    "closure_mae_nT": 0.0022715342188037034,
+    "closure_max_abs_nT": 0.010000000006986198,
+    "closure_within_0_01_nT": 555886,
+    "valid_closure_count": 622161,
+    "closure_mean_nT": 3.9700334782115505e-05
+  },
+  "profiles": [
+    {
+      "line_id": "A",
+      "records": 37256,
+      "path": "profiles/A.csv.gz",
+      "bytes": 1390173,
+      "sha256": "b0df6836f6a204416c2198829d538c947212a10089ce6248787b0cf2679ac440",
+      "uncompressed_bytes": 7020186,
+      "uncompressed_sha256": "0d0dbbd92fef940cf012da45e6fd0c42c0edb3a610cd03ba096635b7eb68b3da"
+    },
+    {
+      "line_id": "AA",
+      "records": 1930,
+      "path": "profiles/AA.csv.gz",
+      "bytes": 71633,
+      "sha256": "f8d9bd41d46824e3f466096dacc42edbbe813e32d5f316d09e6b62ad01732910",
+      "uncompressed_bytes": 360770,
+      "uncompressed_sha256": "fc69809531f96f61a3a4f90d8d7eb30dd81d7cf7495feffd9fe5a86b5d168d28"
+    },
+    {
+      "line_id": "B",
+      "records": 38522,
+      "path": "profiles/B.csv.gz",
+      "bytes": 1438174,
+      "sha256": "15f5559681012fc62bd36b2fc19e32fb57629a500d0344731825d161b70b7354",
+      "uncompressed_bytes": 7281998,
+      "uncompressed_sha256": "89a8d8f10658d7c43cfd402edae738610c33312fb28e343a0865c5cb78415e61"
+    },
+    {
+      "line_id": "C",
+      "records": 67434,
+      "path": "profiles/C.csv.gz",
+      "bytes": 2510828,
+      "sha256": "d5282fa7d523b80b43de71caed3a03e1bd79a7d2155bf0b4e271da2184917d40",
+      "uncompressed_bytes": 12803593,
+      "uncompressed_sha256": "22f162cec7fdd31d7441b0a10a62a9db5df8756d7a137bb57c51032211aa2007"
+    },
+    {
+      "line_id": "D",
+      "records": 14867,
+      "path": "profiles/D.csv.gz",
+      "bytes": 562861,
+      "sha256": "c403fb7a1002a360e4070639f635ad9c924fc43b7922b4f132ac6b663c0a2837",
+      "uncompressed_bytes": 2811022,
+      "uncompressed_sha256": "8f07cbe4a0fc93077af6ee9515d8e848a9ffcd81e09ad87b3c6c0b2c863d5ea5"
+    },
+    {
+      "line_id": "DD",
+      "records": 3956,
+      "path": "profiles/DD.csv.gz",
+      "bytes": 143020,
+      "sha256": "faa5f5fdb00acbbcfbff4ddd41cc5f7dfca0cf5f9530243104cb443475f7dd66",
+      "uncompressed_bytes": 749957,
+      "uncompressed_sha256": "d6ae566d3e8ccf606fc76b030a6cce0461b7bed7c9af0b71a80dda1b8ef4a2d7"
+    },
+    {
+      "line_id": "E",
+      "records": 10760,
+      "path": "profiles/E.csv.gz",
+      "bytes": 389585,
+      "sha256": "6bb7f3c14e068339b732781a3f676e40d65a3b448a9e52cdc326fd015f7afdbb",
+      "uncompressed_bytes": 2034104,
+      "uncompressed_sha256": "03e4bcfdb8f4a2c06a0579bcdfd8b5f373a123d51c4c113f639f4e321e7d6e9a"
+    },
+    {
+      "line_id": "F",
+      "records": 14287,
+      "path": "profiles/F.csv.gz",
+      "bytes": 531323,
+      "sha256": "030d919aad88929fb797966738ab5190b5bfff2e960ef75cbe03a81e2769ae39",
+      "uncompressed_bytes": 2705346,
+      "uncompressed_sha256": "725985097af5adc7b2502483f12b4fa9d0de00cfe517a67546e8787c99af386f"
+    },
+    {
+      "line_id": "FF",
+      "records": 2184,
+      "path": "profiles/FF.csv.gz",
+      "bytes": 75760,
+      "sha256": "58d4a2fcb57841942c61cf90936d688a474cf8df6699c8b35095c89a4253b747",
+      "uncompressed_bytes": 412346,
+      "uncompressed_sha256": "8a0fa9f9f517c7db6545de319e6e7795dc3fcc8dc11612169e4d01d9dc48d1d9"
+    },
+    {
+      "line_id": "G",
+      "records": 22153,
+      "path": "profiles/G.csv.gz",
+      "bytes": 827155,
+      "sha256": "61a45291842121f729359917e1b037ba90a2b5c144753084f13beda8f5f2d577",
+      "uncompressed_bytes": 4195880,
+      "uncompressed_sha256": "a4e5fb2f99abc339c74840cafff8e30dfa846eff3616ffd71d9e2b4d48e29874"
+    },
+    {
+      "line_id": "GG",
+      "records": 2486,
+      "path": "profiles/GG.csv.gz",
+      "bytes": 90950,
+      "sha256": "a8a90ce5fabce176a6466762bf9dfdbb67a56dbb656070b2188e7d5d65741591",
+      "uncompressed_bytes": 470212,
+      "uncompressed_sha256": "13337237be2955c7188ec9bc8ea110d16784847c52d635a0c51aadeabc3df2df"
+    },
+    {
+      "line_id": "H",
+      "records": 10454,
+      "path": "profiles/H.csv.gz",
+      "bytes": 342679,
+      "sha256": "e7cca192548406caafeae8c8d5f03740dfa5992eb72d297ded1bd4dd70d8d6cd",
+      "uncompressed_bytes": 1975228,
+      "uncompressed_sha256": "7ab8f50136cdc1d877c753c37f0317e5671986b493f35f003b7249790b7e112b"
+    },
+    {
+      "line_id": "I",
+      "records": 45148,
+      "path": "profiles/I.csv.gz",
+      "bytes": 1678441,
+      "sha256": "c7c93b96c1a440b403086bf19308cf6f15d83c3ddd37f2eda1f4cabc4df9b8d5",
+      "uncompressed_bytes": 8554339,
+      "uncompressed_sha256": "19ddb699f9e498bffdbabd7e964179bf8b7551b0a5f2efc2d275759f00aed53b"
+    },
+    {
+      "line_id": "J",
+      "records": 36935,
+      "path": "profiles/J.csv.gz",
+      "bytes": 1248725,
+      "sha256": "89811164c24ce1e0df52d3694dade36d57238be1aafb4db876749e73d6dd3770",
+      "uncompressed_bytes": 7003717,
+      "uncompressed_sha256": "f16f364fc9dcde3d9ef6be8a73cec8a8ab3edbf6c4968df879798c7f4be1720d"
+    },
+    {
+      "line_id": "K",
+      "records": 46230,
+      "path": "profiles/K.csv.gz",
+      "bytes": 1637226,
+      "sha256": "f9302348c6d2df857284e55e3d23adacdcdfb6e872253f8f3b20f1a94593e778",
+      "uncompressed_bytes": 8761437,
+      "uncompressed_sha256": "40a8d9a50ba55fa1f6293086cb9293953955422c77943ae4b751903b4b1c2508"
+    },
+    {
+      "line_id": "L",
+      "records": 13313,
+      "path": "profiles/L.csv.gz",
+      "bytes": 482774,
+      "sha256": "e7bd6e1933b9e84ea0f31ce8c5f6f9886eb0a082a17a828479e734d89caba3d8",
+      "uncompressed_bytes": 2514726,
+      "uncompressed_sha256": "6f1d28776308d6d07120e3ad67dd2a7cdc5bbab4c9780ab7c964faa4a46e53da"
+    },
+    {
+      "line_id": "M",
+      "records": 8553,
+      "path": "profiles/M.csv.gz",
+      "bytes": 298000,
+      "sha256": "39fa2ac63767bca2a7afa7b1f62de944fbb87500cecb1f8f224c2425aee87430",
+      "uncompressed_bytes": 1616817,
+      "uncompressed_sha256": "10f85e9565dcf3dd2083a7db433d22173d567d38aefac69c6e096d5f109b2332"
+    },
+    {
+      "line_id": "N",
+      "records": 32509,
+      "path": "profiles/N.csv.gz",
+      "bytes": 1182706,
+      "sha256": "66d60c712843a68b56e3a5e34566e39f148d49213b3d526b228e8ba03e12cf69",
+      "uncompressed_bytes": 6170374,
+      "uncompressed_sha256": "dcdf12841ad08c6ed433ff802f26f4c56d3c5f62654496a582e83f9023458abf"
+    },
+    {
+      "line_id": "O",
+      "records": 15914,
+      "path": "profiles/O.csv.gz",
+      "bytes": 532816,
+      "sha256": "44a4370313aa4324c6e14f18cfe65b5e5e6aafde1e3d46ce5951fffa9fb026f4",
+      "uncompressed_bytes": 3016852,
+      "uncompressed_sha256": "c97b579134990a6db1ec4e2541aa2edc928240e683319eba390330eb6f569509"
+    },
+    {
+      "line_id": "OO",
+      "records": 1680,
+      "path": "profiles/OO.csv.gz",
+      "bytes": 59744,
+      "sha256": "38cd9bed02ba84382077f7f23707cee7590811de0b8f1882344248c6ea58ebef",
+      "uncompressed_bytes": 317298,
+      "uncompressed_sha256": "55f6ab53170236f93a8ebb9dbb9d77f779a2c81ff17c1a08bb7493044ea415c3"
+    },
+    {
+      "line_id": "P",
+      "records": 23141,
+      "path": "profiles/P.csv.gz",
+      "bytes": 721015,
+      "sha256": "80f0b2d67690b809541238deb0315d077285e2c2bb7b5d8be427b01d7d3916df",
+      "uncompressed_bytes": 4370723,
+      "uncompressed_sha256": "dde9ac8627e9a7eeace3658723b85ea141d97c8e971f53da3a7eda41ba820224"
+    },
+    {
+      "line_id": "Q",
+      "records": 34603,
+      "path": "profiles/Q.csv.gz",
+      "bytes": 1135980,
+      "sha256": "b101c299b4168efcb3b3d4fe6be45619fe887319813d7036e34e06f73697d23f",
+      "uncompressed_bytes": 6537745,
+      "uncompressed_sha256": "0ca223258950f17e4f9ee0f7a8fc01407bc5b291d4d799bbd74edfe9b8b9f79f"
+    },
+    {
+      "line_id": "R",
+      "records": 27220,
+      "path": "profiles/R.csv.gz",
+      "bytes": 1037515,
+      "sha256": "fc059a543669a10cdbe0fe42ebd5aa19e4eeef322debdeb5f13c84f84f759271",
+      "uncompressed_bytes": 5142332,
+      "uncompressed_sha256": "42f84cb97952186cc0aedbe1d405ca141850985eb05f556474245506c7e07f93"
+    },
+    {
+      "line_id": "RR",
+      "records": 9988,
+      "path": "profiles/RR.csv.gz",
+      "bytes": 365797,
+      "sha256": "f19831b6c717de2d96372de141bf82d6de7a8ec2dce88b7f0a65435c47b0499c",
+      "uncompressed_bytes": 1896493,
+      "uncompressed_sha256": "142b9947f660f76cb1e00fccc3f63856ae56ec0aebe58e4a5d6e316ce09c097e"
+    },
+    {
+      "line_id": "S",
+      "records": 34055,
+      "path": "profiles/S.csv.gz",
+      "bytes": 1300091,
+      "sha256": "9064687cacb3cde404bd169b28fba3fae94435d449f86e464197b15a815817e3",
+      "uncompressed_bytes": 6461927,
+      "uncompressed_sha256": "4281972fc517693a9270394711aad4fe8dd0a077f07aaa6dbd4b76628cff173c"
+    },
+    {
+      "line_id": "T",
+      "records": 12300,
+      "path": "profiles/T.csv.gz",
+      "bytes": 486780,
+      "sha256": "4f2f3f9b4b342b0edbf4414e621bf1456d4f8d666d198a4d6ed4ac7e58f121fb",
+      "uncompressed_bytes": 2325029,
+      "uncompressed_sha256": "b0431b009c4efa2806226c5438f07fe633e39da9a73c8017449ec2647e31e89e"
+    },
+    {
+      "line_id": "U",
+      "records": 27588,
+      "path": "profiles/U.csv.gz",
+      "bytes": 1044496,
+      "sha256": "4b5f0ea01636ba907eb3ac4acd6b40e464ea5366193b3d58a51530248d6d0e11",
+      "uncompressed_bytes": 5221779,
+      "uncompressed_sha256": "3cfa4afd360e0cf70bc702ee6303fb47d9560d68171179f24886e29a3755fdac"
+    },
+    {
+      "line_id": "V",
+      "records": 14681,
+      "path": "profiles/V.csv.gz",
+      "bytes": 513959,
+      "sha256": "1ef9b05b6bc93a946b684fb1e510c6776c862f38ce4c798853423fc0b696c0fa",
+      "uncompressed_bytes": 2769941,
+      "uncompressed_sha256": "13c665c44a04c867bfb0fa22ebd93e913a2b0b1a91852b31c84e2736a1d029fa"
+    },
+    {
+      "line_id": "W",
+      "records": 12038,
+      "path": "profiles/W.csv.gz",
+      "bytes": 452750,
+      "sha256": "376705955d3d96d82389109bddb5832276fd57e6acee1aa176c62356b4b21aaf",
+      "uncompressed_bytes": 2279758,
+      "uncompressed_sha256": "e13ef6e129873905869b20bb5b53e48502fe8f5accfd67f902b5fed87c193e74"
+    }
+  ],
+  "overview": {
+    "path": "overview.json",
+    "records": 6340
+  },
+  "limitations": [
+    "This bundle is exact source-row access and descriptive quality analysis; it is not corrected, leveled, gridded, upward-continued or inverted.",
+    "The source archive marks 177,420 row dates that differ from their enclosing date-section headers; both remain in source rows.",
+    "The report identifies strong noise, remanent magnetization and nonunique shallow solutions; these data do not qualify an induced-only susceptibility inversion."
+  ]
+}

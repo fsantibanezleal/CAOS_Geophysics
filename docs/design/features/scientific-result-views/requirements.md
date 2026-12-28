@@ -1,0 +1,15 @@
+# Scientific Result Views requirements
+
+Original identifiers follow the original requirement order. Full acceptance remains governed by the feature design and convergence ledger.
+
+Traceability: SRV-NNN corresponds to SRV followed by the original sequence number N. The sequence is unchanged.
+
+| ID | Statement | Gate |
+| --- | --- | --- |
+| SRV-001 | WHEN an owner opens a saved processing ZIP for the selected successful job, THE workbench SHALL reject files outside22..17825792 bytes before reading and use the existing modality-specific verifier, original member digests and selected dataset/job identities before displaying anything from that file. | `tests/adversarial/test_client_first_access_adversarial.py::test_adversarial_client_first_access_contract` |
+| SRV-002 | IF verification fails or the project/dataset/job/session changes while reading, THEN THE file-opening control SHALL retain no newly imported values, discard stale completion and explain failure without uploading bytes or changing server records. | `tests/adversarial/test_client_first_access_adversarial.py::test_adversarial_client_first_access_contract` |
+| SRV-003 | WHEN an owner exports an inspection snapshot, THE instrument SHALL retain exact declared observations, units, masks, geometry/frame, source rights and result identities; QC-only unavailable prediction/residual/model fields SHALL remain null, not zero. | `tests/adversarial/test_client_first_access_adversarial.py::test_adversarial_client_first_access_contract` |
+| SRV-004 | WHEN an MT frequency is selected in any linked response/tensor/residual view, THE instrument SHALL expose exact XY and sign-corrected -YX observations, marginal errors, final prediction and signed residual values at that same frequency, with explicit train/holdout/QC-only labels. | `tests/adversarial/test_client_first_access_adversarial.py::test_adversarial_client_first_access_contract` |
+| SRV-005 | WHEN recorded MT solver evaluations are inspected, THE instrument SHALL link the scrubber, objective cursor, literal state identity and recorded layer profile. Play SHALL advance existing frames only, stop at the final frame and pause on selection/view change, reduced motion, hidden document or unmount. | `tests/adversarial/test_client_first_access_adversarial.py::test_adversarial_client_first_access_contract` |
+| SRV-006 | WHEN a recorded state is exported, THE JSON SHALL contain its existing index/kind/step/model/objective and imposed geometry with source identities, but no fabricated historical prediction. Response panels SHALL remain bound to the selected final result. | `tests/adversarial/test_client_first_access_adversarial.py::test_adversarial_client_first_access_contract` |
+| SRV-007 | THE controls SHALL use existing shared-shell tokens/classes and complete EN/ES labels in light/dark at desktop/phone sizes, retain keyboard operation and scientific nonclaims, and introduce no route, style system or numerical engine. | `tests/adversarial/test_client_first_access_adversarial.py::test_adversarial_client_first_access_contract` |

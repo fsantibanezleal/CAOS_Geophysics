@@ -1,0 +1,3 @@
+# Optional offline-only independent MSW comparison lane; never loaded by the app.
+-r requirements.txt
+scipy==1.15.2

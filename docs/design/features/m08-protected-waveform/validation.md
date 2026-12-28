@@ -1,0 +1,10 @@
+| requirement | adversarial check | gate |
+| --- | --- | --- |
+| PW-01 | Change the owned source pair, rights declaration, request identity or bounds; require rejection before decoding or job publication. | `tests/adversarial/test_protected_waveform_adversarial.py::test_adversarial_waveform_service_ownership_and_lifecycle` |
+| PW-02 | Plant an identity, companion, schema or source-byte mismatch; require a safe typed failure and no derived artifact. | `tests/adversarial/test_protected_waveform_adversarial.py::test_adversarial_waveform_service_ownership_and_lifecycle` |
+| PW-03 | Remove the selected platform containment or alter either raw parent before worker execution; require closed refusal with no fallback. | `tests/adversarial/test_protected_waveform_adversarial.py::test_adversarial_waveform_service_ownership_and_lifecycle` |
+| PW-04 | Plant uncertainty during result commit or mutate a member hash; require exact staged bytes preserved and no partial success. | `tests/adversarial/test_protected_waveform_adversarial.py::test_adversarial_waveform_service_ownership_and_lifecycle` |
+| PW-05 | Plant an unknown inventory entry, double charge or active-job deletion; require quota reconciliation and deletion refusal. | `tests/adversarial/test_protected_waveform_adversarial.py::test_adversarial_waveform_service_ownership_and_lifecycle` |
+| PW-06 | Request the new schema through a legacy adapter or submit unknown fields; require explicit revision rejection. | `tests/adversarial/test_protected_waveform_adversarial.py::test_adversarial_waveform_service_ownership_and_lifecycle` |
+| PW-07 | Tamper with selected source, parameters, cancellation state or result reference; require owner-bound exact output and no fabricated phase. | `tests/adversarial/test_protected_waveform_adversarial.py::test_adversarial_waveform_client_rejects_contract_and_export_tampering` |
+| PW-08 | Alter arrays or export bytes across nominal and upper-size workflows; require same-input science, sealing and reopen parity. | `tests/adversarial/test_protected_waveform_adversarial.py::test_adversarial_waveform_same_input_and_postseal_export` |

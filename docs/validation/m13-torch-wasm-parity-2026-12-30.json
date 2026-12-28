@@ -1,0 +1,15 @@
+{
+  "status": "pass",
+  "checked": 23,
+  "retainedQcFailure": 1,
+  "fullBenchmarkSelected": 6000,
+  "maxAbs": 0.000004559755325317383,
+  "maxPeakSamples": 0,
+  "meanBrowserInferenceMs": 87.04347826475683,
+  "assetDelivery": "vite-publicDir",
+  "manifestSha256": "ef20c5466113ca283872e70b11954ca99f6ba5b30da5c3d0192b5dfd09673ca7",
+  "modelSha256": "4e5962ed0a9037e545991c218ae770ae7aff2c01f1e6a919c338705780ce5f4c",
+  "checkpointSha256": "90765889d05093356aae2e193bab6bf3a8122744510ccd7f125f5215763d1f09",
+  "parameterProvenance": "pytorch-architecture-with-onnx-recovered-parameters; original-checkpoint-unverified",
+  "oracleReceiptSha256": "361d8e10cf111a91d28f7eb4169ce28cbde8221802d78d8df5df48ff19e4bd02"
+}

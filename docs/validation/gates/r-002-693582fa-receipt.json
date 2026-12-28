@@ -1,0 +1,25 @@
+{
+  "schema": "geophysics.gate-receipt/v1",
+  "requirement": "R-002",
+  "gate": "tests/data/test_provenance.py::test_raw_immutable_and_owner_scoped",
+  "verdict": "pass",
+  "source_revision": "693582fa8ec4c4057610e4343d2a9c2e30c21c59",
+  "measured_at": "2026-12-28T02:34:21.152714+00:00",
+  "command": [
+    "python",
+    "-B",
+    "-m",
+    "pytest",
+    "-p",
+    "no:cacheprovider",
+    "tests/data/test_provenance.py::test_raw_immutable_and_owner_scoped",
+    "-q"
+  ],
+  "gate_sha256": "ac8876799a37c29503b7007a8847072af81cd24e60f9a8a35496db3f344e3925",
+  "outputs": [
+    {
+      "path": "docs/validation/gates/r-002-693582fa-results.json",
+      "sha256": "63103dc48cbb0bfc2120e45b212c0a9b7f303ab33e6924853544dd7cab1d8581"
+    }
+  ]
+}
