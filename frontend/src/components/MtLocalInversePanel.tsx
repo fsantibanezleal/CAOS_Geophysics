@@ -41,15 +41,8 @@ export function mtInverseParameters(c: Controls): MtLocalInverseParameters {
   return { thickness_m: thickness, initial_ohm_m: initial, beta, bootstrap_samples: samples, seed };
 }
 
-export async function hashSelectedEdi(file: File, signal: AbortSignal): Promise<string> {
-  if (file.size < 128 || file.size > 5 * 1024 * 1024) throw new Error("Invalid EDI size.");
-  signal.throwIfAborted();
-  const bytes = await file.arrayBuffer();
-  signal.throwIfAborted();
-  const digest = await crypto.subtle.digest("SHA-256", bytes);
-  signal.throwIfAborted();
-  return Array.from(new Uint8Array(digest), v => v.toString(16).padStart(2, "0")).join("");
-}
+import { hashSelectedEdi } from "../api/mt-file-identity";
+export { hashSelectedEdi } from "../api/mt-file-identity";
 
 /** Validate the display fields and bind the result to the selected bytes and parameters. */
 export function mtInverseDisplay(value: unknown, params: MtLocalInverseParameters, expectedHash: string) {
