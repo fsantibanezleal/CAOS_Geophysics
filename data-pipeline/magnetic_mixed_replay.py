@@ -2,6 +2,7 @@
 import json
 import math
 from pathlib import Path
+from time import monotonic
 
 import numpy as np
 
@@ -55,7 +56,7 @@ def replay(raw, directory):
         fit_rows = calibration._partition_fit_rows(plan, fold)
         if set(fit_rows).intersection(plan['partition']['outer_rows']['data']):
             raise ValueError('outer overlap')
-        operator = magnetic_inverse.build_operator(raw, fit_rows)
+        operator = magnetic_inverse.build_operator(raw, fit_rows, deadline=monotonic()+120.)
         doc, observed, noise = read_selected_likelihood(handle, fit_rows, plan['identity']['seal_sha256'])
         whitener = GaussianWhitener(doc['noise']['kind'], noise, np.arange(len(fit_rows), dtype=np.int64))
         reg = MagneticRegularizer(calibration._mesh(meta), reference, vector('lengths_m')).source
