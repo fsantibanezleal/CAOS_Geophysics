@@ -20,6 +20,8 @@ GATES = {
     "R-002": "tests/data/test_provenance.py::test_raw_immutable_and_owner_scoped",
     "R-003": "tests/data/test_formats.py::test_missing_physical_metadata_rejection",
     "R-004": "tests/data/test_provenance.py::test_transform_dag_roundtrip",
+    "R-010": "tests/learning/test_split_and_benchmark.py::test_adversarial_disjoint_groups_and_matched_inputs",
+    "R-011": "tests/api/test_job_export.py::test_adversarial_bundle_roundtrip_tamper_and_rights",
 }
 
 
