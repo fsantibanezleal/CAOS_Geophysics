@@ -69,3 +69,23 @@ were recovered without scientific admission, with root receipts
 `9ebde9340c00e61d87713bb568331e53571d529ecb5f8c13caeb9ed3106a875d`).
 All loss probes ran in the isolated control lane. Interrupted-submission and
 caller-service-stop behavior still require distinct host evidence.
+
+## HA-05 sandbox and capacity snapshot
+
+The source-bound binding-only DynamicUser sandbox passed with `cpu.max=200000
+100000`, `memory.max=2147483648`, `memory.swap.max=0` and `pids.max=96`.
+Its root receipt `control-5029b2fc-sandbox-f01aced69274.json` has SHA-256
+`a36ad2c55626e9988abe6f66b885667f46a8bb466c110df3cf94e654ae93ccdd`.
+This verifies sandbox controls for the bound source, without launching science
+inside the DynamicUser sandbox or activating a release.
+
+At `2026-12-28T09:40:13Z`, the read-only host snapshot reported 18,140,639,232
+free disk bytes and 5,186,580,480 available memory bytes. Logical regular-file
+bytes for current `20260926235216` were 816,111,047 and for rollbacks
+`20260926233737` and `20260926200023` were 816,120,188 and 686,433,273.
+The two additional `*-qual` directories are qualification artifacts, not
+rollbacks. The entire existing private data root contained 1,384,448 logical
+regular-file bytes, excluding links. This is an upper bound on project bytes,
+not a separate project inventory. No retained bytes were deducted from free
+space again. The snapshot is stale for the 300-second release gate, and the
+final candidate size and release-specific reserves were not established.
