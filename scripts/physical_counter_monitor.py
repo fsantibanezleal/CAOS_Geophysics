@@ -8,7 +8,7 @@ from __future__ import annotations
 GAP_NS = 20_000_000
 
 
-def monitor(session, counter, lifecycle, *, attempt_id, object_token, clock, wait):
+def monitor(session, counter, lifecycle, *, attempt_id, object_token, clock, wait, journal):
     """Observe an asserted running session through verified drain and final reads.
 
     lifecycle.observe() returns populated/root_reaped/adopted_reaped and
@@ -23,6 +23,7 @@ def monitor(session, counter, lifecycle, *, attempt_id, object_token, clock, wai
             frame = counter.sample(populated=state['populated'], root_reaped=state['root_reaped'],
                                    adopted_reaped=state['adopted_reaped'])
             decision = session.consume_sample(frame)
+            journal.append(frame)
             if decision.computation_failed:
                 reason = {'accounting_cpu_limit': 'cpu_limit',
                           'accounting_observation_gap': 'observe_gap'}.get(decision.reason_code, 'counter_invalid')
@@ -42,6 +43,7 @@ def monitor(session, counter, lifecycle, *, attempt_id, object_token, clock, wai
                 wait(GAP_NS)
             frame = counter.sample(populated=0, root_reaped=True, adopted_reaped=True)
             decision = session.consume_final_sample(frame)
+            journal.append(frame)
             if decision.phase == 'FAILED_HELD':
                 raise ValueError(decision.reason_code)
         return decision

@@ -1,6 +1,7 @@
 import pytest
 
 from scripts.physical_counter_monitor import monitor
+from scripts.physical_sample_journal import SampleJournal
 from tests.worker_accounting.test_protocol import Trace, LINUX, ATTEMPT, TOKEN, sample, encoded
 
 
@@ -33,25 +34,32 @@ class Fixture:
         return encoded(r)
 
 
-def run(f):
+def run(f, tmp_path):
     trace = Trace(LINUX)
-    decision = monitor(trace.session, f, f, attempt_id=ATTEMPT, object_token=TOKEN,
-                       clock=lambda: f.now, wait=f.wait)
+    journal = SampleJournal(tmp_path / 'samples.ndjson', attempt_id=ATTEMPT, object_token=TOKEN, platform=LINUX)
+    try:
+        decision = monitor(trace.session, f, f, attempt_id=ATTEMPT, object_token=TOKEN,
+                           clock=lambda: f.now, wait=f.wait, journal=journal)
+        assert journal.seal()['record_count'] == f.reads
+    finally:
+        journal.close()
     return trace.session, decision
 
 
-def test_monitor_reaches_three_stable_final_samples():
-    session, decision = run(Fixture())
+def test_monitor_reaches_three_stable_final_samples(tmp_path):
+    session, decision = run(Fixture(), tmp_path)
     assert decision.phase == 'FINAL_CHECKED'
     assert session.phase == 'FINAL_CHECKED'
     assert not decision.computation_failed
 
 
-def test_monitor_stops_on_budget_and_native_error():
+def test_monitor_stops_on_budget_and_native_error(tmp_path):
     f = Fixture(cpu=57_000_000_000)
-    _, decision = run(f)
+    _, decision = run(f, tmp_path)
     assert decision.computation_failed and f.stops == ['cpu_limit']
     f = Fixture(invalid=True)
+    other = tmp_path / 'failure'
+    other.mkdir()
     with pytest.raises(ValueError, match='native'):
-        run(f)
+        run(f, other)
     assert f.stops == ['counter_invalid']
