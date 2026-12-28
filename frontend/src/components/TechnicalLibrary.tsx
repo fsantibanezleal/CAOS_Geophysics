@@ -6,7 +6,10 @@ import { WikiBody } from "./MethodsWiki";
 const files = import.meta.glob("../../../docs/{guides,data-contract,architecture,es/guides}/**/*.md", {
   query: "?raw", import: "default",
 }) as Record<string, () => Promise<string>>;
-const documents = Object.entries(files).map(([key, load]) => {
+const contracts = import.meta.glob("../../../docs/design/features/joint-survey-inversion/contracts.md", {
+  query: "?raw", import: "default",
+}) as Record<string, () => Promise<string>>;
+const documents = Object.entries({ ...files, ...contracts }).map(([key, load]) => {
   const path = key.slice(key.indexOf("docs/"));
   return { path, load, title: path.split("/").at(-1)!.replace(/\.md$/, "").replace(/[_-]+/g, " ") };
 }).sort((a, b) => a.path.localeCompare(b.path));
