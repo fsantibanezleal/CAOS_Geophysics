@@ -3,7 +3,7 @@
   "sdd_path": "docs/design/SDD.md",
   "sdd_sha256": "35564c64d65affef57ce79f55c4fedef5b71e03ee3e75fd64cb773f0d0055869",
   "assessed_revision": "693582fa8ec4c4057610e4343d2a9c2e30c21c59",
-  "assessed_at": "2026-12-28T02:38:35.195920+00:00",
+  "assessed_at": "2026-12-28T02:55:40.096823+00:00",
   "release": {
     "replacement_accepted": false,
     "class": "legacy-static",
@@ -109,7 +109,7 @@
       "id": "R-005",
       "verdict": "unresolved",
       "declared_gate": "tests/api/test_method_eligibility.py::test_contract_filtered_methods plus frontend/e2e/eligibility.spec.ts.",
-      "note": "Merged M05/M06 APIs distinguish original EDI QC, passing-screen fixed-layer inverse and flag-only gravity. Default public MT admission remains closed; end-to-end eligibility for all uploaded modalities is incomplete. The current branch adds field-specific reason paths for unavailable methods across uploaded modalities, plus local browser coverage for gravity and the actual MT EDI workbench. Five distinct MT scenarios passed across recorded invocations; the full five-case suite did not pass in one invocation, and the report retains the intermediate assertion failure. Magnetic, profile, waveform and physical-root browser paths and hosted admission remain unaccepted; R-005 remains unresolved. The current checkout adds owned synthetic magnetic-flightline and ERT eligibility paths; they were not replayed in this refresh and do not close the remaining modality or host gaps. Follow-up 2026-11-21: fresh current-source online EDI tests pass 17/17; source-valid MT replay reconciliation passes 9/9. This establishes local API/source/replay behavior only; actual ML-VPS admission remains pending, so the feature stays closed by default. A further local check adds an owner-scoped magnetic M04 candidate recipe with source-validity reason and explicit online closure; its focused API and magnetic upload regression tests pass, but M04 workflow/UI and host admission remain open.",
+      "note": "Commit 013ce250 adds actual modality-specific eligibility presentation. Six focused local browser scenarios passed across gravity, magnetic, ERT, travel-time, MT and waveform, with waveform rerun separately after an assertion fix. Host admission remains separate. Merged M05/M06 APIs distinguish original EDI QC, passing-screen fixed-layer inverse and flag-only gravity. Default public MT admission remains closed; end-to-end eligibility for all uploaded modalities is incomplete. The current branch adds field-specific reason paths for unavailable methods across uploaded modalities, plus local browser coverage for gravity and the actual MT EDI workbench. Five distinct MT scenarios passed across recorded invocations; the full five-case suite did not pass in one invocation, and the report retains the intermediate assertion failure. Magnetic, profile, waveform and physical-root browser paths and hosted admission remain unaccepted; R-005 remains unresolved. The current checkout adds owned synthetic magnetic-flightline and ERT eligibility paths; they were not replayed in this refresh and do not close the remaining modality or host gaps. Follow-up 2026-11-21: fresh current-source online EDI tests pass 17/17; source-valid MT replay reconciliation passes 9/9. This establishes local API/source/replay behavior only; actual ML-VPS admission remains pending, so the feature stays closed by default. A further local check adds an owner-scoped magnetic M04 candidate recipe with source-validity reason and explicit online closure; its focused API and magnetic upload regression tests pass, but M04 workflow/UI and host admission remain open.",
       "evidence": [
         {
           "path": "docs/design/features/project-processing-jobs/tasks.md",
@@ -184,7 +184,7 @@
       "id": "R-006",
       "verdict": "unresolved",
       "declared_gate": "tests/api/test_gravity_l2_upload.py::test_admission_memory_preflight_does_not_import_solver_engines, tests/api/test_gravity_l2_upload.py::test_uploaded_user_survey_runs_isolated_inverse_and_parameter_changes_predictions, and tests/api/test_online_mt.py::test_inverse_parameter_effect_and_independent_oracle.",
-      "note": "At source revision f1cb37ccdc493706715e29c8fbfa4a82c91e7ddf, all three declared current-source API gates passed in one fresh run (3 passed, zero failures/skips; 100.760 s). The JUnit output is bound as a measured receipt. The gates cover authored gravity execution and an independent Choclo response plus parameter-dependent MT predictions; synthetic/local evidence only. Actual-host admission remains R-017, method/data coverage remains R-008, and no field-geology acceptance follows. The current gravity API test source changed after the measured revision. The old receipts remain historical and current-source acceptance requires a fresh run.",
+      "note": "Current source reference refreshed after scoped profile bundle or eligibility UI changes; historical execution receipts retain their original revision. At source revision f1cb37ccdc493706715e29c8fbfa4a82c91e7ddf, all three declared current-source API gates passed in one fresh run (3 passed, zero failures/skips; 100.760 s). The JUnit output is bound as a measured receipt. The gates cover authored gravity execution and an independent Choclo response plus parameter-dependent MT predictions; synthetic/local evidence only. Actual-host admission remains R-017, method/data coverage remains R-008, and no field-geology acceptance follows. The current gravity API test source changed after the measured revision. The old receipts remain historical and current-source acceptance requires a fresh run.",
       "evidence": [
         {
           "path": "docs/design/features/project-processing-jobs/tasks.md",
@@ -208,7 +208,7 @@
         },
         {
           "path": "frontend/src/api/processing-contracts.ts",
-          "sha256": "96805275492309782977a9e357257066c379d7ef71f8775786d2c5305966ebfd"
+          "sha256": "df09f25adb4f3c567fde3b62466c4a93cd6fb45abd7c66c7c7a6f55c06782b5a"
         },
         {
           "path": "docs/validation/m02-frontend-workbench-2026-10-28.md",
@@ -822,7 +822,7 @@
       "id": "R-009",
       "verdict": "unresolved",
       "declared_gate": "tests/data/test_fwi_user_data.py::test_lineage_and_no_truth; tests/api/test_gravity_l2_upload.py::test_uploaded_user_survey_runs_isolated_inverse_and_parameter_changes_predictions.",
-      "note": "The corrected canonical container preserves producer identities and known synthetic truths separately from the QC-only truth-null cl061 field screen. Complete replacement user-data artifact acceptance across all methods remains incomplete. The uploaded M02 integration explicitly asserts `field_truth=null` and `model_accuracy=null` for the held-out result. It does not establish product-wide artifact truth semantics for every method. On 2026-11-02, FWI lineage/no-truth passed, and the uploaded gravity integration passed with field_truth and model_accuracy remaining null while the synthetic input was evaluated only against its independent forward oracle. These modality-specific checks do not establish product-wide truth semantics.",
+      "note": "USGS custody replay verifies 2,226 field measurements and 256 repeat groups, maximum discrepancy 2.04e-10 mGal; field truth and accuracy remain null. This is custody evidence, not field inversion acceptance. The corrected canonical container preserves producer identities and known synthetic truths separately from the QC-only truth-null cl061 field screen. Complete replacement user-data artifact acceptance across all methods remains incomplete. The uploaded M02 integration explicitly asserts `field_truth=null` and `model_accuracy=null` for the held-out result. It does not establish product-wide artifact truth semantics for every method. On 2026-11-02, FWI lineage/no-truth passed, and the uploaded gravity integration passed with field_truth and model_accuracy remaining null while the synthetic input was evaluated only against its independent forward oracle. These modality-specific checks do not establish product-wide truth semantics.",
       "evidence": [
         {
           "path": "docs/validation/fwi-canonical-import-20261003.json",
@@ -835,6 +835,10 @@
         {
           "path": "docs/validation/gravity-single-cell-kkt-2026-11-02.md",
           "sha256": "d9d068a98cbb21ef075a17fead671b40e27164a43a0199bc3360ae14462927fa"
+        },
+        {
+          "path": "docs/validation/r009-usgs-field-custody-2026-12-27.md",
+          "sha256": "36fe19546b8e70b137764485c8df981a43674ece02b35e6f6c9487e1d2fa2f0f"
         }
       ],
       "receipts": [],
@@ -849,7 +853,7 @@
       "id": "R-010",
       "verdict": "unresolved",
       "declared_gate": "tests/learning/test_split_and_benchmark.py::test_adversarial_disjoint_groups_and_matched_inputs.",
-      "note": "M13 frozen event/station-disjoint STEAD evidence/browser parity remain unchanged. M12 preserves its original failure and adds a separate dimensionally corrected CUDA checkpoint with fresh realization seeds and full CPU replay. The revised CNN still loses to its same-input classical comparator; all480 held-out and160 validation records, residual flags and limitations remain recorded. No learned advantage, field-generalization or complete product acceptance is asserted. A fresh residual-v3.1 RTX 4070 run with disjoint seed namespaces and independent CPU replay also fails its frozen joint gate: velocity and oracle travel-time ratios are 1.04368 and 1.39609; the full receipt and checkpoint remain local and unchanged. M12 now has a corrected, independently replayed nullspace-refinement experiment on fresh disjoint cohorts, with both joint-OOD aggregate ratios below one; the source residual-v3.1 checkpoint itself remains a failed comparator, and this follow-up does not establish field generalization. M13 browser parity on the complete held-out trace population remains unresolved. A bilingual M12 v1.1 notebook now validates the immutable receipt and reconstructs per-cohort paired-error summaries; this strengthens inspectability only and does not change M12/product acceptance. Follow-up 2026-11-21: the M12 feature now binds its seven scientific and pipeline requirements to adversarial-named executable tests; focused learned inversion and same-input comparison tests pass 7/7. The retained joint-cohort method verdict remains negative; no method or product acceptance change. A fresh operator-matched CUDA study passed the joint point criterion (0.97899 velocity, 0.99833 oracle time), but the paired time interval includes one and family-only time worsens. This is synthetic evidence only; no field or published-method superiority is established.",
+      "note": "The named matched-input split gate passed at 013ce250; this does not establish full learned-method acceptance. M13 frozen event/station-disjoint STEAD evidence/browser parity remain unchanged. M12 preserves its original failure and adds a separate dimensionally corrected CUDA checkpoint with fresh realization seeds and full CPU replay. The revised CNN still loses to its same-input classical comparator; all480 held-out and160 validation records, residual flags and limitations remain recorded. No learned advantage, field-generalization or complete product acceptance is asserted. A fresh residual-v3.1 RTX 4070 run with disjoint seed namespaces and independent CPU replay also fails its frozen joint gate: velocity and oracle travel-time ratios are 1.04368 and 1.39609; the full receipt and checkpoint remain local and unchanged. M12 now has a corrected, independently replayed nullspace-refinement experiment on fresh disjoint cohorts, with both joint-OOD aggregate ratios below one; the source residual-v3.1 checkpoint itself remains a failed comparator, and this follow-up does not establish field generalization. M13 browser parity on the complete held-out trace population remains unresolved. A bilingual M12 v1.1 notebook now validates the immutable receipt and reconstructs per-cohort paired-error summaries; this strengthens inspectability only and does not change M12/product acceptance. Follow-up 2026-11-21: the M12 feature now binds its seven scientific and pipeline requirements to adversarial-named executable tests; focused learned inversion and same-input comparison tests pass 7/7. The retained joint-cohort method verdict remains negative; no method or product acceptance change. A fresh operator-matched CUDA study passed the joint point criterion (0.97899 velocity, 0.99833 oracle time), but the paired time interval includes one and family-only time worsens. This is synthetic evidence only; no field or published-method superiority is established.",
       "evidence": [
         {
           "path": "data/derived/v2/models/m12-nullspace-v1_1/receipt.json",
@@ -900,7 +904,12 @@
           "sha256": "d54eea05bda6962a8b2da81c98672735c960044c612f7ac57461513d24ee2b97"
         }
       ],
-      "receipts": [],
+      "receipts": [
+        {
+          "path": "docs/validation/gates/r-010-013ce250-receipt.json",
+          "sha256": "0db46ec874acc37b27eee46bdb0b2f85949e1d03ced1eda9f29b107b73860067"
+        }
+      ],
       "historical_evidence": [
         {
           "path": "docs/design/SDD.md",
@@ -912,7 +921,7 @@
       "id": "R-011",
       "verdict": "unresolved",
       "declared_gate": "tests/api/test_job_export.py::test_adversarial_bundle_roundtrip_tamper_and_rights.",
-      "note": "Merged private raw/flag/MT bundles retain exact source and result identity. Five actual Linux MT ZIPs independently re-import on Windows; real browser exports re-import with the backend. All-method export/rights acceptance and operational durability remain incomplete. The uploaded M02 integration round-trips the result bundle with units, source identity and raw SHA-256 preserved. This closes that result path only; product-wide export and import coverage remain unresolved. The uploaded M02 integration verifies the source, units and result survive bundle export and round-trip after the independent forward and residual checks. Other method formats, rights paths and complete product export acceptance remain unresolved. On 2026-11-02, the owner export bundle round-trip, rights, units and tamper test passed. This is one flag-QC path; all-method exported-array, axis, unit, rights and provenance coverage remains unresolved.",
+      "note": "Current source reference refreshed after scoped profile bundle or eligibility UI changes; historical execution receipts retain their original revision. The named owner export/tamper gate passed at 013ce250. Profile bundle re-import now respects distinct bounded sizes and validates modality identity. Merged private raw/flag/MT bundles retain exact source and result identity. Five actual Linux MT ZIPs independently re-import on Windows; real browser exports re-import with the backend. All-method export/rights acceptance and operational durability remain incomplete. The uploaded M02 integration round-trips the result bundle with units, source identity and raw SHA-256 preserved. This closes that result path only; product-wide export and import coverage remain unresolved. The uploaded M02 integration verifies the source, units and result survive bundle export and round-trip after the independent forward and residual checks. Other method formats, rights paths and complete product export acceptance remain unresolved. On 2026-11-02, the owner export bundle round-trip, rights, units and tamper test passed. This is one flag-QC path; all-method exported-array, axis, unit, rights and provenance coverage remains unresolved.",
       "evidence": [
         {
           "path": "docs/design/features/project-raw-api/tasks.md",
@@ -928,7 +937,7 @@
         },
         {
           "path": "app/bundle.py",
-          "sha256": "dda6f2fd625b03bbd7f3458dd588d50c3b61af0141521981a05592770e1896e2"
+          "sha256": "bb0183f5d9e7e0519fe88e4a10251162dc1fa41e5b2911eabb780cf5ac9daf78"
         },
         {
           "path": "docs/validation/m02-uploaded-user-data-integration-2026-10-28.md",
@@ -939,7 +948,12 @@
           "sha256": "d9d068a98cbb21ef075a17fead671b40e27164a43a0199bc3360ae14462927fa"
         }
       ],
-      "receipts": [],
+      "receipts": [
+        {
+          "path": "docs/validation/gates/r-011-013ce250-receipt.json",
+          "sha256": "6c68df9fe14c0d878281b58646420dc91578f954abc991bd9e67e1f8b80c93c0"
+        }
+      ],
       "historical_evidence": [
         {
           "path": "tests/api/test_gravity_l2_upload.py",
@@ -977,7 +991,7 @@
       "id": "R-013",
       "verdict": "unresolved",
       "declared_gate": "frontend/e2e/selected-case-reactivity.spec.ts.",
-      "note": "Named browser reactivity tests passed for baked case/variant and FWI source controls. Supplied datasets and all physical controls remain unverified.",
+      "note": "Current source reference refreshed after scoped profile bundle or eligibility UI changes; historical execution receipts retain their original revision. Named browser reactivity tests passed for baked case/variant and FWI source controls. Supplied datasets and all physical controls remain unverified.",
       "evidence": [
         {
           "path": "docs/validation/mt-workbench-independent-review-2026-10-03.md",
@@ -989,7 +1003,7 @@
         },
         {
           "path": "frontend/src/api/processing-contracts.ts",
-          "sha256": "96805275492309782977a9e357257066c379d7ef71f8775786d2c5305966ebfd"
+          "sha256": "df09f25adb4f3c567fde3b62466c4a93cd6fb45abd7c66c7c7a6f55c06782b5a"
         },
         {
           "path": "docs/validation/m02-frontend-workbench-2026-10-28.md",
@@ -1041,7 +1055,7 @@
       "id": "R-014",
       "verdict": "unresolved",
       "declared_gate": "frontend/e2e/scientific-views.spec.ts and frontend/e2e/animation-controls.spec.ts.",
-      "note": "Named scientific-view and animation browser tests passed for FWI axes, signed scales, recorded playback and 3D-only angle controls. Full modality and supplied-result coverage remains open.",
+      "note": "Current source reference refreshed after scoped profile bundle or eligibility UI changes; historical execution receipts retain their original revision. Named scientific-view and animation browser tests passed for FWI axes, signed scales, recorded playback and 3D-only angle controls. Full modality and supplied-result coverage remains open.",
       "evidence": [
         {
           "path": "frontend/src/api/gravity-l2-contracts.ts",
@@ -1049,7 +1063,7 @@
         },
         {
           "path": "frontend/src/api/processing-contracts.ts",
-          "sha256": "96805275492309782977a9e357257066c379d7ef71f8775786d2c5305966ebfd"
+          "sha256": "df09f25adb4f3c567fde3b62466c4a93cd6fb45abd7c66c7c7a6f55c06782b5a"
         },
         {
           "path": "docs/validation/m02-frontend-workbench-2026-10-28.md",
@@ -1492,7 +1506,7 @@
       "id": "R-019",
       "verdict": "unresolved",
       "declared_gate": "frontend/e2e/phase-picker-live.spec.ts and tests/learning/test_phase_evaluation.py::test_matched_inputs_and_failed_picks and frontend/scripts/verify-phase-browser-parity.mjs.",
-      "note": "The retained 2026-10-29 CPU/WASM comparison remains same-checkpoint parity on a preselected display subset, not independent model validation or population accuracy. On 2026-10-30, the fresh product build and browser preview passed all four current phase-picker route/adversarial tests (0 failures, 0 skips); the exact dirty-worktree run is recorded at docs/validation/m13-browser-attribution-e2e-2026-10-30.json. This updates the bounded UI integration evidence only. The independent PyTorch-oracle parity and matched-input scientific evaluation are not established by that route suite; full app-route/owner acceptance, VPS release and broader product gates remain unresolved. On 2026-10-30, current-manifest same-checkpoint CPU/WASM parity passed across all 23 QC-valid display traces (max probability error 5.0664e-6, zero peak displacement); this does not establish the separate PyTorch-oracle comparison or accuracy, so R-019 remains unresolved. The current direct checkout was rebuilt and its current phase-picker browser suite passed 1/1 test on 2026-10-30; see docs/validation/m13-browser-current-e2e-2026-10-30.md. The suite is narrower than the older 4-test run and does not close independent PyTorch parity or M13 scientific accuracy; R-019 remains unresolved. On 2026-11-05 local time, a fresh npm run build and production-preview Playwright interaction passed 1/1. Browser WASM also passed all 23 QC-valid records from the actual Vite publicDir against hash-verified CPU ONNX arrays, with maximum probability error 5.0664e-6 and zero peak displacement; the one QC-rejected record was excluded. The verifier receipt and current source hashes are pinned in m13-browser-publicdir-parity-2026-11-05.json and m13-current-parity-and-lesson-2026-11-05.md. This remains same-checkpoint runtime parity, not the independent PyTorch-oracle comparison, population accuracy, owner acceptance, or release acceptance; R-019 remains unresolved. Fresh 2026-11-12 runtime parity bound to the current STEAD manifest and verifier passed for 23 preselected QC-valid traces (one rejected trace excluded): maximum CPU-ONNX/browser-WASM probability error 4.8876e-6 and zero peak displacement. This same-checkpoint receipt is runtime parity, not an independent PyTorch oracle, field accuracy or a representative accuracy cohort; R-019 remains unresolved.",
+      "note": "PyTorch execution using recovered ONNX parameters agrees with browser on 23 QC-valid held-out traces, maximum error 4.56e-6 and zero peak displacement. Original checkpoint provenance remains unverified. The retained 2026-10-29 CPU/WASM comparison remains same-checkpoint parity on a preselected display subset, not independent model validation or population accuracy. On 2026-10-30, the fresh product build and browser preview passed all four current phase-picker route/adversarial tests (0 failures, 0 skips); the exact dirty-worktree run is recorded at docs/validation/m13-browser-attribution-e2e-2026-10-30.json. This updates the bounded UI integration evidence only. The independent PyTorch-oracle parity and matched-input scientific evaluation are not established by that route suite; full app-route/owner acceptance, VPS release and broader product gates remain unresolved. On 2026-10-30, current-manifest same-checkpoint CPU/WASM parity passed across all 23 QC-valid display traces (max probability error 5.0664e-6, zero peak displacement); this does not establish the separate PyTorch-oracle comparison or accuracy, so R-019 remains unresolved. The current direct checkout was rebuilt and its current phase-picker browser suite passed 1/1 test on 2026-10-30; see docs/validation/m13-browser-current-e2e-2026-10-30.md. The suite is narrower than the older 4-test run and does not close independent PyTorch parity or M13 scientific accuracy; R-019 remains unresolved. On 2026-11-05 local time, a fresh npm run build and production-preview Playwright interaction passed 1/1. Browser WASM also passed all 23 QC-valid records from the actual Vite publicDir against hash-verified CPU ONNX arrays, with maximum probability error 5.0664e-6 and zero peak displacement; the one QC-rejected record was excluded. The verifier receipt and current source hashes are pinned in m13-browser-publicdir-parity-2026-11-05.json and m13-current-parity-and-lesson-2026-11-05.md. This remains same-checkpoint runtime parity, not the independent PyTorch-oracle comparison, population accuracy, owner acceptance, or release acceptance; R-019 remains unresolved. Fresh 2026-11-12 runtime parity bound to the current STEAD manifest and verifier passed for 23 preselected QC-valid traces (one rejected trace excluded): maximum CPU-ONNX/browser-WASM probability error 4.8876e-6 and zero peak displacement. This same-checkpoint receipt is runtime parity, not an independent PyTorch oracle, field accuracy or a representative accuracy cohort; R-019 remains unresolved.",
       "evidence": [
         {
           "path": "docs/validation/m13-browser-population-parity-2026-10-30.json",
@@ -1565,6 +1579,10 @@
         {
           "path": "data/derived/phase/browser-assets/stead/browser-parity.json",
           "sha256": "96086eb1dacfab551319c78e801be304c039a1ca70c1604368a42abc031ddb6e"
+        },
+        {
+          "path": "docs/validation/m13-torch-browser-recovered-2026-12-27.md",
+          "sha256": "93260692bcd600aaa04edbdc1ec380a1a1f99643463a17129835801635b138ef"
         }
       ],
       "receipts": []
