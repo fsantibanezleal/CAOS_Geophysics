@@ -270,21 +270,7 @@ def factors(path: Path, survey: Survey) -> tuple[object, object, object, np.ndar
     return pg, ert, data, independent_flat, topographic
 
 
-def numerical_geometric_factors_batched(pg, ert, data, *, batch_rows=32, refined_mesh=None):
-    """Use the same full-survey refined mesh and solve bounded sensor subsets.
-
-    This follows pyGIMLi 1.6.1 createGeometricFactors(numerical=True):
-    createInversionMesh, h2, p2, homogeneous calcOnly simulation, reciprocal u.
-    Only the active measurement scheme changes between simulations.
-    """
-    if type(batch_rows) is not int or not 1 <= batch_rows <= 32:
-        raise ERTError("geometric factor batch must contain 1..32 rows")
-    count = data.size()
-    if count < 1:
-        raise ERTError("empty geometric factor scheme")
-    mesh = refined_mesh
-    if mesh is None:
-        mesh = ert.createInversionMesh(data).createH2().createP2()
+def _ert_sensor_anchors(data):
     # BERT's 2.5D Fourier quadrature uses the minimum and maximum distance
     # across *all* sensors. Preserve those extrema in every subset, including
     # sensors not used by its measurement rows.
@@ -302,7 +288,42 @@ def numerical_geometric_factors_batched(pg, ert, data, *, batch_rows=32, refined
             farthest = (float(distances[hi]), (i, i+1+hi))
     if nearest[0] <= 0:
         raise ERTError("duplicate geometric factor sensors")
-    anchors = sorted(set(nearest[1] + farthest[1]))
+    return positions, sorted(set(nearest[1] + farthest[1]))
+
+
+def _ert_row_subset(pg, data, start, stop, positions, anchors):
+    subset = pg.DataContainerERT(data)
+    valid = np.zeros(data.size())
+    valid[start:stop] = 1
+    subset["valid"] = valid
+    subset.removeInvalid()
+    subset.removeUnusedSensors()
+    if subset.size() != stop-start or subset.sensorCount() > 4*(stop-start):
+        raise ERTError("ERT batch identity")
+    present = {tuple((p.x(), p.y(), p.z())) for p in subset.sensors()}
+    for i in anchors:
+        p = positions[i]
+        key = (p.x(), p.y(), p.z())
+        if key not in present:
+            subset.createSensor(p)
+            present.add(key)
+    return subset
+
+
+def numerical_geometric_factors_batched(pg, ert, data, *, batch_rows=32, refined_mesh=None):
+    """Solve bounded schemes on the same full-survey refined mesh.
+
+    Matches pyGIMLi's numerical factors using homogeneous calcOnly simulation.
+    """
+    if type(batch_rows) is not int or not 1 <= batch_rows <= 32:
+        raise ERTError("geometric factor batch must contain 1..32 rows")
+    count = data.size()
+    if count < 1:
+        raise ERTError("empty geometric factor scheme")
+    mesh = refined_mesh
+    if mesh is None:
+        mesh = ert.createInversionMesh(data).createH2().createP2()
+    positions, anchors = _ert_sensor_anchors(data)
     result = np.empty(count, dtype=float)
     from pygimli.physics.ert.ertModelling import ERTModelling
     forward = ERTModelling(sr=False, verbose=False)
@@ -310,21 +331,7 @@ def numerical_geometric_factors_batched(pg, ert, data, *, batch_rows=32, refined
     homogeneous = pg.Vector(mesh.cellCount(), 1.0)
     for start in range(0, count, batch_rows):
         stop = min(start+batch_rows, count)
-        subset = pg.DataContainerERT(data)
-        valid = np.zeros(count)
-        valid[start:stop] = 1
-        subset["valid"] = valid
-        subset.removeInvalid()
-        subset.removeUnusedSensors()
-        if subset.size() != stop-start or subset.sensorCount() > 4*(stop-start):
-            raise ERTError("geometric factor batch identity")
-        present = {tuple((p.x(), p.y(), p.z())) for p in subset.sensors()}
-        for i in anchors:
-            p = positions[i]
-            key = (p.x(), p.y(), p.z())
-            if key not in present:
-                subset.createSensor(p)
-                present.add(key)
+        subset = _ert_row_subset(pg, data, start, stop, positions, anchors)
         forward.data = subset
         if start == 0:
             forward.setMesh(mesh, ignoreRegionManager=True)
@@ -382,11 +389,67 @@ def inverse_verdict(*, engine_converged: bool, improvement: float) -> tuple[str,
     return "passed", None
 
 
+def _bounded_ert_fop(*, batch_rows=32):
+    """Bound native SR forward and sensitivity work without changing the model."""
+    if type(batch_rows) is not int or not 1 <= batch_rows <= 32:
+        raise ERTError("ERT inverse batch must contain 1..32 rows")
+    import pygimli as pg
+    from pygimli.physics.ert.ertModelling import ERTModelling
+
+    class BatchedERT(ERTModelling):
+        def _blocks(self):
+            data = self.data
+            positions, anchors = _ert_sensor_anchors(data)
+            for start in range(0, data.size(), batch_rows):
+                stop = min(start+batch_rows, data.size())
+                yield start, stop, _ert_row_subset(pg, data, start, stop, positions, anchors)
+
+        def response(self, model):
+            self.mesh()
+            full = self.data
+            result = np.empty(full.size())
+            try:
+                for start, stop, subset in self._blocks():
+                    self._core.setData(subset)
+                    block = np.asarray(self._core.response(model), dtype=float)
+                    if block.shape != (stop-start,) or not np.isfinite(block).all():
+                        raise ERTError("invalid ERT forward block")
+                    result[start:stop] = block
+            finally:
+                self._core.setData(full)
+            return pg.Vector(result)
+
+        def createJacobian(self, model):
+            self.mesh()
+            full = self.data
+            # The inversion framework still requires the assembled Jacobian.
+            # Refuse an oversized allocation before calling the native allocator.
+            if full.size() * len(model) * 8 > 512 * 1024**2:
+                raise ERTError("ERT assembled Jacobian exceeds 512 MiB budget")
+            jac = pg.Matrix(full.size(), len(model))
+            try:
+                for start, stop, subset in self._blocks():
+                    self._core.setData(subset)
+                    self._core.createJacobian(model)
+                    block = self._core.jacobian()
+                    if block.rows() != stop-start or block.cols() != len(model):
+                        raise ERTError("invalid ERT Jacobian block shape")
+                    for i in range(stop-start):
+                        jac.setRow(start+i, block.row(i))
+            finally:
+                self._core.setData(full)
+            self.setJacobian(jac)
+            self._batch_jacobian = jac
+            self.jacobian = lambda: self._batch_jacobian
+
+    forward = BatchedERT(sr=True, verbose=False)
+    forward._core.setThreadCount(1)
+    return forward
+
+
 def _bounded_ert_manager(ert, data):
-    """Limit native workers independently of the global OpenMP setting."""
-    manager = ert.ERTManager(data, sr=True)
-    manager.fop._core.setThreadCount(1)
-    return manager
+    """Use bounded native workers and measurement blocks for the SR inverse."""
+    return ert.ERTManager(data, fop=_bounded_ert_fop(), sr=True)
 
 
 def _sensitivity_variant(ert, train, full, held: np.ndarray, observed: np.ndarray,

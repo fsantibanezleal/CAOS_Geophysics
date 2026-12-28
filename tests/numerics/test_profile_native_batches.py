@@ -71,16 +71,41 @@ class GeometricFactorBatches(unittest.TestCase):
         data["err"] = np.full(len(rows), 0.03)
         mesh = native.createInversionMesh(data)
         results = []
-        for manager in (native.ERTManager(data.copy(), sr=True),
-                        ert._bounded_ert_manager(native, data.copy())):
+        reference = native.ERTManager(data.copy(), sr=True)
+        bounded = native.ERTManager(data.copy(), fop=ert._bounded_ert_fop(batch_rows=4))
+        for manager in (reference, bounded):
             manager.fop._core.setThreadCount(1)
             model = np.asarray(manager.invert(data.copy(), mesh=pg.Mesh(mesh),
                 maxIter=2, lam=20., verbose=False))
+            if manager is bounded:
+                self.assertTrue(hasattr(manager.fop, "_batch_jacobian"))
             results.append((model.copy(), np.asarray(manager.inv.response).copy(),
                             np.asarray(manager.coverage()).copy(),
                             np.asarray(manager.fop.jacobian()).copy()))
-        for reference, actual in zip(results[0], results[1]):
-            np.testing.assert_allclose(actual, reference, rtol=1e-8, atol=1e-10)
+        # Batching changes sparse factorization ordering. The inversion's
+        # existing repeat contract allows 2% on model and prediction.
+        np.testing.assert_allclose(results[1][0], results[0][0], rtol=2e-5, atol=1e-6)
+        np.testing.assert_allclose(results[1][1], results[0][1], rtol=3e-6, atol=1e-8)
+        np.testing.assert_allclose(results[1][2], results[0][2], rtol=1e-3, atol=1e-5)
+        model = reference.inv.model
+        expected = np.asarray(reference.fop.response(model)).copy()
+        actual = np.asarray(bounded.fop.response(model))
+        np.testing.assert_allclose(actual, expected, rtol=3e-6, atol=1e-8)
+        reference.fop.createJacobian(model)
+        bounded.fop.createJacobian(model)
+        np.testing.assert_allclose(np.asarray(bounded.fop.jacobian()),
+                                   np.asarray(reference.fop.jacobian()), rtol=1e-7, atol=1e-10)
+        partial = data.copy()
+        partial["valid"] = np.asarray([i % 2 == 0 for i in range(data.size())], dtype=float)
+        partial.removeInvalid()
+        for manager in (reference, bounded):
+            manager.fop.setData(partial.copy())
+        np.testing.assert_allclose(np.asarray(bounded.fop.response(model)),
+                                   np.asarray(reference.fop.response(model)), rtol=3e-6, atol=1e-8)
+        for manager in (reference, bounded):
+            manager.fop.setData(data.copy())
+        np.testing.assert_allclose(np.asarray(bounded.fop.response(model)), expected,
+                                   rtol=3e-6, atol=1e-8)
 
 
 if __name__ == "__main__":
