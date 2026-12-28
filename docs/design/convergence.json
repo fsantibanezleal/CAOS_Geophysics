@@ -1,9 +1,9 @@
 {
   "schema": "geophysics.sdd-convergence/v1",
   "sdd_path": "docs/design/SDD.md",
-  "sdd_sha256": "35564c64d65affef57ce79f55c4fedef5b71e03ee3e75fd64cb773f0d0055869",
-  "assessed_revision": "693582fa8ec4c4057610e4343d2a9c2e30c21c59",
-  "assessed_at": "2026-12-28T04:43:03.142116+00:00",
+  "sdd_sha256": "1441910a08ac7b2039895d6e6ae86ae123d420faef62e3b6fac94e2155a5ee01",
+  "assessed_revision": "f026e97a16d44371076f822933e006e0eaa1fe6d",
+  "assessed_at": "2026-12-28T08:12:56.769442+00:00",
   "release": {
     "replacement_accepted": false,
     "class": "legacy-static",
@@ -765,15 +765,15 @@
         },
         {
           "path": "frontend/e2e/velocity-browser-calculator.spec.ts",
-          "sha256": "8cb72fe3d437c7ddcd34e583f57602c2600f63d04515e81ec06f8b2758867831"
+          "sha256": "ee5c6c0be228ccbb4509639b8f45b6212f3d1e21e5b4a9a63ca925b83b3555df"
         },
         {
           "path": "docs/design/features/velocity-user-data/requirements.md",
-          "sha256": "e8f6b8f7c238bb22fcc50d7a46832c81b40395945468fa634102895def4dcd14"
+          "sha256": "b0510e7a2d827fa896815d4e8ab1055aedcdf0d6b9846ab51ffe75e7aef58775"
         },
         {
           "path": "docs/design/features/velocity-user-data/validation.md",
-          "sha256": "a16302428b61fcaa8bb129e56e77bf97b985883d8aa087007f3dfea65bebe941"
+          "sha256": "e93c117ee567db0f6384c4d1793dc77211b4e037333b3773a7f887b491f9d083"
         },
         {
           "path": "docs/validation/m01-native-http-custody-local.md",
@@ -1028,7 +1028,7 @@
       "id": "R-012",
       "verdict": "pass",
       "declared_gate": "frontend/e2e/routes-shell.spec.ts plus scripts/check_single_origin.py::main.",
-      "note": "Six shared-shell routes, bilingual architecture and shared tokens plus single-origin source policy passed locally at the assessed revision. Live deployment remains separate.",
+      "note": "Current local browser/source policy gates passed at f026e97a. The six-route matrix covers EN/ES, light/dark, desktop/phone and reduced motion. This does not establish live host or scientific acceptance.",
       "evidence": [
         {
           "path": "docs/validation/pages-withdrawal-2026-10-03.md",
@@ -1037,16 +1037,20 @@
         {
           "path": "docs/validation/r012-r013-e2c4f842-results.json",
           "sha256": "360b2db0a7faf082288120147414402d0f29cc71e8ed6425805811d89a46acad"
+        },
+        {
+          "path": "docs/validation/browser-gates-f026e97a.json",
+          "sha256": "3942cca11704ae14809f087b01a168d1ac46ad8e8e2c462d9283c550555690b2"
         }
       ],
       "receipts": [
         {
-          "path": "docs/validation/gates/routes-693582fa.json",
-          "sha256": "30b95fee7816fc0044392567270cac6b6f6867fc18b79f07c63205589ed93dc6"
+          "path": "docs/validation/gates/r-012-f026e97a-0.json",
+          "sha256": "6d2137db19d4159baba2a6bc7e62994e9519716e7c72cb0a792410f5f129d714"
         },
         {
-          "path": "docs/validation/gates/origin-693582fa.json",
-          "sha256": "c46d3810e76587706cbdb5e4a51279d9347769e317d29ad51ecf2c2a3eaa2b18"
+          "path": "docs/validation/gates/r-012-f026e97a-1.json",
+          "sha256": "473344ec66c5466c7b7d7ff7ab5cd08a0a9c5741bee15ea41c114816926dad6d"
         }
       ]
     },
@@ -1186,7 +1190,7 @@
       "id": "R-015",
       "verdict": "pass",
       "declared_gate": "frontend/e2e/visual-matrix.spec.ts::fit_and_pointer_navigation.",
-      "note": "Named pointer/layout browser matrix passed locally in EN/ES, light/dark, desktop/phone and reduced/no-preference motion across six routes and architecture. Live host acceptance remains separate.",
+      "note": "Current local browser/source policy gates passed at f026e97a. The six-route matrix covers EN/ES, light/dark, desktop/phone and reduced motion. This does not establish live host or scientific acceptance.",
       "evidence": [
         {
           "path": "docs/validation/shell-gate-20261025.json",
@@ -1231,12 +1235,16 @@
         {
           "path": "docs/validation/r015-playwright-report-head-30a2969-2026-11-12.json",
           "sha256": "459f1b10e4b39c6265d23532bacc3d2b4db131872a2a92eea26b02f28eff543e"
+        },
+        {
+          "path": "docs/validation/browser-gates-f026e97a.json",
+          "sha256": "3942cca11704ae14809f087b01a168d1ac46ad8e8e2c462d9283c550555690b2"
         }
       ],
       "receipts": [
         {
-          "path": "docs/validation/gates/visual-matrix-693582fa.json",
-          "sha256": "418514710316fbdca932c37beb6f031ca923d8403b9313bed02f5bbb0871185c"
+          "path": "docs/validation/gates/r-015-f026e97a-0.json",
+          "sha256": "9882ccab410eec37522aec64cff3a5a96bee83e5a5d41921c66aa86b524042fc"
         }
       ]
     },
@@ -1304,11 +1312,11 @@
         },
         {
           "path": "docs/validation/source-content-coverage.json",
-          "sha256": "0bb0c5ea3e035bdab6bd0ca2e5d0c5640724246d405d68288e9f8c69c2ba8db3"
+          "sha256": "ee6d09106e55b4eb33e79d786e7c1d0ba81d3a06dae92ab9b12858a67f598683"
         },
         {
           "path": "docs/validation/source-to-content-review.md",
-          "sha256": "890f7e7aa62c9cc1e7e003280a94d6d8e85f10558c2f6030f0ea19371fa9a864"
+          "sha256": "b5c4a0642f03c0c7b3ce2120d9da91f4df448626fed03ea9359b56843baea370"
         },
         {
           "path": "docs/wiki/README.md",
@@ -1496,7 +1504,7 @@
       "id": "R-018",
       "verdict": "unresolved",
       "declared_gate": "scripts/check_sdd_convergence.py::main and docs/design/convergence.json.",
-      "note": "On 2026-12-12 at source revision f1cb37ccdc493706715e29c8fbfa4a82c91e7ddf, the fresh structural convergence checker passed after current host evidence was added. Current counts remain 3 passed, 15 unresolved and 1 failed; R-008 and all unresolved release gates remain open. This is ledger integrity only, not scientific or deployment acceptance. The current source and evidence inventory changed after that assessment. A new measured structural receipt is required.",
+      "note": "The current ledger structure and named browser gates were checked after the lineage, velocity and course changes. Local browser evidence at f026e97a covers four route/reactivity and 23 scientific/layout tests, including 16 visual modes. Two requirements pass, one fails and sixteen remain unresolved. Structural validity does not establish scientific or host acceptance.",
       "evidence": [
         {
           "path": "docs/validation/m03-browser-resource-profile-2026-10-27.json",
