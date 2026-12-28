@@ -34,6 +34,10 @@ for (const language of ["en", "es"] as const) {
     await expect(library.getByRole("alert")).toHaveCount(0);
     await expect(library.locator("pre code").first()).toBeVisible({ timeout: 20_000 });
     await expect(library.getByRole("alert")).toHaveCount(0);
+    await expect(page).toHaveURL(/lesson=/);
+    const selectedPath = await library.locator("article").getAttribute("data-notebook-path");
+    await page.reload();
+    await expect(library.locator("article")).toHaveAttribute("data-notebook-path", selectedPath!);
   });
 }
 for (const language of ["en", "es"] as const) {

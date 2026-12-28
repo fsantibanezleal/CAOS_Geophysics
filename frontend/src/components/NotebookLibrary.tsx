@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router";
 import { useShellLang } from "@fasl-work/caos-app-shell";
 import coverage from "../../../docs/validation/source-content-coverage.json";
 import { WikiBody } from "./MethodsWiki";
@@ -16,11 +17,17 @@ const text = (value?: string[] | string) => Array.isArray(value) ? value.join(""
 export function NotebookLibrary() {
   const es = useShellLang() === "es";
   const t = (en: string, sp: string) => es ? sp : en;
-  const [selected, setSelected] = useState(coverage.notebooks[0].en);
+  const [params, setParams] = useSearchParams();
+  const selected = params.get("lesson") ?? coverage.notebooks[0].en;
   const [query, setQuery] = useState("");
   const [notebook, setNotebook] = useState<Notebook | null>(null);
   const [failed, setFailed] = useState(false);
   const entry = coverage.notebooks.find(item => item.en === selected) ?? coverage.notebooks[0];
+  const select = (lesson: string) => {
+    const next = new URLSearchParams(params);
+    next.set("lesson", lesson);
+    setParams(next, { replace: true });
+  };
   const path = es ? entry.es : entry.en;
   useEffect(() => {
     let active = true;
@@ -44,8 +51,8 @@ export function NotebookLibrary() {
       <input type="search" className="select" value={query} onChange={e => setQuery(e.target.value)} />
     </label>
     <label className="select-control"><span>{t("Notebook", "Cuaderno")}</span>
-      <select className="select" value={selected} onChange={e => setSelected(e.target.value)}>
-        {!matches.some(item => item.en === selected) && <option value={selected}>{entry.title}</option>}
+      <select className="select" value={entry.en} onChange={e => select(e.target.value)}>
+        {!matches.some(item => item.en === entry.en) && <option value={entry.en}>{entry.title}</option>}
         {matches.map(item => <option key={item.en} value={item.en}>{item.title}</option>)}
       </select>
     </label>
