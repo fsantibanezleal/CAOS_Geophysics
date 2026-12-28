@@ -8,6 +8,7 @@ import pytest
 
 import truxton_gravity_qc as qc
 from sources import acquire_source, load_ledger
+from scripts.acquire_truxton_gravity import BASE, MEMBERS
 
 ROOT = Path(__file__).resolve().parents[2]
 ASSET = ROOT / "data/derived/field/truxton/browser.json"
@@ -22,9 +23,13 @@ def test_enu_reference_and_height_axis():
 
 def test_catalogue_binds_both_originals():
     ledger = load_ledger()
-    for key, size, digest in (("usgs-truxton-gravity", 20903, qc.source.CSV_SHA),
-                              ("usgs-truxton-gravity-metadata", 19150, qc.source.XML_SHA)):
+    for (key, size, digest), (_, member_size, member_digest, query) in zip(
+        (("usgs-truxton-gravity", 20903, qc.source.CSV_SHA),
+         ("usgs-truxton-gravity-metadata", 19150, qc.source.XML_SHA)), MEMBERS, strict=True
+    ):
         record = ledger[key]
+        assert (size, digest) == (member_size, member_digest)
+        assert record["object_url"] == BASE + query
         assert record["expected_bytes"] == size and record["sha256"] == digest
         assert record["rights_decision"] == "mirror" and "CC0" in record["rights_statement"]
         assert record["acquisition"] == "manual"
