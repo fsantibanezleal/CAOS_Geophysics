@@ -1,7 +1,8 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useShellLang } from "@fasl-work/caos-app-shell";
 import ledger from "../../../data/source-ledger.json";
 import { sourceRightsEs } from "../source-rights-es";
+import { BROWSER_SOURCE_LIMIT, verifyLocalSource, type SourceVerification } from "../lib/source-verification";
 
 type Source = {
   source_id: string;
@@ -47,6 +48,38 @@ function byteLabel(value: number, spanish: boolean) {
   const unit = scale === 1_000_000_000 ? "GB" : scale === 1_000_000 ? "MB" : scale === 1_000 ? "kB" : "B";
   const human = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(value / scale);
   return `${exact} B · ${human} ${unit}`;
+}
+
+function LocalSourceCheck({ item, spanish }: { item: Source; spanish: boolean }) {
+  const [result, setResult] = useState<SourceVerification | "checking" | "error" | null>(null);
+  const generation = useRef(0);
+  useEffect(() => () => { generation.current++; }, []);
+  const labels: Record<SourceVerification | "checking" | "error", [string, string]> = {
+    verified: ["Size and SHA-256 match the pinned source.", "Tamaño y SHA-256 coinciden con la fuente fijada."],
+    size_mismatch: ["File size differs from the pinned source.", "El tamaño difiere de la fuente fijada."],
+    hash_mismatch: ["SHA-256 differs from the pinned source.", "El SHA-256 difiere de la fuente fijada."],
+    unsupported: ["This source cannot be checked in the browser.", "Esta fuente no se puede verificar en el navegador."],
+    checking: ["Checking local bytes…", "Verificando bytes locales…"],
+    error: ["Local verification failed. Select the file again.", "Falló la verificación local. Seleccione el archivo nuevamente."],
+  };
+  if (!item.sha256 || !item.expected_bytes || item.expected_bytes > BROWSER_SOURCE_LIMIT) return null;
+  return <details>
+    <summary>{text("Verify a local original", "Verificar un original local", spanish)}</summary>
+    <p>{text("The file stays in this browser. This checks byte identity only.", "El archivo permanece en este navegador. Solo se verifica la identidad de los bytes.", spanish)}</p>
+    <label className="select-control"><span>{text("Select original file", "Seleccionar archivo original", spanish)}</span>
+      <input type="file" className="select" onChange={async event => {
+        const current = ++generation.current;
+        const file = event.currentTarget.files?.[0];
+        setResult(file ? "checking" : null);
+        if (!file) return;
+        try {
+          const outcome = await verifyLocalSource(file, item);
+          if (generation.current === current) setResult(outcome);
+        } catch { if (generation.current === current) setResult("error"); }
+      }} />
+    </label>
+    {result && <p role="status">{labels[result][spanish ? 1 : 0]}</p>}
+  </details>;
 }
 
 export function SourceLibrary() {
@@ -115,6 +148,7 @@ export function SourceLibrary() {
             {spanish && <details><summary>Declaración original</summary><p lang="en" translate="no">{item.rights_statement}</p></details>}
           </td>
           <td>{item.sha256 ? <><span>{text("Pinned source SHA-256", "SHA-256 fijado de la fuente", spanish)}</span><br /><code>{item.sha256}</code></> : item.acquisition === "generated" ? text("No external source bytes", "Sin bytes de fuente externa", spanish) : text("No locally pinned bytes or digest", "Bytes y hash sin fijar localmente", spanish)}<br />
+            <LocalSourceCheck item={item} spanish={spanish} />
             {item.acquisition === "fetch"
               ? <span>{text("Local acquisition: ", "Adquisición local: ", spanish)}<code>data-pipeline/acquire.py --source-id {item.source_id}</code></span>
               : item.acquisition === "manual"
