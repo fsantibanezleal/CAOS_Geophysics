@@ -8,7 +8,7 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "data-pipeline"))
 from fwi_user_data import (SCHEMA, SHAPE, SOURCES, admit, canonical, digest, exclusive,
                            external, read_regular, receiver_coordinates, validate_request)
-from segy_fwi_conversion import convert
+from segy_fwi_conversion import bind_receipt, convert
 
 
 def main(argv=None):
@@ -63,10 +63,7 @@ def main(argv=None):
                            "iterations_per_stage": args.iterations_per_stage}}
         raw = canonical(request)
         validate_request(raw)
-        receipt["request_sha256"] = digest(raw)
-        receipt["initial_sha256"] = digest(initial)
-        receipt["conversion_source_sha256"] = digest((Path(__file__).resolve().parents[1] /
-                                                     "data-pipeline/segy_fwi_conversion.py").read_bytes())
+        receipt = bind_receipt(receipt, request=raw, initial=initial)
         output.mkdir()
         folder = output / "input"
         folder.mkdir()

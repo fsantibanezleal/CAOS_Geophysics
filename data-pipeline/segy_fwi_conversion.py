@@ -4,12 +4,22 @@ SEG-Y horizontal coordinates do not establish depth, source signature or amplitu
 calibration. These are operator declarations, never inferred from the file.
 """
 import hashlib
+from pathlib import Path
 import struct
 
 from fwi_user_data import receiver_coordinates
 from segy_profile_qc import inspect
 
 SOURCES_X = (300, 800, 1275)
+
+
+def bind_receipt(receipt, *, request, initial):
+    """Bind the prepared request and independent starting model to the conversion."""
+    source = Path(__file__).resolve()
+    return {**receipt, "request_sha256": hashlib.sha256(request).hexdigest(),
+            "initial_sha256": hashlib.sha256(initial).hexdigest(),
+            "conversion_source_sha256": hashlib.sha256(source.read_bytes()).hexdigest(),
+            "trace_reader_sha256": hashlib.sha256(source.with_name("segy_profile_qc.py").read_bytes()).hexdigest()}
 
 
 def convert(path, *, sha256, receivers, samples, coordinate_scalar,
