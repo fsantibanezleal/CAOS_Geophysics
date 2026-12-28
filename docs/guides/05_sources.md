@@ -1,5 +1,17 @@
 # Acquire and inspect external sources locally
 
+## Check source links
+
+Run `python scripts/check_source_links.py --network` to check the reviewed
+catalogue's provider and object URLs. Add `--source-id SOURCE_ID` to restrict
+the request. The checker uses HEAD with a bounded range GET fallback, follows
+only credential-free HTTPS redirects and limits concurrent requests to three.
+It does not download or verify dataset contents. A reachable response does not
+prove that the provider returned the expected bytes or granted redistribution.
+The catalogue displays the dated [link observations](../validation/source-link-reachability.json)
+only for matching source IDs and URLs. Verify pinned bytes separately through
+the acquisition procedure.
+
 ## Dynamic source candidates: SCEDC and OpenFWI
 
 ### SCEDC waveform and station services

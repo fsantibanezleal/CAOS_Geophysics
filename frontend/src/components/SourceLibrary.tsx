@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useShellLang } from "@fasl-work/caos-app-shell";
 import ledger from "../../../data/source-ledger.json";
+import linkAudit from "../../../docs/validation/source-link-reachability.json";
 import { sourceRightsEs } from "../source-rights-es";
 import { BROWSER_SOURCE_LIMIT, verifyLocalSource, type SourceVerification } from "../lib/source-verification";
 import { VerifiedSourceDownload } from "./VerifiedSourceDownload";
@@ -29,6 +30,11 @@ type Source = {
 };
 
 const sources = (ledger as { sources: Source[] }).sources;
+type LinkObservation = { source_id: string; field: string; state: string; http_status?: number; url: string };
+const linkObservations = [...linkAudit.links, ...linkAudit.follow_up.flatMap(run => run.links)] as LinkObservation[];
+function linkObservation(id: string, field: string, url: string) {
+  return linkObservations.filter(row => row.source_id === id && row.field === field && row.url === url).at(-1);
+}
 const text = (en: string, es: string, spanish: boolean) => spanish ? es : en;
 const rightsLabels = {
   mirror: ["Redistribution permitted", "Redistribución permitida"],
@@ -141,6 +147,15 @@ export function SourceLibrary() {
             )}</ul></details> : null}
             <p><a href={item.provider_url} target="_blank" rel="noreferrer">{text("Provider record", "Registro del proveedor", spanish)}</a>
               {item.object_url && <> · <a href={item.object_url} target="_blank" rel="noreferrer">{spanish ? item.object_label_es ?? "Archivo fuente" : item.object_label ?? "Source file"}</a></>}</p>
+            <details><summary>{text("Link reachability evidence", "Evidencia de acceso a enlaces", spanish)}</summary>
+              {[ ["provider_url", item.provider_url], ["object_url", item.object_url] ].map(([field, url]) => {
+                if (!url) return null;
+                const observation = linkObservation(item.source_id, field!, url);
+                return <p key={field}>{field === "provider_url" ? text("Provider", "Proveedor", spanish) : text("Object", "Objeto", spanish)} · {observation?.state === "reachable"
+                  ? text("HTTP reachable", "HTTP accesible", spanish) : text("Unconfirmed", "Sin confirmar", spanish)}{observation?.http_status ? ` · HTTP ${observation.http_status}` : ""}</p>;
+              })}
+              <p>{text("Recorded link check only. Download and verify the pinned hash to establish byte identity.", "Solo se registró el acceso al enlace. Descargue y verifique el hash fijado para establecer la identidad de bytes.", spanish)} · {linkAudit.checked_at_utc}</p>
+            </details>
           </th>
           <td>{item.format}<br />{item.expected_bytes ? byteLabel(item.expected_bytes, spanish) : item.acquisition === "generated" ? text("Generated locally", "Generado localmente", spanish) : spanish ? item.size_summary_es ?? item.size_summary ?? text("No fixed object size", "Sin tamaño fijo de objeto", spanish) : item.size_summary ?? text("No fixed object size", "Sin tamaño fijo de objeto", spanish)}
             {item.data_size_note && <details><summary>{text("Size and retrieval notes", "Notas de tamaño y recuperación", spanish)}</summary><p>{item.data_size_note}</p></details>}</td>
