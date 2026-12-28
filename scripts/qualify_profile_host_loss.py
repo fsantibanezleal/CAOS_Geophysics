@@ -23,6 +23,7 @@ LOSS_RECEIPT = EVIDENCE/'control-5029b2fc-loss-6fcb77f609f9.json'
 LOSS_SHA = '722ef80af2488b706795419eaaab805363c80dda476d799eec16c49d02a74e50'
 LOST_JOB = 'c65ba95a-0b90-4f2a-9178-47731d9a09d7'
 INTERRUPTED_JOB = 'e10789ad-6f03-4d86-a1ce-f3691e7d26a5'
+PHASE = 'startup'
 
 
 def require(value):
@@ -77,20 +78,24 @@ def process_identity(pid, job):
 
 
 def intervene(job, mode):
+    global PHASE
     require(valid_id(job) and mode in ('guardian', 'launcher', 'child'))
     service = 'geophysics-profile-' + job + '.service'
     scope = 'geophysics-profile-guardian-' + job + '.scope'
     deadline = time.monotonic() + 90
     while time.monotonic() < deadline:
+        PHASE = 'manager_observation'
         science, guardian = show(service), show(scope)
         group = '/system.slice/' + scope
         if science.get('MainPID', '0') != '0' and guardian.get('ActiveState') == 'active' and guardian.get('ControlGroup') == group:
             try:
+                PHASE = 'science_cwd'
                 pid = int(science['MainPID'])
                 if os.readlink(f'/proc/{pid}/cwd') != str(CUSTODY/job/'scratch'):
                     time.sleep(.1)
                     continue
                 if mode == 'child':
+                    PHASE = 'child_identity'
                     fd = os.pidfd_open(pid)
                     try:
                         args = Path(f'/proc/{pid}/cmdline').read_bytes().rstrip(b'\0').split(b'\0')
@@ -101,6 +106,7 @@ def intervene(job, mode):
                                 re.search(rf'^Uid:\s+{uid}\s+{uid}\s+{uid}\s+{uid}$', status, re.M) and
                                 re.search(r'^NoNewPrivs:\s+1$', status, re.M) and
                                 not select.select([fd], [], [], 0)[0] and show(service)['MainPID'] == str(pid))
+                        PHASE = 'child_signal'
                         signal.pidfd_send_signal(fd, signal.SIGKILL)
                     finally:
                         os.close(fd)
@@ -259,11 +265,14 @@ def root(overlay, recovery_only=False, child_only=False, interrupted=False):
                 records.append(dict(mode='interrupted_incomplete_recovery' if interrupted else 'launcher_incomplete_recovery', job_id=job, recovered=True,
                                     receipt_sha256=sha(receipt)))
                 continue
+            global PHASE
+            PHASE = 'worker_event'
             require(select.select([child.stdout], [], [], 60)[0])
             first = json.loads(child.stdout.readline())
             require(first['event'] == 'job' and valid_id(first['job_id']))
             job = first['job_id']
             intervene(job, mode)
+            PHASE = 'worker_completion'
             out, err = child.communicate(timeout=90)
             require(child.returncode == 0 and len(out) < 4096 and len(err) < 8192)
             done = json.loads(out)
@@ -303,5 +312,5 @@ if __name__ == '__main__':
         else:
             worker(args.overlay)
     except Exception:
-        print('profile_loss_probe_refused', file=sys.stderr, flush=True)
+        print('profile_loss_probe_refused:'+PHASE, file=sys.stderr, flush=True)
         raise SystemExit(2) from None
