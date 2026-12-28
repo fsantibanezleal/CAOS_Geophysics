@@ -10,6 +10,19 @@ const finite = (v: unknown): v is number => typeof v === "number" && Number.isFi
 const vector = (v: unknown, n: number): v is number[] =>
   Array.isArray(v) && v.length === n && v.every(finite);
 
+const nonnegative = (v: unknown): v is number => finite(v) && v >= 0;
+
+function comparison(v: unknown, layers: number) {
+  if (!record(v) || !vector(v.initial_ohm_m, layers) || !vector(v.model_ohm_m, layers) ||
+      v.initial_ohm_m.some(n => n <= 0) || v.model_ohm_m.some(n => n < 1 || n > 6000) ||
+      !nonnegative(v.training_objective) || !nonnegative(v.training_component_wrms) ||
+      !nonnegative(v.heldout_component_wrms) || typeof v.solver_success !== "boolean" ||
+      typeof v.stop_reason !== "string") throw new Error("Invalid inverse comparison.");
+  return { initial: v.initial_ohm_m, model: v.model_ohm_m, objective: v.training_objective,
+    training: v.training_component_wrms, heldout: v.heldout_component_wrms,
+    success: v.solver_success, stopReason: v.stop_reason };
+}
+
 type Controls = {
   layers: "1" | "2"; thickness: string; first: string; second: string;
   beta: string; samples: string; seed: string;
@@ -72,12 +85,24 @@ export function mtInverseDisplay(value: unknown, params: MtLocalInverseParameter
       typeof inverse.solver.success !== "boolean" || typeof inverse.solver.stop_reason !== "string" ||
       typeof inverse.identifiability.status !== "string" || typeof inverse.uncertainty.status !== "string" ||
       !Array.isArray(protocol.training_mask) || protocol.training_mask.length !== f.length ||
-      !protocol.training_mask.every(v => typeof v === "boolean")) return invalid();
+      !protocol.training_mask.every((v, i) => v === (i % 5 !== 4))) return invalid();
   const u = inverse.uncertainty;
   const other = protocol.other_component_check;
-  if (!record(other) || other.used_for_selection !== false ||
+  if (!record(other) || other.component !== "sign-corrected Zyx" || other.used_for_selection !== false ||
       !finite(other.training_wrms) || other.training_wrms < 0 ||
-      !finite(other.withheld_wrms) || other.withheld_wrms < 0) return invalid();
+      !finite(other.withheld_wrms) || other.withheld_wrms < 0 ||
+      !vector(other.real_residual_sigma, f.length) || !vector(other.imag_residual_sigma, f.length)) return invalid();
+  const alternateBeta = params.beta === 0 ? 0.01 : params.beta <= 0.1 ? params.beta * 10 : params.beta / 10;
+  const beta = protocol.beta_sensitivity, thickness = protocol.thickness_sensitivity;
+  if (protocol.component !== "xy" || !record(beta) || beta.beta !== alternateBeta ||
+      !Array.isArray(thickness) || thickness.length !== (params.thickness_m.length ? 2 : 0)) return invalid();
+  const baseline = comparison(protocol.halfspace_baseline, 1);
+  const betaComparison = comparison(beta, params.initial_ohm_m.length);
+  const thicknessComparisons = thickness.map((entry, i) => {
+    const expected = params.thickness_m.map(h => h * (i === 0 ? 0.8 : 1.2));
+    if (!record(entry) || !sameVector(entry.thickness_m, expected)) return invalid();
+    return { thickness: expected, ...comparison(entry, params.initial_ohm_m.length) };
+  });
   const validCount = (v: unknown): v is number => finite(v) && Number.isInteger(v) && v >= 0;
   if (!["computed", "incomplete"].includes(String(u.status)) ||
       !validCount(u.requested) || u.requested !== params.bootstrap_samples ||
@@ -99,10 +124,60 @@ export function mtInverseDisplay(value: unknown, params: MtLocalInverseParameter
     withheldWrms: inverse.metrics.withheld_component_wrms, success: inverse.solver.success,
     stopReason: inverse.solver.stop_reason, identifiability: inverse.identifiability.status,
     uncertainty: String(u.status), sha256: expectedHash,
-    otherComponent: { training: other.training_wrms, withheld: other.withheld_wrms },
+    otherComponent: { training: other.training_wrms, withheld: other.withheld_wrms,
+      realResidual: other.real_residual_sigma, imagResidual: other.imag_residual_sigma },
+    comparisons: { baseline, beta: { value: alternateBeta, ...betaComparison }, thickness: thicknessComparisons },
     bootstrap: { requested: u.requested, completed: u.completed, confidence: u.confidence,
       interval: hasInterval ? { lower: u.lower as number[], upper: u.upper as number[] } : null },
   };
+}
+
+/** Compare only scores from the same frequency partition. Zyx never selects the fit. */
+export function MtInverseEvaluation({ result, es }: { result: ReturnType<typeof mtInverseDisplay>; es: boolean }) {
+  const t = (en: string, sp: string) => es ? sp : en;
+  const fmt = (n: number) => formatNumber(n, es ? "es-CL" : "en-US", { maximumFractionDigits: 5 });
+  const { baseline, beta, thickness } = result.comparisons;
+  const rows = [
+    { label: t("Selected Zxy fit", "Ajuste Zxy seleccionado"), training: result.activeWrms,
+      heldout: result.withheldWrms, success: result.success, stopReason: result.stopReason, model: result.model },
+    { label: t("Halfspace control", "Control de semiespacio"), ...baseline },
+    { label: `β = ${fmt(beta.value)}`, ...beta },
+    ...thickness.map(v => ({ label: `h = ${v.thickness.map(fmt).join(" / ")} m`, ...v })),
+  ];
+  const scoreRows = [
+    { component: "Zxy", training: result.activeWrms, heldout: result.withheldWrms,
+      role: t("Fitted component", "Componente ajustado") },
+    { component: "Zyx", training: result.otherComponent.training, heldout: result.otherComponent.withheld,
+      role: t("Sign-corrected independent check", "Control independiente con signo corregido") },
+  ];
+  const maxHeldout = Math.max(...scoreRows.map(v => v.heldout));
+  const maxControlHeldout = Math.max(...rows.map(v => v.heldout));
+  const bar = (value: number, maximum: number) => <span aria-hidden="true" style={{ display: "inline-block", width: "6rem" }}>
+    <span style={{ display: "block", height: "0.5rem", background: "currentColor",
+      width: `${maximum ? 100 * value / maximum : 0}%` }}/></span>;
+  return <section aria-label={t("Evaluation and sensitivity", "Evaluación y sensibilidad")}>
+    <h3>{t("Baseline and sensitivity", "Control y sensibilidad")}</h3>
+    <p>{t("Each control refits Zxy on the same training frequencies. β and thickness controls change one setting at a time. Compare heldout WRMS, not objectives across different settings.",
+      "Cada control reajusta Zxy en las mismas frecuencias de entrenamiento. Los controles de β y espesor cambian una opción a la vez. Compare el WRMS reservado, no los objetivos entre configuraciones distintas.")}</p>
+    <p>{t("Heldout bars share the maximum WRMS in this table.", "Las barras de reserva comparten el WRMS máximo de esta tabla.")}</p>
+    <table><thead><tr><th>{t("Run", "Ejecución")}</th><th>ρ [Ω m]</th>
+      <th>{t("Training WRMS", "WRMS entrenamiento")}</th><th>{t("Heldout WRMS", "WRMS reserva")}</th>
+      <th>{t("Solver / stop", "Solver / parada")}</th></tr></thead>
+      <tbody>{rows.map((r, i) => <tr key={i}><th scope="row">{r.label}</th>
+        <td>{r.model.map(fmt).join(" / ")}</td><td>{fmt(r.training)}</td><td>{fmt(r.heldout)} {bar(r.heldout, maxControlHeldout)}</td>
+        <td>{r.success ? t("Converged", "Convergió") : t("Failed", "Falló")} · {r.stopReason}</td></tr>)}</tbody>
+    </table>
+    {!thickness.length && <p>{t("Thickness sensitivity is unavailable for a halfspace.",
+      "La sensibilidad al espesor no aplica al semiespacio.")}</p>}
+    <h3>{t("Component checks", "Controles por componente")}</h3>
+    <p>{t("Zyx is excluded from fitting and selection. Bars show heldout component WRMS on a common scale; lower is closer to the observations. Both components use the same frequency partition.",
+      "Zyx se excluye del ajuste y de la selección. Las barras muestran el WRMS reservado por componente en una escala común. Un valor menor indica mayor cercanía a las observaciones. Ambos componentes usan la misma partición de frecuencias.")}</p>
+    <table><thead><tr><th>{t("Component", "Componente")}</th><th>{t("Training WRMS", "WRMS entrenamiento")}</th>
+      <th>{t("Heldout WRMS", "WRMS reserva")}</th></tr></thead><tbody>
+      {scoreRows.map(r => <tr key={r.component}><th scope="row">{r.component} · {r.role}</th><td>{fmt(r.training)}</td>
+        <td>{fmt(r.heldout)} {bar(r.heldout, maxHeldout)}</td></tr>)}
+    </tbody></table>
+  </section>;
 }
 
 export function MtLocalInversePanel({ es, file, options, screenPassed }: {
@@ -205,6 +280,7 @@ export function MtLocalInversePanel({ es, file, options, screenPassed }: {
       </dl>
       <p>{t("Zyx is evaluated independently of the Zxy fit and is excluded from model selection.",
         "Zyx se evalúa independientemente del ajuste Zxy y se excluye de la selección del modelo.")}</p>
+      <MtInverseEvaluation result={result} es={es}/>
       <p>{t("Conditional bootstrap draws completed", "Muestras bootstrap condicionales completadas")} ·
         {" "}{result.bootstrap.completed}/{result.bootstrap.requested} · {fmt(100 * result.bootstrap.confidence)}%</p>
       <table><thead><tr><th>{t("Layer", "Capa")}</th><th>ρ [Ω m]</th>
@@ -226,6 +302,14 @@ export function MtLocalInversePanel({ es, file, options, screenPassed }: {
           { name: t("Observed Zxy", "Zxy observada"), values: result.observed[curve], points: true },
           { name: t("Predicted Zxy", "Zxy predicha"), values: result.predicted[curve], dashed: true },
         ]}/>
+      <Plot x={result.frequencies} title={t("Independent Zyx normalized residuals", "Residuos normalizados independientes Zyx")}
+        xLabel={t("Frequency [Hz]", "Frecuencia [Hz]")} yLabel={t("Residual [σ]", "Residuo [σ]")}
+        logX zeroCentered series={[
+          { name: t("Real", "Real"), values: result.otherComponent.realResidual, points: true },
+          { name: t("Imaginary", "Imaginario"), values: result.otherComponent.imagResidual, points: true },
+        ]}/>
+      <p>{t("Zyx residuals are (1D prediction − sign-corrected observation) / component σ. Withheld frequencies are marked in the inspector below.",
+        "Los residuos Zyx son (predicción 1D − observación con signo corregido) / σ del componente. El inspector indica las frecuencias reservadas.")}</p>
       <label className="select-control"><span>{t("Inspect frequency", "Inspeccionar frecuencia")}</span>
         <select className="select" value={selected} onChange={e => setSelected(Number(e.target.value))}>
           {result.frequencies.map((f, i) => <option key={i} value={i}>{fmt(f)} Hz</option>)}
