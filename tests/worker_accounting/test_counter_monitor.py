@@ -46,7 +46,7 @@ def run(f, tmp_path):
     journal = SampleJournal(tmp_path / 'samples.ndjson', attempt_id=ATTEMPT, object_token=TOKEN, platform=LINUX)
     try:
         decision = monitor(trace.session, f, f, attempt_id=ATTEMPT, object_token=TOKEN,
-                           clock=lambda: f.now, wait=f.wait, journal=journal, control=f)
+                           clock=lambda: f.now, wait=f.wait, journal=journal, control=f, wall_ns=120_000_000_000)
         assert journal.seal()['record_count'] == f.reads
     finally:
         journal.close()

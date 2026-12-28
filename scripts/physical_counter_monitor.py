@@ -8,7 +8,7 @@ from __future__ import annotations
 GAP_NS = 20_000_000
 
 
-def monitor(session, counter, lifecycle, *, attempt_id, object_token, clock, wait, journal, control):
+def monitor(session, counter, lifecycle, *, attempt_id, object_token, clock, wait, journal, control, wall_ns):
     """Observe an asserted running session through verified drain and final reads.
 
     lifecycle.observe() returns populated/root_reaped/adopted_reaped and
@@ -45,6 +45,8 @@ def monitor(session, counter, lifecycle, *, attempt_id, object_token, clock, wai
                 reason = {'accounting_cpu_limit': 'cpu_limit',
                           'accounting_observation_gap': 'observe_gap'}.get(decision.reason_code, 'counter_invalid')
                 at = clock()
+                if reason == 'counter_invalid' and at > wall_ns:
+                    reason = 'wall_limit'
                 session.request_stop(reason, at)
                 lifecycle.stop(reason, at)
                 break
