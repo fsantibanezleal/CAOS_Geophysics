@@ -67,7 +67,7 @@ def root(args):
     out=EVIDENCE/("control-5029b2fc-resume-"+args.overlay_sha256[:12]+".json")
     require(not os.path.lexists(out))
     cmd=mod.worker_command(BASE,BASE.name,config,account,python,Path("/proc/1/ns/net").stat().st_ino)
-    unit="geophysics-profile-controls-resume-5029b2fc"
+    unit="geophysics-profile-controls-resume-"+args.overlay_sha256[:12]
     cmd[1]="--unit="+unit
     cmd=["--property=RuntimeMaxSec=4000" if x=="--property=RuntimeMaxSec=40000" else x for x in cmd]
     cmd[-2:]=[str(Path(__file__).resolve()),"worker",args.overlay_sha256]
