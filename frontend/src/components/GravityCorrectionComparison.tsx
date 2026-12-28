@@ -87,7 +87,7 @@ export function GravityCorrectionComparison({ es, rows, options, source }: {
         <th>QC</th>
       </tr></thead><tbody>{filtered.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE).map(r =>
         <tr key={r.id}><th scope="row">{r.id}</th><td>{fmt(r.disturbance)}</td><td>{fmt(r.corrected)}</td>
-          <td>{fmt(r.delta)}</td><td>{fmt(r.sigma)}</td><td>{r.flagged ? t("Flagged", "Marcada") : "—"}</td></tr>
+          <td>{fmt(r.delta)}</td><td>{fmt(r.sigma)}</td><td>{r.flagged ? t("Flagged", "Marcada") : "–"}</td></tr>
       )}</tbody></table>
       {!filtered.length && <p>{t("No matching stations.", "No hay estaciones coincidentes.")}</p>}
       <nav className="processing-actions" aria-label={t("Comparison pages", "Páginas de comparación")}>

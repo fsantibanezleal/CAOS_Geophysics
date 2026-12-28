@@ -18,9 +18,9 @@ export function MtPartitionDiagnostics({ result, es, onInspect }: {
       <tbody>{rows.map(row => <tr key={row.component + row.partition}>
         <th>{row.component === "xy" ? "XY" : "−YX"}</th>
         <td>{row.partition === "training" ? t("Training", "Entrenamiento") : t("Held out", "Reservada")}</td>
-        <td>{row.count}</td><td>{row.componentWrms === null ? "—" : format(row.componentWrms)}</td>
-        <td>{row.worstFrequencyScore === null ? "—" : format(row.worstFrequencyScore)}</td>
-        <td>{row.worstIndex === null ? "—" : <button className="btn" type="button"
+        <td>{row.count}</td><td>{row.componentWrms === null ? "–" : format(row.componentWrms)}</td>
+        <td>{row.worstFrequencyScore === null ? "–" : format(row.worstFrequencyScore)}</td>
+        <td>{row.worstIndex === null ? "–" : <button className="btn" type="button"
           onClick={() => onInspect(row.worstIndex!)}>{format(result.frequency_hz[row.worstIndex])} Hz</button>}</td>
       </tr>)}</tbody>
     </table></div>
