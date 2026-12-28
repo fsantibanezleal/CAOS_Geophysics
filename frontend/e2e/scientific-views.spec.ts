@@ -1,5 +1,30 @@
 import { createHash } from "node:crypto";
 import { expect, test } from "@playwright/test";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+
+test("MT exact selected-frequency values stay visible across scientific views", async ({ page }) => {
+  await page.goto("/e2e/fixtures/mt-result-view.html");
+  const frequency = page.getByRole("combobox", { name: "Selected frequency" });
+  const table = page.getByTestId("mt-exact-values");
+  await expect(table).toBeVisible();
+  await frequency.selectOption("4");
+  const actualMt = JSON.parse(readFileSync(resolve("src/test/fixtures/mt-actual.json"), "utf8"));
+  const observed = actualMt.m06.screen.observed, predicted = actualMt.m06.inverse.methods["mt-lm"].predicted;
+  for (const [component, label] of [["xy", "XY"], ["yx", "−YX"]] as const) {
+    const row = table.getByRole("row").filter({ has: page.getByRole("rowheader", { name: label, exact: true }) });
+    await expect(row).toContainText(String(observed[component].real[4]));
+    await expect(row).toContainText(String(observed[component].sigma_real_imag_ohm[4]));
+    await expect(row).toContainText(String(predicted.real[4]));
+    await expect(row).toContainText(String(observed[component].imag[4] - predicted.imag[4]));
+  }
+  await page.getByRole("combobox", { name: "Scientific view" }).selectOption("residual");
+  await expect(table).toBeVisible();
+  await expect(frequency).toHaveValue("4");
+  await page.goto("/e2e/fixtures/mt-result-view.html?qc");
+  await expect(table).toContainText("unavailable (QC only)");
+  await expect(table.getByRole("row").filter({ has: page.getByRole("rowheader", { name: "−YX" }) })).toBeVisible();
+});
 
 test("selected seismic receiver and time link gathers, trace and case", async ({ page, request }) => {
   const response = await request.get("/data/v2/FWI_LAYERED/reference.json");
