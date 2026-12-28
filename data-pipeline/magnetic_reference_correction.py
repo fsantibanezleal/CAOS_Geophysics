@@ -11,6 +11,7 @@ import math
 from pathlib import Path
 import re
 from igrf14 import COEFFICIENT_SHA256, igrf14
+from magnetic_shared_reference import shared_base_reference
 
 COLUMNS = ('easting','northing','line_id','line_role','sensor_height_m','sample_order','total_nt','base_nt',
            'base_reference_nt','main_field_nt','total_sigma_nt','base_sigma_nt','base_reference_sigma_nt','main_field_sigma_nt')
@@ -97,6 +98,7 @@ def main():
     parser.add_argument('--reference', required=True, help='Base and main-field model references')
     parser.add_argument('--independent', action='store_true', help='Confirm independent channel SDs')
     parser.add_argument('--igrf14', action='store_true', help='Evaluate IGRF-14 from geodetic position and decimal year columns')
+    parser.add_argument('--shared-base-reference', action='store_true', help='Propagate one common base-reference error across rows')
     parser.add_argument('--output', type=Path, required=True, help='New JSON receipt path')
     args = parser.parse_args()
     try:
@@ -104,6 +106,8 @@ def main():
             body = source.read(16*1048576+1)
         calculate = correct_igrf_csv if args.igrf14 else correct_reference_csv
         result = calculate(body, independent=args.independent, reference=args.reference)
+        if args.shared_base_reference:
+            result['sharedReference'] = shared_base_reference(result['rows'])
         encoded = json.dumps(result, allow_nan=False, separators=(',', ':')).encode('utf-8')
         with args.output.open('xb') as output:
             output.write(encoded)
