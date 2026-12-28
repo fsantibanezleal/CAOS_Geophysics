@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { formatForCurrentLocale } from "../lib/number-format";
+import { waveformReview, type TimeBand } from "../lib/waveform-review";
 import { ApiClient } from "../api/client";
 import { LifecycleApi } from "../api/lifecycle";
 import type { RawAsset } from "../api/contracts";
@@ -8,7 +9,7 @@ import { processingProblem } from "./ProjectProcessingWorkbench";
 import { MethodEligibilityNote } from "./MethodEligibilityNote";
 import type { MethodEligibility } from "../api/processing-contracts";
 
-export function WaveformTrace({x,y,unit,title,cursor,onCursor,axis="t [s]"}:{x:number[];y:number[];unit:string;title:string;cursor:number;onCursor:(value:number)=>void;axis?:string}){
+export function WaveformTrace({x,y,unit,title,cursor,onCursor,axis="t [s]",bands=[]}:{x:number[];y:number[];unit:string;title:string;cursor:number;onCursor:(value:number)=>void;axis?:string;bands?:TimeBand[]}){
   const svg=useRef<SVGSVGElement|null>(null),[size,setSize]=useState({width:650,height:310});
   useEffect(()=>{const element=svg.current;if(!element)return;const measure=()=>{const box=element.getBoundingClientRect();const next={width:Math.max(280,box.width),height:Math.max(220,box.height)};setSize(old=>old.width===next.width&&old.height===next.height?old:next);};measure();const observer=new ResizeObserver(measure);observer.observe(element);return()=>observer.disconnect();},[x.length,y.length]);
   if(x.length!==y.length||!x.length)return <p>{title} · n/a</p>;
@@ -19,6 +20,7 @@ export function WaveformTrace({x,y,unit,title,cursor,onCursor,axis="t [s]"}:{x:n
   const points:string[]=[];const stride=Math.max(1,Math.ceil(y.length/Math.floor(plotWidth)));
   for(let i=0;i<y.length;i+=stride){let min=i,max=i;for(let j=i;j<Math.min(i+stride,y.length);j++){if(y[j]<y[min])min=j;if(y[j]>y[max])max=j;}for(const j of [...new Set([min,max])].sort((a,b)=>a-b))points.push(`${left+(x[j]-x0)/dx*plotWidth},${bottom-(y[j]-lo)/span*plotHeight}`);}
   return <figure className="waveform-trace processing-plot"><figcaption>{title} · {unit}</figcaption><svg ref={svg} viewBox={`0 0 ${size.width} ${size.height}`} role="img" tabIndex={0} aria-label={`${title}; ${axis}; ${unit}`} onKeyDown={e=>{let next=cursor;const step=x.length>1?dx/(x.length-1):1;if(e.key==="ArrowLeft")next-=step;else if(e.key==="ArrowRight")next+=step;else if(e.key==="Home")next=x0;else if(e.key==="End")next=x0+dx;else return;e.preventDefault();onCursor(Math.max(x0,Math.min(x0+dx,next)));}} onPointerMove={e=>{const r=e.currentTarget.getBoundingClientRect();onCursor(x0+Math.max(0,Math.min(1,((e.clientX-r.left)/r.width*size.width-left)/plotWidth))*dx);}}>
+    {bands.map((band,i)=>{const a=Math.max(x0,band.start),b=Math.min(x0+dx,band.end);return b>a?<rect key={i} x={left+(a-x0)/dx*plotWidth} y={top} width={(b-a)/dx*plotWidth} height={plotHeight} fill={band.kind==="edge"?"currentColor":"var(--color-accent)"} opacity={band.kind==="edge"?0.13:0.22}/>:null;})}
     <path d={`M${left} ${top}V${bottom}H${right}`} fill="none" stroke="currentColor"/><polyline points={points.join(" ")} fill="none" stroke="var(--color-accent)" strokeWidth="1.2"/>
     {cursor>=x0&&cursor<=x0+dx&&<path d={`M${left+(cursor-x0)/dx*plotWidth} ${top}V${bottom}`} stroke="currentColor" strokeDasharray="3 3"/>}
     <text x="4" y={top+9} fill="currentColor">{hi.toPrecision(3)}</text><text x="4" y={bottom} fill="currentColor">{lo.toPrecision(3)}</text><text x={left} y={bottom+20} fill="currentColor">{x0.toPrecision(3)}</text><text x={right} y={bottom+20} textAnchor="end" fill="currentColor">{(x0+dx).toPrecision(3)}</text><text x={(left+right)/2} y={size.height-5} textAnchor="middle" fill="currentColor">{axis}</text>
@@ -32,9 +34,11 @@ export function WaveformProjectWorkbench({projectId,es,onManage,onCurated,method
   const [datasetId,setDatasetId]=useState(""),[assetId,setAssetId]=useState(""),[jobId,setJobId]=useState(""),[request,setRequest]=useState("");
   const [dataset,setDataset]=useState<WaveformDataset|null>(null),[methods,setMethods]=useState<MethodEligibility|null>(null),[result,setResult]=useState<WaveformResult|null>(null),[files,setFiles]=useState<Record<string,Uint8Array>|null>(null);
   const [controlsOpen,setControlsOpen]=useState(false),[busy,setBusy]=useState(false),[ready,setReady]=useState(false),[error,setError]=useState(""),[revision,setRevision]=useState(0),[channel,setChannel]=useState(0),[cursor,setCursor]=useState(0);
+  const [selectedCandidate,setSelectedCandidate]=useState(-1);
   const action=useRef<AbortController|null>(null);
   const receipt=receipts.find(r=>r.dataset_id===datasetId),history=jobs.filter(j=>j.dataset_id===datasetId),job=history.find(j=>j.job_id===jobId);
-  useEffect(()=>{setChannel(0);setCursor(0);},[datasetId,jobId]);
+  useEffect(()=>{setChannel(0);setCursor(0);setSelectedCandidate(-1);},[datasetId,jobId]);
+  useEffect(()=>{setSelectedCandidate(-1);},[channel]);
   const active=jobs.some(j=>["queued","running"].includes(j.state));
   useEffect(()=>{const c=new AbortController();setReady(false);setError("");setAssets([]);setReceipts([]);setJobs([]);setDataset(null);setMethods(null);setResult(null);setFiles(null);
     void (async()=>{const session=await clients.life.session(c.signal);if(!session.account)throw new Error(t("Sign in through Projects to load private data.","Inicie sesión en Proyectos para cargar datos privados."));if(!(await clients.life.projects(c.signal)).some(p=>p.id===projectId))throw new Error("Owned project not found");const [raw,rows,history]=await Promise.all([clients.life.assets(projectId,c.signal),clients.wave.datasets(projectId,c.signal),clients.wave.jobs(projectId,c.signal)]);if(c.signal.aborted)return;setAssets(raw.filter(a=>a.detected_format==="miniseed"));setReceipts(rows.filter((r):r is WaveformReceipt=>r.modality==="waveform_counts_response"));setJobs(history.filter((j):j is WaveformJob=>j.method_id===WAVEFORM_METHOD));setReady(true);})().catch(e=>{if(!c.signal.aborted)setError(processingProblem(e,es));});return()=>{c.abort();action.current?.abort();};
@@ -48,6 +52,12 @@ export function WaveformProjectWorkbench({projectId,es,onManage,onCurated,method
   const descriptors=result?.calculation.array_descriptors.filter(d=>d.channel_index===channel)??[];
   const arrays=useMemo(()=>{const values:Record<string,number[]>={};if(files)for(const d of descriptors)values[d.name]=decodeWaveformArray(files[`c0${d.channel_index}-${d.name}.bin`],d);return values;},[files,result,channel]);
   const channelMetadata=result?.calculation.channels[channel];
+  const review=useMemo(()=>{if(!files||!result||!channelMetadata||!arrays.edge_valid)return null;
+    try{return {data:waveformReview(result.calculation.candidates,channel,channelMetadata.sample_rate_hz,arrays.edge_valid),error:false};}
+    catch{return {data:null,error:true};}
+  },[files,result,channelMetadata,channel,arrays]);
+  const candidate=review?.data?.rows[selectedCandidate];
+  const bands:TimeBand[]=review?.data?[...review.data.edges,...(candidate&&channelMetadata?[{start:candidate.on/channelMetadata.sample_rate_hz,end:candidate.end/channelMetadata.sample_rate_hz,kind:"candidate" as const}]:[])]:[];
   function xFor(name:string,values:number[]){if(name.endsWith("psd"))return arrays.psd_frequency_hz??[];const rate=channelMetadata?.sample_rate_hz??1;const start=name==="counts"&&dataset?(Number(channelMetadata?.start_us)/1e6-Date.parse(String(dataset.request.conditioning_start_utc))/1000):0;return values.map((_,i)=>start+i/rate);}
   return <div className="page-body wide workbench processing-workbench" data-testid="waveform-project"><aside className={`instrument-sidebar processing-sidebar ${controlsOpen?"expanded":""}`}>
     {methodNavigation}
@@ -72,7 +82,21 @@ export function WaveformProjectWorkbench({projectId,es,onManage,onCurated,method
       <label>{t("Reopen saved ZIP against this successful job","Reabrir ZIP guardado contra este trabajo exitoso")}<input type="file" accept=".zip,application/zip" disabled={busy} onChange={e=>{const f=e.target.files?.[0];if(f)void act(async signal=>{setFiles(null);const decoded=await verifyWaveformZip(f,result);if(!signal.aborted)setFiles(decoded);});}}/></label>
       <label>{t("Measured channel","Canal medido")}<select value={channel} onChange={e=>setChannel(Number(e.target.value))}>{result.calculation.channels.map((_,i)=><option key={i} value={i}>c0{i} · {String((dataset?.request.channels as {channel:string}[]|undefined)?.[i]?.channel??"")}</option>)}</select></label>
       <p>{t("Shared time cursor relative to conditioning start","Cursor temporal compartido desde inicio de acondicionamiento")}: {formatForCurrentLocale(cursor, { minimumFractionDigits: 3, maximumFractionDigits: 3 })} s</p>
-      {files&&descriptors.filter(d=>["counts","physical_native","filtered_native","characteristic","counts_psd","physical_psd","filtered_psd"].includes(d.name)).map(d=><WaveformTrace key={d.name} x={xFor(d.name,arrays[d.name])} y={arrays[d.name]} unit={d.unit} title={d.name} axis={d.name.endsWith("psd")?"f [Hz]":"t [s]"} cursor={d.name.endsWith("psd")?-1:cursor} onCursor={d.name.endsWith("psd")?()=>{}:setCursor}/>)}
+      {review?.error&&<p role="alert">{t("Candidate review unavailable: inconsistent sample grid or intervals.","Revisión no disponible: matriz temporal o intervalos incoherentes.")}</p>}
+      {review?.data&&channelMetadata&&<section aria-label={t("Arrival candidate review","Revisión de candidatos de llegada")}>
+        <h3>{t("Unlabelled arrival candidates","Candidatos de llegada sin etiquetas")}</h3>
+        <p>{t("Shaded grey regions are invalid filter edges. The accent band marks the selected candidate on time traces.","Las regiones grises son bordes inválidos del filtro. La banda de color marca el candidato seleccionado en las trazas temporales.")}</p>
+        {review.data.rows.length===0?<p>{t("No candidates on this channel.","Sin candidatos en este canal.")}</p>:<>
+          <label>{t("Candidate interval","Intervalo candidato")} <select value={selectedCandidate} onChange={e=>{const i=Number(e.target.value);setSelectedCandidate(i);const row=review.data?.rows[i];if(row)setCursor(row.on/channelMetadata.sample_rate_hz);}}>
+            <option value={-1}>{t("Select candidate","Seleccionar candidato")}</option>
+            {review.data.rows.map((r,i)=><option key={i} value={i}>{i+1} · {r.utc}</option>)}
+          </select></label>
+          {candidate&&<p role="status">{t("Onset","Inicio")} {formatForCurrentLocale(candidate.on/channelMetadata.sample_rate_hz,{maximumFractionDigits:3})} s · {t("Peak","Máximo")} {formatForCurrentLocale(candidate.peak/channelMetadata.sample_rate_hz,{maximumFractionDigits:3})} s · {t("End (exclusive)","Fin (exclusivo)")} {formatForCurrentLocale(candidate.end/channelMetadata.sample_rate_hz,{maximumFractionDigits:3})} s · STA/LTA {formatForCurrentLocale(candidate.ratio,{maximumFractionDigits:3})}
+            {(candidate.truncatedStart||candidate.truncatedEnd)&&` · ${t("Truncated at analysis boundary","Truncado en límite de análisis")}`}</p>}
+        </>}
+        <p>{t("Phase and timing uncertainty are unassigned.","La fase y la incertidumbre temporal no están asignadas.")}</p>
+      </section>}
+      {files&&descriptors.filter(d=>["counts","physical_native","filtered_native","characteristic","counts_psd","physical_psd","filtered_psd"].includes(d.name)).map(d=><WaveformTrace key={d.name} x={xFor(d.name,arrays[d.name])} y={arrays[d.name]} unit={d.unit} title={d.name} axis={d.name.endsWith("psd")?"f [Hz]":"t [s]"} cursor={d.name.endsWith("psd")?-1:cursor} bands={["physical_native","filtered_native","characteristic"].includes(d.name)?bands:[]} onCursor={d.name.endsWith("psd")?()=>{}:setCursor}/>)}
       <details><summary>{t("QC, edge masks, response and pick provenance","QC, máscaras de borde, respuesta y procedencia de llegadas")}</summary><pre>{JSON.stringify(result.calculation,null,2)}</pre></details>
     </>}
     <p>{t("No P/S reassignment, catalogue tuning or invented uncertainty. Offline zero-phase filtering is acausal. These results do not establish subsurface truth or host acceptance.","Sin reasignación P/S, ajuste al catálogo ni incertidumbre inventada. El filtro offline de fase cero es acausal. Estos resultados no establecen verdad del subsuelo ni aceptación del host.")}</p>
