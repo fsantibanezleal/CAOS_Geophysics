@@ -3,7 +3,7 @@
   "sdd_path": "docs/design/SDD.md",
   "sdd_sha256": "35564c64d65affef57ce79f55c4fedef5b71e03ee3e75fd64cb773f0d0055869",
   "assessed_revision": "693582fa8ec4c4057610e4343d2a9c2e30c21c59",
-  "assessed_at": "2026-12-28T02:55:40.096823+00:00",
+  "assessed_at": "2026-12-28T02:57:39.226330+00:00",
   "release": {
     "replacement_accepted": false,
     "class": "legacy-static",
@@ -160,7 +160,12 @@
           "sha256": "5e962e9ae4be04b1ba6415fd38ca33ce9d05bac7d44929dc4c8a6f0f9685336d"
         }
       ],
-      "receipts": [],
+      "receipts": [
+        {
+          "path": "docs/validation/gates/r-005-0e9546be-browser-receipt.json",
+          "sha256": "2ab7100b1635781c8f66e963c2786ac6b8f1a669f785dec119f18e8c27bac54e"
+        }
+      ],
       "historical_evidence": [
         {
           "path": "frontend/e2e/eligibility.spec.ts",

@@ -1,0 +1,19 @@
+{
+  "schema": "geophysics.browser-eligibility-results/v1",
+  "source_revision": "0e9546be0bfd3a028837f9115fc9fbbefd5a6879",
+  "measured_at": "2026-12-28T02:57:29.478739+00:00",
+  "stats": {
+    "expected": 6,
+    "unexpected": 0,
+    "skipped": 0,
+    "flaky": 0
+  },
+  "source_hashes": {
+    "frontend/e2e/eligibility.spec.ts": "b8eb7f6641b3d6dd7fdaeae922f8b9ef124b29670b504869a2cfd6495e0699f9",
+    "frontend/playwright.eligibility.config.ts": "0b32f882cbb6d0ccd23ddcf2058b559257b9c07be451fcf0cb5558596054106d",
+    "frontend/vite.eligibility.config.ts": "37463e365f3df5c430add27f804cd59469421c2e2b0f5e42284b4f20149229b7",
+    "tests/ui/processing_devserver.py": "a29b56dbac27c28c4e59d89244bf4792920fd250f6414593b6b892e4207a5660",
+    "frontend/src/api/processing-contracts.ts": "df09f25adb4f3c567fde3b62466c4a93cd6fb45abd7c66c7c7a6f55c06782b5a"
+  },
+  "scope": "Local real API and browser; host admission remains closed."
+}
