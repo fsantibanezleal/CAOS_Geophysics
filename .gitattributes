@@ -13,3 +13,6 @@ data/derived/m01-scientific-course/**/*.svg -text whitespace=-blank-at-eol,cr-at
 tests/fixtures/manuscript-depth/softqp-published/** -text whitespace=-blank-at-eol,-blank-at-eof
 
 data/derived/v2/models/m12-current-reproduction-20261106/** -text whitespace=-blank-at-eol,-blank-at-eof
+
+# Preserve the byte identity of the M04 diagnostic pin manifest.
+/docs/design/features/m04-survey-inversion/exact-preconditioned-pins.json -text whitespace=cr-at-eol
