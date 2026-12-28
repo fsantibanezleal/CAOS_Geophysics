@@ -32,6 +32,7 @@ MIME = {"simpeg-obs-tar-gz": "application/gzip", "edi-transfer-function": "text/
         "usgs-taos-airborne-lines": "text/plain",
         "usgs-frenchman-flat-lines": "text/plain",
         "usgs-amargosa-150byte-gz": "application/gzip",
+        "usgs-truxton-gravity-csv": "text/csv",
         "pygimli-ert-ohm": "text/plain", "pygimli-traveltime-sgt": "text/plain",
         "research-zip": "application/zip", "fgdc-metadata-xml": "application/xml"}
 MAX_SOURCE_BYTES = 200_000_000

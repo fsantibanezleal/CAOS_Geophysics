@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 import truxton_gravity_qc as qc
-from sources import load_ledger
+from sources import acquire_source, load_ledger
 
 ROOT = Path(__file__).resolve().parents[2]
 ASSET = ROOT / "data/derived/field/truxton/browser.json"
@@ -54,3 +54,16 @@ def test_rebuild_exact_from_pinned_members():
     csv = root / "Truxton_AdjustedGravity_tabular.csv"
     xml = root / "Truxton_AdjustedGravity_tabular.xml"
     assert qc.serialize(qc.build(csv, xml)) == ASSET.read_bytes()
+
+
+@pytest.mark.skipif(not os.environ.get("GEOPHYSICS_TRUXTON_SOURCE"), reason="Pinned USGS source required")
+def test_import_both_originals_creates_immutable_receipts(tmp_path):
+    source = Path(os.environ["GEOPHYSICS_TRUXTON_SOURCE"])
+    for source_id, name, mime in (
+        ("usgs-truxton-gravity", "Truxton_AdjustedGravity_tabular.csv", "text/csv"),
+        ("usgs-truxton-gravity-metadata", "Truxton_AdjustedGravity_tabular.xml", "application/xml"),
+    ):
+        _, raw, receipt = acquire_source(source_id, local_file=source / name, root=tmp_path)
+        assert raw.read_bytes() == (source / name).read_bytes()
+        assert receipt["mime"] == mime and receipt["acquisition_method"] == "local-import"
+        assert acquire_source(source_id, root=tmp_path)[2] == receipt

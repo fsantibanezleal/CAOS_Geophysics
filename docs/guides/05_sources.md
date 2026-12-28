@@ -1,5 +1,28 @@
 # Acquire and inspect external sources locally
 
+## USGS Truxton gravity and metadata
+
+The [Truxton release](https://doi.org/10.5066/P9ONSNAH) supplies adjusted
+gravity and FGDC metadata under CC0. The catalogue pins both original files
+separately. Download the CSV and XML from their catalogue object links, or
+use the bounded acquisition script with an existing external directory.
+Then import both originals into the immutable local source store.
+
+```powershell
+$env:GEOPHYSICS_LOCAL_DATA_ROOT = 'E:/_Datos/CAOS_Geophysics'
+$source = 'E:/_Datos/CAOS_Geophysics/data/truxton-20261228'
+New-Item -ItemType Directory -Force $source | Out-Null
+python -B scripts/acquire_truxton_gravity.py --directory $source
+python -B data-pipeline/acquire.py --source-id usgs-truxton-gravity --file "$source/Truxton_AdjustedGravity_tabular.csv"
+python -B data-pipeline/acquire.py --source-id usgs-truxton-gravity-metadata --file "$source/Truxton_AdjustedGravity_tabular.xml"
+python -B scripts/screen_truxton_gravity.py "$source/Truxton_AdjustedGravity_tabular.csv" "$source/Truxton_AdjustedGravity_tabular.xml"
+```
+
+Use the pipeline environment with its documented dependencies. The
+[field screen](../validation/truxton-gravity-field-screen.md) explains why
+station gravity standard deviations do not establish CBA uncertainty or
+inversion eligibility. Acquisition receipts retain the original file identity.
+
 ## Check source links
 
 Run `python scripts/check_source_links.py --network` to check the reviewed
