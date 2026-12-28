@@ -11,6 +11,7 @@ from app.processing_contract import canonical_bytes, sha256
 KEYS = set("schema job_id request_sha256 dataset_sha256 raw_sha256 environment_sha256 unit terminal stop_reason failure launch_attempted extinction guardian_status guardian_scope invocation_sha256 source_hashes configuration_sha256 python_sha256 mounted_input_identities retained_stage_identity wall_seconds resources retained originals_reverified held_inputs_state cpu_accounting_admitted host_admission".split())
 RESOURCE_KEYS = set("sampled_root_rss_peak_bytes rss_samples kernel_memcg_peak_bytes sampled_unit_rss_peak_bytes unit_rss_samples memcg_reads memory_events cgroup_events exact_group_removed hard_writable_scratch_bytes held_input_bytes".split())
 SCRATCH_SAMPLE_KEYS = {"sampled_scratch_peak_bytes", "scratch_samples"}
+CPU_KEY = "unit_cpu"
 INSTALLATION_KEYS = set("configuration_sha256 python_sha256 environment_sha256 invocation_sha256 source_hashes".split())
 
 
@@ -28,9 +29,19 @@ def integer(value,low=0,high=2**63-1):
     return value
 
 
-def resource_fields(resources):
+def resource_fields(resources, unit=None):
     require(type(resources) is dict)
-    closed(resources,RESOURCE_KEYS | (SCRATCH_SAMPLE_KEYS if SCRATCH_SAMPLE_KEYS & set(resources) else set()))
+    closed(resources,RESOURCE_KEYS | (SCRATCH_SAMPLE_KEYS if SCRATCH_SAMPLE_KEYS & set(resources) else set()) |
+           ({CPU_KEY} if CPU_KEY in resources else set()))
+    if CPU_KEY in resources:
+        cpu = resources[CPU_KEY]
+        closed(cpu,{"schema","unit","source","scope","usage_ns","final"})
+        require(cpu["schema"] == "geophysics.profile-unit-cpu/v1" and
+                cpu["source"] == "systemd-CPUUsageNSec" and cpu["scope"] == "unit_and_descendants" and
+                cpu["final"] is True and type(cpu["unit"]) is str and
+                re.fullmatch(r"geophysics-profile-[a-f0-9-]{36}\.service",cpu["unit"]) and
+                (unit is None or cpu["unit"] == unit))
+        integer(cpu["usage_ns"],1)
     if SCRATCH_SAMPLE_KEYS <= set(resources):
         limit = integer(resources["hard_writable_scratch_bytes"],4096,64*1024**2)
         samples = integer(resources["scratch_samples"])
@@ -90,7 +101,7 @@ def validate_terminal(receipt,job,stage_identity,installation):
     for name,value in job.request_json["profile_code_hashes"].items():
         require(receipt["source_hashes"].get("data-pipeline/"+name) == value)
     resources = receipt["resources"]
-    resource_fields(resources)
+    resource_fields(resources,receipt["unit"])
     require(type(resources["exact_group_removed"]) is bool and (resources["exact_group_removed"] or
             type(resources["cgroup_events"]) is str and "populated 0" in resources["cgroup_events"].splitlines()))
 
@@ -148,7 +159,7 @@ def validate_execution(payload,job,stage_identity=None):
     require(type(receipt["wall_seconds"]) in (int,float) and math.isfinite(receipt["wall_seconds"]) and
             0 <= receipt["wall_seconds"] <= limits["wall_limit_seconds"]+40)
     resources = receipt["resources"]
-    resource_fields(resources)
+    resource_fields(resources,receipt["unit"])
     for key in ("sampled_root_rss_peak_bytes","sampled_unit_rss_peak_bytes","kernel_memcg_peak_bytes",
                 "rss_samples","unit_rss_samples","memcg_reads"):
         integer(resources[key],1)

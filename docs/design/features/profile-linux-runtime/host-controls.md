@@ -45,3 +45,20 @@ These targeted observations supplement the existing 40-job distribution.
 They do not establish a 40-job scratch p95, complete CPU accounting or
 release admission. The original r3 receipts remain immutable. Review sampled
 scratch limitations and any missing interventions before release.
+
+New successful supervised jobs record the retained systemd unit's final
+`CPUUsageNSec` in `resources.unit_cpu`. The record binds the exact unit,
+source, scope and final counter. It includes the launcher and all descendants
+in that unit, including native work, and excludes the API, worker, root
+supervisor and guardian. It does not separate native method CPU from wrapper
+CPU or imply nanosecond measurement precision. An unavailable counter fails
+the new successful execution. The final read occurs before stopping the unit.
+
+Scratch samples measure allocated bytes on the bounded private tmpfs, excluding
+separately held inputs. Sampling can miss short-lived allocations and is not
+an exact peak. The hard mount capacity remains independently enforced.
+The host driver records both measurements per job and computes per-method
+p95 values. Use `--require-resource-accounting` with the evidence verifier
+to reject legacy or incomplete accounting. Historical receipts remain
+readable without these fields and cannot satisfy that gate. Full distribution,
+capacity and release acceptance remain separate requirements.

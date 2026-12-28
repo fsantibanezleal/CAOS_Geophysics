@@ -140,12 +140,21 @@ def record(job, intent_raw, custody_raw, execution_raw, manifest, config, config
         scratch = r["sampled_scratch_peak_bytes"]
         require(type(scratch) is int and 0 < scratch <= r["hard_writable_scratch_bytes"] and
                 type(r["scratch_samples"]) is int and r["scratch_samples"] > 0,"scratch_samples")
+    cpu = None
+    if "unit_cpu" in r:
+        u = r["unit_cpu"]
+        require(type(u) is dict and set(u)=={"schema","unit","source","scope","usage_ns","final"} and
+                u["schema"]=="geophysics.profile-unit-cpu/v1" and u["unit"]==e["unit"] and
+                u["source"]=="systemd-CPUUsageNSec" and u["scope"]=="unit_and_descendants" and
+                u["final"] is True and type(u["usage_ns"]) is int and 0 < u["usage_ns"] < 2**63,
+                "unit_cpu")
+        cpu = u["usage_ns"]
     retained = e["retained"]
     require(set(retained)=={"result.json","stderr.txt"},"retained_members")
     for v in retained.values():
         hash_value(v["sha256"])
         require(type(v["bytes"]) is int and 0 <= v["bytes"] <= 32*1024**2,"retained_size")
-    return dict(job_id=job,method=rel["method_id"],rss=r["sampled_unit_rss_peak_bytes"],scratch=scratch,
+    return dict(job_id=job,method=rel["method_id"],rss=r["sampled_unit_rss_peak_bytes"],scratch=scratch,cpu=cpu,
                 scratch_samples=r.get("scratch_samples"),
                 retained=sum(v["bytes"] for v in retained.values()),wall=number(e["wall_seconds"]))
 
@@ -177,8 +186,14 @@ def complete(qualification_raw, expected_sha, revision, config_sha, records):
                     type(j.get("scratch_samples")) is int and j["scratch_samples"]==r["scratch_samples"],"job_scratch")
         else:
             require("sampled_scratch_peak_bytes" not in j and "scratch_samples" not in j,"job_scratch")
+        if r["cpu"] is not None:
+            require(type(j.get("unit_cpu_ns")) is int and j["unit_cpu_ns"]==r["cpu"],"job_cpu")
+        else:
+            require("unit_cpu_ns" not in j,"job_cpu")
     sampled = [r["scratch"] is not None for r in records.values()]
     require(all(sampled) or not any(sampled),"mixed_scratch_evidence")
+    cpu_sampled = [r["cpu"] is not None for r in records.values()]
+    require(all(cpu_sampled) or not any(cpu_sampled),"mixed_cpu_evidence")
     summaries = {}
     for method in METHODS:
         rows = [j for j in jobs if j["method"]==method]
@@ -189,6 +204,8 @@ def complete(qualification_raw, expected_sha, revision, config_sha, records):
         if all(sampled):
             summary["p95_sampled_scratch_bytes"] = p95([j["sampled_scratch_peak_bytes"] for j in rows])
             require(summary["p95_sampled_scratch_bytes"] < .7*64*1024**2,"scratch_p95_limit")
+        if all(cpu_sampled):
+            summary["p95_unit_cpu_ns"] = p95([j["unit_cpu_ns"] for j in rows])
         require(summary==w["summaries"][method] and summary["p95_wall_seconds"]<420 and
                 summary["p95_unit_rss_bytes"]<.7*2*1024**3 and
                 summary["p95_retained_bytes"]<.7*64*1024**2,"p95_limits")
@@ -208,6 +225,8 @@ def main():
     p.add_argument("--revision",required=True)
     p.add_argument("--qualification",type=Path)
     p.add_argument("--qualification-sha256")
+    p.add_argument("--require-resource-accounting",action="store_true",
+                   help="refuse qualification without complete per-job scratch and unit CPU evidence")
     a = p.parse_args()
     require(bool(a.qualification)==bool(a.qualification_sha256),"qualification_pair")
     m,c = bound_inputs(sealed(a.manifest,1024**2),a.manifest_sha256,
@@ -231,8 +250,14 @@ def main():
                                        a.revision,a.configuration_sha256,records)
         result["benchmark_verified"] = True
         result["scratch_sampling_verified"] = all(r["scratch"] is not None for r in records.values())
+        result["unit_cpu_verified"] = all(r["cpu"] is not None for r in records.values())
     else:
         result["benchmark_verified"] = False
+        result["scratch_sampling_verified"] = False
+        result["unit_cpu_verified"] = False
+    if a.require_resource_accounting:
+        require(result["benchmark_verified"] and result["scratch_sampling_verified"] and
+                result["unit_cpu_verified"],"resource_accounting_incomplete")
     result["remaining"] = ["peak_scratch_or_accepted_bound","capacity_inventory","crash_recovery",
                            "resource_interventions","upper_malformed","split_runner_acceptance",
                            "integrated_release"]

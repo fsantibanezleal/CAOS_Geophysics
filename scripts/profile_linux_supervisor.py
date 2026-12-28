@@ -423,6 +423,23 @@ def show(unit):
     return dict(line.split("=",1) for line in result.stdout.decode("ascii").splitlines())
 
 
+def final_unit_cpu(unit):
+    """Read the retained systemd unit counter after the entire unit has exited."""
+    require(re.fullmatch(r"geophysics-profile-[a-f0-9-]{36}\.service",unit),"cpu_unit")
+    result = subprocess.run(["/usr/bin/systemctl","show",unit,"--no-pager",
+                             *["--property="+key for key in
+                               ("MainPID","SubState","Result","CPUUsageNSec")]],
+                            capture_output=True,timeout=3,check=True)
+    require(len(result.stdout) <= 8192,"cpu_manager_response")
+    fields = dict(line.split("=",1) for line in result.stdout.decode("ascii").splitlines())
+    require(fields.get("MainPID") == "0" and fields.get("SubState") == "exited" and
+            fields.get("Result") == "success","cpu_not_final")
+    usage = fields.get("CPUUsageNSec","")
+    require(re.fullmatch(r"[0-9]{1,19}",usage) and 0 < int(usage) < 2**63,"cpu_unavailable")
+    return dict(schema="geophysics.profile-unit-cpu/v1",unit=unit,source="systemd-CPUUsageNSec",
+                scope="unit_and_descendants",usage_ns=int(usage),final=True)
+
+
 def stop(unit):
     require(re.fullmatch(r"geophysics-profile-[a-f0-9-]{36}\.service",unit),"guardian_unit")
     result = subprocess.run(["/usr/bin/systemctl","stop",unit],capture_output=True,timeout=5,check=False)
@@ -948,6 +965,7 @@ def execute(configuration,module,identifier):
     stopped = None
     peak_rss = peak_memory = samples = memory_reads = 0
     tree_peak = tree_samples = scratch_peak = scratch_samples = 0
+    unit_cpu = None
     terminal = {}
     retained = {}
     failure = None
@@ -1078,6 +1096,8 @@ def execute(configuration,module,identifier):
         require(terminal["MainPID"] == "0" and (group_removed or cgroup_events is not None and "populated 0" in cgroup_events),"extinction_unproved")
         extinction = "proved"
         require(mounted_fd is not None and samples > 0 and memory_reads > 0,"resource_observation_missing")
+        if stopped is None and terminal.get("Result") == "success" and terminal.get("ExecMainStatus") == "0":
+            unit_cpu = final_unit_cpu(unit)
         require(set(os.listdir(mounted_fd)) <= {"result.json","stderr.txt",".pygimli-config",".matplotlib"},"unknown_mounted_stage")
         # Re-read under the nonroot identity; root must never open uploaded files.
         # Cancellation or changed relations leave copies as explicit retained debt.
@@ -1148,6 +1168,8 @@ def execute(configuration,module,identifier):
                        held_input_bytes=packet["raw"]["byte_count"]+packet["dataset"]["byte_count"]),retained=retained,
                        originals_reverified=originals_reverified,held_inputs_state=held_state,
                        cpu_accounting_admitted=False,host_admission=False)
+        if unit_cpu is not None:
+            receipt["resources"]["unit_cpu"] = unit_cpu
         try:
             # The installation keeps an independent bounded operational record;
             # worker cleanup cannot silently erase the supervision evidence.

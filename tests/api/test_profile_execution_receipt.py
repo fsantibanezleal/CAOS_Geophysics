@@ -80,6 +80,23 @@ def test_unmounted_failed_execution_preserves_terminal_evidence():
         resource_fields({**receipt["resources"],"sampled_scratch_peak_bytes":4096})
 
 
+@pytest.mark.parametrize("change", [
+    {"unit":"geophysics-profile-"+str(uuid4())+".service"},
+    {"usage_ns":0}, {"usage_ns":True}, {"final":False},
+    {"scope":"root_observer"}, {"source":"process_time"}, {"extra":1},
+])
+def test_cpu_accounting_is_final_and_bound_to_exact_unit(change):
+    producer,receipt,job,stage = execution_fixture()
+    cpu = dict(schema="geophysics.profile-unit-cpu/v1",unit=receipt["unit"],
+               source="systemd-CPUUsageNSec",scope="unit_and_descendants",usage_ns=1234,final=True)
+    receipt["resources"]["unit_cpu"] = cpu
+    encoded = attach_execution(canonical_bytes(producer),receipt,job,stage,job.installation)
+    validate_execution(encoded,job)
+    cpu.update(change)
+    with pytest.raises(ValueError):
+        attach_execution(canonical_bytes(producer),receipt,job,stage,job.installation)
+
+
 @pytest.mark.parametrize("change",[
     lambda r:r.update(job_id=str(uuid4())),lambda r:r.update(request_sha256="3"*64),
     lambda r:r.update(dataset_sha256="3"*64),lambda r:r.update(raw_sha256="3"*64),

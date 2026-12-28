@@ -17,7 +17,7 @@ def raw(value):
     return json.dumps(value, sort_keys=True, separators=(",", ":")).encode()
 
 
-def fixture(mutation=None, sampled=False):
+def fixture(mutation=None, sampled=False, cpu=False):
     h = lambda n: f"{n:064x}"
     revision, config_sha = "a"*40, h(1)
     config = dict(source_hashes={"source.py":h(2)}, environment_sha256=h(3), python_sha256=h(4))
@@ -48,6 +48,10 @@ def fixture(mutation=None, sampled=False):
                 wall_seconds=10)
             if sampled:
                 execution["resources"].update(sampled_scratch_peak_bytes=4096, scratch_samples=2)
+            if cpu:
+                execution["resources"]["unit_cpu"] = dict(schema="geophysics.profile-unit-cpu/v1",
+                    unit=execution["unit"], source="systemd-CPUUsageNSec", scope="unit_and_descendants",
+                    usage_ns=123456, final=True)
             if mutation:
                 if mutation == "custody":
                     custody["members"]["original"]["sha256"] = h(99)
@@ -66,10 +70,15 @@ def fixture(mutation=None, sampled=False):
                 retained_bytes=90, scratch_hard_limit_bytes=64*1024**2, result_sha256=h(9), bundle_sha256=h(11)))
             if sampled:
                 jobs[-1].update(sampled_scratch_peak_bytes=4096, scratch_samples=2)
+            if cpu:
+                jobs[-1]["unit_cpu_ns"] = 123456
     summaries = {m:dict(p95_wall_seconds=11, p95_unit_rss_bytes=100, p95_retained_bytes=90) for m in v.METHODS}
     if sampled:
         for summary in summaries.values():
             summary["p95_sampled_scratch_bytes"] = 4096
+    if cpu:
+        for summary in summaries.values():
+            summary["p95_unit_cpu_ns"] = 123456
     worker = dict(schema="geophysics.profile-host-worker/v1", revision=revision, configuration_sha256=config_sha,
         worker_controls=v.CONTROLS, owner_isolation=True, host_admission=False, cpu_accounting_admitted=False,
         jobs=jobs, summaries=summaries, minimum_host_available_bytes=4096*1024**2,
@@ -94,6 +103,22 @@ def test_complete_requires_matching_scratch_samples():
     q["controller"]["worker"]["jobs"][0]["scratch_samples"] = 1
     body = raw(q)
     with pytest.raises(ValueError, match="job_scratch"):
+        v.complete(body, v.sha(body), revision, config_sha, records)
+
+
+def test_complete_requires_consistent_bound_cpu_measurements():
+    q, records, revision, config_sha = fixture(sampled=True, cpu=True)
+    body = raw(q)
+    assert v.complete(body, v.sha(body), revision, config_sha, records)[list(v.METHODS)[0]]["p95_unit_cpu_ns"] == 123456
+    job = q["controller"]["worker"]["jobs"][0]
+    job["unit_cpu_ns"] = 1
+    body = raw(q)
+    with pytest.raises(ValueError, match="job_cpu"):
+        v.complete(body, v.sha(body), revision, config_sha, records)
+    job.pop("unit_cpu_ns")
+    records[job["job_id"]]["cpu"] = None
+    body = raw(q)
+    with pytest.raises(ValueError, match="mixed_cpu_evidence"):
         v.complete(body, v.sha(body), revision, config_sha, records)
 
 
