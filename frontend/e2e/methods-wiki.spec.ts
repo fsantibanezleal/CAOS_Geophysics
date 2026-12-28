@@ -22,5 +22,13 @@ for (const language of ["en", "es"] as const) {
     await expect(select).toHaveValue("M07");
     await search.fill("no-such-method-xyz");
     await expect(wiki.getByText(language === "es" ? "No hay métodos coincidentes." : "No matching methods.")).toBeVisible();
+    const library = page.getByRole("region", { name: language === "es" ? "Biblioteca de cuadernos" : "Notebook library" });
+    const lesson = library.getByRole("combobox", { name: language === "es" ? "Cuaderno" : "Notebook" });
+    await expect(library.locator("pre code").first()).toBeVisible({ timeout: 20_000 });
+    await library.getByRole("searchbox").fill("M09");
+    await expect(lesson.locator("option")).not.toHaveCount(0);
+    await lesson.selectOption({ index: 1 });
+    await expect(library.locator("pre code").first()).toBeVisible({ timeout: 20_000 });
+    await expect(library.getByRole("alert")).toHaveCount(0);
   });
 }

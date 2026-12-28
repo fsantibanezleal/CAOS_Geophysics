@@ -42,6 +42,7 @@ import {
 import { ApplicabilityWarning, DetectionEvidence, EvaluationStatus } from "../components/ScientificEvidence";
 import { SourceLibrary } from "../components/SourceLibrary";
 import { MethodsWiki } from "../components/MethodsWiki";
+import { NotebookLibrary } from "../components/NotebookLibrary";
 const source = "https://github.com/fsantibanezleal/CAOS_Geophysics/blob/main/";
 function useText() {
   const es = useShellLang() === "es";
@@ -449,6 +450,7 @@ export function Methodology() {
       </Head>
       <Tabs ariaLabel={t("Methodology groups", "Grupos de metodología")} tabs={groups} />
       <MethodsWiki />
+      <NotebookLibrary />
     </div>
   );
 }

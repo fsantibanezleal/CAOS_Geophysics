@@ -1,8 +1,10 @@
 import react from '@vitejs/plugin-react';
+import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
   base: '/',
+  server: { fs: { allow: [fileURLToPath(new URL('..', import.meta.url))] } },
   cacheDir: process.env.CAOS_VITE_CACHE_DIR ?? 'node_modules/.vite',
   publicDir: process.env.CAOS_VITE_PUBLIC_DIR ?? 'public', // the template rebuilds public/data before each build
   worker: { format: 'es' }, // M12 lazily loads ONNX Runtime WASM inside its calculation worker.

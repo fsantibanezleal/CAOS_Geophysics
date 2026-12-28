@@ -18,17 +18,18 @@ export function wikiSections(first: string, second: string) {
 }
 
 function inline(text: string, chapter: string) {
-  const pattern = /(\\\([^\n]*?\\\)|\x60[^\x60]+\x60|\*\*[^*]+\*\*|\[[^\]]+\]\([^)]+\))/g;
+  const pattern = /(\\\([^\n]*?\\\)|\$[^$\n]+\$|\x60[^\x60]+\x60|\*\*[^*]+\*\*|\[[^\]]+\]\([^)]+\))/g;
   const nodes = []; let last = 0, match: RegExpExecArray | null;
   while ((match = pattern.exec(text))) {
     nodes.push(text.slice(last, match.index));
     const token = match[0], key = match.index;
     if (token.startsWith("\\(")) nodes.push(<InlineMath key={key} tex={token.slice(2, -2)} />);
+    else if (token.startsWith("$")) nodes.push(<InlineMath key={key} tex={token.slice(1, -1)} />);
     else if (token.startsWith("\x60")) nodes.push(<code key={key}>{token.slice(1, -1)}</code>);
     else if (token.startsWith("**")) nodes.push(<strong key={key}>{token.slice(2, -2)}</strong>);
     else {
       const link = /^\[([^\]]+)\]\(([^)]+)\)$/.exec(token)!;
-      const url = new URL(link[2], origin + chapter);
+      const url = new URL(link[2], chapter.startsWith("https://") ? chapter : origin + chapter);
       nodes.push(url.protocol === "https:" ? <a key={key} href={url.href}>{link[1]}</a> : link[1]);
     }
     last = pattern.lastIndex;
@@ -37,12 +38,14 @@ function inline(text: string, chapter: string) {
   return nodes;
 }
 
-function WikiBody({ body, chapter, es }: { body: string; chapter: string; es: boolean }) {
-  const blocks = body.split(/(\x60\x60\x60[\s\S]*?\x60\x60\x60|\\\[[\s\S]*?\\\])/);
+export function WikiBody({ body, chapter, es }: { body: string; chapter: string; es: boolean }) {
+  const blocks = body.split(/(\x60\x60\x60[\s\S]*?\x60\x60\x60|\\\[[\s\S]*?\\\]|\$\$[\s\S]*?\$\$)/);
   return <>{blocks.map((block, index) => {
     if (block.startsWith("\x60\x60\x60")) return <pre className="codeblock" key={index}><code>{block.replace(/^\x60\x60\x60[^\n]*\n/, "").replace(/\x60\x60\x60$/, "").trimEnd()}</code></pre>;
     if (block.startsWith("\\[")) return <Equation key={index} tex={block.slice(2, -2).trim()} caption={es ? "Formulación del método" : "Method formulation"} />;
+    if (block.startsWith("$$")) return <Equation key={index} tex={block.slice(2, -2).trim()} caption={es ? "Formulación del método" : "Method formulation"} />;
     return <Fragment key={index}>{block.trim().split(/\n\s*\n/).filter(Boolean).map((part, j) => {
+      if (/^#{1,2} /.test(part)) return <h3 key={j}>{inline(part.replace(/^#{1,2} /, ""), chapter)}</h3>;
       if (part.startsWith("### ")) return <h3 key={j}>{inline(part.slice(4), chapter)}</h3>;
       const lines = part.split("\n");
       if (lines.length > 2 && lines[0].startsWith("|") && /^\|[\s:|-]+\|$/.test(lines[1])) {
