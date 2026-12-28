@@ -16,7 +16,7 @@ export type BrowserVelocityResult = {
     regularizer: number; kkt_inf_norm: number; kkt_relative: number; kkt_relative_tolerance: number; solver_iterations: number };
   solver: "Deterministic primal active-set box-QP with projected KKT gate";
   learned?: {
-    method: "M12 physics-v2 residual CNN"; status: "exploratory-unvalidated";
+    method: "M12 physics-v2 residual CNN" | "M12 residual-v3.1 CNN"; status: "exploratory-unvalidated";
     checkpoint_sha256: string; onnx_sha256: string; velocity_m_s: number[][];
     predicted_s: number[]; residual_s: number[]; normalized_residual: number[];
     bilinear_predicted_s: number[];
@@ -31,6 +31,15 @@ export type BrowserVelocityResult = {
     metrics: { data_wrms: number; data_chi_square: number };
     diagnostics: ReturnType<typeof projectVelocitySlowness>["diagnostics"];
   };
+  residual_v31_baseline?: {
+    method: "M12 v3.1 fixed-lambda clipped slowness comparator";
+    lambda: 100; assumed_sigma_s: 0.01; velocity_m_s: number[][];
+    predicted_s: number[]; residual_s: number[]; normalized_residual: number[];
+    bilinear_predicted_s: number[];
+    metrics: { data_wrms: number; data_chi_square: number };
+  };
+  residual_v31?: NonNullable<BrowserVelocityResult["learned"]>;
+  residual_v31_projected?: NonNullable<BrowserVelocityResult["projected"]>;
   execution: { location: "browser"; uploaded: false; field_truth_known: false; field_validated: false; heldout_advantage: false };
 };
 
@@ -322,6 +331,81 @@ export function velocityPhysicsFeatures(request: VelocityRequest): {
     coverage: Array.from({ length: GRID }, (_, z) => Array.from(coverage.slice(z * GRID, (z + 1) * GRID))),
     rows,
   };
+}
+
+/** Reproduce the v3.1 study comparator, including its fixed noise scale and
+ * post-solve clipping. This is deliberately separate from the bounded,
+ * uncertainty-weighted classical solver used for the submitted survey. */
+export function velocityResidualV31Baseline(request: VelocityRequest): NonNullable<BrowserVelocityResult["residual_v31_baseline"]> {
+  const rows = request.rays_m.map(crossingRow);
+  const reference = Float64Array.from({ length: CELLS }, (_, i) => 2000 + 0.35 * ((Math.floor(i / GRID) + 0.5) * DX));
+  const s0 = Float64Array.from(reference, v => 1 / v);
+  const normal = Array.from({ length: CELLS }, (_, i) => { const row = new Float64Array(CELLS); row[i] = 0.01; return row; });
+  const rhs = new Float64Array(CELLS);
+  for (let r = 0; r < rows.length; r++) {
+    const { pairs } = rows[r];
+    const residual = (request.times_s[r] - pairs.reduce((sum, [j, len]) => sum + len * s0[j], 0)) / 0.01;
+    for (const [i, len] of pairs) {
+      rhs[i] += (len / 10) * residual;
+      for (const [j, other] of pairs) normal[i][j] += (len / 10) * (other / 10);
+    }
+  }
+  for (let z = 0; z < GRID; z++) for (let x = 0; x < GRID; x++) {
+    const i = z * GRID + x;
+    for (const j of [...(x < GRID - 1 ? [i + 1] : []), ...(z < GRID - 1 ? [i + GRID] : [])]) {
+      normal[i][i] += 100; normal[j][j] += 100; normal[i][j] -= 100; normal[j][i] -= 100;
+    }
+  }
+  const q = choleskySolve(normal, rhs);
+  const velocity = Array.from(q, (v, i) => 1 / Math.max(1 / 4000, Math.min(1 / 1400, s0[i] + v / 1000)));
+  const predicted = rows.map(({ pairs }) => pairs.reduce((sum, [i, len]) => sum + len / velocity[i], 0));
+  const residual = predicted.map((v, i) => request.times_s[i] - v);
+  const normalized = residual.map((v, i) => v / request.sigma_s[i]);
+  const chi = normalized.reduce((sum, v) => sum + v * v, 0);
+  return { method: "M12 v3.1 fixed-lambda clipped slowness comparator", lambda: 100, assumed_sigma_s: 0.01,
+    velocity_m_s: Array.from({ length: GRID }, (_, z) => velocity.slice(z * GRID, (z + 1) * GRID)),
+    predicted_s: predicted, residual_s: residual, normalized_residual: normalized,
+    bilinear_predicted_s: request.rays_m.map(ray => bilinearRow(ray).reduce((sum, len, i) => sum + len / velocity[i], 0)),
+    metrics: { data_wrms: Math.sqrt(chi / rows.length), data_chi_square: chi } };
+}
+
+/** Run the separately pinned v3.1 residual network on its original three
+ * channels. The projection uses the same comparator that supplied channel 0. */
+export async function calculateM12ResidualV31InBrowser(
+  result: BrowserVelocityResult, infer: (tensor: Float32Array) => Promise<Float32Array>,
+  identities: { checkpointSha256: string; onnxSha256: string },
+): Promise<void> {
+  const baseline = velocityResidualV31Baseline(result.request);
+  const { tensor: physical, coverage, rows } = velocityPhysicsFeatures(result.request);
+  const features = new Float32Array(3 * CELLS), base = baseline.velocity_m_s.flat();
+  for (let i = 0; i < CELLS; i++) {
+    const reference = Math.fround(2000 + 0.35 * ((Math.floor(i / GRID) + 0.5) * DX));
+    features[i] = Math.fround(Math.fround(Math.fround(base[i]) - reference) / 400);
+  }
+  features.set(physical, CELLS);
+  const velocity = await infer(features);
+  if (!(velocity instanceof Float32Array) || velocity.length !== CELLS ||
+      [...velocity].some(v => !Number.isFinite(v) || v < 1400 || v > 4000))
+    throw new Error("M12 v3.1 ONNX inference returned an invalid velocity grid");
+  const predicted = rows.map(({ pairs }) => pairs.reduce((sum, [i, len]) => sum + len / velocity[i], 0));
+  const residual = predicted.map((v, i) => result.request.times_s[i] - v);
+  const normalized = residual.map((v, i) => v / result.request.sigma_s[i]);
+  const chi = normalized.reduce((sum, v) => sum + v * v, 0);
+  const supported = coverage.map(row => row.map(v => v > 0));
+  const count = supported.flat().filter(Boolean).length;
+  result.residual_v31_baseline = baseline;
+  result.residual_v31 = { method: "M12 residual-v3.1 CNN", status: "exploratory-unvalidated",
+    checkpoint_sha256: identities.checkpointSha256, onnx_sha256: identities.onnxSha256,
+    velocity_m_s: Array.from({ length: GRID }, (_, z) => Array.from(velocity.slice(z * GRID, (z + 1) * GRID))),
+    predicted_s: predicted, residual_s: residual, normalized_residual: normalized,
+    bilinear_predicted_s: result.request.rays_m.map(ray => bilinearRow(ray).reduce((sum, len, i) => sum + len / velocity[i], 0)),
+    supported_cells: supported, supported_cell_fraction: count / CELLS,
+    metrics: { data_wrms: Math.sqrt(chi / rows.length), data_chi_square: chi, unsupported_cells: CELLS - count },
+    limitations: ["Synthetic straight-ray training and evaluation only; no field accuracy established.",
+      "The browser uses the fixed-lambda clipped comparator for v3.1, independently of the selected classical inversion lambda.",
+      "Unsupported cells are prior-dominated. The synthetic study does not establish an advantage over clipping."] };
+  result.residual_v31_projected = calculateBoundedProjection({ ...result,
+    velocity_m_s: baseline.velocity_m_s, learned: result.residual_v31 });
 }
 
 /** Apply a caller-supplied ONNX session to one user survey without server transfer. */

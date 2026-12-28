@@ -1,6 +1,28 @@
-import { calculateBoundedProjection, calculateM12PhysicsInBrowser, parseAndCalculateVelocity, velocityRequestWithLambda } from "../api/velocity-browser";
+import { calculateBoundedProjection, calculateM12PhysicsInBrowser, calculateM12ResidualV31InBrowser, parseAndCalculateVelocity, velocityRequestWithLambda } from "../api/velocity-browser";
 import { artifactBase, deploymentMode } from "../lib/deployment";
-import { createM12VelocitySession, M12_CHECKPOINT_SHA256, M12_ONNX_SHA256 } from "../velocity-physics-runtime";
+import { createM12VelocitySession, M12_CHECKPOINT_SHA256, M12_ONNX_SHA256, M12_V31_CHECKPOINT_SHA256, M12_V31_ONNX_SHA256 } from "../velocity-physics-runtime";
+
+async function loadResidualV31Model() {
+  const base = artifactBase(deploymentMode, self.location.pathname);
+  const root = `${base}data/models/m12-residual-v31/`;
+  const response = await fetch(`${root}m12-residual-v31-browser-receipt.json`, { cache: "force-cache" });
+  if (!response.ok) throw new Error("M12 v3.1 receipt unavailable");
+  const bytes = await response.arrayBuffer();
+  if (!bytes.byteLength || bytes.byteLength > 65536) throw new Error("M12 v3.1 receipt size invalid");
+  const receipt = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
+  if (receipt.schema !== "geophysics.m12-residual-v31-browser/v1" || receipt.status !== "conversion-parity-verified" ||
+      receipt.model?.file !== "m12-residual-v31.onnx" || receipt.model?.sha256 !== M12_V31_ONNX_SHA256 ||
+      receipt.checkpoint_sha256 !== M12_V31_CHECKPOINT_SHA256 || receipt.scientific_verdict !== "failed-held-out-comparator" ||
+      receipt.parity?.records !== 160 || receipt.parity?.outputs?.velocity_m_s?.max_absolute_error_m_s > 0.002 ||
+      !Number.isFinite(receipt.parity?.outputs?.velocity_m_s?.max_absolute_error_m_s)) throw new Error("M12 v3.1 receipt mismatch");
+  const model = await fetch(`${root}m12-residual-v31.onnx`, { cache: "force-cache" });
+  if (!model.ok) throw new Error("M12 v3.1 model unavailable");
+  const modelBytes = await model.arrayBuffer();
+  if (modelBytes.byteLength !== receipt.model.bytes || modelBytes.byteLength > 1024 * 1024) throw new Error("M12 v3.1 size mismatch");
+  const digest = [...new Uint8Array(await crypto.subtle.digest("SHA-256", modelBytes))].map(v => v.toString(16).padStart(2, "0")).join("");
+  if (digest !== M12_V31_ONNX_SHA256) throw new Error("M12 v3.1 integrity check failed");
+  return createM12VelocitySession(modelBytes, "residual-v31");
+}
 
 async function loadM12Model() {
   const base = artifactBase(deploymentMode, self.location.pathname);
@@ -33,7 +55,7 @@ async function loadM12Model() {
   return { session: await createM12VelocitySession(modelBytes), digest };
 }
 
-self.onmessage = async (event: MessageEvent<{ sourceBytes: ArrayBuffer; originalBytes?: ArrayBuffer; lambda: number; includeM12?: boolean }>) => {
+self.onmessage = async (event: MessageEvent<{ sourceBytes: ArrayBuffer; originalBytes?: ArrayBuffer; lambda: number; includeM12?: boolean; includeV31?: boolean }>) => {
   try {
     const sourceBytes = new Uint8Array(event.data.sourceBytes);
     const originalBytes = new Uint8Array(event.data.originalBytes ?? event.data.sourceBytes);
@@ -50,6 +72,14 @@ self.onmessage = async (event: MessageEvent<{ sourceBytes: ArrayBuffer; original
       } finally {
         await session.release();
       }
+    }
+    if (event.data.includeV31) {
+      const session = await loadResidualV31Model();
+      try {
+        await calculateM12ResidualV31InBrowser(result, features => session.infer(features), {
+          checkpointSha256: M12_V31_CHECKPOINT_SHA256, onnxSha256: M12_V31_ONNX_SHA256,
+        });
+      } finally { await session.release(); }
     }
     const inputSha256 = [...new Uint8Array(await crypto.subtle.digest("SHA-256", originalBytes.slice().buffer))]
       .map(value => value.toString(16).padStart(2, "0")).join("");

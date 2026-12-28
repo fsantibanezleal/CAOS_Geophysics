@@ -151,6 +151,22 @@ export default function copyProductData({ derived, out, repo }) {
     copied.push(pin(join(modelRoot, 'm12-physics.onnx'), out, 'models/m12-physics-v2/m12-physics.onnx', modelBytes.byteLength, modelSha, 16 * 1024 * 1024));
     copied.push(pin(join(modelRoot, 'm12-physics-browser-receipt.json'), out, 'models/m12-physics-v2/m12-physics-browser-receipt.json', receiptBytes.byteLength, sha256(receiptBytes), 64 * 1024));
 
+    const residualRoot = join(repo, 'data/derived/v2/models/m12-residual-v31');
+    const residualReceiptBytes = readFileSync(join(residualRoot, 'm12-residual-v31-browser-receipt.json'));
+    const residualReceipt = JSON.parse(residualReceiptBytes.toString('utf8'));
+    const residualBytes = readFileSync(join(residualRoot, 'm12-residual-v31.onnx'));
+    const residualSha = '4a88b3f10969fc4e783f08f03ccabb3e7790cf7c6bb322225b673fa212ac2e69';
+    if (residualReceipt.schema !== 'geophysics.m12-residual-v31-browser/v1' || residualReceipt.status !== 'conversion-parity-verified' ||
+        residualReceipt.model?.sha256 !== residualSha || sha256(residualBytes) !== residualSha || residualReceipt.model.bytes !== residualBytes.length ||
+        residualReceipt.checkpoint_sha256 !== '0f7a8fc43a078ab4cb16016774d44b356ccb70d9c60e0f197506fd3f7a53ea03' ||
+        residualReceipt.scientific_verdict !== 'failed-held-out-comparator' || residualReceipt.parity?.records !== 160 ||
+        !Number.isFinite(residualReceipt.parity?.outputs?.velocity_m_s?.max_absolute_error_m_s) || residualReceipt.parity.outputs.velocity_m_s.max_absolute_error_m_s > 0.002) {
+      throw new Error('M12 v3.1 model or conversion receipt differs from the reviewed experiment');
+    }
+    for (const [name, bytes] of [['m12-residual-v31.onnx', residualBytes], ['m12-residual-v31-browser-receipt.json', residualReceiptBytes]]) {
+      copied.push(pin(join(residualRoot, name), out, `models/m12-residual-v31/${name}`, bytes.length, sha256(bytes), 1024 * 1024));
+    }
+
     const courseIndex = productIndex(repo, 'frontend/src/data/m01-course-record-index.json');
     if (!Array.isArray(courseIndex) || courseIndex.length !== 3) throw new Error('M01 course index must declare three reviewed synthetic cases');
     const courseSource = join(derived, 'm01-scientific-course');

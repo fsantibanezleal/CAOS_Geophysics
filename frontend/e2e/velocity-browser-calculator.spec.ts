@@ -32,6 +32,33 @@ function requestBytes() {
     times_s: times, sigma_s: rays.map(() => .001), lambda: 25 }));
 }
 
+test("v3.1 runs its pinned model, comparator and projection entirely in the browser", async ({ page }) => {
+  const apiRequests: string[] = [], errors: string[] = [];
+  page.on("pageerror", error => errors.push(error.message));
+  page.on("request", request => { if (request.url().includes("/api/")) apiRequests.push(request.url()); });
+  await page.addInitScript(() => { localStorage.setItem("caos.lang", "en"); localStorage.setItem("caos.theme", "light"); });
+  await page.goto("/?instrument=velocity-local");
+  await page.getByLabel("First-arrival request JSON").setInputFiles({ name: "arrivals.json", mimeType: "application/json", buffer: requestBytes() });
+  await page.getByRole("checkbox", { name: /Run M12 v3.1 residual refinement/ }).check();
+  await page.getByRole("button", { name: "Calculate locally in browser" }).click();
+  const model = page.getByRole("combobox", { name: "Velocity result" });
+  await expect(model).toBeVisible();
+  await expect(model.locator("option")).toHaveCount(4);
+  await model.selectOption("v31-projected");
+  await expect(page.getByText(/Maximum ray-time change/)).toBeVisible();
+  await page.getByRole("combobox", { name: "Scientific view" }).selectOption("times");
+  const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Export browser result JSON" }).click()]);
+  const stream = await download.createReadStream();
+  const chunks: Buffer[] = [];
+  for await (const chunk of stream) chunks.push(Buffer.from(chunk));
+  const result = JSON.parse(Buffer.concat(chunks).toString("utf8"));
+  expect(result.residual_v31.onnx_sha256).toBe("4a88b3f10969fc4e783f08f03ccabb3e7790cf7c6bb322225b673fa212ac2e69");
+  expect(result.residual_v31_baseline.lambda).toBe(100);
+  expect(result.residual_v31_projected.diagnostics.max_ray_change_s).toBeLessThan(1e-6);
+  result.residual_v31_projected.predicted_s.forEach((v: number, i: number) => expect(Math.abs(v - result.residual_v31_baseline.predicted_s[i])).toBeLessThan(1e-6));
+  expect(apiRequests).toEqual([]); expect(errors).toEqual([]);
+});
+
 test("user changes λ, browser reruns the submitted acquisition and exports both input identities", async ({ browser }) => {
   mkdirSync(qa.evidence, { recursive: true });
   const errors: string[] = [], apiRequests: string[] = [];
