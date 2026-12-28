@@ -1,4 +1,5 @@
 import { strictVelocityJson } from "./velocity-local-contracts";
+import { projectVelocitySlowness } from "./velocity-bounded-projection";
 
 const GRID = 16, DX = 50, EXTENT = GRID * DX, CELLS = GRID * GRID;
 export type VelocityRequest = {
@@ -21,6 +22,12 @@ export type BrowserVelocityResult = {
     supported_cells: boolean[][]; supported_cell_fraction: number;
     metrics: { data_wrms: number; data_chi_square: number; unsupported_cells: number };
     limitations: string[];
+  };
+  projected?: {
+    method: "Box-feasible null-space projection of browser CNN correction";
+    velocity_m_s: number[][]; predicted_s: number[]; residual_s: number[]; normalized_residual: number[];
+    metrics: { data_wrms: number; data_chi_square: number };
+    diagnostics: ReturnType<typeof projectVelocitySlowness>["diagnostics"];
   };
   execution: { location: "browser"; uploaded: false; field_truth_known: false; field_validated: false; heldout_advantage: false };
 };
@@ -352,6 +359,21 @@ export async function calculateM12PhysicsInBrowser(
       "The normalized residual feature does not model pick uncertainty or correlated errors.",
     ],
   };
+}
+
+/** Project the pinned browser CNN correction while preserving classical ray predictions. */
+export function calculateBoundedProjection(result: BrowserVelocityResult): NonNullable<BrowserVelocityResult["projected"]> {
+  if (!result.learned) throw new Error("A verified CNN result is required for projection");
+  const rows = result.request.rays_m.map(crossingRow);
+  const { velocity, diagnostics } = projectVelocitySlowness(result.velocity_m_s.flat(), result.learned.velocity_m_s.flat(), rows.map(row => row.pairs));
+  const predicted = rows.map(({ pairs }) => pairs.reduce((sum, [cell, length]) => sum + length / velocity[cell], 0));
+  const residual = predicted.map((v, i) => result.request.times_s[i] - v);
+  const normalized = residual.map((v, i) => v / result.request.sigma_s[i]);
+  const chi = normalized.reduce((sum, v) => sum + v*v, 0);
+  return { method: "Box-feasible null-space projection of browser CNN correction",
+    velocity_m_s: Array.from({ length: GRID }, (_, z) => velocity.slice(z*GRID, (z+1)*GRID)),
+    predicted_s: predicted, residual_s: residual, normalized_residual: normalized,
+    metrics: { data_wrms: Math.sqrt(chi / residual.length), data_chi_square: chi }, diagnostics };
 }
 
 export function parseAndCalculateVelocity(bytes: Uint8Array) { const request=parseVelocityRequest(bytes); return calculateVelocityInBrowser(request); }

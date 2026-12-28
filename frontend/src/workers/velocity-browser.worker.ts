@@ -1,4 +1,4 @@
-import { calculateM12PhysicsInBrowser, parseAndCalculateVelocity, velocityRequestWithLambda } from "../api/velocity-browser";
+import { calculateBoundedProjection, calculateM12PhysicsInBrowser, parseAndCalculateVelocity, velocityRequestWithLambda } from "../api/velocity-browser";
 import { artifactBase, deploymentMode } from "../lib/deployment";
 import { createM12VelocitySession, M12_CHECKPOINT_SHA256, M12_ONNX_SHA256 } from "../velocity-physics-runtime";
 
@@ -46,6 +46,7 @@ self.onmessage = async (event: MessageEvent<{ sourceBytes: ArrayBuffer; original
           checkpointSha256: M12_CHECKPOINT_SHA256,
           onnxSha256: digest,
         });
+        result.projected = calculateBoundedProjection(result);
       } finally {
         await session.release();
       }
