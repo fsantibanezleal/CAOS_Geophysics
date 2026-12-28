@@ -1,9 +1,9 @@
 {
   "schema": "geophysics.sdd-convergence/v1",
   "sdd_path": "docs/design/SDD.md",
-  "sdd_sha256": "1441910a08ac7b2039895d6e6ae86ae123d420faef62e3b6fac94e2155a5ee01",
-  "assessed_revision": "f026e97a16d44371076f822933e006e0eaa1fe6d",
-  "assessed_at": "2026-12-28T08:12:56.769442+00:00",
+  "sdd_sha256": "84b4aced1c7e42993804d207395bb364af55f2d9efb5e68aca4ee07d635d13f9",
+  "assessed_revision": "b1ae0cc862f88e1ef4ba2bee40283653af55e803",
+  "assessed_at": "2026-12-28T08:52:18.691717+00:00",
   "release": {
     "replacement_accepted": false,
     "class": "legacy-static",
@@ -29,7 +29,7 @@
         },
         {
           "path": "docs/validation/source-link-reachability.json",
-          "sha256": "8d3e79b48e8e10a2017a512b50e90231e257f2e2bcd4ff5af38cbd0d8709ca9a"
+          "sha256": "9b8e48cc52fdff38634ae846898112fb9e6b14a85d842049698d0a1b82d07f56"
         }
       ],
       "receipts": [
@@ -737,7 +737,7 @@
         },
         {
           "path": "manuscripts/inverse-earth-studio-report-0.04.003/method-details.tex",
-          "sha256": "ddd938a876f2d9eddfcec080586e1846aea162e985571b3da7f36a9b97fe64d4"
+          "sha256": "023fe6f33f2f6e7897781c025de72e331e6255cab6ab22716a205b345227b295"
         },
         {
           "path": "manuscripts/inverse-earth-studio-report-0.04.003/main.tex.in",
@@ -1312,11 +1312,11 @@
         },
         {
           "path": "docs/validation/source-content-coverage.json",
-          "sha256": "ee6d09106e55b4eb33e79d786e7c1d0ba81d3a06dae92ab9b12858a67f598683"
+          "sha256": "95bf253209813b3185b2d68914d7cb861c2947d5f1a75e348f7e12f7098fc839"
         },
         {
           "path": "docs/validation/source-to-content-review.md",
-          "sha256": "b5c4a0642f03c0c7b3ce2120d9da91f4df448626fed03ea9359b56843baea370"
+          "sha256": "f01716b2edefad7acd3de6635875bdbcf518a6003d18f981dac4741dd16b2618"
         },
         {
           "path": "docs/wiki/README.md",
