@@ -12,6 +12,12 @@ const gravity = (): UploadDraft => ({
 });
 
 describe("explicit scientific raw-upload declaration", () => {
+  it("retains an explicit HTTPS provider reference and rejects unsafe URLs", () => {
+    const draft = { ...gravity(), exactUrl: "https://survey.example/data?version=2" };
+    expect(prepareUpload(original, draft, []).source.exact_url).toBe(draft.exactUrl);
+    for (const exactUrl of ["http://survey.example", "https://user:pass@survey.example", "https://survey.example/#part", "file:///tmp/data"])
+      expect(() => prepareUpload(original, { ...draft, exactUrl }, [])).toThrow("source.exact_url");
+  });
   it.each(["ert_ohm", "traveltime_sgt"] as const)("requires exact local physical declarations for %s", format => {
     const draft: UploadDraft = {...gravity(),format,mime:"text/plain",citation:"Original survey record",coordinateReference:"local",localCrs:"Declared baseline",measurementUnit:format==="ert_ohm"?"ohm":"s",componentFrame:format==="ert_ohm"?"ABMN":"source-receiver",geometry:{[format==="ert_ohm"?"electrode_count":"sensor_count"]:"8",measurement_count:"5"}};
     const file = new File(["strict grammar is checked by API"], format==="ert_ohm"?"survey.ohm":"survey.sgt");

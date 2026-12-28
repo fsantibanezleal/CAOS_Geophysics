@@ -52,6 +52,7 @@ export interface RawUploadDeclaration {
   format: string;
   source: {
     provider: string;
+    exact_url?: string | null;
     doi: string | null;
     citation: string | null;
     rights_statement: string;

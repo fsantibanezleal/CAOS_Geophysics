@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from datetime import datetime
 from typing import Literal
+from urllib.parse import urlsplit
 
 from fastapi_users import schemas as users_schemas
 from pydantic import BaseModel, ConfigDict, Field, field_validator
@@ -50,6 +51,7 @@ class SourceInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     provider: str = Field(min_length=1, max_length=200)
+    exact_url: str | None = Field(default=None, max_length=2000)
     doi: str | None = Field(default=None, max_length=200)
     citation: str | None = Field(default=None, max_length=2000)
     rights_statement: str = Field(min_length=10, max_length=4000)
@@ -58,6 +60,21 @@ class SourceInput(BaseModel):
     attribution: str = Field(min_length=1, max_length=2000)
     expected_bytes: int | None = Field(default=None, gt=0)
     expected_sha256: str | None = Field(default=None, pattern=r"^[0-9a-fA-F]{64}$")
+
+    @field_validator("exact_url")
+    @classmethod
+    def public_source_url(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        try:
+            url = urlsplit(value)
+            if (not value or any(c.isspace() or ord(c) < 32 for c in value) or "\\" in value
+                    or url.scheme != "https" or not url.hostname or url.username is not None
+                    or url.password is not None or url.fragment or url.port not in (None, 443)):
+                raise ValueError
+        except ValueError:
+            raise ValueError("exact_url must be an HTTPS source URL without credentials or fragment") from None
+        return value
 
 
 class PhysicalInput(BaseModel):

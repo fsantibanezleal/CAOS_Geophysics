@@ -61,6 +61,7 @@ export function RawUploadForm({ es, assets, busy, onSubmit }: Props) {
 
     <h3>{t("2. Provenance and rights", "2. Procedencia y derechos")}</h3>
     {textField("provider", "Provider or acquisition owner", "Proveedor o titular de adquisición")}
+    {textField("exactUrl", "Original provider URL (optional)", "URL original del proveedor (opcional)", { type: "url", required: false })}
     {textField("doi", "DOI (if known)", "DOI (si se conoce)", { required: false })}
     {textField("citation", "Citation (if known)", "Cita (si se conoce)", { required: false })}
     <label className="select-control"><span>{t("Rights statement and permission basis", "Declaración de derechos y fundamento del permiso")}</span>

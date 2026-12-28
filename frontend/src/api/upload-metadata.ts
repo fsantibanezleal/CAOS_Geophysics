@@ -23,7 +23,7 @@ export const FORMAT_SPECS = {
 
 export type RawFormat = keyof typeof FORMAT_SPECS;
 export type UploadDraft = {
-  format: RawFormat | ""; mime: string; provider: string; doi: string; citation: string;
+  format: RawFormat | ""; mime: string; provider: string; exactUrl: string; doi: string; citation: string;
   rightsStatement: string; rightsDecision: "mirror" | "provider-link-only" | "derivative-only" | "";
   privateStorageAttested: boolean; attribution: string;
   coordinateReference: "epsg" | "local" | ""; epsg: string; localCrs: string;
@@ -36,7 +36,7 @@ export type UploadDraft = {
 };
 
 export const emptyUploadDraft = (): UploadDraft => ({
-  format: "", mime: "", provider: "", doi: "", citation: "", rightsStatement: "", rightsDecision: "",
+  format: "", mime: "", provider: "", exactUrl: "", doi: "", citation: "", rightsStatement: "", rightsDecision: "",
   privateStorageAttested: false, attribution: "", coordinateReference: "", epsg: "", localCrs: "",
   axisOrder: "", horizontalDatum: "", verticalDatum: "", verticalPositive: "", horizontalUnit: "",
   verticalUnit: "", measurementUnit: "", epochUtc: "", componentFrame: "", geometry: {}, orientation: {},
@@ -62,6 +62,14 @@ export function prepareUpload(file: File | null, draft: UploadDraft, stationxmlA
     required(spec.mimes.includes(draft.mime), "MIME");
   }
   required(nonempty(draft.provider), "source.provider");
+  if (draft.exactUrl) {
+    let valid = false;
+    try {
+      const url = new URL(draft.exactUrl);
+      valid = url.protocol === "https:" && !!url.hostname && !url.username && !url.password && !url.hash && !url.port && !/[\s\\]/.test(draft.exactUrl);
+    } catch { /* invalid URL */ }
+    required(valid, "source.exact_url");
+  }
   required(draft.rightsStatement.trim().length >= 10, "source.rights_statement");
   required(!!draft.rightsDecision, "source.rights_decision");
   required(draft.privateStorageAttested, "source.private_storage_permission");
@@ -142,7 +150,7 @@ export function prepareUpload(file: File | null, draft: UploadDraft, stationxmlA
     mime: draft.mime,
     format: draft.format as RawFormat,
     source: {
-      provider: draft.provider.trim(), doi: draft.doi.trim() || null, citation: draft.citation.trim() || null,
+      provider: draft.provider.trim(), ...(draft.exactUrl ? { exact_url: draft.exactUrl } : {}), doi: draft.doi.trim() || null, citation: draft.citation.trim() || null,
       rights_statement: draft.rightsStatement.trim(), rights_decision: draft.rightsDecision as "mirror" | "provider-link-only" | "derivative-only",
       private_storage_permission: "attested", attribution: draft.attribution.trim(),
     },

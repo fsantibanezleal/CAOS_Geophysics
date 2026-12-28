@@ -332,7 +332,7 @@ def install_project_routes(app, settings: Settings, current_user, get_session) -
             source = SourceRecord(
                 id=source_id, project_id=project_id, owner_id=user.id, original_filename=meta.filename,
                 version=source_version, provider=meta.source.provider,
-                exact_url=None, doi=meta.source.doi, citation=meta.source.citation,
+                exact_url=meta.source.exact_url, doi=meta.source.doi, citation=meta.source.citation,
                 retrieved_at=now, rights_statement=meta.source.rights_statement,
                 rights_decision=meta.source.rights_decision,
                 private_storage_permission=meta.source.private_storage_permission, declared_format=meta.format,

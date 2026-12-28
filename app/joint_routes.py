@@ -337,7 +337,7 @@ def install_joint_routes(app, settings, current_user, get_session):
             storage_key = f"projects/{owner_id}/{project_id}/{asset_id}"
             source = SourceRecord(id=source_id, project_id=project_id, owner_id=owner_id,
                 original_filename=meta["name"], version=version + 1, provider=source_input.provider,
-                exact_url=None, doi=source_input.doi, citation=source_input.citation, retrieved_at=now,
+                exact_url=source_input.exact_url, doi=source_input.doi, citation=source_input.citation, retrieved_at=now,
                 rights_statement=source_input.rights_statement, rights_decision=source_input.rights_decision,
                 private_storage_permission="attested", declared_format="joint_native", expected_bytes=count,
                 sha256=digest.hexdigest(), attribution=source_input.attribution)
