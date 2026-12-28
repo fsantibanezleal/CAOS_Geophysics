@@ -7,6 +7,7 @@ import aEs from "../../../docs/wiki/methods/m01-m06.es.md?raw";
 import bEs from "../../../docs/wiki/methods/m07-m13.es.md?raw";
 
 const origin = "https://github.com/fsantibanezleal/CAOS_Geophysics/blob/main/docs/wiki/methods/";
+const localFigures = import.meta.glob("../../../docs/**/*.svg", { query: "?url", import: "default", eager: true }) as Record<string, string>;
 export function wikiSections(first: string, second: string) {
   return [first, second].flatMap(text => text.split(/(?=^## M\d{2}\.)/m)
     .filter(part => /^## M\d{2}\./.test(part)).map(part => {
@@ -18,19 +19,34 @@ export function wikiSections(first: string, second: string) {
 }
 
 function inline(text: string, chapter: string) {
-  const pattern = /(\\\([^\n]*?\\\)|\$[^$\n]+\$|\x60[^\x60]+\x60|\*\*[^*]+\*\*|\[[^\]]+\]\([^)]+\))/g;
+  const pattern = /(!\[[^\]]*\]\([^)]+\)|\\\([^\n]*?\\\)|\$[^$\n]+\$|\x60[^\x60]+\x60|\*\*[^*]+\*\*|\[[^\]]+\]\([^)]+\))/g;
   const nodes = []; let last = 0, match: RegExpExecArray | null;
   while ((match = pattern.exec(text))) {
     nodes.push(text.slice(last, match.index));
     const token = match[0], key = match.index;
-    if (token.startsWith("\\(")) nodes.push(<InlineMath key={key} tex={token.slice(2, -2)} />);
+    if (token.startsWith("![")) {
+      const image = /^!\[([^\]]*)\]\(([^)]+)\)$/.exec(token)!;
+      const base = chapter.startsWith("https://") ? chapter : origin + chapter;
+      try {
+        const url = new URL(image[2], base);
+        if (url.hostname === "github.com" && url.pathname.startsWith("/fsantibanezleal/CAOS_Geophysics/blob/main/")) {
+          url.hostname = "raw.githubusercontent.com";
+          url.pathname = url.pathname.replace("/blob/main/", "/main/");
+        }
+        const local = Object.entries(localFigures).find(([path]) => path.endsWith("/" + url.pathname.split("/main/").at(-1)))?.[1];
+        nodes.push(url.protocol === "https:" ? <img key={key} src={local ?? url.href} alt={image[1]} loading="lazy" style={{ maxWidth: "100%" }} /> : image[1]);
+      } catch { nodes.push(image[1]); }
+    }
+    else if (token.startsWith("\\(")) nodes.push(<InlineMath key={key} tex={token.slice(2, -2)} />);
     else if (token.startsWith("$")) nodes.push(<InlineMath key={key} tex={token.slice(1, -1)} />);
     else if (token.startsWith("\x60")) nodes.push(<code key={key}>{token.slice(1, -1)}</code>);
     else if (token.startsWith("**")) nodes.push(<strong key={key}>{token.slice(2, -2)}</strong>);
     else {
       const link = /^\[([^\]]+)\]\(([^)]+)\)$/.exec(token)!;
-      const url = new URL(link[2], chapter.startsWith("https://") ? chapter : origin + chapter);
-      nodes.push(url.protocol === "https:" ? <a key={key} href={url.href}>{link[1]}</a> : link[1]);
+      try {
+        const url = new URL(link[2], chapter.startsWith("https://") ? chapter : origin + chapter);
+        nodes.push(url.protocol === "https:" ? <a key={key} href={url.href}>{link[1]}</a> : link[1]);
+      } catch { nodes.push(link[1]); }
     }
     last = pattern.lastIndex;
   }
@@ -56,6 +72,7 @@ export function WikiBody({ body, chapter, es }: { body: string; chapter: string;
         </table></div>;
       }
       if (/^[-*] /.test(part)) return <ul key={j}>{part.split("\n").map((line, k) => <li key={k}>{inline(line.replace(/^[-*] /, ""), chapter)}</li>)}</ul>;
+      if (/^\d+\. /.test(part)) return <ol key={j}>{lines.map((line, k) => <li key={k}>{inline(line.replace(/^\d+\. /, ""), chapter)}</li>)}</ol>;
       return <p key={j}>{inline(part.replace(/\n/g, " "), chapter)}</p>;
     })}</Fragment>;
   })}</>;
