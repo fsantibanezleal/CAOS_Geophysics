@@ -97,3 +97,22 @@ independent field evaluation and scientific review remain necessary.
 The intake does not certify field validity, evaluate a holdout or admit online
 execution. Only the existing local modelling workflow may consume the prepared
 request after independent review.
+
+## Sealed evaluation and verification
+
+After the development model is frozen, run `evaluate` with the same intake
+arguments and `--output-dir` used for calibration. This reproduces the intake,
+checks the calibration and frozen-model identities and consumes the reserved
+partition once. Both the Newton exact-total and linear/component paths retain
+an intent before reading reserved observations. Failed attempts retain custody
+and cannot be retried against the same ledger entry. Use `verify-evaluation`
+with the same arguments to verify the stored result without rescoring.
+
+```powershell
+python -B scripts/run_m04_field_intake.py evaluate --metadata E:/_Datos/intake/metadata.json --geometry E:/_Datos/intake/geometry.csv --seal E:/_Datos/intake/seal.json --acquisition E:/_Datos/intake/acquisition.csv --evidence E:/_Datos/intake/evidence.json --evidence-dir E:/_Datos/intake/evidence --directory E:/_Datos/intake/prepared --output-dir E:/_Datos/intake/development
+```
+
+For full covariance include the same `--covariance` file as in preparation.
+The output reports measured development and outer metrics. A completed score
+does not establish independent field validity, online admission or method
+acceptance. Retain the original inputs and the external evaluation ledger.

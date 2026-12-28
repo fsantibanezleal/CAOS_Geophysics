@@ -32,22 +32,22 @@ def write_new(path, data):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest='command', required=True)
-    for command in ('seal', 'assess', 'prepare', 'verify', 'calibrate'):
+    for command in ('seal', 'assess', 'prepare', 'verify', 'calibrate', 'evaluate', 'verify-evaluation'):
         p = sub.add_parser(command)
         p.add_argument('--metadata', type=Path, required=True)
-        if command in ('seal', 'prepare', 'verify', 'calibrate'):
+        if command in ('seal', 'prepare', 'verify', 'calibrate', 'evaluate', 'verify-evaluation'):
             p.add_argument('--geometry', type=Path, required=True)
         if command == 'seal':
             p.add_argument('--output', type=Path, required=True)
         else:
             p.add_argument('--evidence', type=Path, required=True)
             p.add_argument('--evidence-dir', type=Path, required=True)
-        if command in ('prepare', 'verify', 'calibrate'):
+        if command in ('prepare', 'verify', 'calibrate', 'evaluate', 'verify-evaluation'):
             p.add_argument('--seal', type=Path, required=True)
             p.add_argument('--acquisition', type=Path, required=True)
             p.add_argument('--covariance', type=Path)
             p.add_argument('--directory', type=Path, required=True)
-        if command == 'calibrate':
+        if command in ('calibrate', 'evaluate', 'verify-evaluation'):
             p.add_argument('--output-dir', type=Path, required=True)
     args = parser.parse_args()
     meta = read(args.metadata, 1_048_576)
@@ -84,6 +84,13 @@ def main():
                                directory/'field-intake.json', args.output_dir)
             print(json.dumps(result, sort_keys=True))
             return 0 if result['status'] == 'development_frozen' else 3
+        if args.command in ('evaluate', 'verify-evaluation'):
+            from magnetic_field_workflow import evaluate
+            result = evaluate(directory/'request.json', directory/'observations.csv',
+                              directory/'field-intake.json', args.output_dir,
+                              verify_only=args.command == 'verify-evaluation')
+            print(json.dumps(result, sort_keys=True))
+            return 0 if result['status'] == 'complete' else 3
         print('verified', field.sha(receipt))
     else:
         directory.mkdir(exist_ok=False)

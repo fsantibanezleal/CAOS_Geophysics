@@ -114,3 +114,42 @@ def test_calibration_handoff_rejects_tampering_before_solver(tmp_path, monkeypat
     original_path.write_bytes(original_path.read_bytes()+b' ')
     with pytest.raises(ValueError, match='field_calibration_intake_mismatch'):
         workflow.calibrate(request_path, original_path, receipt_path, tmp_path/'other')
+
+
+def test_evaluation_handoff_binds_intake_freeze_and_selection(tmp_path, monkeypatch):
+    import magnetic_field_workflow as workflow
+    import magnetic_newton_outer as outer
+    monkeypatch.setenv('GEOPHYSICS_LOCAL_DATA_ROOT', str(tmp_path))
+    meta, geom, measured, evidence, _ = inputs(tmp_path)
+    request, intake = field.prepare(meta, geom, field.seal(meta, geom), measured, evidence, tmp_path)
+    original = field.normalized_observations(meta, measured)
+    request_path, original_path, intake_path = (tmp_path/name for name in
+        ('request.json', 'observations.csv', 'field-intake.json'))
+    for path, data in ((request_path, request), (original_path, original), (intake_path, intake)):
+        path.write_bytes(data)
+    output = tmp_path/'run'
+    matrix = output/'matrix'
+    matrix.mkdir(parents=True)
+    (matrix/'matrix.json').write_bytes(b'matrix')
+    (matrix/'final-refit-beta-1-l2.json').write_bytes(b'freeze')
+    calibration = dict(schema='magnetic-field-development-calibration-1', status='development_frozen',
+        intake_sha256=field.sha(intake), request_sha256=field.sha(request), original_sha256=field.sha(original),
+        matrix_sha256=field.sha(b'matrix'), freeze_sha256=field.sha(b'freeze'), selected='beta-1-l2',
+        outer_evaluation_performed=False)
+    calibration['receipt_sha256'] = field.digest(calibration)
+    (output/'field-calibration.json').write_bytes(field.canonical(calibration))
+    calls = []
+    def evaluate(raw, directory, path):
+        calls.append((raw, directory, path))
+        return dict(status='complete', receipt_sha256='a'*64, metrics={'outer': {'rms_nT': 1.}})
+    monkeypatch.setattr(outer, 'evaluate', evaluate)
+    monkeypatch.setattr(outer, 'verify', lambda *args: dict(status='complete', receipt_sha256='a'*64))
+    result = workflow.evaluate(request_path, original_path, intake_path, output)
+    assert result['status'] == 'complete' and result['method_accepted'] is False
+    assert len(calls) == 1
+    assert workflow.evaluate(request_path, original_path, intake_path, output, verify_only=True)['status'] == 'complete'
+    assert len(calls) == 1
+    (matrix/'final-refit-beta-1-l2.json').write_bytes(b'changed')
+    with pytest.raises(ValueError, match='freeze_mismatch'):
+        workflow.evaluate(request_path, original_path, intake_path, output)
+    assert len(calls) == 1
