@@ -760,10 +760,6 @@
           "sha256": "b2e89eb49dabcbf742342db59638be6bf51af3dab0c0914f686a2a64a44e2a5f"
         },
         {
-          "path": "frontend/src/api/velocity-browser.ts",
-          "sha256": "274988f0f2cfcb44fc5dd5ff5f970470c296c500544193fe08e065a4ea2dd28f"
-        },
-        {
           "path": "frontend/e2e/velocity-browser-calculator.spec.ts",
           "sha256": "ed9f009528adfae8fc1753872d3699d805627b952e1645086a5a42cb49b4ed4c"
         },
@@ -786,6 +782,10 @@
         {
           "path": "docs/design/features/profile-linux-runtime/host-runner.md",
           "sha256": "699f0f255b16975176f2b82bb57764e8cf539842bc12c636127fc99a66029fa1"
+        },
+        {
+          "path": "frontend/src/api/velocity-browser.ts",
+          "sha256": "33828075ee1d896e8e615d805cc806e38dff981a0ba58035e8b4cf47df6ecfb7"
         }
       ],
       "receipts": [],
@@ -861,6 +861,10 @@
         {
           "path": "manuscripts/inverse-earth-studio-report-0.04.003/abstract.tex",
           "sha256": "28ce1a3792a8f2dba370f3c98d231efa7bee92542e7f2dc0abb8ddd931f98252"
+        },
+        {
+          "path": "frontend/src/api/velocity-browser.ts",
+          "sha256": "274988f0f2cfcb44fc5dd5ff5f970470c296c500544193fe08e065a4ea2dd28f"
         }
       ]
     },
