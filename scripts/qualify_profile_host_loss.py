@@ -22,7 +22,7 @@ EVIDENCE = Path('/var/lib/geophysics-deploy')
 LOSS_RECEIPT = EVIDENCE/'control-5029b2fc-loss-6fcb77f609f9.json'
 LOSS_SHA = '722ef80af2488b706795419eaaab805363c80dda476d799eec16c49d02a74e50'
 LOST_JOB = 'c65ba95a-0b90-4f2a-9178-47731d9a09d7'
-INTERRUPTED_JOB = 'e10789ad-6f03-4d86-a1ce-f3691e7d26a5'
+INTERRUPTED_JOB = '8b6ba167-4501-468b-b433-b6091be0cc81'
 PHASE = 'startup'
 
 
