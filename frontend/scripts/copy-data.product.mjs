@@ -52,6 +52,8 @@ export default function copyProductData({ derived, out, repo }) {
       774465, '7fedf6e6f3074134d2785dadc87ab8c26939acdcb2be3b569931f0da297a75d2', 1000000));
     copied.push(pin(join(derived, 'field/ivrea/browser.json'), out, 'field/ivrea/browser.json',
       13256, 'c1edc20bcfc41538c276b232f4bed2c45815b7f0fdc45fe11b414e7cc32e4ab6', 50000));
+    copied.push(pin(join(derived, 'field/truxton/browser.json'), out, 'field/truxton/browser.json',
+      55540, '1483dcf20c5a972913d4d5c225e43b0ddea853ee7cd94588dc16e0775b0036b9', 100000));
     copied.push(pin(join(derived, 'field/madoi/browser.json'), out, 'field/madoi/browser.json',
       403686, '6b820de501676a71ef7b4adf7a2ea433ba34893700dac30fa35edce528baa3b0', 500000));
     copied.push(pin(join(derived, 'field/boulder-uas/browser.json'), out, 'field/boulder-uas/browser.json',
