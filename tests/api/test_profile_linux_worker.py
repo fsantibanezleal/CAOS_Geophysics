@@ -51,6 +51,23 @@ def test_command_contains_only_fixed_installed_helper_and_canonical_job(monkeypa
     assert len(opened) == 2 and closed == [1,2]
 
 
+def test_candidate_command_uses_only_separate_fixed_config_and_execution_mode(monkeypatch):
+    settings,job,configuration,opened,closed,NativePath = installed_fixture(monkeypatch)
+    monkeypatch.setattr(adapter,"CANDIDATE_CONFIG",NativePath("/etc/fasl/geophysics-profile-candidate-v1.json"))
+    settings.profile_linux_candidate = True
+    names = []
+    original = adapter.regular_at
+    def read(fd,name,cap):
+        names.append(name)
+        return canonical_bytes(configuration) if name == "geophysics-profile-candidate-v1.json" else original(fd,name,cap)
+    monkeypatch.setattr(adapter,"regular_at",read)
+    with pytest.raises(ApiError):
+        adapter.installed_command(settings,job)
+    command = adapter.installed_command(settings,job,candidate_execution=True)
+    assert command[-2:] == ["--candidate-v1",job.id]
+    assert names == ["geophysics-profile-candidate-v1.json","profile_linux_supervisor.py"]
+
+
 def test_checked_configuration_is_retained_before_creating_child(monkeypatch):
     settings,job,configuration,_,_,_ = installed_fixture(monkeypatch)
     command,snapshot = adapter.installed_command(settings,job,with_configuration=True)

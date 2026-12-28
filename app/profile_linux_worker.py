@@ -20,6 +20,7 @@ from app.profile_linux_exec import JOB_KEYS, DATA_KEYS, RAW_KEYS, ORIGIN_KEYS, i
 from app.projects import _verified_file
 
 CONFIG = Path("/etc/fasl/geophysics-profile-runtime.json")
+CANDIDATE_CONFIG = Path("/etc/fasl/geophysics-profile-candidate-v1.json")
 STREAM_DRAIN_SECONDS = 5
 
 
@@ -87,16 +88,19 @@ def regular_at(fd,name,cap):
         os.close(member)
 
 
-def installed_command(settings,job,*,with_configuration=False):
+def installed_command(settings,job,*,with_configuration=False,candidate_execution=False):
     """Only root installation configuration chooses this privileged executable."""
     require(os.name == "posix" and settings.profile_linux_supervisor is not None)
     uuid(job.id)
-    parent = directory_fd(CONFIG.parent)
+    candidate = getattr(settings,"profile_linux_candidate",False)
+    require(not candidate or candidate_execution)
+    config_path = CANDIDATE_CONFIG if candidate else CONFIG
+    parent = directory_fd(config_path.parent)
     try:
-        for path in (CONFIG,*CONFIG.parents):
+        for path in (config_path,*config_path.parents):
             info = path.lstat()
             require(info.st_uid == 0 and not info.st_mode & 0o022 and not stat.S_ISLNK(info.st_mode))
-        config = json.loads(regular_at(parent,CONFIG.name,65536))
+        config = json.loads(regular_at(parent,config_path.name,65536))
     finally:
         os.close(parent)
     validate_configuration(config)
@@ -111,7 +115,10 @@ def installed_command(settings,job,*,with_configuration=False):
         require(sha256(regular_at(source,expected.name,2*1024**2)) == config["source_hashes"]["scripts/profile_linux_supervisor.py"])
     finally:
         os.close(source)
-    command = ["/usr/bin/sudo","-n","/usr/bin/python3","-I","-B",str(expected),job.id]
+    command = ["/usr/bin/sudo","-n","/usr/bin/python3","-I","-B",str(expected)]
+    if candidate:
+        command.append("--candidate-v1")
+    command.append(job.id)
     return (command,config) if with_configuration else command
 
 
@@ -156,7 +163,7 @@ async def execute(settings,sessions,job,poll_interval):
     extinction_proved = False
     try:
         require(settings.profile_online_enabled)
-        command,configuration = installed_command(settings,job,with_configuration=True)
+        command,configuration = installed_command(settings,job,with_configuration=True,candidate_execution=True)
         async with sessions() as session:
             dataset = (await session.execute(select(ObservationDataset).where(
                 ObservationDataset.id == job.dataset_id,ObservationDataset.owner_id == job.owner_id,

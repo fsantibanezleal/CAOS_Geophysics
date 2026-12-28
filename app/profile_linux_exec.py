@@ -31,6 +31,23 @@ class LaunchError(ValueError):
     """Closed refusal; no uploaded/private content in its message."""
 
 
+def validate_candidate_isolation(candidate, active):
+    """A candidate may share an immutable runtime, never active custody or identity."""
+    validate_configuration(candidate)
+    validate_configuration(active)
+    require(candidate["uid"] != active["uid"] and candidate["gid"] != active["gid"], "candidate_identity_overlap")
+    active_protected = [path(active[k]) for k in ("source_root", "data_root", "custody_root", "environment_root")]
+    active_protected.append(path(active["import_closure"]).parent)
+    for key in ("source_root", "data_root", "custody_root"):
+        first = path(candidate[key])
+        for second in active_protected:
+            require(not first.is_relative_to(second) and not second.is_relative_to(first), "candidate_path_overlap")
+    runtime = path(candidate["environment_root"])
+    for key in ("source_root", "data_root", "custody_root"):
+        second = path(active[key])
+        require(not runtime.is_relative_to(second) and not second.is_relative_to(runtime), "candidate_path_overlap")
+
+
 def require(value, code="profile_launch_refused"):
     if not value:
         raise LaunchError(code)

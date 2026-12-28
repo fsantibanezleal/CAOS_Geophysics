@@ -37,6 +37,13 @@ def configured_profile_supervisor() -> Path | None:
     return Path(value) if value else None
 
 
+def configured_profile_candidate() -> bool:
+    value = os.environ.get("GEOPHYSICS_PROFILE_LANE", "installed")
+    if value not in {"installed", "candidate-v1"}:
+        raise ValueError("GEOPHYSICS_PROFILE_LANE must be installed or candidate-v1")
+    return value == "candidate-v1"
+
+
 def configured_gravity_worker_python(enabled: bool) -> Path | None:
     value = os.environ.get("GEOPHYSICS_GRAVITY_L2_PYTHON")
     if not value:
@@ -76,6 +83,7 @@ class Settings:
     profile_online_enabled: bool = False
     profile_python: Path | None = None
     profile_linux_supervisor: Path | None = None
+    profile_linux_candidate: bool = False
     auth_mode: str = "local"
 
     def __post_init__(self) -> None:
@@ -148,6 +156,7 @@ class Settings:
             profile_online_enabled=os.environ.get("GEOPHYSICS_PROFILE_ONLINE_ENABLED") == "1",
             profile_python=Path(os.environ["GEOPHYSICS_PROFILE_PYTHON"]) if os.environ.get("GEOPHYSICS_PROFILE_PYTHON") else None,
             profile_linux_supervisor=configured_profile_supervisor(),
+            profile_linux_candidate=configured_profile_candidate(),
             auth_mode=os.environ.get("GEOPHYSICS_AUTH_MODE", "local"),
         )
 
@@ -165,6 +174,7 @@ class WorkerSettings:
     profile_online_enabled: bool = False
     profile_python: Path | None = None
     profile_linux_supervisor: Path | None = None
+    profile_linux_candidate: bool = False
 
     def __post_init__(self) -> None:
         if self.profile_linux_supervisor is not None and (not self.profile_linux_supervisor.is_absolute()
@@ -206,4 +216,5 @@ class WorkerSettings:
                        os.environ.get("GEOPHYSICS_GRAVITY_L2_ONLINE_ENABLED") == "1"),
                    profile_online_enabled=os.environ.get("GEOPHYSICS_PROFILE_ONLINE_ENABLED") == "1",
                    profile_python=Path(os.environ["GEOPHYSICS_PROFILE_PYTHON"]) if os.environ.get("GEOPHYSICS_PROFILE_PYTHON") else None,
-                   profile_linux_supervisor=configured_profile_supervisor())
+                   profile_linux_supervisor=configured_profile_supervisor(),
+                   profile_linux_candidate=configured_profile_candidate())

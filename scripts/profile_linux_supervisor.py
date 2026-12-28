@@ -22,6 +22,7 @@ import time
 sys.dont_write_bytecode = True
 
 CONFIG = Path("/etc/fasl/geophysics-profile-runtime.json")
+CANDIDATE_CONFIG = Path("/etc/fasl/geophysics-profile-candidate-v1.json")
 MAX_PACKET = 6*1024**2
 MAX_CAPTURE = 32*1024**2
 
@@ -189,8 +190,8 @@ def verify_executing_supervisor(configuration):
             configuration["source_hashes"]["scripts/profile_linux_supervisor.py"],"executing_supervisor_changed")
 
 
-def installation():
-    configuration = decode(root_regular(CONFIG,65536),65536)
+def installation(*,candidate=False):
+    configuration = decode(root_regular(CANDIDATE_CONFIG if candidate else CONFIG,65536),65536)
     source = Path(configuration["source_root"])
     require(source.is_absolute() and ".." not in source.parts,"source_path")
     module_path = source/"app/profile_linux_exec.py"
@@ -200,6 +201,9 @@ def installation():
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     module.validate_configuration(configuration)
+    if candidate:
+        active = decode(root_regular(CONFIG,65536),65536)
+        module.validate_candidate_isolation(configuration,active)
     verify_executing_supervisor(configuration)
     for name,digest in configuration["source_hashes"].items():
         require(sha(root_regular(source/name,2*1024**2)) == digest,"source_changed")
@@ -1487,13 +1491,14 @@ def recover_incomplete(configuration,module,identifier):
 
 
 def main():
+    candidate = len(sys.argv) == 3 and sys.argv[1] == "--candidate-v1"
     require(os.name == "posix" and os.geteuid() == 0 and
-            (len(sys.argv) == 2 or len(sys.argv) == 3 and sys.argv[1] in ("--recover","--recover-incomplete")),"supervisor_authority")
-    configuration,module = installation()
+            (candidate or len(sys.argv) == 2 or len(sys.argv) == 3 and sys.argv[1] in ("--recover","--recover-incomplete")),"supervisor_authority")
+    configuration,module = installation(candidate=candidate)
     identifier = module.uuid(sys.argv[-1])
     caller = os.environ.get("SUDO_UID")
     require(caller is None or caller == str(configuration["uid"]),"caller_identity")
-    if len(sys.argv) == 3:
+    if len(sys.argv) == 3 and not candidate:
         return recover_incomplete(configuration,module,identifier) if sys.argv[1] == "--recover-incomplete" else recover(configuration,module,identifier)
     return execute(configuration,module,identifier)
 

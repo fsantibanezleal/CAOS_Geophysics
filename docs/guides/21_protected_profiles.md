@@ -193,3 +193,48 @@ closure, isolated database and custody boundaries, and the narrowly scoped
 launcher authority before protected execution. Existing custody and its
 configuration must remain intact. A matching source proposal alone cannot
 qualify the protected host lane or authorize activation.
+
+## Separate candidate-v1 operator procedure
+
+The default `installed` lane continues to use the existing fixed configuration.
+`GEOPHYSICS_PROFILE_LANE=candidate-v1` selects only
+`/etc/fasl/geophysics-profile-candidate-v1.json` and adds `--candidate-v1` to
+the fixed supervisor invocation. It cannot select a configuration path, command,
+recovery operation or Python interpreter. The root supervisor independently
+checks that the candidate UID, GID, source, data and custody do not overlap the
+active installation. A sealed read-only runtime may be shared. The existing
+global launch lock still serializes launches across installations.
+
+1. Bind the candidate source to the exact committed release using
+   `prepare_profile_candidate_binding.py`. Install only those verified source
+   bytes into a new root-owned directory under `/opt`; do not copy over q13.
+   Verify the source proposal and independently pinned release digest. Verify
+   the existing immutable runtime and its full native import inventory.
+2. Provision an isolated non-root account and private database/data directory
+   and a separate root-owned custody directory with the candidate group and
+   mode 0550. Prepare a root-owned, non-writable v3 configuration containing
+   the candidate source hashes, identity, runtime and closure digests, and
+   distinct data and custody roots. The data root must be owned by the candidate
+   UID and mode 0700. Keep the active configuration and sudoers untouched.
+3. From a verified root-owned copy of this revision, run the installer with
+   `/usr/bin/python3 -I -B scripts/install_profile_candidate_v1.py --sealed-config
+   /absolute/root-owned/candidate.json --sha256 EXPECTED_SHA256` (one shell
+   command). The expected digest must come from the independently reviewed
+   configuration. The installer refuses existing candidate files, verifies the
+   full supervisor installation and custody, checks the generated exact-command
+   sudoers rule with `visudo`, and installs only the new candidate rule. It never
+   replaces the active configuration or sudoers. On failure it removes only
+   files it created. Retain its digest output with the qualification receipt.
+4. Run a separate, non-root isolated API/worker using the candidate data root,
+   `GEOPHYSICS_PROFILE_LANE=candidate-v1`, the exact candidate supervisor path
+   in `GEOPHYSICS_PROFILE_LINUX_SUPERVISOR`, and the pinned interpreter in
+   `GEOPHYSICS_PROFILE_PYTHON`. Run the focused protected host acceptance with
+   real systemd and retain the receipt. Candidate-v1 grants execution only.
+   Recovery is deliberately refused through this launcher; retain failed debt
+   for an independently scoped root operator recovery procedure. Do not enable
+   the production service or change q13 to qualify the candidate.
+5. After qualification, remove only the new candidate sudoers rule and config
+   through the root operator, after stopping the candidate worker and checking
+   that no candidate launch or retained custody requires them. Preserve receipts,
+   custody and the active installation. A new candidate requires a fresh
+   verified installation; do not overwrite an existing candidate binding.

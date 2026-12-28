@@ -1,0 +1,133 @@
+"""Root operator installer for a new isolated candidate lane. Never replaces files.
+
+Run with /usr/bin/python3 -I -B from a verified root-owned checkout. The input
+must already be a sealed root-owned v3 configuration, not a worker proposal.
+"""
+import argparse
+import hashlib
+import importlib.util
+import json
+import os
+from pathlib import Path, PurePosixPath
+import re
+import stat
+import subprocess
+import sys
+import uuid
+
+CONFIG = Path("/etc/fasl/geophysics-profile-candidate-v1.json")
+RULE = Path("/etc/sudoers.d/fasl-geophysics-profile-candidate-v1")
+
+
+def require(condition, code):
+    if not condition:
+        raise ValueError(code)
+
+
+def sha(raw):
+    return hashlib.sha256(raw).hexdigest()
+
+
+def sealed_file(path, limit):
+    require(path.is_absolute() and ".." not in path.parts, "path")
+    for parent in path.parents:
+        info = parent.lstat()
+        require(stat.S_ISDIR(info.st_mode) and info.st_uid == 0 and not info.st_mode & 0o022, "parent")
+    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    try:
+        info = os.fstat(fd)
+        require(stat.S_ISREG(info.st_mode) and info.st_uid == 0 and not info.st_mode & 0o022
+                and 0 < info.st_size <= limit, "sealed_file")
+        with os.fdopen(os.dup(fd), "rb") as stream:
+            raw = stream.read(limit+1)
+        after = os.fstat(fd)
+        require(len(raw) == info.st_size and (info.st_dev,info.st_ino,info.st_mtime_ns,info.st_ctime_ns) ==
+                (after.st_dev,after.st_ino,after.st_mtime_ns,after.st_ctime_ns), "file_changed")
+        return raw
+    finally:
+        os.close(fd)
+
+
+def render_rule(user, supervisor):
+    require(re.fullmatch(r"[a-z_][a-z0-9_-]{0,31}", user) and user != "root", "user")
+    require(re.fullmatch(r"/opt/[A-Za-z0-9_./-]+/scripts/profile_linux_supervisor[.]py", supervisor)
+            and ".." not in PurePosixPath(supervisor).parts and str(PurePosixPath(supervisor)) == supervisor, "supervisor_path")
+    literal = supervisor.replace(".","[.]")
+    identifier = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+    return f"{user} ALL=(root) NOPASSWD: NOSETENV: /usr/bin/python3 ^-I -B {literal} --candidate-v1 {identifier}$\n".encode()
+
+
+def create(path, raw, mode):
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, mode)
+    try:
+        with os.fdopen(os.dup(fd), "wb") as stream:
+            stream.write(raw)
+            stream.flush()
+            os.fchmod(fd, mode)
+            os.fsync(fd)
+        info = os.fstat(fd)
+        return info.st_dev,info.st_ino
+    except BaseException:
+        path.unlink()
+        raise
+    finally:
+        os.close(fd)
+
+
+def remove_owned(path, identity):
+    if identity is not None:
+        info = path.lstat()
+        require((info.st_dev,info.st_ino) == identity, "installation_changed")
+        path.unlink()
+
+
+def install(input_path, expected_sha):
+    import pwd
+    require(os.geteuid() == 0 and sys.flags.isolated and sys.dont_write_bytecode, "root_isolated_required")
+    require(re.fullmatch(r"[0-9a-f]{64}",expected_sha), "digest")
+    raw = sealed_file(input_path,65536)
+    require(sha(raw) == expected_sha, "configuration_digest")
+    config = json.loads(raw)
+    supervisor = Path(config["source_root"])/"scripts/profile_linux_supervisor.py"
+    code = sealed_file(supervisor,2*1024**2)
+    require(sha(code) == config["source_hashes"]["scripts/profile_linux_supervisor.py"], "supervisor_digest")
+    account = pwd.getpwuid(config["uid"])
+    require(account.pw_uid >= 1000 and account.pw_gid == config["gid"], "account_identity")
+    rule = render_rule(account.pw_name,str(supervisor))
+    # The ignored temporary sudoers filename is unique and is never an active rule.
+    trial = RULE.with_name(".fasl-geophysics-candidate-"+uuid.uuid4().hex)
+    config_id = trial_id = rule_id = None
+    try:
+        config_id = create(CONFIG,raw,0o444)
+        spec = importlib.util.spec_from_file_location("candidate_supervisor",supervisor)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        checked,_ = module.installation(candidate=True)
+        require(checked == config, "configuration_changed")
+        data = Path(config["data_root"])
+        for parent in data.parents:
+            info = parent.lstat()
+            require(stat.S_ISDIR(info.st_mode) and info.st_uid == 0 and not info.st_mode & 0o022, "data_parent")
+        info = data.lstat()
+        require(stat.S_ISDIR(info.st_mode) and info.st_uid == config["uid"] and not info.st_mode & 0o077, "data_owner")
+        custody = module.custody_directory(config)
+        os.close(custody)
+        trial_id = create(trial,rule,0o440)
+        subprocess.run(["/usr/sbin/visudo","-cf",str(trial)],check=True,capture_output=True,timeout=10)
+        os.link(trial,RULE,follow_symlinks=False)  # exclusive, no replacement
+        rule_id = trial_id
+    except BaseException:
+        remove_owned(RULE,rule_id)
+        remove_owned(CONFIG,config_id)
+        raise
+    finally:
+        remove_owned(trial,trial_id)
+    return {"configuration_sha256":expected_sha,"sudoers_sha256":sha(rule),"supervisor_sha256":sha(code)}
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--sealed-config",type=Path,required=True)
+    parser.add_argument("--sha256",required=True)
+    args = parser.parse_args()
+    print(json.dumps(install(args.sealed_config,args.sha256),sort_keys=True))
