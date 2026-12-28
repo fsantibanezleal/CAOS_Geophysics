@@ -132,12 +132,21 @@ def record(job, intent_raw, custody_raw, execution_raw, manifest, config, config
             number(r["unit_rss_samples"]) > 0 and number(r["memcg_reads"]) > 0,"resource_binding")
     events = dict(line.split() for line in r["memory_events"].splitlines())
     require(all(events.get(k)=="0" for k in ("oom","oom_kill","oom_group_kill")),"memory_events")
+    scratch_keys = {"sampled_scratch_peak_bytes","scratch_samples"}
+    present = scratch_keys & set(r)
+    require(not present or present==scratch_keys,"scratch_sample_pair")
+    scratch = None
+    if present:
+        scratch = r["sampled_scratch_peak_bytes"]
+        require(type(scratch) is int and 0 < scratch <= r["hard_writable_scratch_bytes"] and
+                type(r["scratch_samples"]) is int and r["scratch_samples"] > 0,"scratch_samples")
     retained = e["retained"]
     require(set(retained)=={"result.json","stderr.txt"},"retained_members")
     for v in retained.values():
         hash_value(v["sha256"])
         require(type(v["bytes"]) is int and 0 <= v["bytes"] <= 32*1024**2,"retained_size")
-    return dict(job_id=job,method=rel["method_id"],rss=r["sampled_unit_rss_peak_bytes"],
+    return dict(job_id=job,method=rel["method_id"],rss=r["sampled_unit_rss_peak_bytes"],scratch=scratch,
+                scratch_samples=r.get("scratch_samples"),
                 retained=sum(v["bytes"] for v in retained.values()),wall=number(e["wall_seconds"]))
 
 
@@ -163,6 +172,13 @@ def complete(qualification_raw, expected_sha, revision, config_sha, records):
                 j["retained_bytes"]==r["retained"] and j["scratch_hard_limit_bytes"]==64*1024**2 and
                 number(j["wall_seconds"])+5 >= r["wall"],"job_measurement")
         hash_value(j["result_sha256"]);hash_value(j["bundle_sha256"])
+        if r["scratch"] is not None:
+            require(j.get("sampled_scratch_peak_bytes")==r["scratch"] and
+                    type(j.get("scratch_samples")) is int and j["scratch_samples"]==r["scratch_samples"],"job_scratch")
+        else:
+            require("sampled_scratch_peak_bytes" not in j and "scratch_samples" not in j,"job_scratch")
+    sampled = [r["scratch"] is not None for r in records.values()]
+    require(all(sampled) or not any(sampled),"mixed_scratch_evidence")
     summaries = {}
     for method in METHODS:
         rows = [j for j in jobs if j["method"]==method]
@@ -170,6 +186,9 @@ def complete(qualification_raw, expected_sha, revision, config_sha, records):
         summary = dict(p95_wall_seconds=p95([j["wall_seconds"] for j in rows]),
                        p95_unit_rss_bytes=p95([j["unit_rss_peak_bytes"] for j in rows]),
                        p95_retained_bytes=p95([j["retained_bytes"] for j in rows]))
+        if all(sampled):
+            summary["p95_sampled_scratch_bytes"] = p95([j["sampled_scratch_peak_bytes"] for j in rows])
+            require(summary["p95_sampled_scratch_bytes"] < .7*64*1024**2,"scratch_p95_limit")
         require(summary==w["summaries"][method] and summary["p95_wall_seconds"]<420 and
                 summary["p95_unit_rss_bytes"]<.7*2*1024**3 and
                 summary["p95_retained_bytes"]<.7*64*1024**2,"p95_limits")
@@ -211,6 +230,7 @@ def main():
         result["summaries"] = complete(sealed(a.qualification,65536),a.qualification_sha256,
                                        a.revision,a.configuration_sha256,records)
         result["benchmark_verified"] = True
+        result["scratch_sampling_verified"] = all(r["scratch"] is not None for r in records.values())
     else:
         result["benchmark_verified"] = False
     result["remaining"] = ["peak_scratch_or_accepted_bound","capacity_inventory","crash_recovery",

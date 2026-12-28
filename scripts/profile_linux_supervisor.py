@@ -67,6 +67,15 @@ def require(value, code="profile_supervision_refused"):
         raise ValueError(code)
 
 
+def scratch_allocation(fd, limit):
+    """Allocated tmpfs bytes at this instant, excluding separately bound inputs."""
+    capacity = os.fstatvfs(fd)
+    total = capacity.f_blocks * capacity.f_frsize
+    free = capacity.f_bfree * capacity.f_frsize
+    require(total == limit and 0 <= free <= total,"scratch_mount_changed")
+    return total-free
+
+
 def sha(raw):
     return hashlib.sha256(raw).hexdigest()
 
@@ -934,7 +943,7 @@ def execute(configuration,module,identifier):
     started = time.monotonic()
     stopped = None
     peak_rss = peak_memory = samples = memory_reads = 0
-    tree_peak = tree_samples = 0
+    tree_peak = tree_samples = scratch_peak = scratch_samples = 0
     terminal = {}
     retained = {}
     failure = None
@@ -1038,6 +1047,10 @@ def execute(configuration,module,identifier):
                 except FileNotFoundError:
                     require(not group_path.exists(),"group_observation_lost")
                     group_removed = True
+            if mounted_fd is not None:
+                used = scratch_allocation(mounted_fd,packet["job"]["preflight"]["scratch_limit_bytes"])
+                scratch_peak = max(scratch_peak,used)
+                scratch_samples += 1
             if pid:
                 try:
                     status = Path(f"/proc/{pid}/status").read_text()
@@ -1127,6 +1140,7 @@ def execute(configuration,module,identifier):
                        sampled_unit_rss_peak_bytes=tree_peak if tree_samples else None,unit_rss_samples=tree_samples,
                        memcg_reads=memory_reads,memory_events=memory_events,cgroup_events=cgroup_events,
                        exact_group_removed=group_removed,hard_writable_scratch_bytes=packet["job"]["preflight"]["scratch_limit_bytes"],
+                       sampled_scratch_peak_bytes=scratch_peak if scratch_samples else None,scratch_samples=scratch_samples,
                        held_input_bytes=packet["raw"]["byte_count"]+packet["dataset"]["byte_count"]),retained=retained,
                        originals_reverified=originals_reverified,held_inputs_state=held_state,
                        cpu_accounting_admitted=False,host_admission=False)

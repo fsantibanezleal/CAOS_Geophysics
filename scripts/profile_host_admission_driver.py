@@ -133,10 +133,14 @@ def main():
                     assert bundle.status_code == 200 and verify_bundle(bundle.content)[2] == result
                     resources = execution["resources"]
                     rss = resources["sampled_unit_rss_peak_bytes"]
-                    scratch = sum(v["bytes"] for v in execution["retained"].values())
+                    retained_bytes = sum(v["bytes"] for v in execution["retained"].values())
                     assert type(rss) is int and rss > 0 and resources["exact_group_removed"]
+                    scratch_peak, scratch_samples = resources["sampled_scratch_peak_bytes"], resources["scratch_samples"]
+                    assert type(scratch_peak) is int and 0 < scratch_peak <= resources["hard_writable_scratch_bytes"]
+                    assert type(scratch_samples) is int and scratch_samples > 0
                     rows.append(dict(method=meta["method"], job_id=job, wall_seconds=elapsed,
-                                     unit_rss_peak_bytes=rss, retained_bytes=scratch,
+                                     unit_rss_peak_bytes=rss, retained_bytes=retained_bytes,
+                                     sampled_scratch_peak_bytes=scratch_peak, scratch_samples=scratch_samples,
                                      scratch_hard_limit_bytes=resources["hard_writable_scratch_bytes"],
                                      result_sha256=sha(canonical_bytes(result)), bundle_sha256=sha(bundle.content)))
             provision(harness, username="profile-host-other@example.org")
@@ -155,8 +159,10 @@ def main():
         wall = p95([r["wall_seconds"] for r in selected])
         rss = p95([r["unit_rss_peak_bytes"] for r in selected])
         retained = p95([r["retained_bytes"] for r in selected])
-        assert wall < .7 * 600 and rss < .7 * 2 * 1024**3 and retained < .7 * 64 * MIB
-        summaries[method] = dict(p95_wall_seconds=wall, p95_unit_rss_bytes=rss, p95_retained_bytes=retained)
+        scratch = p95([r["sampled_scratch_peak_bytes"] for r in selected])
+        assert wall < .7 * 600 and rss < .7 * 2 * 1024**3 and scratch < .7 * 64 * MIB and retained < .7 * 64 * MIB
+        summaries[method] = dict(p95_wall_seconds=wall, p95_unit_rss_bytes=rss,
+                                 p95_retained_bytes=retained, p95_sampled_scratch_bytes=scratch)
     # The sum is a conservative bound, not a simultaneous process-tree sample.
     assert min(memory) >= (2048 + 512 + 1024) * MIB and min(disk) >= 64 * MIB
     print(json.dumps(dict(schema="geophysics.profile-host-worker/v1", revision=manifest["revision"],

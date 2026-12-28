@@ -5,7 +5,7 @@ from uuid import uuid4
 
 import pytest
 
-from app.profile_execution import attach_execution, validate_execution, validate_terminal
+from app.profile_execution import attach_execution, resource_fields, validate_execution, validate_terminal
 from app.profile_linux_exec import SOURCE_FILES
 from app.processing_contract import canonical_bytes, sha256
 
@@ -49,6 +49,35 @@ def test_execution_is_durable_outer_metadata_without_changing_scientific_produce
     assert encoded["profile"] == producer["profile"] and encoded["linux_execution"] == receipt
     validate_execution(encoded,job)
     assert "linux_execution" not in producer
+
+
+@pytest.mark.parametrize("sample,valid", [
+    ({"sampled_scratch_peak_bytes":4096,"scratch_samples":2}, True),
+    ({"sampled_scratch_peak_bytes":0,"scratch_samples":1}, True),
+    ({"sampled_scratch_peak_bytes":4096}, False),
+    ({"scratch_samples":1}, False),
+    ({"sampled_scratch_peak_bytes":64*1024**2+1,"scratch_samples":1}, False),
+    ({"sampled_scratch_peak_bytes":4096,"scratch_samples":0}, False),
+    ({"sampled_scratch_peak_bytes":True,"scratch_samples":1}, False),
+])
+def test_scratch_samples_are_complete_and_bounded(sample, valid):
+    producer,receipt,job,stage = execution_fixture()
+    receipt["resources"].update(sample)
+    if valid:
+        encoded = attach_execution(canonical_bytes(producer),receipt,job,stage,job.installation)
+        validate_execution(encoded,job)
+    else:
+        with pytest.raises(ValueError):
+            attach_execution(canonical_bytes(producer),receipt,job,stage,job.installation)
+
+
+def test_unmounted_failed_execution_preserves_terminal_evidence():
+    _,receipt,job,stage = execution_fixture()
+    receipt["resources"].update(sampled_scratch_peak_bytes=None,scratch_samples=0)
+    resource_fields(receipt["resources"])
+    validate_terminal(receipt,job,stage,job.installation)
+    with pytest.raises(ValueError):
+        resource_fields({**receipt["resources"],"sampled_scratch_peak_bytes":4096})
 
 
 @pytest.mark.parametrize("change",[

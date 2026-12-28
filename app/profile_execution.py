@@ -10,6 +10,7 @@ from app.processing_contract import canonical_bytes, sha256
 
 KEYS = set("schema job_id request_sha256 dataset_sha256 raw_sha256 environment_sha256 unit terminal stop_reason failure launch_attempted extinction guardian_status guardian_scope invocation_sha256 source_hashes configuration_sha256 python_sha256 mounted_input_identities retained_stage_identity wall_seconds resources retained originals_reverified held_inputs_state cpu_accounting_admitted host_admission".split())
 RESOURCE_KEYS = set("sampled_root_rss_peak_bytes rss_samples kernel_memcg_peak_bytes sampled_unit_rss_peak_bytes unit_rss_samples memcg_reads memory_events cgroup_events exact_group_removed hard_writable_scratch_bytes held_input_bytes".split())
+SCRATCH_SAMPLE_KEYS = {"sampled_scratch_peak_bytes", "scratch_samples"}
 INSTALLATION_KEYS = set("configuration_sha256 python_sha256 environment_sha256 invocation_sha256 source_hashes".split())
 
 
@@ -25,6 +26,18 @@ def closed(value,keys):
 def integer(value,low=0,high=2**63-1):
     require(type(value) is int and low <= value <= high)
     return value
+
+
+def resource_fields(resources):
+    require(type(resources) is dict)
+    closed(resources,RESOURCE_KEYS | (SCRATCH_SAMPLE_KEYS if SCRATCH_SAMPLE_KEYS & set(resources) else set()))
+    if SCRATCH_SAMPLE_KEYS <= set(resources):
+        limit = integer(resources["hard_writable_scratch_bytes"],4096,64*1024**2)
+        samples = integer(resources["scratch_samples"])
+        if samples:
+            integer(resources["sampled_scratch_peak_bytes"],0,limit)
+        else:
+            require(resources["sampled_scratch_peak_bytes"] is None)
 
 
 def digest(value):
@@ -77,7 +90,7 @@ def validate_terminal(receipt,job,stage_identity,installation):
     for name,value in job.request_json["profile_code_hashes"].items():
         require(receipt["source_hashes"].get("data-pipeline/"+name) == value)
     resources = receipt["resources"]
-    closed(resources,RESOURCE_KEYS)
+    resource_fields(resources)
     require(type(resources["exact_group_removed"]) is bool and (resources["exact_group_removed"] or
             type(resources["cgroup_events"]) is str and "populated 0" in resources["cgroup_events"].splitlines()))
 
@@ -135,10 +148,12 @@ def validate_execution(payload,job,stage_identity=None):
     require(type(receipt["wall_seconds"]) in (int,float) and math.isfinite(receipt["wall_seconds"]) and
             0 <= receipt["wall_seconds"] <= limits["wall_limit_seconds"]+40)
     resources = receipt["resources"]
-    closed(resources,RESOURCE_KEYS)
+    resource_fields(resources)
     for key in ("sampled_root_rss_peak_bytes","sampled_unit_rss_peak_bytes","kernel_memcg_peak_bytes",
                 "rss_samples","unit_rss_samples","memcg_reads"):
         integer(resources[key],1)
+    if SCRATCH_SAMPLE_KEYS <= set(resources):
+        integer(resources["scratch_samples"],1)
     require(resources["kernel_memcg_peak_bytes"] <= limits["memory_limit_bytes"] and
             resources["hard_writable_scratch_bytes"] <= limits["scratch_limit_bytes"] and
             resources["held_input_bytes"] == sum(record["bytes"] for record in mounted.values()))

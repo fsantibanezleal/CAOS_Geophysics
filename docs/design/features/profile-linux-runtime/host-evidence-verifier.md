@@ -25,8 +25,13 @@ job identities, both 20-job method groups, resource and custody bindings, and
 recomputes the nearest-rank p95 summaries and headroom limits. Exit 2 means
 evidence was refused. The output contains no raw input or credentials.
 
-A successful audit does not grant host admission or activate production. The
-receipt does not measure peak scratch or CPU consumption. Capacity inventory,
+A successful audit does not grant host admission or activate production.
+Legacy receipts lack scratch samples. New supervisor receipts sample allocated
+tmpfs blocks through the held mount descriptor during the supervision loop.
+The worker reports per-method p95 sampled allocation separately from retained
+bytes and the hard limit. The verifier rejects mixed or inconsistent samples.
+Sampling can miss transient peaks and does not establish CPU admission.
+Capacity inventory,
 crash recovery, resource interventions, upper/malformed cases, split-runner
 acceptance and integrated release remain separate gates. Preserve all custody
 and use the documented release procedure for any later activation.
