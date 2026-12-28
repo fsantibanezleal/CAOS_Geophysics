@@ -26,7 +26,7 @@ def test_real_owned_sql_is_checked_before_privilege_or_archive(make_harness,monk
         calls.append(job.id)
         assert settings == harness.settings and job.id == identifier and job.state == "cancelled"
         assert job.project_id == project["id"] and job.dataset_id == dataset["dataset_id"] and job.result_key is None
-        assert kwargs == {"with_configuration":True}
+        assert kwargs == {"with_configuration":True,"candidate_execution":True}
         raise StopBeforePrivilege()
     monkeypatch.setattr(recovery,"os",SimpleNamespace(name="posix",geteuid=lambda:61901))
     monkeypatch.setattr(recovery,"installed_command",command)

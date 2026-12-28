@@ -16,7 +16,7 @@ from app.models import ObservationDataset, ProcessingJob, RawAsset, SourceRecord
 from app.processing_contract import canonical_bytes, checked_derived_path, result_key, sha256
 from app.profile_execution import KEYS, closed, validate_installation
 from app.profile_linux_exec import JOB_KEYS, DATA_KEYS, RAW_KEYS, ORIGIN_KEYS, METHODS, recorded_installation_binding, uuid, sha
-from app.profile_linux_worker import directory_fd, identity, installed_command, regular_at, relation, require, bounded_stream, finish_streams
+from app.profile_linux_worker import directory_fd, identity, installed_command, regular_at, relation, require, bounded_stream, finish_streams, recovery_command
 
 ARCHIVE_CAP = 256*1024**2
 STAGE_CAP = 64*1024**2
@@ -180,7 +180,7 @@ async def recover_job(settings,identifier):
             origin = (await session.execute(select(SourceRecord).where(SourceRecord.id == raw.source_id,
                 SourceRecord.owner_id == job.owner_id,SourceRecord.project_id == job.project_id))).scalar_one()
         ownership = retained_ownership(job,dataset,raw,origin)
-        command,config = installed_command(settings,job,with_configuration=True)
+        command,config = installed_command(settings,job,with_configuration=True,candidate_execution=True)
         installation = recorded_installation_binding(config,relation(job,JOB_KEYS),relation(dataset,DATA_KEYS),
             relation(raw,RAW_KEYS),relation(origin,ORIGIN_KEYS))
         stage_parent = directory_fd(settings.data_dir/".job-staging")
@@ -216,7 +216,7 @@ async def recover_job(settings,identifier):
             held = manifest["stage_identity"]
             receipt = json.loads(regular_at(stage_fd,"linux-execution.json",65536))
             inventory = manifest["members"]
-        process = await asyncio.create_subprocess_exec(*command[:-1],"--recover",identifier,
+        process = await asyncio.create_subprocess_exec(*recovery_command(command),
             stdin=asyncio.subprocess.DEVNULL,stdout=asyncio.subprocess.PIPE,stderr=asyncio.subprocess.PIPE,
             env={"PATH":"/usr/bin:/bin","PYTHONDONTWRITEBYTECODE":"1","PYTHONIOENCODING":"utf-8"})
         readers = [asyncio.create_task(bounded_stream(process.stdout,65536)),asyncio.create_task(bounded_stream(process.stderr,8192))]

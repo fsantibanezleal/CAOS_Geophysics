@@ -26,6 +26,7 @@ CANDIDATE_CONFIG = Path("/etc/fasl/geophysics-profile-candidate-v1.json")
 DIAGNOSTIC_CONFIG = Path("/etc/fasl/geophysics-profile-diagnostic-v1.json")
 DIAGNOSTIC_V2_CONFIG = Path("/etc/fasl/geophysics-profile-diagnostic-v2.json")
 HOST_ADMISSION_CONFIG = Path("/etc/fasl/geophysics-profile-host-admission-v1.json")
+HOST_CONTROL_CONFIG = Path("/etc/fasl/geophysics-profile-host-control-v1.json")
 MAX_PACKET = 6*1024**2
 MAX_CAPTURE = 32*1024**2
 
@@ -234,9 +235,9 @@ def verify_executing_supervisor(configuration):
             configuration["source_hashes"]["scripts/profile_linux_supervisor.py"],"executing_supervisor_changed")
 
 
-def installation(*,candidate=False,diagnostic=False,diagnostic_v2=False,host_admission=False):
-    require(sum((candidate,diagnostic,diagnostic_v2,host_admission)) <= 1,"supervisor_authority")
-    config_path = (HOST_ADMISSION_CONFIG if host_admission else DIAGNOSTIC_V2_CONFIG if diagnostic_v2 else DIAGNOSTIC_CONFIG if diagnostic else
+def installation(*,candidate=False,diagnostic=False,diagnostic_v2=False,host_admission=False,host_control=False):
+    require(sum((candidate,diagnostic,diagnostic_v2,host_admission,host_control)) <= 1,"supervisor_authority")
+    config_path = (HOST_CONTROL_CONFIG if host_control else HOST_ADMISSION_CONFIG if host_admission else DIAGNOSTIC_V2_CONFIG if diagnostic_v2 else DIAGNOSTIC_CONFIG if diagnostic else
                    CANDIDATE_CONFIG if candidate else CONFIG)
     configuration = decode(root_regular(config_path,65536),65536)
     source = Path(configuration["source_root"])
@@ -250,18 +251,21 @@ def installation(*,candidate=False,diagnostic=False,diagnostic_v2=False,host_adm
     module.validate_configuration(configuration)
     require(sha(root_regular(Path(configuration["systemd_library"]),8*1024**2)) ==
             configuration["systemd_library_sha256"],"manager_library_changed")
-    if candidate or diagnostic or diagnostic_v2 or host_admission:
+    if candidate or diagnostic or diagnostic_v2 or host_admission or host_control:
         active = decode(root_regular(CONFIG,65536),65536)
         module.validate_candidate_isolation(configuration,active)
-    if diagnostic or diagnostic_v2 or host_admission:
+    if diagnostic or diagnostic_v2 or host_admission or host_control:
         previous = decode(root_regular(CANDIDATE_CONFIG,65536),65536)
         module.validate_candidate_isolation(configuration,previous)
-    if diagnostic_v2 or host_admission:
+    if diagnostic_v2 or host_admission or host_control:
         previous_diagnostic = decode(root_regular(DIAGNOSTIC_CONFIG,65536),65536)
         module.validate_candidate_isolation(configuration,previous_diagnostic)
-    if host_admission:
+    if host_admission or host_control:
         previous_v2 = decode(root_regular(DIAGNOSTIC_V2_CONFIG,65536),65536)
         module.validate_candidate_isolation(configuration,previous_v2)
+    if host_control:
+        previous_host = decode(root_regular(HOST_ADMISSION_CONFIG,65536),65536)
+        module.validate_candidate_isolation(configuration,previous_host)
     verify_executing_supervisor(configuration)
     for name,digest in configuration["source_hashes"].items():
         require(sha(root_regular(source/name,2*1024**2)) == digest,"source_changed")
@@ -1567,16 +1571,24 @@ def main():
     diagnostic = len(sys.argv) == 3 and sys.argv[1] == "--diagnostic-v1"
     diagnostic_v2 = len(sys.argv) == 3 and sys.argv[1] == "--diagnostic-v2"
     host_admission = len(sys.argv) == 3 and sys.argv[1] == "--host-admission-v1"
+    host_control = len(sys.argv) == 3 and sys.argv[1] == "--host-control-v1"
+    control_recover = len(sys.argv) == 3 and sys.argv[1] == "--host-control-recover-v1"
+    control_incomplete = len(sys.argv) == 3 and sys.argv[1] == "--host-control-recover-incomplete-v1"
+    host_control = host_control or control_recover or control_incomplete
     require(os.name == "posix" and os.geteuid() == 0 and
-            (candidate or diagnostic or diagnostic_v2 or host_admission or len(sys.argv) == 2 or len(sys.argv) == 3 and sys.argv[1] in ("--recover","--recover-incomplete")),"supervisor_authority")
+            (candidate or diagnostic or diagnostic_v2 or host_admission or host_control or len(sys.argv) == 2 or len(sys.argv) == 3 and sys.argv[1] in ("--recover","--recover-incomplete")),"supervisor_authority")
     options = dict(candidate=candidate,diagnostic=diagnostic,diagnostic_v2=diagnostic_v2)
     if host_admission:
         options["host_admission"] = True
+    if host_control:
+        options["host_control"] = True
     configuration,module = installation(**options)
     identifier = module.uuid(sys.argv[-1])
     caller = os.environ.get("SUDO_UID")
     require(caller is None or caller == str(configuration["uid"]),"caller_identity")
-    if len(sys.argv) == 3 and not (candidate or diagnostic or diagnostic_v2 or host_admission):
+    if control_recover or control_incomplete:
+        return recover_incomplete(configuration,module,identifier) if control_incomplete else recover(configuration,module,identifier)
+    if len(sys.argv) == 3 and not (candidate or diagnostic or diagnostic_v2 or host_admission or host_control):
         return recover_incomplete(configuration,module,identifier) if sys.argv[1] == "--recover-incomplete" else recover(configuration,module,identifier)
     return execute(configuration,module,identifier)
 

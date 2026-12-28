@@ -24,7 +24,15 @@ CANDIDATE_CONFIG = Path("/etc/fasl/geophysics-profile-candidate-v1.json")
 DIAGNOSTIC_CONFIG = Path("/etc/fasl/geophysics-profile-diagnostic-v1.json")
 DIAGNOSTIC_V2_CONFIG = Path("/etc/fasl/geophysics-profile-diagnostic-v2.json")
 HOST_ADMISSION_CONFIG = Path("/etc/fasl/geophysics-profile-host-admission-v1.json")
+HOST_CONTROL_CONFIG = Path("/etc/fasl/geophysics-profile-host-control-v1.json")
 STREAM_DRAIN_SECONDS = 5
+
+
+def recovery_command(command, *, incomplete=False):
+    """Keep isolated control recovery in its own narrowly authorized lane."""
+    if command[-2] == "--host-control-v1":
+        return [*command[:-2],"--host-control-recover-incomplete-v1" if incomplete else "--host-control-recover-v1",command[-1]]
+    return [*command[:-1],"--recover-incomplete" if incomplete else "--recover",command[-1]]
 
 
 def require(value):
@@ -99,9 +107,10 @@ def installed_command(settings,job,*,with_configuration=False,candidate_executio
     diagnostic = getattr(settings,"profile_linux_diagnostic",False)
     diagnostic_v2 = getattr(settings,"profile_linux_diagnostic_v2",False)
     host = getattr(settings,"profile_linux_host_admission",False)
-    require(sum(bool(x) for x in (candidate,diagnostic,diagnostic_v2,host)) <= 1 and
-            (not (candidate or diagnostic or diagnostic_v2 or host) or candidate_execution))
-    config_path = (HOST_ADMISSION_CONFIG if host else DIAGNOSTIC_V2_CONFIG if diagnostic_v2 else DIAGNOSTIC_CONFIG if diagnostic else
+    control = getattr(settings,"profile_linux_host_control",False)
+    require(sum(bool(x) for x in (candidate,diagnostic,diagnostic_v2,host,control)) <= 1 and
+            (not (candidate or diagnostic or diagnostic_v2 or host or control) or candidate_execution))
+    config_path = (HOST_CONTROL_CONFIG if control else HOST_ADMISSION_CONFIG if host else DIAGNOSTIC_V2_CONFIG if diagnostic_v2 else DIAGNOSTIC_CONFIG if diagnostic else
                    CANDIDATE_CONFIG if candidate else CONFIG)
     parent = directory_fd(config_path.parent)
     try:
@@ -124,8 +133,8 @@ def installed_command(settings,job,*,with_configuration=False,candidate_executio
     finally:
         os.close(source)
     command = ["/usr/bin/sudo","-n","/usr/bin/python3","-I","-B",str(expected)]
-    if host or diagnostic_v2 or diagnostic or candidate:
-        command.append("--host-admission-v1" if host else "--diagnostic-v2" if diagnostic_v2 else "--diagnostic-v1" if diagnostic else "--candidate-v1")
+    if control or host or diagnostic_v2 or diagnostic or candidate:
+        command.append("--host-control-v1" if control else "--host-admission-v1" if host else "--diagnostic-v2" if diagnostic_v2 else "--diagnostic-v1" if diagnostic else "--candidate-v1")
     command.append(job.id)
     return (command,config) if with_configuration else command
 

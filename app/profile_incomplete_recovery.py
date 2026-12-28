@@ -23,7 +23,7 @@ from app.profile_linux_recovery import (
     validate_ownership, write_exclusive,
 )
 from app.profile_linux_worker import (
-    STREAM_DRAIN_SECONDS, directory_fd, identity, installed_command,
+    STREAM_DRAIN_SECONDS, directory_fd, identity, installed_command, recovery_command,
     regular_at, relation, require,
 )
 
@@ -241,7 +241,7 @@ async def recover_incomplete_job(settings,identifier):
             origin = (await session.execute(select(SourceRecord).where(SourceRecord.id == raw.source_id,
                 SourceRecord.owner_id == job.owner_id,SourceRecord.project_id == job.project_id))).scalar_one()
         ownership = retained_ownership(job,dataset,raw,origin)
-        command,config = installed_command(settings,job,with_configuration=True)
+        command,config = installed_command(settings,job,with_configuration=True,candidate_execution=True)
         packet = dict(job=relation(job,JOB_KEYS),dataset=relation(dataset,DATA_KEYS),raw=relation(raw,RAW_KEYS),origin=relation(origin,ORIGIN_KEYS))
         installation = recorded_installation_binding(config,packet["job"],packet["dataset"],packet["raw"],packet["origin"])
         target = checked_derived_path(settings,result_key(str(job.owner_id),job.project_id,identifier))
@@ -276,7 +276,7 @@ async def recover_incomplete_job(settings,identifier):
         else:
             members = inventory(stage_fd)
         expected = custody_authority(config,packet,held,recovery=True)
-        spawn = asyncio.create_task(asyncio.create_subprocess_exec(*command[:-1],"--recover-incomplete",identifier,
+        spawn = asyncio.create_task(asyncio.create_subprocess_exec(*recovery_command(command,incomplete=True),
             stdin=asyncio.subprocess.DEVNULL,stdout=asyncio.subprocess.PIPE,stderr=asyncio.subprocess.PIPE,
             env={"PATH":"/usr/bin:/bin","PYTHONDONTWRITEBYTECODE":"1","PYTHONIOENCODING":"utf-8"}))
         # Cancellation during asynchronous creation must not lose a child that

@@ -82,7 +82,7 @@ def test_recovery_resolves_real_terminal_owned_sql_relations_before_privileged_c
     def checked_command(settings,job,**kwargs):
         assert settings == harness.settings and job.id == identifier and job.state == "cancelled"
         assert job.dataset_id == dataset["dataset_id"] and job.project_id == project["id"]
-        assert kwargs == {"with_configuration":True}
+        assert kwargs == {"with_configuration":True,"candidate_execution":True}
         raise StopBeforePrivilege()
     monkeypatch.setattr(recovery,"os",SimpleNamespace(name="posix",geteuid=lambda:61901))
     monkeypatch.setattr(recovery,"installed_command",checked_command)

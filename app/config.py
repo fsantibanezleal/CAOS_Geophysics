@@ -102,6 +102,7 @@ class Settings:
     profile_linux_diagnostic: bool = False
     profile_linux_diagnostic_v2: bool = False
     profile_linux_host_admission: bool = False
+    profile_linux_host_control: bool = False  # Isolated operator qualification only.
     auth_mode: str = "local"
 
     def __post_init__(self) -> None:
@@ -199,6 +200,7 @@ class WorkerSettings:
     profile_linux_diagnostic: bool = False
     profile_linux_diagnostic_v2: bool = False
     profile_linux_host_admission: bool = False
+    profile_linux_host_control: bool = False
 
     def __post_init__(self) -> None:
         if self.profile_linux_supervisor is not None and (not self.profile_linux_supervisor.is_absolute()

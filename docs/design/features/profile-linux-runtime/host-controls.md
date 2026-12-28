@@ -1,0 +1,39 @@
+# Isolated profile host controls
+
+The control lane is an operator-only extension of the protected host runner.
+It has a separate account, configuration, narrowly scoped sudo rules, data and
+root-owned custody. It does not replace the host-admission lane or production
+configuration. The installer refuses existing control files and verifies
+isolation from each preceding lane. Only canonical job UUIDs are accepted by
+the three fixed supervisor operations.
+
+Prepare a new immutable source tree and science-source tree from the reviewed
+revision. Reuse the pinned API and science runtimes and input originals after
+verifying their recorded inventories. The control configuration uses a new
+`/srv/fasl-data/geophysics-profile-control-<id>` data root and
+`/srv/fasl-data/geophysics-profile-control-custody-<id>` custody root.
+The account is `geophysics-control-v1`, with no login shell or supplementary
+groups. The data directory is account-owned mode 0700. Custody is root-owned,
+grouped to the control account, mode 0550. Keep the existing supervisor lock.
+
+Install only the sealed configuration with
+`scripts/install_profile_candidate_v1.py --host-control-v1 --sealed-config
+<absolute-path> --sha256 <digest>` using root Python `-I -B`. The installer
+validates the source and runtime, checks the dedicated account and paths, and
+creates the fixed config and three exact supervisor rules exclusively. Never
+replace an existing rule or config. Preserve failed custody.
+
+Run the bound control driver in the fixed-account transient worker described
+in [the host runner](host-runner.md), using its restricted filesystem and
+private network. The driver requires a fresh database, validates the pinned
+configuration and original input hashes, and runs one nominal job per method.
+It then exercises queued-owner cancellation, worker loss after observing the
+exact science unit, and lowered wall, memory and scratch limits. It uses a
+pidfd only for its own spawned worker. Recovery is explicit and verifies
+the job's terminal custody before archiving. A failed control stops the
+sequence and leaves the evidence intact.
+
+These targeted observations supplement the existing 40-job distribution.
+They do not establish a 40-job scratch p95, complete CPU accounting or
+release admission. The original r3 receipts remain immutable. Review sampled
+scratch limitations and any missing interventions before release.

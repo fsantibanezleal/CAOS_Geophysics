@@ -23,6 +23,8 @@ DIAGNOSTIC_V2_CONFIG = Path("/etc/fasl/geophysics-profile-diagnostic-v2.json")
 DIAGNOSTIC_V2_RULE = Path("/etc/sudoers.d/fasl-geophysics-profile-diagnostic-v2")
 HOST_CONFIG = Path("/etc/fasl/geophysics-profile-host-admission-v1.json")
 HOST_RULE = Path("/etc/sudoers.d/fasl-geophysics-profile-host-admission-v1")
+CONTROL_CONFIG = Path("/etc/fasl/geophysics-profile-host-control-v1.json")
+CONTROL_RULE = Path("/etc/sudoers.d/fasl-geophysics-profile-host-control-v1")
 
 
 def require(condition, code):
@@ -54,15 +56,17 @@ def sealed_file(path, limit):
         os.close(fd)
 
 
-def render_rule(user, supervisor, *, diagnostic=False, diagnostic_v2=False, host_admission=False):
+def render_rule(user, supervisor, *, diagnostic=False, diagnostic_v2=False, host_admission=False, host_control=False):
     require(re.fullmatch(r"[a-z_][a-z0-9_-]{0,31}", user) and user != "root", "user")
     require(re.fullmatch(r"/opt/[A-Za-z0-9_./-]+/scripts/profile_linux_supervisor[.]py", supervisor)
             and ".." not in PurePosixPath(supervisor).parts and str(PurePosixPath(supervisor)) == supervisor, "supervisor_path")
     literal = supervisor.replace(".","[.]")
     identifier = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
-    require(sum((diagnostic,diagnostic_v2,host_admission)) <= 1, "lane")
-    flag = "--host-admission-v1" if host_admission else "--diagnostic-v2" if diagnostic_v2 else "--diagnostic-v1" if diagnostic else "--candidate-v1"
-    return f"{user} ALL=(root) NOPASSWD: NOSETENV: /usr/bin/python3 ^-I -B {literal} {flag} {identifier}$\n".encode()
+    require(sum((diagnostic,diagnostic_v2,host_admission,host_control)) <= 1, "lane")
+    flag = "--host-control-v1" if host_control else "--host-admission-v1" if host_admission else "--diagnostic-v2" if diagnostic_v2 else "--diagnostic-v1" if diagnostic else "--candidate-v1"
+    flags = (flag,"--host-control-recover-v1","--host-control-recover-incomplete-v1") if host_control else (flag,)
+    return "".join(f"{user} ALL=(root) NOPASSWD: NOSETENV: /usr/bin/python3 ^-I -B {literal} {f} {identifier}$\n"
+                   for f in flags).encode()
 
 
 def create(path, raw, mode):
@@ -98,7 +102,16 @@ def validate_host_paths(config):
             config["custody_root"] == "/srv/fasl-data/geophysics-profile-host-custody-"+identifier, "host_paths")
 
 
-def install(input_path, expected_sha, *, diagnostic=False, diagnostic_v2=False, host_admission=False):
+def validate_control_paths(config):
+    source = Path(config["source_root"])
+    require(source.parent.parent == Path("/opt/fasl-admission/geophysics") and source.name == "science-source"
+            and re.fullmatch(r"[a-z0-9][a-z0-9-]{7,63}",source.parent.name), "control_source")
+    require(config["data_root"] == "/srv/fasl-data/geophysics-profile-control-"+source.parent.name and
+            config["custody_root"] == "/srv/fasl-data/geophysics-profile-control-custody-"+source.parent.name,
+            "control_paths")
+
+
+def install(input_path, expected_sha, *, diagnostic=False, diagnostic_v2=False, host_admission=False, host_control=False):
     import pwd
     require(os.geteuid() == 0 and sys.flags.isolated and sys.dont_write_bytecode, "root_isolated_required")
     require(re.fullmatch(r"[0-9a-f]{64}",expected_sha), "digest")
@@ -113,9 +126,12 @@ def install(input_path, expected_sha, *, diagnostic=False, diagnostic_v2=False, 
     if host_admission:
         require(account.pw_name == "geophysics-host-v1", "host_account")
         validate_host_paths(config)
-    rule = render_rule(account.pw_name,str(supervisor),diagnostic=diagnostic,diagnostic_v2=diagnostic_v2,host_admission=host_admission)
-    config_path = HOST_CONFIG if host_admission else DIAGNOSTIC_V2_CONFIG if diagnostic_v2 else DIAGNOSTIC_CONFIG if diagnostic else CONFIG
-    rule_path = HOST_RULE if host_admission else DIAGNOSTIC_V2_RULE if diagnostic_v2 else DIAGNOSTIC_RULE if diagnostic else RULE
+    if host_control:
+        require(account.pw_name == "geophysics-control-v1", "control_account")
+        validate_control_paths(config)
+    rule = render_rule(account.pw_name,str(supervisor),diagnostic=diagnostic,diagnostic_v2=diagnostic_v2,host_admission=host_admission,host_control=host_control)
+    config_path = CONTROL_CONFIG if host_control else HOST_CONFIG if host_admission else DIAGNOSTIC_V2_CONFIG if diagnostic_v2 else DIAGNOSTIC_CONFIG if diagnostic else CONFIG
+    rule_path = CONTROL_RULE if host_control else HOST_RULE if host_admission else DIAGNOSTIC_V2_RULE if diagnostic_v2 else DIAGNOSTIC_RULE if diagnostic else RULE
     # The ignored temporary sudoers filename is unique and is never an active rule.
     trial = rule_path.with_name(".fasl-geophysics-candidate-"+uuid.uuid4().hex)
     config_id = trial_id = rule_id = None
@@ -124,8 +140,8 @@ def install(input_path, expected_sha, *, diagnostic=False, diagnostic_v2=False, 
         spec = importlib.util.spec_from_file_location("candidate_supervisor",supervisor)
         module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(module)
-        checked,_ = module.installation(candidate=not (diagnostic or diagnostic_v2 or host_admission),diagnostic=diagnostic,
-                                        diagnostic_v2=diagnostic_v2,host_admission=host_admission)
+        checked,_ = module.installation(candidate=not (diagnostic or diagnostic_v2 or host_admission or host_control),diagnostic=diagnostic,
+                                        diagnostic_v2=diagnostic_v2,host_admission=host_admission,host_control=host_control)
         require(checked == config, "configuration_changed")
         data = Path(config["data_root"])
         for parent in data.parents:
@@ -156,6 +172,8 @@ if __name__ == "__main__":
     lanes.add_argument("--diagnostic",action="store_true",help="install only the separate diagnostic-v1 authority")
     lanes.add_argument("--diagnostic-v2",action="store_true",help="install only the separate diagnostic-v2 authority")
     lanes.add_argument("--host-admission-v1",action="store_true",help="install only the separate host admission authority")
+    lanes.add_argument("--host-control-v1",action="store_true",help="install only the isolated host control authority")
     args = parser.parse_args()
     print(json.dumps(install(args.sealed_config,args.sha256,diagnostic=args.diagnostic,
-                            diagnostic_v2=args.diagnostic_v2,host_admission=args.host_admission_v1),sort_keys=True))
+                            diagnostic_v2=args.diagnostic_v2,host_admission=args.host_admission_v1,
+                            host_control=args.host_control_v1),sort_keys=True))
