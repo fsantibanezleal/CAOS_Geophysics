@@ -11,6 +11,9 @@ import pytest
 from fwi_user_data import admit, receiver_coordinates
 from segy_fwi_conversion import convert
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
+from verify_segy_fwi import verify  # noqa: E402
+
 
 def survey(path, *, change_geometry=False, receivers=20):
     samples = 512
@@ -85,5 +88,11 @@ def test_conversion_cli_reopens_without_overwrite(tmp_path):
     assert raw["observed.f32"] == expected
     receipt = (output / "conversion.json").read_bytes()
     assert json.loads(receipt)["source_sha256"] == sha
+    assert verify(path, output)["source_sha256"] == sha
     assert subprocess.run(args, capture_output=True).returncode != 0
     assert (output / "conversion.json").read_bytes() == receipt
+    changed = json.loads(receipt)
+    changed["operator_declarations"]["source_and_receiver_depth_m"] = 80
+    (output / "conversion.json").write_text(json.dumps(changed), encoding="utf-8")
+    with pytest.raises(ValueError, match="receipt"):
+        verify(path, output)
