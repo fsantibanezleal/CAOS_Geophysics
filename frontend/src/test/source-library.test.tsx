@@ -5,7 +5,7 @@ import { useLangStore } from "@fasl-work/caos-app-shell";
 import { SourceLibrary } from "../components/SourceLibrary";
 import ledger from "../../../data/source-ledger.json";
 import { sourceRightsEs } from "../source-rights-es";
-import { sourceContentEs } from "../source-content-es";
+import { sourceContentEs, sourceQuantityEs, acquisitionEs } from "../source-content-es";
 
 vi.mock("@fasl-work/caos-app-shell", async importOriginal => {
   const shell = await importOriginal<typeof import("@fasl-work/caos-app-shell")>();
@@ -20,6 +20,9 @@ describe("rights-aware source library", () => {
       expect(sourceRightsEs[source.source_id]?.length).toBeGreaterThan(30);
       expect(sourceContentEs[source.source_id]?.name.length).toBeGreaterThan(10);
       expect(sourceContentEs[source.source_id]?.use.length).toBeGreaterThan(25);
+      const quantity = "quantity" in source ? source.quantity : undefined;
+      if (quantity) expect(sourceQuantityEs[quantity]).toBeTruthy();
+      expect(acquisitionEs[source.acquisition]).toBeTruthy();
     }
   });
 

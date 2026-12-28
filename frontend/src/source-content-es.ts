@@ -20,3 +20,19 @@ export const sourceContentEs: Record<string, { name: string; use: string }> = {
   "scedc-fdsn-waveforms": { name: "Servicios FDSN de formas de onda de SCEDC", use: "Consulta de formas de onda, metadatos y catálogos. No es un conjunto fijo ni una descarga autorizada del servidor." },
   "openfwi-benchmark-suite": { name: "Conjunto sintético de referencia OpenFWI", use: "Investigación de FWI y evaluación de inversión aprendida. Considere escala, procedencia de la simulación y licencia antes de seleccionar o publicar un subconjunto." },
 };
+
+export const sourceQuantityEs: Record<string, string> = {
+  "Complete Bouguer anomaly": "Anomalía Bouguer completa",
+  "Gravity station metadata": "Metadatos de estaciones gravimétricas",
+  "gravity gz": "Gravedad (archivo gzip)",
+  "magnetic TMI": "Intensidad magnética total",
+  "Ground-based total magnetic field, base-station field, and provider tabulated observed-minus-base profile anomaly": "Campo magnético terrestre total, campo de base y anomalía observada menos base del proveedor",
+  "Helicopter survey flight-line channels: raw total field, IGRF-removed residual and final residual after provider corrections": "Líneas de helicóptero: campo total, residual sin IGRF y residual corregido",
+  "provider-processed magnetic channels from raw total field through statistically levelled and microlevelled data": "Canales magnéticos procesados, desde campo total hasta nivelación y micronivelación",
+  "uncorrected magnetic field, total-field anomaly and levelled total-field anomaly": "Campo sin corregir, anomalía de campo total y anomalía nivelada",
+  "uncorrected TMI, diurnally corrected TMI, IGRF-removed TMI and final levelled TMI; also ground and remote magnetic channels": "Intensidad total cruda, corregida por variación diurna, sin IGRF y nivelada, con canales terrestres y remotos",
+};
+
+export const acquisitionEs: Record<string, string> = {
+  fetch: "Descarga verificada", generated: "Generación local", manual: "Importación manual", "provider-link": "Enlace al proveedor",
+};

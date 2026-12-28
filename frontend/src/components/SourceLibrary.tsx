@@ -3,7 +3,7 @@ import { useShellLang } from "@fasl-work/caos-app-shell";
 import ledger from "../../../data/source-ledger.json";
 import linkAudit from "../../../docs/validation/source-link-reachability.json";
 import { sourceRightsEs } from "../source-rights-es";
-import { sourceContentEs } from "../source-content-es";
+import { acquisitionEs, sourceContentEs, sourceQuantityEs } from "../source-content-es";
 import { BROWSER_SOURCE_LIMIT, verifyLocalSource, type SourceVerification } from "../lib/source-verification";
 import { VerifiedSourceDownload } from "./VerifiedSourceDownload";
 
@@ -148,7 +148,7 @@ export function SourceLibrary() {
       ] as const).map(([label, value, setValue, options]) => <label className="select-control" key={label}>
         <span>{label}</span><select className="select" value={value} onChange={event => setValue(event.target.value)}>
           <option value="all">{text("All", "Todas", spanish)}</option>
-          {options.map(option => <option key={option} value={option}>{option}</option>)}
+          {options.map(option => <option key={option} value={option}>{spanish ? sourceQuantityEs[option] ?? acquisitionEs[option] ?? option : option}</option>)}
         </select>
       </label>)}
       <button className="btn" type="button" onClick={() => { setQuery(""); setRight("all"); setQuantity("all"); setFormat("all"); setAcquisition("all"); }}>
@@ -175,7 +175,7 @@ export function SourceLibrary() {
           <th scope="row">
             <strong>{spanish ? sourceContentEs[item.source_id]?.name ?? item.name : item.name}</strong><br />
             <span>{item.provider} · <code>{item.source_id}</code></span>
-            {item.quantity && <p>{item.quantity}{item.value_unit ? ` · ${item.value_unit}` : ""}</p>}
+            {item.quantity && <p>{spanish ? sourceQuantityEs[item.quantity] ?? item.quantity : item.quantity}{item.value_unit ? ` · ${item.value_unit}` : ""}</p>}
             <p>{spanish ? sourceContentEs[item.source_id]?.use ?? item.use : item.use}</p>
             <p lang="en" translate="no">{item.citation}</p>
             {item.datasets?.length ? <details><summary>{text("Published subsets, sizes and array shapes", "Subconjuntos, tamaños y formas publicadas", spanish)}</summary><ul>{item.datasets.map(dataset =>
