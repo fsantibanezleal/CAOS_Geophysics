@@ -92,6 +92,8 @@
     "app.processing_contract.sha256",
     "app.compute.flag_gravity_stations",
     "gravity_processing.process_survey",
+    "gravity_station_json.load_gravity_stations_json",
+    "gravity_station_adapter.run_station_corrections",
     "gravity_l2.calibrate_gravity_l2",
     "magnetic_processing.process",
     "magnetic_amargosa.run",

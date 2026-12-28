@@ -104,3 +104,11 @@ The pair [Owner-scoped projects and processing jobs](../../notebooks/en/01-found
 Sources: https://fastapi.tiangolo.com/tutorial/testing/, https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html, https://docs.sqlalchemy.org/en/20/orm/session_basics.html.
 
 Fresh-kernel local replay completed for both language notebooks. Each produced three figures, a median of 3.0 mGal, one flag at threshold 6 and two at threshold 1. The canonical result receipt matched the HTTP bytes. The exercise also checked cancellation and cross-account refusals using generated local accounts. This is in-process application evidence and does not cover browser cookie policy, TLS or a deployed identity provider.
+
+### Physical station file workflow
+
+[Physical station files: from bounded JSON to a Bouguer disturbance](../../notebooks/en/02-gravity/05-supplied-physical-stations.ipynb) / [ES](../../notebooks/es/02-gravity/05-supplied-physical-stations.ipynb). Parses an explicitly bounded physical station file, binds the parent and configuration, runs correction and uncertainty policies, and compares the plate-density sweep with Harmonica.
+
+Sources: https://www.fatiando.org/boule/v0.5.0/user_guide/normal_gravity.html, https://www.fatiando.org/harmonica/v0.7.0/api/generated/harmonica.bouguer_correction.html, https://doi.org/10.1190/1.1487109, https://pubs.usgs.gov/of/2002/0353/method.html.
+
+The private workflow pair additionally binds its byte-identity explanation to https://docs.python.org/3/library/hashlib.html.

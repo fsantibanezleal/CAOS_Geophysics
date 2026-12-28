@@ -557,9 +557,25 @@
       "sources": [
         "https://fastapi.tiangolo.com/tutorial/testing/",
         "https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html",
-        "https://docs.sqlalchemy.org/en/20/orm/session_basics.html"
+        "https://docs.sqlalchemy.org/en/20/orm/session_basics.html",
+        "https://docs.python.org/3/library/hashlib.html"
       ],
       "content_scope": "Exercises an isolated private API with two generated accounts, verifies original and dataset hashes, runs a gravity flag job and checks cancellation and foreign-resource refusals."
+    },
+    {
+      "en": "notebooks/en/02-gravity/05-supplied-physical-stations.ipynb",
+      "es": "notebooks/es/02-gravity/05-supplied-physical-stations.ipynb",
+      "methods": [
+        "M01"
+      ],
+      "title": "Physical station files: from bounded JSON to a Bouguer disturbance",
+      "sources": [
+        "https://www.fatiando.org/boule/v0.5.0/user_guide/normal_gravity.html",
+        "https://www.fatiando.org/harmonica/v0.7.0/api/generated/harmonica.bouguer_correction.html",
+        "https://doi.org/10.1190/1.1487109",
+        "https://pubs.usgs.gov/of/2002/0353/method.html"
+      ],
+      "content_scope": "Parses an explicitly bounded physical station file, binds the parent and configuration, runs correction and uncertainty policies, and compares the plate-density sweep with Harmonica."
     }
   ]
 }

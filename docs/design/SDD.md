@@ -244,3 +244,9 @@ The approved 2026-09-27 SDD is retained at `docs/design/SDD-approved-2026-09-27.
 
 
 The private API teaching exercise uses the FastAPI test-client documentation (https://fastapi.tiangolo.com/tutorial/testing/), OWASP CSRF guidance (https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html), and SQLAlchemy session guidance (https://docs.sqlalchemy.org/en/20/orm/session_basics.html). These sources describe test and security mechanisms. The local exercise supplies its own synthetic data and does not establish production security or field validity.
+
+The physical station file lesson uses the pinned [Boule normal-gravity formulation](https://www.fatiando.org/boule/v0.5.0/user_guide/normal_gravity.html) and [Harmonica plate operator](https://www.fatiando.org/harmonica/v0.7.0/api/generated/harmonica.bouguer_correction.html) for implementation comparison. Both are shared with the correction core, so agreement does not independently establish field validity. The strict parser and adapter preserve the physical parent and submitted configuration.
+
+The private workflow lesson also uses the [Python hashlib reference](https://docs.python.org/3/library/hashlib.html) for byte-level SHA-256 identity. Digest agreement does not establish source authorization.
+
+The physical station comparison cites Li and Götze's normal-gravity treatment (https://doi.org/10.1190/1.1487109) as reference context.

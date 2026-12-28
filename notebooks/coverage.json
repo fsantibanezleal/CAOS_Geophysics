@@ -1,7 +1,8 @@
 {
   "methods": {
     "M-1": [
-      "02-gravity/02-m01-station-corrections.ipynb"
+      "02-gravity/02-m01-station-corrections.ipynb",
+      "02-gravity/05-supplied-physical-stations.ipynb"
     ],
     "M-2": [
       "02-gravity/04-m02-prism-forward-and-inverse-limits.ipynb"
@@ -62,6 +63,9 @@
     ],
     "private-api": [
       "01-foundations/03-owner-scoped-project-jobs.ipynb"
+    ],
+    "physical-gravity-root": [
+      "02-gravity/05-supplied-physical-stations.ipynb"
     ]
   },
   "stages": {
@@ -73,11 +77,13 @@
     ],
     "observation_ingestion": [
       "01-foundations/01-inverse-problem-and-evidence.ipynb",
-      "02-gravity/02-m01-station-corrections.ipynb"
+      "02-gravity/02-m01-station-corrections.ipynb",
+      "02-gravity/05-supplied-physical-stations.ipynb"
     ],
     "gravity_processing": [
       "02-gravity/02-m01-station-corrections.ipynb",
-      "02-gravity/03-long-valley-time-lapse-processing.ipynb"
+      "02-gravity/03-long-valley-time-lapse-processing.ipynb",
+      "02-gravity/05-supplied-physical-stations.ipynb"
     ],
     "magnetic_processing": [
       "03-magnetics/02-m03-survey-geometry-and-holdout.ipynb"
