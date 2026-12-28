@@ -1026,9 +1026,9 @@
     },
     {
       "id": "R-012",
-      "verdict": "pass",
+      "verdict": "unresolved",
       "declared_gate": "frontend/e2e/routes-shell.spec.ts plus scripts/check_single_origin.py::main.",
-      "note": "Current local browser/source policy gates passed at f026e97a. The six-route matrix covers EN/ES, light/dark, desktop/phone and reduced motion. This does not establish live host or scientific acceptance.",
+      "note": "Historical browser gate passed at f026e97a. The current source contains subsequent changes; focused new journeys passed, but exact-source release acceptance remains open. Current local browser/source policy gates passed at f026e97a. The six-route matrix covers EN/ES, light/dark, desktop/phone and reduced motion. This does not establish live host or scientific acceptance.",
       "evidence": [
         {
           "path": "docs/validation/pages-withdrawal-2026-10-03.md",
@@ -1188,9 +1188,9 @@
     },
     {
       "id": "R-015",
-      "verdict": "pass",
+      "verdict": "unresolved",
       "declared_gate": "frontend/e2e/visual-matrix.spec.ts::fit_and_pointer_navigation.",
-      "note": "Current local browser/source policy gates passed at f026e97a. The six-route matrix covers EN/ES, light/dark, desktop/phone and reduced motion. This does not establish live host or scientific acceptance.",
+      "note": "Historical browser gate passed at f026e97a. The current source contains subsequent changes; focused new journeys passed, but exact-source release acceptance remains open. Current local browser/source policy gates passed at f026e97a. The six-route matrix covers EN/ES, light/dark, desktop/phone and reduced motion. This does not establish live host or scientific acceptance.",
       "evidence": [
         {
           "path": "docs/validation/shell-gate-20261025.json",
