@@ -6,6 +6,10 @@ const crossing=(tie:string,difference:number,height=0):MagneticCrossing=>({
   value_a:100+difference,value_b:100,sensor_height_difference_a_minus_b_m:height
 });
 describe("constant tie-line leveling",()=>{
+  it("refuses overflow in otherwise finite crossover values",()=>{
+    const invalid={...crossing("T1",0),value_a:1e308,value_b:-1e308};
+    expect(()=>levelMagneticTies([invalid,crossing("T2",0)],["F"],["T2"],0)).toThrow(/Nonfinite/);
+  });
   it("fits training ties only and evaluates complete held-out ties",()=>{
     const fit=levelMagneticTies([crossing("T1",7),crossing("T2",7),crossing("T3",100)],["F"],["T2"],1);
     expect(fit.offsets[0]).toMatchObject({offset:53.5,trainingCount:2});

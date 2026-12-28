@@ -165,8 +165,8 @@ export function MagneticLocalWorkbench({ es, onCurated }: { es: boolean; onCurat
         <section className="project-note"><h2>{t("Interpolated crossover QC", "QC interpolado de cruces")}</h2><p>{lineQc?.crossover_interpolation_qc?.interpretation} · {t("intersections","intersecciones")} {lineQc?.crossover_interpolation_qc?.intersection_count}; MAE {lineQc?.crossover_interpolation_qc?.mae?.toPrecision(5) ?? t("N/A","N/D")} {run.result.source.value_unit}; RMSE {lineQc?.crossover_interpolation_qc?.rmse?.toPrecision(5) ?? t("N/A","N/D")} {run.result.source.value_unit}</p><p>{t("These differences are diagnostics only. No tie-line leveling or value correction is applied.", "Estas diferencias son solo diagnósticos. No se aplica nivelación ni corrección de valores.")}</p></section>
         <CrossoverHeightEvidence crossings={crossings} es={es} valueUnit={run.result.source.value_unit}/>
         {run.result.source.value_unit==="nT"&&crossings.length>0&&<MagneticTieLeveling key={run.execution.original_csv_sha256} crossings={crossings} samples={run.result.survey_samples} sourceSha256={run.execution.original_csv_sha256} es={es} onHandoff={(next,receipt)=>{
-          controller.current?.abort();setFile(next);setCorrection(null);setLeveling({...receipt,correction:correction??undefined,previousLeveling:leveling??undefined});setRun(null);setProblem("");setMapping(DEFAULT_MAPPING);
-          setSource(old=>({...old,processing_state:"Constant flight-line offsets removed; see leveling receipt."}));
+          controller.current?.abort();setFile(next);setCorrection(null);setLeveling({...receipt,correction:correction??undefined,alignment:lagReceipt??undefined,previousLeveling:leveling??undefined});setRun(null);setProblem("");setMapping(DEFAULT_MAPPING);
+          setSource(old=>({...old,processing_state:"Constant flight-line offsets removed; see leveling receipt.",sensor_height_reference:receipt.verticalReference}));
         }}/>}
         {runLeveling&&<details className="processing-provenance"><summary>{t("Leveling provenance","Procedencia de nivelación")}</summary>
           <p>SHA-256 <code>{runLeveling.sourceCsvSha256}</code></p>

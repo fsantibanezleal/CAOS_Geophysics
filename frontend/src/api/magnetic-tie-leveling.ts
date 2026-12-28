@@ -13,9 +13,11 @@ export function levelMagneticTies(crossings:MagneticCrossing[], flightIds:string
       throw new Error("Expected finite flight/tie crossover values.");
     const flight=c.role_a==="flight"?c.line_a:c.line_b, tie=c.role_a==="tie"?c.line_a:c.line_b;
     if(!flights.has(flight)||!tie)throw new Error("Crossover refers to an unknown flight or empty tie.");
+    const difference=c.role_a==="flight"?c.value_a-c.value_b:c.value_b-c.value_a;
+    if(!Number.isFinite(difference))throw new Error("Nonfinite crossover difference.");
     return {flight,tie,easting_m:c.easting_m,northing_m:c.northing_m,
       heightDifference:Math.abs(c.sensor_height_difference_a_minus_b_m),
-      difference:c.role_a==="flight"?c.value_a-c.value_b:c.value_b-c.value_a};
+      difference};
   });
   const ties=new Set(pairs.map(p=>p.tie));
   if([...heldout].some(t=>!ties.has(t))||[...ties].every(t=>heldout.has(t)))
@@ -23,6 +25,7 @@ export function levelMagneticTies(crossings:MagneticCrossing[], flightIds:string
   const stats=new Map(flightIds.map(f=>[f,{sum:0,count:0}]));
   for(const p of pairs)if(!heldout.has(p.tie)&&p.heightDifference<=maxHeightDifference){const s=stats.get(p.flight)!;s.sum+=p.difference;s.count++;}
   const offsets=flightIds.map(flight=>{const s=stats.get(flight)!;
+    if(!Number.isFinite(s.sum))throw new Error("Nonfinite flight offset.");
     return {flight,trainingCount:s.count,offset:s.count?s.sum/s.count:null};});
   const byFlight=new Map(offsets.map(o=>[o.flight,o.offset]));
   const residuals=pairs.map(p=>({...p,partition:heldout.has(p.tie)?"heldout" as const:"training" as const,
