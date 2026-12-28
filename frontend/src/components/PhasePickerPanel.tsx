@@ -9,6 +9,7 @@ import {
 } from "../phase-picker";
 import { createPhaseSession, type PhaseSession } from "../phase-runtime";
 import { runClassicalPhase, type ClassicalPhaseResult } from "../phase-classical";
+import { phaseComparisonExport } from "../phase-comparison-export";
 import { formatCount, formatNumber } from "../lib/number-format";
 
 const ASSET_BASE = `${appBase}data/phase/stead/`;
@@ -259,6 +260,19 @@ export function PhasePickerPanel() {
     setTimeout(() => URL.revokeObjectURL(link.href), 30_000);
   }
 
+  async function exportComparison() {
+    if (!scores || !trace || !classical || !modelSource) return;
+    try {
+      const result = await phaseComparisonExport(trace, scores, classical, { sha256: modelHash, source: modelSource },
+        record ? { P: record.analyst_p_s, S: record.analyst_s_s } : null);
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(new Blob([JSON.stringify(result, null, 2) + "\n"], { type: "application/json" }));
+      link.download = `${trace.traceId.replace(/[^a-zA-Z0-9._-]/g, "_")}-matched-phases.json`;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 30_000);
+    } catch (cause) { setError(message(cause)); }
+  }
+
   const labelPick = (phase: "P" | "S") => scores?.picks[phase] === null
     ? scores.reasons[phase] === "ps-separation"
       ? t("abstained: S−P < 0.4 s", "abstención: S−P < 0,4 s")
@@ -291,6 +305,7 @@ export function PhasePickerPanel() {
       </label>}
       <button className="btn" onClick={run} disabled={busy || !modelHash || (traceChoice === "local" ? !localTrace : record?.status !== "qc-valid")}>{busy ? t("Processing…", "Procesando…") : t("Run browser inference", "Ejecutar inferencia web")}</button>
       <button className="btn" onClick={exportScores} disabled={!scores}>{t("Export N/P/S scores (.f32)", "Exportar puntajes N/P/S (.f32)")}</button>
+      <button className="btn" onClick={exportComparison} disabled={!scores || !classical}>{t("Export matched picks (JSON)", "Exportar marcas comparadas (JSON)")}</button>
     </div>
     {error && <p role="alert" className="phase-error">{error}</p>}
     {record?.status === "qc-rejected" && <p role="status" className="phase-error">{t("QC rejected; no waveform asset and no browser inference for this preselected trace:", "QC rechazada; esta traza preseleccionada no tiene archivo de onda ni inferencia web:")} {record.qc_reason}</p>}

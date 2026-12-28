@@ -50,6 +50,16 @@ test("M13 runs a hash-verified held-out STEAD trace in-browser and exports valid
   await expect(page.getByRole("img", { name: "Browser-computed N P S scores" })).toBeVisible();
   await expect(page.getByRole("img", { name: "Computed STA/LTA ratio" })).toBeVisible();
   await expect(page.getByText("Both methods use the same selected waveform.", { exact: false })).toBeVisible();
+  const comparisonDownload = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Export matched picks (JSON)" }).click();
+  const comparison = await comparisonDownload;
+  const paired = JSON.parse(await readFile((await comparison.path())!, "utf8"));
+  expect(paired.schema).toBe("caos.phase-matched-comparison.v1");
+  expect(paired.trace_id).toBe(record.trace_id);
+  expect(paired.input.normalized_float32_le_sha256).toMatch(/^[0-9a-f]{64}$/);
+  expect(paired.model.sha256).toBe(modelHash);
+  expect(paired.analyst_reference_is_ground_truth).toBe(false);
+  expect(paired.M08.threshold).toBe(2.5);
 
   const downloadPromise = page.waitForEvent("download");
   await page.getByRole("button", { name: "Export N/P/S scores (.f32)", exact: true }).click();
