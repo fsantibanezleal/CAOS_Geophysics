@@ -19,6 +19,7 @@ export type BrowserVelocityResult = {
     method: "M12 physics-v2 residual CNN"; status: "exploratory-unvalidated";
     checkpoint_sha256: string; onnx_sha256: string; velocity_m_s: number[][];
     predicted_s: number[]; residual_s: number[]; normalized_residual: number[];
+    bilinear_predicted_s: number[];
     supported_cells: boolean[][]; supported_cell_fraction: number;
     metrics: { data_wrms: number; data_chi_square: number; unsupported_cells: number };
     limitations: string[];
@@ -26,6 +27,7 @@ export type BrowserVelocityResult = {
   projected?: {
     method: "Box-feasible null-space projection of browser CNN correction";
     velocity_m_s: number[][]; predicted_s: number[]; residual_s: number[]; normalized_residual: number[];
+    bilinear_predicted_s: number[];
     metrics: { data_wrms: number; data_chi_square: number };
     diagnostics: ReturnType<typeof projectVelocitySlowness>["diagnostics"];
   };
@@ -346,6 +348,7 @@ export async function calculateM12PhysicsInBrowser(
     onnx_sha256: identities.onnxSha256,
     velocity_m_s: Array.from({ length: GRID }, (_, z) => Array.from(velocity.slice(z * GRID, (z + 1) * GRID))),
     predicted_s: predicted,
+    bilinear_predicted_s: request.rays_m.map(ray => bilinearRow(ray).reduce((sum, length, cell) => sum + length / velocity[cell], 0)),
     residual_s: residual,
     normalized_residual: normalized,
     supported_cells: supported,
@@ -372,6 +375,7 @@ export function calculateBoundedProjection(result: BrowserVelocityResult): NonNu
   const chi = normalized.reduce((sum, v) => sum + v*v, 0);
   return { method: "Box-feasible null-space projection of browser CNN correction",
     velocity_m_s: Array.from({ length: GRID }, (_, z) => velocity.slice(z*GRID, (z+1)*GRID)),
+    bilinear_predicted_s: result.request.rays_m.map(ray => bilinearRow(ray).reduce((sum, length, cell) => sum + length / velocity[cell], 0)),
     predicted_s: predicted, residual_s: residual, normalized_residual: normalized,
     metrics: { data_wrms: Math.sqrt(chi / residual.length), data_chi_square: chi }, diagnostics };
 }
