@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { test, expect } from "@playwright/test";
 import { courseQaPaths } from "./m01-course-output";
 import { fileURLToPath } from "node:url";
+import { readFileSync as readControlFile } from "node:fs";
 
 const qa = courseQaPaths(process.env.GEOPHYSICS_VELOCITY_CALCULATOR_QA_OUTPUT,
   process.env.GEOPHYSICS_VELOCITY_CALCULATOR_QA_RUN ?? "run-01",
@@ -57,6 +58,34 @@ test("v3.1 runs its pinned model, comparator and projection entirely in the brow
   expect(result.residual_v31_projected.diagnostics.max_ray_change_s).toBeLessThan(1e-6);
   result.residual_v31_projected.predicted_s.forEach((v: number, i: number) => expect(Math.abs(v - result.residual_v31_baseline.predicted_s[i])).toBeLessThan(1e-6));
   expect(apiRequests).toEqual([]); expect(errors).toEqual([]);
+});
+
+test("v3.1 browser inference agrees with independent NumPy/PyTorch controls", async ({ page }) => {
+  const controls = JSON.parse(readControlFile(new URL("../src/test/velocity-v31-controls.json", import.meta.url), "utf8")) as {
+    name: string; rays: number[][]; times: number[]; baseline: number[]; torch_velocity_m_s: number[];
+  }[];
+  await page.addInitScript(() => { localStorage.setItem("caos.lang", "en"); });
+  await page.goto("/?instrument=velocity-local");
+  for (const control of controls) {
+    const input = { schema: "geophysics.velocity-user-data/v1", id: control.name,
+      source: { citation: "Independent numerical control", rights: "CC0", scope: "synthetic-control" },
+      frame: "local-x-z-down", units: { distance: "m", time: "s", velocity: "m/s" },
+      ray_ids: control.rays.map((_, i) => `r${i}`), rays_m: control.rays, times_s: control.times,
+      sigma_s: control.times.map(() => .001), lambda: 100 };
+    await page.getByLabel("First-arrival request JSON").setInputFiles({ name: `${control.name}.json`, mimeType: "application/json", buffer: Buffer.from(JSON.stringify(input)) });
+    await page.getByRole("checkbox", { name: /Run M12 v3.1 residual refinement/ }).check();
+    await page.getByRole("button", { name: "Calculate locally in browser" }).click();
+    await expect(page.getByRole("heading", { name: `${control.name} · computed on this device` })).toBeVisible();
+    const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Export browser result JSON" }).click()]);
+    const stream = await download.createReadStream(), chunks: Buffer[] = [];
+    for await (const chunk of stream) chunks.push(Buffer.from(chunk));
+    const result = JSON.parse(Buffer.concat(chunks).toString("utf8"));
+    const base: number[] = result.residual_v31_baseline.velocity_m_s.flat();
+    const velocity: number[] = result.residual_v31.velocity_m_s.flat();
+    expect(Math.max(...base.map((v, i) => Math.abs(v - control.baseline[i])))).toBeLessThan(2e-7);
+    expect(control.torch_velocity_m_s).toBeDefined();
+    expect(Math.max(...velocity.map((v, i) => Math.abs(v - control.torch_velocity_m_s![i])))).toBeLessThan(.01);
+  }
 });
 
 test("user changes λ, browser reruns the submitted acquisition and exports both input identities", async ({ browser }) => {
