@@ -4,6 +4,7 @@ import { FWI_METHODS, readFwiFiles, type FwiAdmission, type FwiMethod, type FwiS
 import { Heatmap, Plot } from "./ScientificPlots";
 import { downloadInspection } from "./result-view-data";
 import { formatForCurrentLocale as format } from "../lib/number-format";
+import { fwiTraceSpectrum } from "../api/fwi-trace-spectrum";
 
 function matrix(values:Float32Array, rows:number, cols:number, offset=0){
   return Array.from({length:rows},(_,row)=>Array.from(values.subarray(offset+row*cols,offset+(row+1)*cols)));
@@ -54,6 +55,10 @@ export function FwiLocalInstrument({admitted,es}:{admitted:FwiAdmission;es:boole
   const datum=(shot*receivers+receiver)*samples+sample;
   const historySelection=fwiHistorySelection(state,historyIndex??iteration);
   const slice=(name:string)=>Array.from(arrays[name].subarray((shot*receivers+receiver)*samples,(shot*receivers+receiver+1)*samples));
+  const spectra=useMemo(()=>{
+    const names=["observed",method+"-predicted",method+"-residual"];
+    return names.map(name=>fwiTraceSpectrum(arrays[name].subarray((shot*receivers+receiver)*samples,(shot*receivers+receiver+1)*samples),q.acquisition.dt_s));
+  },[arrays,method,shot,receiver,receivers,samples,q.acquisition.dt_s]);
   const gather=(name:string)=>Array.from({length:samples},(_,row)=>Array.from({length:receivers},(_,column)=>arrays[name][(shot*receivers+column)*samples+row]));
   const amplitude=useMemo(()=>{let maximum=0;for(const name of ["observed",method+"-predicted",method+"-residual"])for(const value of arrays[name])maximum=Math.max(maximum,Math.abs(value));return maximum||1;},[arrays,method]);
   const traceAmplitude=useMemo(()=>{let maximum=0;for(const name of ["observed",method+"-predicted",method+"-residual"])for(const value of arrays[name].subarray((shot*receivers+receiver)*samples,(shot*receivers+receiver+1)*samples))maximum=Math.max(maximum,Math.abs(value));return (maximum||1)*1.05;},[arrays,method,shot,receiver,receivers,samples]);
@@ -64,7 +69,7 @@ export function FwiLocalInstrument({admitted,es}:{admitted:FwiAdmission;es:boole
     <p className="plot-note">{t("Original local bytes verified. The browser inspects returned arrays; it does not rerun the acoustic propagator or submit a VPS job. A hash manifest is not a signature. No known field truth.","Bytes locales originales verificados. El navegador inspecciona matrices devueltas; no ejecuta propagador acústico ni envía tarea al VPS. Un manifiesto de hashes no es firma. Sin verdad de campo conocida.")}</p>
     <div className="processing-view-controls">
       <label className="select-control"><span>{t("FWI schedule","Programa FWI")}</span><select aria-label={t("FWI schedule","Programa FWI")} className="select" value={method} onChange={e=>changeMethod(e.target.value as FwiMethod)}>{FWI_METHODS.map(value=><option key={value} value={value}>{value==="fwi-l2"?t("Full-band after shared background","Banda completa tras fondo compartido"):t("Frequency continuation","Continuación de frecuencia")}</option>)}</select></label>
-      <label className="select-control"><span>{t("Scientific view","Vista científica")}</span><select aria-label={t("Scientific view","Vista científica")} className="select" value={view} onChange={e=>setView(e.target.value)}>{[["model",t("Velocity iterations","Iteraciones de velocidad")],["gathers",t("Observed / predicted / residual gathers","Registros observados / predichos / residuales")],["trace",t("Linked full-sample trace","Traza vinculada con todas las muestras")],["objective",t("Evaluated objective and holdout","Objetivo evaluado y reserva")]].map(([id,label])=><option key={id} value={id}>{label}</option>)}</select></label>
+      <label className="select-control"><span>{t("Scientific view","Vista científica")}</span><select aria-label={t("Scientific view","Vista científica")} className="select" value={view} onChange={e=>setView(e.target.value)}>{[["model",t("Velocity iterations","Iteraciones de velocidad")],["gathers",t("Observed / predicted / residual gathers","Registros observados / predichos / residuales")],["trace",t("Linked full-sample trace","Traza vinculada con todas las muestras")],["spectrum",t("Selected trace frequency spectrum","Espectro de frecuencia de la traza seleccionada")],["objective",t("Evaluated objective and holdout","Objetivo evaluado y reserva")]].map(([id,label])=><option key={id} value={id}>{label}</option>)}</select></label>
       {numeric(t("Source shot index","Índice de disparo"),shot,0,shots-1,setShot)}
       {numeric(t("Original receiver index","Índice original de receptor"),receiver,0,receivers-1,setReceiver)}
       {numeric(t("Original time-sample index","Índice original de muestra temporal"),sample,0,samples-1,setSample)}
@@ -83,6 +88,11 @@ export function FwiLocalInstrument({admitted,es}:{admitted:FwiAdmission;es:boole
     </>}
     {view==="gathers"&&<div className="three-plots">{["observed",method+"-predicted",method+"-residual"].map(name=><Heatmap key={name} data={gather(name)} title={name==="observed"?t("Original observed shot gather","Registro de disparo observado original"):name.endsWith("-predicted")?t("Terminal-model prediction","Predicción del modelo terminal"):t("Signed observed-minus-predicted residual","Residual con signo observado menos predicho")} unit="point-source-amplitude" palette="field" range={[-amplitude,amplitude]} aspectRatio={1.45} xLabel={t("receiver x [m]","receptor x [m]")} yLabel={timeExtentLabel} xRange={receiverRange} yRange={[0,time[samples-1]]} xCoordinates={receiverCoordinates} yCoordinates={time} cursorY={sample/(samples-1)} onPick={(r,s)=>{setReceiver(r);setSample(s);}}/>)}</div>}
     {view==="trace"&&<Plot interactive selectedIndex={sample} onSelect={setSample} x={time} series={[{name:t("Observed","Observado"),values:slice("observed")},{name:t("Predicted","Predicho"),values:slice(method+"-predicted")},{name:t("Residual","Residual"),values:slice(method+"-residual"),dashed:true}]} title={t("Exact supplied trace and terminal prediction","Traza exacta suministrada y predicción terminal")} xLabel="t [s]" yLabel="point-source-amplitude" zeroCentered fixedYRange={[-traceAmplitude,traceAmplitude]}/>}
+    {view==="spectrum"&&<>
+      <Plot interactive x={spectra[0].frequencies} series={spectra.map((s,i)=>({name:[t("Observed","Observado"),t("Predicted","Predicho"),t("Residual","Residual")][i],values:s.power,dashed:i===2}))}
+        title={t("Selected trace power spectral density","Densidad espectral de potencia de la traza seleccionada")} xLabel="f [Hz]" yLabel={t("amplitude²/Hz","amplitud²/Hz")}/>
+      <p className="plot-note">{t("Mean removed, Hann window, one-sided periodogram. The same shot and receiver are used for all three spectra. Zero padding changes frequency sampling, not physical resolution.","Media removida, ventana Hann, periodograma unilateral. Los tres espectros usan el mismo disparo y receptor. El relleno con ceros cambia el muestreo de frecuencia, no la resolución física.")} · Δf {format(spectra[0].frequency_step_hz)} Hz</p>
+    </>}
     {view==="objective"&&<>
       <Plot interactive selectedIndex={historySelection?.index} onSelect={index=>setHistoryIndex(index)} x={state.history_records.map((_,index)=>index)} series={[
         {name:t("Stage objective","Objetivo de etapa"),values:state.history_records.map(record=>typeof record.objective==="number"?record.objective:NaN)},
