@@ -2,8 +2,8 @@
   "schema": "geophysics.sdd-convergence/v1",
   "sdd_path": "docs/design/SDD.md",
   "sdd_sha256": "35564c64d65affef57ce79f55c4fedef5b71e03ee3e75fd64cb773f0d0055869",
-  "assessed_revision": "e2c4f842563445d722957daa8559dfd762999538",
-  "assessed_at": "2026-12-28T02:19:30.052352+00:00",
+  "assessed_revision": "693582fa8ec4c4057610e4343d2a9c2e30c21c59",
+  "assessed_at": "2026-12-28T02:38:35.195920+00:00",
   "release": {
     "replacement_accepted": false,
     "class": "legacy-static",
@@ -17,7 +17,7 @@
       "id": "R-001",
       "verdict": "unresolved",
       "declared_gate": "tests/data/test_catalogue_sources.py::test_rights_links_and_hash_receipts.",
-      "note": "Pinned author intake and full-file STEAD metadata verification are merged; protected originals and rights gates remain distinct. Actual Bartlett bytes retain missing/duplicate diagnostics, but datum/errors and complete advertised field coverage remain unaccepted.",
+      "note": "Named local catalogue/receipt test passed; all 13 pinned local objects and receipts verified, plus generated/provider-only records classified. Provider reachability and complete scientific field eligibility remain unverified.",
       "evidence": [
         {
           "path": "docs/research/potential-source-intake-evidence-2026-10-03.json",
@@ -28,26 +28,36 @@
           "sha256": "2f3b94615331d65434f802a3a33fcee7c9481ee517c9f6fd12f8f2d1570f1d98"
         }
       ],
-      "receipts": []
+      "receipts": [
+        {
+          "path": "docs/validation/gates/r-001-693582fa-receipt.json",
+          "sha256": "8b528f0ce95eaf89de975128847861a1f0372b5966c17742b0d5081062b73353"
+        }
+      ]
     },
     {
       "id": "R-002",
       "verdict": "unresolved",
       "declared_gate": "tests/data/test_provenance.py::test_raw_immutable_and_owner_scoped.",
-      "note": "Authenticated immutable raw ownership is locally tested; product-wide source/format/host acceptance remains unexecuted.",
+      "note": "Named authenticated upload, immutable bytes, version and foreign-owner denial test passed locally. Actual-host ownership and full modality acceptance remain open.",
       "evidence": [
         {
           "path": "docs/design/features/project-raw-api/tasks.md",
           "sha256": "2da662e54b92837d93e65ff71f2c351aa1711112493661d8295ffa9eec191b08"
         }
       ],
-      "receipts": []
+      "receipts": [
+        {
+          "path": "docs/validation/gates/r-002-693582fa-receipt.json",
+          "sha256": "45e2322521623bda174233c185e5d83d378cf86af1285149ca69bdd7b64c0fc6"
+        }
+      ]
     },
     {
       "id": "R-003",
       "verdict": "unresolved",
       "declared_gate": "tests/data/test_formats.py::test_missing_physical_metadata_rejection.",
-      "note": "Strict raw metadata and several local scientific parsers exist. Local-only physical gravity JSON and its executed correction workflow are merged through PR127/131/134; independent final integration passed179 tests without skips and fifteen cold allocation/structural controls. No API/storage/worker/provider activation follows. Full modality ingestion and exact product gate are incomplete. The USGS Long Valley repeated-station time-lapse path now has byte-identical source replay, actual-data parser tests, bilingual notebook execution, and EN/ES desktop/phone browser coverage. Browser QA found a suspicious 1JD1952 September 1982 source value exactly duplicated at 1JCM1952; the raw value is retained and hash-bound as unresolved QC, omitted from default differencing, and inspectable by opt-in. The four-context UI suite verifies both default/opt-in map and selected-station history behavior. This does not complete the M01 correction chain or qualify a field inversion.",
+      "note": "Named missing physical metadata test passed for all declared raw formats. This establishes metadata rejection, not complete scientific ingestion or field eligibility.",
       "evidence": [
         {
           "path": "docs/design/features/project-raw-api/tasks.md",
@@ -62,13 +72,18 @@
           "sha256": "67fc1e55170fa0d605038bc97d354b872394c37008ca89951a5f7c1ae9fc59b9"
         }
       ],
-      "receipts": []
+      "receipts": [
+        {
+          "path": "docs/validation/gates/r-003-693582fa-receipt.json",
+          "sha256": "6ab44605f5e47a0c1484fbbc7e965a5ac4f6a1f565f762af8cc151a542daace5"
+        }
+      ]
     },
     {
       "id": "R-004",
       "verdict": "unresolved",
       "declared_gate": "tests/data/test_provenance.py::test_transform_dag_roundtrip.",
-      "note": "Local corrections/transforms and the exact ordinary physical station adapter are merged (PR99/109/119). Independent adapter integration passed 223 tests without skips, including actual-author negative admission. Authenticated immutable correction/transform children and eligible field lineage remain incomplete.",
+      "note": "Named authored M01 correction/transform export and replay test passed with original, mask, configuration and conditional uncertainty preserved. Authenticated physical child publication and eligible field lineage remain open.",
       "evidence": [
         {
           "path": "docs/design/features/project-processing-jobs/tasks.md",
@@ -83,7 +98,12 @@
           "sha256": "c5ce3c6633029eaf7c61d6039ca98d3eaee2de61f0b06e920bde184f1ecbb515"
         }
       ],
-      "receipts": []
+      "receipts": [
+        {
+          "path": "docs/validation/gates/r-004-693582fa-receipt.json",
+          "sha256": "deed241d1ea46fa27993a34561b5fb2b0dffb90a98fd2b28e9a2612a41c6e3e0"
+        }
+      ]
     },
     {
       "id": "R-005",
@@ -931,7 +951,7 @@
       "id": "R-012",
       "verdict": "pass",
       "declared_gate": "frontend/e2e/routes-shell.spec.ts plus scripts/check_single_origin.py::main.",
-      "note": "Local source and headless shell gates passed at e2c4f842: six navigation routes, EN/ES architecture and shared font/color tokens, and single-origin source policy. The immersive scientific story is supplementary. This does not establish a production build or live release.",
+      "note": "Six shared-shell routes, bilingual architecture and shared tokens plus single-origin source policy passed locally at the assessed revision. Live deployment remains separate.",
       "evidence": [
         {
           "path": "docs/validation/pages-withdrawal-2026-10-03.md",
@@ -944,12 +964,12 @@
       ],
       "receipts": [
         {
-          "path": "docs/validation/gates/r-012-e2c4f842-routes.json",
-          "sha256": "66268450c58d7c73b0da3929b725ec394ed966cdaa666fecabe7ba6648ac6bc8"
+          "path": "docs/validation/gates/routes-693582fa.json",
+          "sha256": "30b95fee7816fc0044392567270cac6b6f6867fc18b79f07c63205589ed93dc6"
         },
         {
-          "path": "docs/validation/gates/r-012-e2c4f842-origin.json",
-          "sha256": "bddcf6e1f50729876d2f50ca7a7e9d1905a146b50fd60d8556bb27c69cab8d54"
+          "path": "docs/validation/gates/origin-693582fa.json",
+          "sha256": "c46d3810e76587706cbdb5e4a51279d9347769e317d29ad51ecf2c2a3eaa2b18"
         }
       ]
     },
@@ -957,7 +977,7 @@
       "id": "R-013",
       "verdict": "unresolved",
       "declared_gate": "frontend/e2e/selected-case-reactivity.spec.ts.",
-      "note": "At e2c4f842 the named local headless gate passed for baked gravity-to-magnetic switching, noise variant and FWI source position, including changed rendered charts and linked state keys. The complete supplied-dataset and physical-control matrix remains unverified; no product-wide pass is claimed.",
+      "note": "Named browser reactivity tests passed for baked case/variant and FWI source controls. Supplied datasets and all physical controls remain unverified.",
       "evidence": [
         {
           "path": "docs/validation/mt-workbench-independent-review-2026-10-03.md",
@@ -990,8 +1010,8 @@
       ],
       "receipts": [
         {
-          "path": "docs/validation/gates/r-013-e2c4f842-reactivity.json",
-          "sha256": "8358b0a97ca2fa1d588f7c23fe121c3eaeaec709cf0c659f98191c294f8e2f0e"
+          "path": "docs/validation/gates/reactivity-693582fa.json",
+          "sha256": "47b241d522b6dfa970278743f198519ce689d57e11675675554d1b0a4e442d67"
         }
       ],
       "historical_evidence": [
@@ -1021,7 +1041,7 @@
       "id": "R-014",
       "verdict": "unresolved",
       "declared_gate": "frontend/e2e/scientific-views.spec.ts and frontend/e2e/animation-controls.spec.ts.",
-      "note": "Merged MT views show actual complex responses, signed residuals, fixed-layer profiles, conditional samples and objective-call states without invented geology. Full modality-specific user-result instruments and physically meaningful animation gates remain incomplete. The uploaded M02 result view uses returned active-cell bounds and receiver coordinates in metres, a depth selector, observed/predicted/residual values in mGal, held-out markers and signed residual shapes. The complete method/view/animation matrix and owner visual acceptance remain open. A 2026-11-06 local production-preview browser replay verifies metre/second axes, a symmetric signed FWI residual scale, visible changes between saved wavefield frames and inverse updates, Play/Pause behavior, and 30-degree rotation only on actual 3D geometry; full modality-specific views remain open. A separate 2026-11-06 authenticated local M02 prism-control run verifies uploaded-result replay changes the recorded objective, normalized KKT and WebGL density frames from terminal to initial state; the retained receipt remains synthetic and host-ineligible, and the full modality matrix remains open.",
+      "note": "Named scientific-view and animation browser tests passed for FWI axes, signed scales, recorded playback and 3D-only angle controls. Full modality and supplied-result coverage remains open.",
       "evidence": [
         {
           "path": "frontend/src/api/gravity-l2-contracts.ts",
@@ -1048,7 +1068,16 @@
           "sha256": "3d7cfc9916e4b139a90f70cbbc791f83ff1225bd3b3b11dd0cae9909407f3d4a"
         }
       ],
-      "receipts": [],
+      "receipts": [
+        {
+          "path": "docs/validation/gates/scientific-693582fa.json",
+          "sha256": "7f6be5e74da3c9436d405bb6f67fda2bf321bac26fa447ed399cce7885b24f3b"
+        },
+        {
+          "path": "docs/validation/gates/animation-693582fa.json",
+          "sha256": "ef0c642ee9ef8dafc3d00c652dcc644c3d1bb4343a62ea383df37c16b5f41484"
+        }
+      ],
       "historical_evidence": [
         {
           "path": "frontend/src/api/gravity-l2-processing.ts",
@@ -1078,9 +1107,9 @@
     },
     {
       "id": "R-015",
-      "verdict": "unresolved",
+      "verdict": "pass",
       "declared_gate": "frontend/e2e/visual-matrix.spec.ts::fit_and_pointer_navigation.",
-      "note": "At source revision f1cb37ccdc493706715e29c8fbfa4a82c91e7ddf, `npm run build` succeeded and the exact six-route browser matrix passed 16 expected states with zero skipped, unexpected or flaky cases in 42.517 s: EN/ES, light/dark, desktop/phone, and reduced-motion/no-preference. The versioned JSON report is committed; Playwright result artifacts are retained at D:\\_Datos\\CAOS_Geophysics\\validation\\r015-visual-matrix-head-f1cb37c-2026-12-12. This qualifies the named layout/pointer gate only; product aesthetic acceptance, scientific acceptance, host admission and release acceptance remain separate. This measured receipt predates the current shell and Vite upgrade; current visual acceptance must be remeasured.",
+      "note": "Named pointer/layout browser matrix passed locally in EN/ES, light/dark, desktop/phone and reduced/no-preference motion across six routes and architecture. Live host acceptance remains separate.",
       "evidence": [
         {
           "path": "docs/validation/shell-gate-20261025.json",
@@ -1129,8 +1158,8 @@
       ],
       "receipts": [
         {
-          "path": "docs/validation/gates/r015-visual-matrix-head-f1cb37c-2026-12-12.json",
-          "sha256": "fb71cc59bedf8d59aa887a1416fc7343c616a85e64cafe8d299a0bde3e166cbe"
+          "path": "docs/validation/gates/visual-matrix-693582fa.json",
+          "sha256": "418514710316fbdca932c37beb6f031ca923d8403b9313bed02f5bbb0871185c"
         }
       ]
     },
