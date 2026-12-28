@@ -320,6 +320,77 @@ def _pygimli_data(path: Path, survey: Survey):
     return tt, data
 
 
+def bounded_dijkstra_fop(*, shots_per_batch=32):
+    """Native Dijkstra derivatives on shot subsets, with full-survey row order.
+
+    The native operator materializes paths for the Cartesian product of unique
+    shots and receivers. Restrict that workspace while retaining its graph,
+    cell mapping and derivative implementation.
+    """
+    if type(shots_per_batch) is not int or not 1 <= shots_per_batch <= 32:
+        raise TraveltimeError("Dijkstra batch must contain 1..32 shots")
+    import pygimli as pg
+    from pygimli.physics.traveltime.modelling import TravelTimeDijkstraModelling
+
+    class BoundedDijkstra(TravelTimeDijkstraModelling):
+        def createJacobian(self, par):
+            if not self.mesh():
+                raise TraveltimeError("Dijkstra derivative requires a mesh")
+            full = self.data
+            shots = np.asarray(full["s"], dtype=int)
+            receivers = np.asarray(full["g"], dtype=int)
+            unique = np.unique(shots)
+            if not len(unique) or len(shots) != full.size():
+                raise TraveltimeError("invalid Dijkstra derivative scheme")
+            row_parts, col_parts, value_parts = [], [], []
+            subset = None
+            try:
+                start = 0
+                while start < len(unique):
+                    stop = start
+                    receiver_set = set()
+                    while stop < len(unique) and stop-start < shots_per_batch:
+                        candidate = receiver_set.union(receivers[shots == unique[stop]].tolist())
+                        if (stop-start+1) * len(candidate) > 2048:
+                            break
+                        receiver_set = candidate
+                        stop += 1
+                    if stop == start:
+                        raise TraveltimeError("Dijkstra shot exceeds native path budget")
+                    rows = np.flatnonzero(np.isin(shots, unique[start:stop]))
+                    start = stop
+                    subset = full.copy()
+                    valid = np.zeros(len(shots))
+                    valid[rows] = 1
+                    subset["valid"] = valid
+                    subset.removeInvalid()
+                    if (subset.size() != len(rows)
+                            or not np.array_equal(np.asarray(subset["s"], dtype=int), shots[rows])
+                            or not np.array_equal(np.asarray(subset["g"], dtype=int), receivers[rows])):
+                        raise TraveltimeError("Dijkstra batch changed row identity")
+                    self._core.setData(subset)
+                    self._core.createJacobian(par)
+                    block = pg.utils.sparseMatrix2coo(self._core.jacobian())
+                    if block.shape != (len(rows), len(par)) or not np.isfinite(block.data).all():
+                        raise TraveltimeError("invalid native Dijkstra derivative")
+                    row_parts.append(rows[block.row])
+                    col_parts.append(block.col.copy())
+                    value_parts.append(block.data.copy())
+            finally:
+                self._core.setData(full)
+            rows = np.concatenate(row_parts).astype(np.uint64)
+            cols = np.concatenate(col_parts).astype(np.uint64)
+            values = np.concatenate(value_parts)
+            jac = pg.SparseMapMatrix(pg.core.IndexArray(rows), pg.core.IndexArray(cols), pg.Vector(values))
+            jac.setRows(len(shots))
+            jac.setCols(len(par))
+            self.setJacobian(jac)
+            self._batch_jacobian = jac  # keep the native pointer alive
+            self.jacobian = lambda: self._batch_jacobian
+
+    return BoundedDijkstra()
+
+
 def _rmse_s(predicted: np.ndarray, observed: np.ndarray) -> float:
     if (len(predicted) == 0 or predicted.shape != observed.shape
             or not np.all(np.isfinite(predicted)) or np.any(predicted <= 0)):
@@ -380,7 +451,7 @@ def _invert_once(tt, full, survey: Survey, parts: dict[str, np.ndarray],
             or not np.array_equal(np.asarray(train["g"], dtype=int), survey.shot_geophone[training, 1])):
         raise TraveltimeError("pyGIMLi training container changed the fixed whole-shot partition")
     train["err"] = sigma[training]  # pyGIMLi's traveltime manager expects absolute seconds here.
-    manager = tt.TravelTimeManager(train)
+    manager = tt.TravelTimeManager(train, fop=bounded_dijkstra_fop())
     inner = manager.inv.inv
     inner.setMaxCGLSIter(CGLS_MAX_ITER)
     inner.setCGLSTolerance(CGLS_TOLERANCE)

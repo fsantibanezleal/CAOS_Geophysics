@@ -304,6 +304,9 @@ def numerical_geometric_factors_batched(pg, ert, data, *, batch_rows=32, refined
         raise ERTError("duplicate geometric factor sensors")
     anchors = sorted(set(nearest[1] + farthest[1]))
     result = np.empty(count, dtype=float)
+    from pygimli.physics.ert.ertModelling import ERTModelling
+    forward = ERTModelling(sr=False, verbose=False)
+    homogeneous = pg.Vector(mesh.cellCount(), 1.0)
     for start in range(0, count, batch_rows):
         stop = min(start+batch_rows, count)
         subset = pg.DataContainerERT(data)
@@ -321,13 +324,18 @@ def numerical_geometric_factors_batched(pg, ert, data, *, batch_rows=32, refined
             if key not in present:
                 subset.createSensor(p)
                 present.add(key)
-        response = ert.simulate(mesh, res=1.0, scheme=subset, sr=False, useBert=True,
-                                calcOnly=True, verbose=False)
-        voltage = np.asarray(response["u"], dtype=float)
+        forward.data = subset
+        if start == 0:
+            forward.setMesh(mesh, ignoreRegionManager=True)
+            forward.setComplex(False)
+        forward.mapERTModel(homogeneous, 0)
+        fields = pg.core.DataMap()
+        forward.calculate(fields)
+        voltage = np.asarray(fields.data(subset), dtype=float)
         if voltage.shape != (stop-start,) or not np.all(np.isfinite(voltage)) or np.any(voltage <= 0):
             raise ERTError("invalid geometric factor batch response")
         result[start:stop] = 1.0 / voltage
-        del response, subset
+        del fields, subset
     return result
 
 
