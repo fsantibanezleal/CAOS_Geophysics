@@ -306,6 +306,7 @@ def numerical_geometric_factors_batched(pg, ert, data, *, batch_rows=32, refined
     result = np.empty(count, dtype=float)
     from pygimli.physics.ert.ertModelling import ERTModelling
     forward = ERTModelling(sr=False, verbose=False)
+    forward._core.setThreadCount(1)
     homogeneous = pg.Vector(mesh.cellCount(), 1.0)
     for start in range(0, count, batch_rows):
         stop = min(start+batch_rows, count)
@@ -381,13 +382,20 @@ def inverse_verdict(*, engine_converged: bool, improvement: float) -> tuple[str,
     return "passed", None
 
 
+def _bounded_ert_manager(ert, data):
+    """Limit native workers independently of the global OpenMP setting."""
+    manager = ert.ERTManager(data, sr=True)
+    manager.fop._core.setThreadCount(1)
+    return manager
+
+
 def _sensitivity_variant(ert, train, full, held: np.ndarray, observed: np.ndarray,
                          topographic_k: np.ndarray, options: dict,
                          *, error_scale: float = 1.0) -> dict:
     """Run one declared perturbation; never choose the primary model from it."""
     variant = train.copy()
     variant["err"] = np.asarray(train["err"]) * error_scale
-    manager = ert.ERTManager(variant, sr=True)
+    manager = _bounded_ert_manager(ert, variant)
     mapped_model = np.asarray(manager.invert(variant, verbose=False, **options), dtype=float)
     if not np.all(np.isfinite(mapped_model)) or np.any(mapped_model <= 0):
         raise ERTError("sensitivity inverse returned invalid resistivity")
@@ -482,7 +490,7 @@ def run(path: Path, *, source_sha256: str, allow_inverse: bool = True) -> dict:
          "blocked_split_sha256": report["blocked_split"]["sha256"]},
         sort_keys=True).encode()).hexdigest()
     try:
-        mgr = ert.ERTManager(train, sr=True)
+        mgr = _bounded_ert_manager(ert, train)
         model = np.asarray(mgr.invert(train, verbose=False, **INVERSE_OPTIONS), dtype=float)
         if model.size < 2 or not np.all(np.isfinite(model)) or np.any(model <= 0):
             raise ERTError("inverse returned a nonfinite or nonpositive resistivity model")
