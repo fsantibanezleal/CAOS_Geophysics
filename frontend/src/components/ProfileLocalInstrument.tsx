@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { profileSelection, type ProfileAdmission } from "../api/profile-local-contracts";
 import { Plot } from "./ScientificPlots";
+import { profileValidationView } from "../api/profile-validation-view";
 import { ProfileParameterMesh } from "./ProfileParameterMesh";
 import { ERTResultView } from "./ERTResultView";
 import { downloadInspection } from "./result-view-data";
@@ -33,6 +34,16 @@ export function ProfileLocalInstrument({admitted,es,lane="local"}:{admitted:Prof
       <output className="processing-station-readout" data-testid="profile-cell-readout">{cell} · [x,z] {selected.cell.centre_m.map(v => formatNumber(v, es ? "es-CL" : "en-US")).join(" / ")} m · {formatNumber(selected.cell.value, es ? "es-CL" : "en-US")} {selected.cell.unit} · {formatNumber(selected.cell.coverage, es ? "es-CL" : "en-US")} {selected.cell.coverage_unit}</output>
       {!coverage&&<div className="processing-view-controls">{[[t("Colour minimum","Mínimo de color"),low,setLow],[t("Colour maximum","Máximo de color"),high,setHigh]].map(([label,value,setter])=><label key={String(label)} className="select-control"><span>{String(label)} [{model.unit}]</span><input type="number" value={value as number} onChange={e=>{const v=Number(e.target.value);if(Number.isFinite(v)&&v>=0)(setter as (v:number)=>void)(v);}}/></label>)}<span>{t("Display only; zero or invalid interval uses the native range.","Solo visualización; cero o intervalo inválido usa el rango nativo.")}</span></div>}
       <label className="select-control"><span>{t("Measurement view","Vista de mediciones")}</span><select className="select" value={view} onChange={e=>setView(e.target.value)}>{admitted.method==="ert"&&<option value="survey">{t("Topography and ERT responses","Topografía y respuestas ERT")}</option>}<option value="mesh">{admitted.method==="ert"?t("Inverted resistivity cells","Celdas de resistividad invertida"):t("Native parameter mesh","Malla nativa de parámetros")}</option><option value="observed">{t("Observed / predicted","Observado / predicho")}</option><option value="residual">{t("Predicted minus observed","Predicho menos observado")}</option><option value="standardized">{t("Residual / assumed sigma","Residual / sigma supuesta")}</option></select></label>
+      <details className="processing-provenance"><summary>{t("Frozen holdout versus training-only baseline","Reserva congelada frente a referencia de entrenamiento")}</summary>
+        <div className="processing-station-table"><table className="cmp-table"><thead><tr>
+          <th>{t("Partition / shot","Partición / disparo")}</th><th>{t("Inverse","Inversa")}</th><th>{t("Baseline","Referencia")}</th><th>{t("Improvement","Mejora")}</th>
+        </tr></thead><tbody>{profileValidationView(admitted,fold).map(score=><tr key={score.name}><th scope="row">{score.name}</th>
+          <td>{score.model===null?t("Unavailable","No disponible"):formatNumber(score.model,es?"es-CL":"en-US")}</td>
+          <td>{score.baseline===null?t("Unavailable","No disponible"):formatNumber(score.baseline,es?"es-CL":"en-US")}</td>
+          <td>{score.improvement===null?t("Unavailable","No disponible"):formatNumber(100*score.improvement,es?"es-CL":"en-US")+" %"}</td></tr>)}</tbody></table></div>
+        <p>{admitted.method==="ert"?t("Natural-log resistance RMSE, dimensionless. The blocked ERT score is an aggregate; the producer does not retain its individual predictions.","RMSE de logaritmo natural de resistencia, adimensional. El puntaje ERT por bloque es agregado; el productor no retiene sus predicciones individuales."):t("Travel-time RMSE in ms. Each shot is scored on its original held picks; pooled RMSE uses all held picks, not the mean of shot RMSEs.","RMSE de tiempo en ms. Cada disparo usa sus picks reservados; el RMSE conjunto usa todos los picks, no el promedio de RMSE por disparo.")}</p>
+        <p className="plot-note">{t("A positive improvement is 1 minus inverse RMSE divided by baseline RMSE. Within-profile holdouts do not establish independent geological accuracy.","Una mejora positiva es 1 menos el RMSE inverso dividido por el RMSE de referencia. Las reservas del perfil no establecen precisión geológica independiente.")}</p>
+      </details>
       <button className="btn" onClick={()=>downloadInspection({schema:"geophysics.profile-inspection/v1",execution_lane:lane,physics_replayed:false,result_sha256:admitted.resultSha256,manifest_sha256:admitted.manifestSha256,selected,view,coverage,display_range:[low,high],result:admitted.result},lane==="local"?"local-profile-inspection.json":"profile-inspection.json")}>{lane==="local"?t("Export exact local inspection JSON","Exportar inspección local exacta JSON"):t("Export exact inspection JSON","Exportar inspección exacta JSON")}</button>
       </details>
       {admitted.method==="ert"&&view==="survey"&&<ERTResultView admitted={admitted} model={model} row={row} onRow={setRow} es={es}/>}
