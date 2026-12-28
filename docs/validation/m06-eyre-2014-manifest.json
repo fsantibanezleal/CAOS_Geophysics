@@ -1,0 +1,403 @@
+{
+  "access": "open",
+  "catalogue_generated_at": "2026-12-23T08:31:58Z",
+  "catalogue_sha256": "c1ca6bbd2bf8a14af1f8596c0d936c89dad8e7db7fede16eba136646079fe7ac",
+  "contributors": [
+    {
+      "name": "Stephan Thiel",
+      "name_type": "person",
+      "orcid": "0000-0002-8678-412X",
+      "role": "ProjectLeader"
+    },
+    {
+      "name": "Graham Heinson",
+      "name_type": "person",
+      "orcid": "0000-0001-7106-0789",
+      "role": "ContactPerson"
+    },
+    {
+      "name": "Bruce Goleby",
+      "name_type": "person",
+      "role": "DataCollector"
+    },
+    {
+      "name": "Hannes Hollmann",
+      "name_type": "person",
+      "orcid": "0000-0001-6113-1627",
+      "role": "DataCurator"
+    },
+    {
+      "name": "AusMT",
+      "name_type": "organisation",
+      "role": "HostingInstitution"
+    }
+  ],
+  "download_index_sha256": "b07b9be2969a7384952f45e550a4f2f82f4f0a84373816978a923d926974ff50",
+  "license": "CC-BY-4.0",
+  "organisation": "Geological Survey of South Australia",
+  "related_identifiers": [
+    {
+      "custodian": "NCI",
+      "identifier": "10.25914/bzd5-n780",
+      "identifier_type": "DOI",
+      "identifies": "collection",
+      "relation": "IsPartOf"
+    },
+    {
+      "custodian": "NCI",
+      "identifier": "10.25914/1ncb-xp10",
+      "identifier_type": "DOI",
+      "identifies": "entire",
+      "relation": "IsVariantFormOf"
+    },
+    {
+      "custodian": "NCI",
+      "identifier": "10.25914/zshj-dx90",
+      "identifier_type": "DOI",
+      "identifies": "raw_packed",
+      "relation": "IsDerivedFrom"
+    },
+    {
+      "custodian": "NCI",
+      "identifier": "10.25914/gf0y-9d78",
+      "identifier_type": "DOI",
+      "identifies": "level2",
+      "relation": "IsVariantFormOf"
+    }
+  ],
+  "schema": "m06-field-candidate-manifest/1",
+  "stations": [
+    {
+      "edi": {
+        "custodian": "Geological Survey of South Australia",
+        "license": "CC-BY-4.0",
+        "sha256": "a65909debcd4245cfa8fa26d44881dc547119299164ec1113fba0e7104319978",
+        "size": 10948,
+        "station": "EP001",
+        "url": "edi/auslamp-sa-eyre-ki-2014/EP001.edi"
+      },
+      "station_id": "au.auslamp-sa-eyre-ki-2014.EP001"
+    },
+    {
+      "edi": {
+        "custodian": "Geological Survey of South Australia",
+        "license": "CC-BY-4.0",
+        "sha256": "79393c7957f12e4b83996a547ff16aa26ba0bbadb423fb61b02f1aa1ddd22753",
+        "size": 10948,
+        "station": "EP002",
+        "url": "edi/auslamp-sa-eyre-ki-2014/EP002.edi"
+      },
+      "station_id": "au.auslamp-sa-eyre-ki-2014.EP002"
+    },
+    {
+      "edi": {
+        "custodian": "Geological Survey of South Australia",
+        "license": "CC-BY-4.0",
+        "sha256": "5b295eeff5aa70df0686dfac08d95d21925657c567f2abc2efdf77cb49732deb",
+        "size": 10317,
+        "station": "EP003",
+        "url": "edi/auslamp-sa-eyre-ki-2014/EP003.edi"
+      },
+      "station_id": "au.auslamp-sa-eyre-ki-2014.EP003"
+    },
+    {
+      "edi": {
+        "custodian": "Geological Survey of South Australia",
+        "license": "CC-BY-4.0",
+        "sha256": "181bfb815069a844450e6a4a29ccb9a5536b0f8681130beb484f970da8437e4e",
+        "size": 11098,
+        "station": "EP004",
+        "url": "edi/auslamp-sa-eyre-ki-2014/EP004.edi"
+      },
+      "station_id": "au.auslamp-sa-eyre-ki-2014.EP004"
+    },
+    {
+      "edi": {
+        "custodian": "Geological Survey of South Australia",
+        "license": "CC-BY-4.0",
+        "sha256": "ca1bd423e140a2433e845d9a934cae2ec5e47322ee0af26f2f06917ffa5349aa",
+        "size": 10945,
+        "station": "EP005",
+        "url": "edi/auslamp-sa-eyre-ki-2014/EP005.edi"
+      },
+      "station_id": "au.auslamp-sa-eyre-ki-2014.EP005"
+    },
+    {
+      "edi": {
+        "custodian": "Geological Survey of South Australia",
+        "license": "CC-BY-4.0",
+        "sha256": "f0a6259bb09d4314d8a255bd51af95502ec1bf91d23af49767985a988cec35ea",
+        "size": 10950,
+        "station": "EP006",
+        "url": "edi/auslamp-sa-eyre-ki-2014/EP006.edi"
+      },
+      "station_id": "au.auslamp-sa-eyre-ki-2014.EP006"
+    },
+    {
+      "edi": {
+        "custodian": "Geological Survey of South Australia",
+        "license": "CC-BY-4.0",
+        "sha256": "40809f7fcf4da7d74fd09f0bffdef2c327c3bdd780fea5b234ba9112b3e9134d",
+        "size": 10946,
+        "station": "EP007",
+        "url": "edi/auslamp-sa-eyre-ki-2014/EP007.edi"
+      },
+      "station_id": "au.auslamp-sa-eyre-ki-2014.EP007"
+    },
+    {
+      "edi": {
+        "custodian": "Geological Survey of South Australia",
+        "license": "CC-BY-4.0",
+        "sha256": "7fecce4d36ba1bce2ebbc258d15450c5249152ab942ef251e06ddd8b29835213",
+        "size": 10947,
+        "station": "EP008",
+        "url": "edi/auslamp-sa-eyre-ki-2014/EP008.edi"
+      },
+      "station_id": "au.auslamp-sa-eyre-ki-2014.EP008"
+    },
+    {
+      "edi": {
+        "custodian": "Geological Survey of South Australia",
+        "license": "CC-BY-4.0",
+        "sha256": "989cfff05fa7f2b59e967332feff91b3645a6f4b046b853370873cdbc88c1e7a",
+        "size": 10950,
+        "station": "EP009",
+        "url": "edi/auslamp-sa-eyre-ki-2014/EP009.edi"
+      },
+      "station_id": "au.auslamp-sa-eyre-ki-2014.EP009"
+    },
+    {
+      "edi": {
+        "custodian": "Geological Survey of South Australia",
+        "license": "CC-BY-4.0",
+        "sha256": "07ca3184ee3c5be83a1a9c457ebc24340d2d854c2b21ef34be422c903b563a11",
+        "size": 10320,
+        "station": "SA027",
+        "url": "edi/auslamp-sa-eyre-ki-2014/SA027.edi"
+      },
+      "station_id": "au.auslamp-sa-eyre-ki-2014.SA027"
+    },
+    {
+      "edi": {
+        "custodian": "Geological Survey of South Australia",
+        "license": "CC-BY-4.0",
+        "sha256": "c586f2126171ac0ca2ce920f55f34adfe87f66273f63166f31bd4085f2d42ff7",
+        "size": 10949,
+        "station": "SA101",
+        "url": "edi/auslamp-sa-eyre-ki-2014/SA101.edi"
+      },
+      "station_id": "au.auslamp-sa-eyre-ki-2014.SA101"
+    },
+    {
+      "edi": {
+        "custodian": "Geological Survey of South Australia",
+        "license": "CC-BY-4.0",
+        "sha256": "b05576f28ddeabd3a2ecdf9a0cb4e31e123f6576f04206a6125607bb0be1f7ee",
+        "size": 10949,
+        "station": "SA136",
+        "url": "edi/auslamp-sa-eyre-ki-2014/SA136.edi"
+      },
+      "station_id": "au.auslamp-sa-eyre-ki-2014.SA136"
+    },
+    {
+      "edi": {
+        "custodian": "Geological Survey of South Australia",
+        "license": "CC-BY-4.0",
+        "sha256": "489aaf7e1983841a8eb0a9e33e7cacf62690b9c90910c54c777c156e229e60be",
+        "size": 10949,
+        "station": "SA137",
+        "url": "edi/auslamp-sa-eyre-ki-2014/SA137.edi"
+      },
+      "station_id": "au.auslamp-sa-eyre-ki-2014.SA137"
+    },
+    {
+      "edi": {
+        "custodian": "Geological Survey of South Australia",
+        "license": "CC-BY-4.0",
+        "sha256": "d64dfb95a2f5ff50454bd86dc96864d8da46bf045c523799e8169a90a7257776",
+        "size": 10948,
+        "station": "SA160",
+        "url": "edi/auslamp-sa-eyre-ki-2014/SA160.edi"
+      },
+      "station_id": "au.auslamp-sa-eyre-ki-2014.SA160"
+    },
+    {
+      "edi": {
+        "custodian": "Geological Survey of South Australia",
+        "license": "CC-BY-4.0",
+        "sha256": "6dfba48e4d5c4be575820c084172de6ae20508e116109fe0d62f73339f1f4c36",
+        "size": 10950,
+        "station": "SA162",
+        "url": "edi/auslamp-sa-eyre-ki-2014/SA162.edi"
+      },
+      "station_id": "au.auslamp-sa-eyre-ki-2014.SA162"
+    },
+    {
+      "edi": {
+        "custodian": "Geological Survey of South Australia",
+        "license": "CC-BY-4.0",
+        "sha256": "ddadcac649cc8c9b2b1ccd1005b506a97db8834d2ec3a674627fec9916578a70",
+        "size": 10318,
+        "station": "SA163",
+        "url": "edi/auslamp-sa-eyre-ki-2014/SA163.edi"
+      },
+      "station_id": "au.auslamp-sa-eyre-ki-2014.SA163"
+    },
+    {
+      "edi": {
+        "custodian": "Geological Survey of South Australia",
+        "license": "CC-BY-4.0",
+        "sha256": "80a458dbb75836a14874cd643fd9240ebe3878b4fce46d3d2a15c6b6f7f7710c",
+        "size": 10947,
+        "station": "SA164",
+        "url": "edi/auslamp-sa-eyre-ki-2014/SA164.edi"
+      },
+      "station_id": "au.auslamp-sa-eyre-ki-2014.SA164"
+    },
+    {
+      "edi": {
+        "custodian": "Geological Survey of South Australia",
+        "license": "CC-BY-4.0",
+        "sha256": "a7df45f5cf9320d67a3826696dd2364a35806a86a79241811222a0518b830968",
+        "size": 10950,
+        "station": "SA165",
+        "url": "edi/auslamp-sa-eyre-ki-2014/SA165.edi"
+      },
+      "station_id": "au.auslamp-sa-eyre-ki-2014.SA165"
+    },
+    {
+      "edi": {
+        "custodian": "Geological Survey of South Australia",
+        "license": "CC-BY-4.0",
+        "sha256": "f15e2768856b13353a48e9216487d2675140a3fb7d67e967a12fe5e2caf9dfaa",
+        "size": 10949,
+        "station": "SA166",
+        "url": "edi/auslamp-sa-eyre-ki-2014/SA166.edi"
+      },
+      "station_id": "au.auslamp-sa-eyre-ki-2014.SA166"
+    },
+    {
+      "edi": {
+        "custodian": "Geological Survey of South Australia",
+        "license": "CC-BY-4.0",
+        "sha256": "bb456f70ef87058cafd128c23ace22e3c08c2a4ecae0157f364c954393fd76bd",
+        "size": 10947,
+        "station": "SA167",
+        "url": "edi/auslamp-sa-eyre-ki-2014/SA167.edi"
+      },
+      "station_id": "au.auslamp-sa-eyre-ki-2014.SA167"
+    },
+    {
+      "edi": {
+        "custodian": "Geological Survey of South Australia",
+        "license": "CC-BY-4.0",
+        "sha256": "3e14bcb5d19206083669eb27c5ddfa5e4243118dba47153be167c76d60b55fa9",
+        "size": 10948,
+        "station": "SA168",
+        "url": "edi/auslamp-sa-eyre-ki-2014/SA168.edi"
+      },
+      "station_id": "au.auslamp-sa-eyre-ki-2014.SA168"
+    },
+    {
+      "edi": {
+        "custodian": "Geological Survey of South Australia",
+        "license": "CC-BY-4.0",
+        "sha256": "621d70dabae20867eb68c9a243ca78e3b0c90dc6ecc129041c225ea1b3f511e0",
+        "size": 10945,
+        "station": "SA170",
+        "url": "edi/auslamp-sa-eyre-ki-2014/SA170.edi"
+      },
+      "station_id": "au.auslamp-sa-eyre-ki-2014.SA170"
+    },
+    {
+      "edi": {
+        "custodian": "Geological Survey of South Australia",
+        "license": "CC-BY-4.0",
+        "sha256": "4fc0b952f3722b6271a55ac8cc813dedc544ae743a22aa4bf0bf30c77c721d39",
+        "size": 10319,
+        "station": "SA171",
+        "url": "edi/auslamp-sa-eyre-ki-2014/SA171.edi"
+      },
+      "station_id": "au.auslamp-sa-eyre-ki-2014.SA171"
+    },
+    {
+      "edi": {
+        "custodian": "Geological Survey of South Australia",
+        "license": "CC-BY-4.0",
+        "sha256": "e9fad95af2ae8a5936586a2df25ecc36002527942192064cee9f0bc424222059",
+        "size": 10316,
+        "station": "SA172",
+        "url": "edi/auslamp-sa-eyre-ki-2014/SA172.edi"
+      },
+      "station_id": "au.auslamp-sa-eyre-ki-2014.SA172"
+    },
+    {
+      "edi": {
+        "custodian": "Geological Survey of South Australia",
+        "license": "CC-BY-4.0",
+        "sha256": "a3ec3d91579697c9830b0c94a320afb179f853569bafcbd0a9ef82e6eb23973f",
+        "size": 10951,
+        "station": "SA173",
+        "url": "edi/auslamp-sa-eyre-ki-2014/SA173.edi"
+      },
+      "station_id": "au.auslamp-sa-eyre-ki-2014.SA173"
+    },
+    {
+      "edi": {
+        "custodian": "Geological Survey of South Australia",
+        "license": "CC-BY-4.0",
+        "sha256": "a44e97dbdca9198f45fcd7e80c5a74b720e20d4d2e292cfab8860e3411a1fdbb",
+        "size": 10951,
+        "station": "SA174",
+        "url": "edi/auslamp-sa-eyre-ki-2014/SA174.edi"
+      },
+      "station_id": "au.auslamp-sa-eyre-ki-2014.SA174"
+    },
+    {
+      "edi": {
+        "custodian": "Geological Survey of South Australia",
+        "license": "CC-BY-4.0",
+        "sha256": "757618efd56fc90fd9348c579ceeb61afcc027d6115777682e282797d0e713a2",
+        "size": 10949,
+        "station": "SA175",
+        "url": "edi/auslamp-sa-eyre-ki-2014/SA175.edi"
+      },
+      "station_id": "au.auslamp-sa-eyre-ki-2014.SA175"
+    },
+    {
+      "edi": {
+        "custodian": "Geological Survey of South Australia",
+        "license": "CC-BY-4.0",
+        "sha256": "b3c6cc0b804049a06a0010e9fe9f34bd81c327c071a5d9ea35459a212db0b63d",
+        "size": 10948,
+        "station": "SA201",
+        "url": "edi/auslamp-sa-eyre-ki-2014/SA201.edi"
+      },
+      "station_id": "au.auslamp-sa-eyre-ki-2014.SA201"
+    },
+    {
+      "edi": {
+        "custodian": "Geological Survey of South Australia",
+        "license": "CC-BY-4.0",
+        "sha256": "64014137726b74d95e36f46848a8efbddaafdce39e6926f7878cadfe45efc25b",
+        "size": 10948,
+        "station": "SA203",
+        "url": "edi/auslamp-sa-eyre-ki-2014/SA203.edi"
+      },
+      "station_id": "au.auslamp-sa-eyre-ki-2014.SA203"
+    },
+    {
+      "edi": {
+        "custodian": "Geological Survey of South Australia",
+        "license": "CC-BY-4.0",
+        "sha256": "af0732e83fd3ef338c137531d88e80207f92ca6650d12e1293911ac3b366b38a",
+        "size": 10950,
+        "station": "SA204",
+        "url": "edi/auslamp-sa-eyre-ki-2014/SA204.edi"
+      },
+      "station_id": "au.auslamp-sa-eyre-ki-2014.SA204"
+    }
+  ],
+  "survey_id": "auslamp-sa-eyre-ki-2014",
+  "survey_title": "AusLAMP Eyre Peninsula & KI 2014"
+}
