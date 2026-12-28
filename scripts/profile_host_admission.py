@@ -196,6 +196,7 @@ def worker_command(base, identifier, config, account, python, host_netns):
     paths = " ".join((config["data_root"],config["custody_root"],"/run/fasl-geophysics-profile-launch.lock"))
     return ["/usr/bin/systemd-run","--unit="+state,"--wait","--pipe",
             "--property=User="+account.pw_name,"--property=Group="+str(account.pw_gid),
+            "--property=WorkingDirectory="+str(base/"source"),
             "--property=ProtectSystem=strict","--property=ReadWritePaths="+paths,
             "--property=ProtectHome=yes","--property=PrivateNetwork=yes","--property=PrivateTmp=yes",
             "--property=ProtectControlGroups=yes","--property=NoNewPrivileges=no",
@@ -209,22 +210,32 @@ def worker_command(base, identifier, config, account, python, host_netns):
 
 
 def bounded_worker(argv):
-    process = subprocess.Popen(argv,stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL)
-    output = bytearray()
+    process = subprocess.Popen(argv,stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
+    output, errors = bytearray(), bytearray()
+    streams = {process.stdout:output,process.stderr:errors}
     deadline = time.monotonic() + 40010
     try:
-        while True:
+        while streams:
             remaining = deadline - time.monotonic()
-            require(remaining > 0 and select.select([process.stdout],[],[],remaining)[0], "worker_timeout")
-            block = os.read(process.stdout.fileno(),4096)
-            if not block:
-                break
-            output.extend(block)
-            require(len(output) <= 60000, "worker_output_bound")
-        require(process.wait(timeout=30) == 0, "isolated_worker_failed")
+            require(remaining > 0, "worker_timeout")
+            ready = select.select(list(streams),[],[],remaining)[0]
+            require(ready, "worker_timeout")
+            for stream in ready:
+                block = os.read(stream.fileno(),4096)
+                if not block:
+                    del streams[stream]
+                    continue
+                streams[stream].extend(block)
+                require(len(streams[stream]) <= 65536, "worker_output_bound")
+        status = process.wait(timeout=30)
+        if status:
+            match = re.search(rb"profile_host_worker_failed:(controls|migration|api|job|summary)\b",errors)
+            raise ValueError("worker_stage_"+match.group(1).decode() if match else "isolated_worker_failed")
+        require(len(output) <= 60000, "worker_output_bound")
         return json.loads(output)
     finally:
         process.stdout.close()
+        process.stderr.close()
         # The transient unit has a hard RuntimeMaxSec. Do not signal or adopt
         # any other unit when the client fails or the pipe is interrupted.
         if process.poll() is None:
@@ -282,6 +293,10 @@ def main():
 if __name__ == "__main__":
     try:
         main()
-    except (ValueError,OSError,KeyError,TypeError,StopIteration,subprocess.SubprocessError):
-        print("profile_host_admission_refused",file=sys.stderr)
+    except (ValueError,OSError,KeyError,TypeError,StopIteration,subprocess.SubprocessError) as error:
+        reason = str(error)
+        if reason not in {"worker_stage_controls","worker_stage_migration","worker_stage_api",
+                          "worker_stage_job","worker_stage_summary"}:
+            reason = "profile_host_admission_refused"
+        print(reason,file=sys.stderr)
         sys.exit(2)

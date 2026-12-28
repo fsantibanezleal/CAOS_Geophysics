@@ -40,6 +40,7 @@ from test_profile_jobs import owned_dataset
 
 NOMINAL = 20
 MIB = 1024**2
+STAGE = "startup"
 
 
 def sha(raw):
@@ -69,13 +70,19 @@ def worker_controls():
 
 
 def main():
+    global STAGE
+    STAGE = "controls"
     controls = worker_controls()
     # A new isolated database is required. Never adopt another run's jobs.
     if (data / "api.sqlite3").exists():
         raise ValueError("fresh_database_required")
+    STAGE = "migration"
     from alembic import command
     from alembic.config import Config
-    command.upgrade(Config(str(BASE / "source/app/alembic.ini")), "head")
+    migration = Config(str(BASE / "source/app/alembic.ini"))
+    migration.set_main_option("script_location", str(BASE / "source/app/migrations"))
+    command.upgrade(migration, "head")
+    STAGE = "api"
     settings = Settings(data_dir=data, auth_secret=secrets.token_hex(32), public_origin="http://testserver",
                         cookie_secure=False, auth_mode="local", profile_online_enabled=True,
                         profile_linux_host_admission=True, profile_python=Path(config["python"]),
@@ -106,6 +113,7 @@ def main():
                 project, asset, dataset, meta = owned_dataset(harness, raw, method, sensors, count)
                 base = f"/api/projects/{project['id']}/jobs"
                 for _ in range(NOMINAL):
+                    STAGE = "job"
                     response = harness.request("POST", base, json=dict(dataset_id=dataset["dataset_id"],
                                                method_id=meta["method"], parameters={}))
                     assert response.status_code == 202
@@ -139,6 +147,7 @@ def main():
         stop.set()
         monitor.join()
     assert memory and disk and parent
+    STAGE = "summary"
     summaries = {}
     for method in ("ert.topographic-profile/v1", "traveltime.first-arrival-profile/v1"):
         selected = [row for row in rows if row["method"] == method]
@@ -158,4 +167,8 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except Exception:
+        print("profile_host_worker_failed:" + STAGE, file=sys.stderr, flush=True)
+        raise SystemExit(2) from None

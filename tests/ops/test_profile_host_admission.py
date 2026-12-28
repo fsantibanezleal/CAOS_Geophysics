@@ -48,6 +48,7 @@ def test_dynamic_and_privileged_worker_boundaries_are_distinct():
                     "CapabilityBoundingSet=","MemoryMax=2G","MemorySwapMax=0"):
         assert "--property="+setting in sandbox
     assert "--property=User=geophysics-host-v1" in worker
+    assert "--property=WorkingDirectory="+str(base/"source") in worker
     assert "--property=NoNewPrivileges=no" in worker and "--property=PrivateNetwork=yes" in worker
     assert "--property=ProtectSystem=strict" in worker
     assert "--property=ReadWritePaths="+" ".join((*config.values(),"/run/fasl-geophysics-profile-launch.lock")) in worker
