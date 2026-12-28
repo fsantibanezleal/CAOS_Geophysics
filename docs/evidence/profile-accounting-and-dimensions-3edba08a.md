@@ -1,0 +1,45 @@
+# Profile accounting and dimension controls
+
+The accounting implementation is at `3edba08a`. Its 79 focused tests passed.
+An isolated DynamicUser probe executed parent and child CPU work with a
+64 MiB private tmpfs. The pinned supervisor SHA-256 was
+`95e5a33603869eda18dda34594d157bd051978097803d23e895df29ec0e40a9b`.
+The final systemd unit counter was 823,017,000 ns. Thirty-seven scratch
+samples observed a 65,536-byte peak. The unit was stopped and its private
+mount removed. This is a counter probe, not a scientific distribution.
+
+The existing isolated scientific lane remains bound to
+`cbb6337d13f283afb2e253da0fab8a3ce709e3f895e3ee31a023ca6bcd9eefb0`.
+The new accounting code was not installed in that lane. The prior 40-job
+receipt does not acquire CPU or scratch samples retroactively.
+
+## Maximum online dimensions
+
+The initial `16bdf7f0` grammar-maximum fixtures exceeded the online
+4,096-row envelope and returned 413 before solving. The corrected
+`6ae2ce34` fixtures cover 512 ERT electrodes or 1,024 traveltime sensors
+with 4,096 measurements. Four focused local fixture and admission tests passed.
+The inputs are synthetic stress controls, not field observations.
+
+The ERT control reached the isolated solver and was killed by the 2 GiB
+cgroup limit. Job `d7c92cb6-2b34-4cfc-b986-66b40810b71c` retained
+custody receipt SHA-256
+`596e70446e2980e9657fcad226fd8449cb4e0de5962d29f7de5d076a1bd3f66d`.
+The kernel memory peak was 2,147,483,648 bytes with `oom_kill=1`;
+the sampled scratch peak was 8,192 bytes. Extinction was proved and the
+guardian completed. No successful result or original re-verification was
+claimed. The outer control receipt
+`control-5029b2fc-dimension-ert_ohm-0bf1b61164bd.json` has SHA-256
+`2255d98e6852dd8a0da453ce0cb3379750217dd12ebd4e61700db6b617169003`.
+
+The first traveltime attempt exited before creating an asset or job.
+Its outer receipt has SHA-256
+`923701fd397ec8b51e175ff99bd332ffce708976c5c82eb7812b257475d589ce`.
+The original driver discarded its failure stage. The revised driver records
+fixed stage codes and preserves failed scientific job receipts.
+
+The ERT upper-dimensional resource gate remains failed. The existing byte-only
+preflight estimate does not bound native solver allocations. Further work
+requires a dimension/geometry-aware native memory model or a scientifically
+equivalent bounded solver, with actual-host evidence. No production
+activation or full host admission occurred.

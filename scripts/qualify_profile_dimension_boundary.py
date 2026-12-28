@@ -16,6 +16,7 @@ CONFIG = Path("/etc/fasl/geophysics-profile-host-control-v1.json")
 CONFIG_SHA = "51743035ff63a6ff02c8c67676f8cb9009dd38016a9ffe762de63f8d9c502c71"
 BINDING_SHA = "cbb6337d13f283afb2e253da0fab8a3ce709e3f895e3ee31a023ca6bcd9eefb0"
 METHODS = {"ert_ohm": (512, 4096), "traveltime_sgt": (1024, 4096)}
+STAGE = "binding"
 
 
 def sha(raw):
@@ -62,12 +63,14 @@ def fixture(method):
 
 
 def worker(overlay, method):
+    global STAGE
     require(os.geteuid() != 0 and sha(Path(__file__).read_bytes()) == overlay)
     sys.path[:0] = [str(BASE/"source"), str(BASE/"source/tests/api"), str(BASE/"source/data-pipeline")]
     driver = load("control_driver", BASE/"source/scripts/profile_host_controls_driver.py")
     driver.BASE, driver.EXPECTED = BASE, CONFIG_SHA
     config = driver.bind()
     os.environ["GEOPHYSICS_DB_PATH"] = str(Path(config["data_root"])/"api.sqlite3")
+    STAGE = "imports"
     from fastapi.testclient import TestClient
     from app.server import create_app
     from app.bundle import verify_bundle
@@ -77,6 +80,7 @@ def worker(overlay, method):
     from test_profile_jobs import owned_dataset
     import ert
     import traveltime
+    STAGE = "parse"
     raw = fixture(method)
     sensors, count = METHODS[method]
     if method == "ert_ohm":
@@ -92,7 +96,9 @@ def worker(overlay, method):
     app = create_app(settings, capture)
     with TestClient(app) as client:
         harness = ApiHarness(client, app, settings, [])
+        STAGE = "login"
         require(login(harness, username="profile-control-owner@example.org").status_code == 204)
+        STAGE = "admission"
         project, asset, dataset, meta = owned_dataset(harness, raw, method, sensors, count)
         path = "/api/projects/"+project["id"]+"/jobs"
         response = harness.request("POST", path, json=dict(dataset_id=dataset["dataset_id"],
@@ -100,16 +106,23 @@ def worker(overlay, method):
         require(response.status_code == 202)
         job = response.json()["job_id"]
         require(str(uuid.UUID(job)) == job)
+        STAGE = "execute"
         child = subprocess.Popen([sys.executable,"-I","-B",str(BASE/"source/scripts/profile_host_controls_driver.py"),
                                   "worker",str(BASE),CONFIG_SHA],stdout=subprocess.PIPE,stderr=subprocess.PIPE)
         require(driver.finish(child) == job)
         state = client.get(path+"/"+job).json()
+        if state["state"] == "failed":
+            print(json.dumps(dict(method=method, job_id=job, sensors=sensors, measurements=count,
+                                  input_bytes=len(raw), input_sha256=sha(raw), state="failed"),
+                             sort_keys=True),flush=True)
+            return
         require(state["state"] == "succeeded")
+        STAGE = "export"
         result = client.get(state["result_url"]).json()
         bundle = client.get(path+"/"+job+"/export")
         require(bundle.status_code == 200 and verify_bundle(bundle.content)[2] == result and
                 client.get(asset["download_url"]).content == raw)
-        print(json.dumps(dict(method=method, job_id=job, sensors=sensors, measurements=count,
+        print(json.dumps(dict(method=method, job_id=job, sensors=sensors, measurements=count, state="succeeded",
                               input_bytes=len(raw), input_sha256=sha(raw),
                               numerical_verdict=result["numerical_verdict"],
                               result_sha256=sha(canonical_bytes(result))),sort_keys=True),flush=True)
@@ -139,6 +152,7 @@ def root(overlay, method):
     process = subprocess.run(cmd,stdin=subprocess.DEVNULL,capture_output=True,timeout=780)
     require(len(process.stdout) < 65536 and len(process.stderr) < 65536)
     row = None
+    diagnostic = None
     if process.returncode == 0:
         row = json.loads(process.stdout)
         job = row["job_id"]
@@ -148,9 +162,12 @@ def root(overlay, method):
         require(receipt["job_id"] == job and receipt["configuration_sha256"] == CONFIG_SHA and
                 receipt["extinction"] == "proved" and receipt["guardian_status"] == "complete")
         row.update(receipt_sha256=sha(raw), resources=receipt["resources"])
+    else:
+        match = re.fullmatch(rb"profile_dimension_control_refused:([a-z]+)\r?\n",process.stderr.strip()+b"\n")
+        diagnostic = match.group(1).decode() if match else "worker_failure"
     raw = json.dumps(dict(schema="geophysics.profile-dimension-control/v1",overlay_sha256=overlay,
                           binding_sha256=BINDING_SHA,method=method,worker_exit=process.returncode,
-                          row=row,host_admission=False,production_activated=False),
+                          row=row,diagnostic=diagnostic,host_admission=False,production_activated=False),
                      sort_keys=True,separators=(",",":")).encode()
     path = EVIDENCE/("control-5029b2fc-dimension-"+method+"-"+overlay[:12]+".json")
     fd = os.open(path,os.O_CREAT|os.O_EXCL|os.O_WRONLY|os.O_NOFOLLOW,0o400)
@@ -165,5 +182,5 @@ if __name__ == "__main__":
                 re.fullmatch("[0-9a-f]{64}",sys.argv[2]) and sys.argv[3] in METHODS)
         (root if sys.argv[1] == "root" else worker)(sys.argv[2],sys.argv[3])
     except Exception:
-        print("profile_dimension_control_refused",file=sys.stderr,flush=True)
+        print("profile_dimension_control_refused:"+STAGE,file=sys.stderr,flush=True)
         raise SystemExit(2) from None
