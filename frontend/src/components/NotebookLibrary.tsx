@@ -20,8 +20,8 @@ export function NotebookLibrary() {
   const [params, setParams] = useSearchParams();
   const selected = params.get("lesson") ?? coverage.notebooks[0].en;
   const [query, setQuery] = useState("");
-  const [notebook, setNotebook] = useState<Notebook | null>(null);
-  const [failed, setFailed] = useState(false);
+  const [loaded, setLoaded] = useState<{ path: string; notebook: Notebook } | null>(null);
+  const [errorPath, setErrorPath] = useState("");
   const entry = coverage.notebooks.find(item => item.en === selected) ?? coverage.notebooks[0];
   const select = (lesson: string) => {
     const next = new URLSearchParams(params);
@@ -29,16 +29,18 @@ export function NotebookLibrary() {
     setParams(next, { replace: true });
   };
   const path = es ? entry.es : entry.en;
+  const notebook = loaded?.path === path ? loaded.notebook : null;
+  const failed = errorPath === path;
   useEffect(() => {
     let active = true;
-    setNotebook(null); setFailed(false);
+    setLoaded(null); setErrorPath("");
     const load = Object.entries(notebooks).find(([key]) => key.endsWith("/" + path))?.[1];
-    if (!load) { setFailed(true); return; }
+    if (!load) { setErrorPath(path); return; }
     load().then(raw => {
       const parsed = JSON.parse(raw) as Notebook;
       if (!Array.isArray(parsed.cells)) throw new Error("Invalid notebook");
-      if (active) setNotebook(parsed);
-    }).catch(() => { if (active) setFailed(true); });
+      if (active) setLoaded({ path, notebook: parsed });
+    }).catch(() => { if (active) setErrorPath(path); });
     return () => { active = false; };
   }, [path]);
   const normalized = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();

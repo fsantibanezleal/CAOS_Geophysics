@@ -18,15 +18,16 @@ export function TechnicalLibrary() {
   const t = (en: string, sp: string) => es ? sp : en;
   const [params, setParams] = useSearchParams();
   const [query, setQuery] = useState("");
-  const [body, setBody] = useState("");
-  const [failed, setFailed] = useState(false);
+  const [loaded, setLoaded] = useState<{ path: string; body: string } | null>(null);
+  const [errorPath, setErrorPath] = useState("");
   const current = documents.find(doc => doc.path === params.get("doc"))
     ?? documents.find(doc => doc.path === "docs/data-contract/01_source-to-result.md")!;
   const matches = documents.filter(doc => (doc.path + " " + doc.title).toLowerCase().includes(query.trim().toLowerCase()));
   useEffect(() => {
     let active = true;
-    setBody(""); setFailed(false);
-    current.load().then(raw => { if (active) setBody(raw); }).catch(() => { if (active) setFailed(true); });
+    setLoaded(null); setErrorPath("");
+    current.load().then(body => { if (active) setLoaded({ path: current.path, body }); })
+      .catch(() => { if (active) setErrorPath(current.path); });
     return () => { active = false; };
   }, [current]);
   function select(path: string) {
@@ -48,8 +49,8 @@ export function TechnicalLibrary() {
       </select>
     </label>
     <p><a className="btn" href={source + current.path}>{t("Open document source", "Abrir documento fuente")}</a></p>
-    {failed ? <p role="alert">{t("Document could not be loaded.", "No se pudo cargar el documento.")}</p>
-      : !body ? <p role="status">{t("Loading document…", "Cargando documento…")}</p>
-      : <article data-document-path={current.path}><WikiBody body={body} chapter={source + current.path} es={es} /></article>}
+    {errorPath === current.path ? <p role="alert">{t("Document could not be loaded.", "No se pudo cargar el documento.")}</p>
+      : loaded?.path !== current.path ? <p role="status">{t("Loading document…", "Cargando documento…")}</p>
+      : <article data-document-path={current.path}><WikiBody body={loaded.body} chapter={source + current.path} es={es} /></article>}
   </section>;
 }
