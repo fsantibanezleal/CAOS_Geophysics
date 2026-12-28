@@ -20,6 +20,11 @@ for (const language of ["en", "es"] as const) {
       expect(new URL(page.url()).pathname).toBe(path);
       expect(await page.locator("#root").innerText()).not.toBe("");
     }
+    const tokens = await page.locator("html").evaluate(element => {
+      const style = getComputedStyle(element);
+      return ["--font-sans", "--font-mono", "--color-bg", "--color-fg"].map(key => style.getPropertyValue(key).trim());
+    });
+    expect(tokens.every(Boolean)).toBe(true);
     await page.getByRole("button", { name: language === "es" ? "Arquitectura / Cómo funciona" : "Architecture / How it works" }).click();
     await expect(page.getByRole("dialog")).toBeVisible();
     expect(errors).toEqual([]);
