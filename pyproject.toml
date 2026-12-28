@@ -8,3 +8,9 @@ target-version = "py312"
 
 [tool.ruff.lint]
 select = ["F"]
+
+# Preserve the byte identities of source-bound scientific workflows.
+[tool.ruff.lint.per-file-ignores]
+"data-pipeline/magnetic_exact_freeze.py" = ["F401"]
+"data-pipeline/magnetic_exact_matrix.py" = ["F401"]
+"data-pipeline/magnetic_local_workflow.py" = ["F401"]

@@ -232,23 +232,6 @@ def test_adversarial_stead_source_reconciliation_04():
     run_existing('tests/data/test_sources.py::test_stead_verified_metadata_profile')
 
 
-"""Focused operations recovery controls."""
-from tests.adversarial._existing_pytest_gate import run_existing
-from pathlib import Path
-import os
-import subprocess
-import sys
-
-ROOT = Path(__file__).resolve().parents[2]
-
-def run_command(script):
-    subprocess.run([sys.executable, script], cwd=ROOT, check=True)
-
-def run_frontend_case(file, title):
-    npm = "npm.cmd" if os.name == "nt" else "npm"
-    subprocess.run([npm, "run", "test", "--", "--run", file, "-t", title], cwd=ROOT/"frontend", check=True)
-
-
 def test_adversarial_ops_recovery_01():
     run_existing("tests/ops/test_backup.py::test_maintenance_rejection")
 

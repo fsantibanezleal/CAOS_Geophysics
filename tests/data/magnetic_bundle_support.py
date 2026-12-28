@@ -48,7 +48,6 @@ def make_manifest(intent="local_calibrate", status="failed"):
 
 def make_complete_schema_fixture():
     """Build a consistency fixture, not solver output or scientific evidence."""
-    import copy
     import numpy as np
     import magnetic_survey_bundle as bundle
     from magnetic_survey import plan_geometry
@@ -59,7 +58,6 @@ def make_complete_schema_fixture():
     plan = plan_geometry(parse_request(request_raw))
     manifest, payloads = make_manifest("local_calibrate", "complete")
     result = manifest["result"]
-    metadata = manifest["request_metadata"]
     candidates = make_candidates()
     for candidate in candidates:
         if candidate["id"] == "candidate-00":
@@ -86,7 +84,6 @@ def make_complete_schema_fixture():
 
     def add(name, array, unit, *, empty=False):
         array = np.asarray(array)
-        dtype = "float64" if array.dtype == np.float64 else "int64" if array.dtype == np.int64 else "bool"
         descriptor, raw = bundle.encode_array_member(array, name=name, unit=unit, _empty_allowed=empty)
         members.append(descriptor)
         payloads[name] = raw

@@ -21,7 +21,6 @@ from tests.api.test_physical_job_stage import StageFiles
 from tests.api.test_physical_publication import actual_science as actual_science
 from tests.api.test_physical_publication import publication
 from tests.api.test_physical_transform_publication import actual_transforms as actual_transforms
-from tests.api.test_physical_wire import survey as structural_survey
 from tests.api.test_physical_root_intake import wal
 from tests.api.test_physical_roots import root_case as root_case, install_fixture, publish_values
 from tests.api.test_physical_successor import successor as successor

@@ -4,14 +4,13 @@ from uuid import uuid4
 
 import pytest
 
-from app.physical_contract import CORRECTION, TRANSFORM, digest
+from app.physical_contract import CORRECTION, digest
 from app.physical_persistence import M
 from app.physical_job_intake import reserve_physical_job_transaction
 from tests.api.test_physical_root_intake import wal
-from tests.api.test_physical_roots import root_case, install_fixture, publish_values
-from tests.api.test_physical_successor import successor
-from tests.api.test_physical_wire import survey
-from tests.ops.physical_sql_fixture import insert
+from tests.api.test_physical_roots import root_case as root_case, install_fixture, publish_values
+from tests.api.test_physical_successor import successor as successor
+from tests.api.test_physical_wire import survey as survey
 
 
 @pytest.fixture
