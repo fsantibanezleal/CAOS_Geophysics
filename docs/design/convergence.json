@@ -2,8 +2,8 @@
   "schema": "geophysics.sdd-convergence/v1",
   "sdd_path": "docs/design/SDD.md",
   "sdd_sha256": "35564c64d65affef57ce79f55c4fedef5b71e03ee3e75fd64cb773f0d0055869",
-  "assessed_revision": "f1cb37ccdc493706715e29c8fbfa4a82c91e7ddf",
-  "assessed_at": "2026-12-12T20:18:57Z",
+  "assessed_revision": "e2c4f842563445d722957daa8559dfd762999538",
+  "assessed_at": "2026-12-28T02:19:30.052352+00:00",
   "release": {
     "replacement_accepted": false,
     "class": "legacy-static",
@@ -929,22 +929,35 @@
     },
     {
       "id": "R-012",
-      "verdict": "unresolved",
+      "verdict": "pass",
       "declared_gate": "frontend/e2e/routes-shell.spec.ts plus scripts/check_single_origin.py::main.",
-      "note": "The development frontend uses the shared shell and six routes. The obsolete secondary publication was withdrawn on 2026-10-03; workflow disabled, repository endpoint and public URL return404. Source/build policy is now root-only, with101 frontend and11 local deployment-policy tests passing. The existing VPS still serves legacy0.04.001. Whole replacement browser and one-origin release acceptance remain unexecuted.",
+      "note": "Local source and headless shell gates passed at e2c4f842: six navigation routes, EN/ES architecture and shared font/color tokens, and single-origin source policy. The immersive scientific story is supplementary. This does not establish a production build or live release.",
       "evidence": [
         {
           "path": "docs/validation/pages-withdrawal-2026-10-03.md",
           "sha256": "1c36f2771c2b86f8c39fcdbf6744ee2855ade14cdb696a4cc9e3713114ade15e"
+        },
+        {
+          "path": "docs/validation/r012-r013-e2c4f842-results.json",
+          "sha256": "360b2db0a7faf082288120147414402d0f29cc71e8ed6425805811d89a46acad"
         }
       ],
-      "receipts": []
+      "receipts": [
+        {
+          "path": "docs/validation/gates/r-012-e2c4f842-routes.json",
+          "sha256": "66268450c58d7c73b0da3929b725ec394ed966cdaa666fecabe7ba6648ac6bc8"
+        },
+        {
+          "path": "docs/validation/gates/r-012-e2c4f842-origin.json",
+          "sha256": "bddcf6e1f50729876d2f50ca7a7e9d1905a146b50fd60d8556bb27c69cab8d54"
+        }
+      ]
     },
     {
       "id": "R-013",
       "verdict": "unresolved",
       "declared_gate": "frontend/e2e/selected-case-reactivity.spec.ts.",
-      "note": "Merged gravity and MT owner workbenches execute actual API/worker upload, eligibility, parameterized jobs, result selection and exports. MT has seven linked scientific views, conditional controls and real cl061 QC-only rejection. All promised modality-linked views remain incomplete. For uploaded gravity M02, selected dataset, eligibility, parameters, job state and completed result are connected in one workbench; the result binds to the selected dataset/job receipt. This local path does not establish product-wide selected-case reactivity. A 2026-11-06 local production-preview browser replay verifies baked gravity-to-magnetic case switching, variant changes, and FWI source-position changes against rendered chart pixels, changed state keys and data-stale=0; the complete uploaded-result and modality matrix remains open.",
+      "note": "At e2c4f842 the named local headless gate passed for baked gravity-to-magnetic switching, noise variant and FWI source position, including changed rendered charts and linked state keys. The complete supplied-dataset and physical-control matrix remains unverified; no product-wide pass is claimed.",
       "evidence": [
         {
           "path": "docs/validation/mt-workbench-independent-review-2026-10-03.md",
@@ -969,9 +982,18 @@
         {
           "path": "docs/validation/convergence-refresh-2026-11-10.md",
           "sha256": "3d7cfc9916e4b139a90f70cbbc791f83ff1225bd3b3b11dd0cae9909407f3d4a"
+        },
+        {
+          "path": "docs/validation/r012-r013-e2c4f842-results.json",
+          "sha256": "360b2db0a7faf082288120147414402d0f29cc71e8ed6425805811d89a46acad"
         }
       ],
-      "receipts": [],
+      "receipts": [
+        {
+          "path": "docs/validation/gates/r-013-e2c4f842-reactivity.json",
+          "sha256": "8358b0a97ca2fa1d588f7c23fe121c3eaeaec709cf0c659f98191c294f8e2f0e"
+        }
+      ],
       "historical_evidence": [
         {
           "path": "docs/design/features/processing-workbench/validation.md",
