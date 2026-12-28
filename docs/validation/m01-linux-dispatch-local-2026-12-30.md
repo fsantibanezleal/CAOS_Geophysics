@@ -18,3 +18,9 @@ Run `python -B -m pytest -p no:cacheprovider tests/api/test_physical_dispatcher.
 on Linux with the pinned scientific runtime and `GEOPHYSICS_SCIENCE_TEST_PYTHON`
 set to its non-group-writable Python executable. Place pytest temporary data on
 an appropriate private filesystem. Windows skips the native Linux case.
+
+After commit `9c7770ee`, the combined dispatch, failure-recovery and release
+evidence tests passed 18/18 on Ubuntu x86-64. Recovery retains measured partial
+custody and leaves unknown resource metrics null. Uncertain termination or
+inventory remains charged and requires reconciliation. These tests do not
+establish production host admission.
