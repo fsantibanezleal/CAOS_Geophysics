@@ -101,3 +101,34 @@ test("adversarial: an unsupported local trace is explained and cannot enter infe
   await expect(run).toBeDisabled();
   await expect(page.getByRole("button", { name: "Export N/P/S scores (.f32)", exact: true })).toBeDisabled();
 });
+
+test("local analyst picks remain separate from inference and survive export", async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.addInitScript(() => localStorage.setItem("caos.lang", "en"));
+  await page.goto("/benchmark#phase-picker");
+  await page.getByRole("button", { name: "Load reviewed STEAD assets" }).click();
+  const run = page.getByRole("button", { name: "Run browser inference", exact: true });
+  await expect(run).toBeEnabled({ timeout: 60_000 });
+  await page.getByText("Use local model or trace files", { exact: true }).click();
+  const samples = (frequency: number) => Array.from({ length: 6000 }, (_, i) => Math.sin(i * frequency));
+  const source = JSON.stringify({ schema: "caos.phase-browser-trace.v1", trace_id: "local-control",
+    source: "Authored waveform control", sample_rate_hz: 100, component_order: ["E", "N", "Z"],
+    representation: "counts", unit: "counts",
+    qc: { components_measured: true, gaps: false, clipped: false, response_corrected: false },
+    channels: { E: samples(.11), N: samples(.17), Z: samples(.23) },
+    analyst_reference: { P: 7, S: 12, source: "Independent analyst control" } });
+  await page.getByLabel("Local E/N/Z trace JSON", { exact: true }).setInputFiles({
+    name: "local-control.json", mimeType: "application/json", buffer: Buffer.from(source),
+  });
+  await run.click();
+  await expect(page.getByText(/Supplied analyst reference/)).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByRole("img", { name: "Browser-computed N P S scores" })).toBeVisible();
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Export matched picks (JSON)" }).click();
+  const result = JSON.parse(await readFile((await (await download).path())!, "utf8"));
+  const { createHash } = await import("node:crypto");
+  expect(result.input.original_file.sha256).toBe(createHash("sha256").update(source).digest("hex"));
+  expect(result.analyst_reference_s).toEqual({ P: 7, S: 12 });
+  expect(result.analyst_reference_source).toBe("Independent analyst control");
+  expect(result.analyst_reference_is_ground_truth).toBe(false);
+});
