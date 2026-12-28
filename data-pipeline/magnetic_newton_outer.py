@@ -57,12 +57,17 @@ def verify(raw, directory, freeze_path):
             or any(result.get(k) is not False for k in
                    ('method_accepted', 'online_admitted', 'field_validation'))):
         raise ValueError('Newton outer receipt identity mismatch')
+    plan = plan_geometry(parse_request(raw))
     for role in ('development', 'outer'):
         metric = result['metrics'][role]
-        if (type(metric.get('n_rows')) is not int or metric['n_rows'] <= 0
+        count = len(plan['partition'][role + '_rows']['data'])
+        if (type(metric.get('n_rows')) is not int or metric['n_rows'] != count or count <= 0
+                or type(metric.get('n_components')) is not int or metric['n_components'] != count
                 or any(not np.isfinite(metric[k]) or metric[k] < 0 for k in
                        ('phi_d', 'rms_nT', 'normalized_rms'))):
             raise ValueError('invalid Newton outer metric')
+        if not np.isclose(metric['normalized_rms']**2 * count, metric['phi_d'], rtol=3e-12, atol=1e-12):
+            raise ValueError('inconsistent Newton outer metric')
     return result
 
 
