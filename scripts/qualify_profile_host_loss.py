@@ -22,6 +22,7 @@ EVIDENCE = Path('/var/lib/geophysics-deploy')
 LOSS_RECEIPT = EVIDENCE/'control-5029b2fc-loss-6fcb77f609f9.json'
 LOSS_SHA = '722ef80af2488b706795419eaaab805363c80dda476d799eec16c49d02a74e50'
 LOST_JOB = 'c65ba95a-0b90-4f2a-9178-47731d9a09d7'
+INTERRUPTED_JOB = 'e10789ad-6f03-4d86-a1ce-f3691e7d26a5'
 
 
 def require(value):
@@ -49,10 +50,12 @@ def module_at(name, path):
 
 def show(unit):
     p = subprocess.run(['/usr/bin/systemctl', 'show', unit, '--no-pager',
-                        '-p', 'MainPID', '-p', 'ActiveState', '-p', 'ControlGroup'],
+                        '-p', 'LoadState', '-p', 'MainPID', '-p', 'ActiveState', '-p', 'ControlGroup'],
                        capture_output=True, timeout=4)
-    require(p.returncode == 0 and len(p.stdout) < 4096)
-    return dict(line.split('=', 1) for line in p.stdout.decode('ascii').splitlines())
+    require(len(p.stdout) < 4096)
+    state = dict(line.split('=', 1) for line in p.stdout.decode('ascii').splitlines())
+    require(p.returncode == 0 or state.get('LoadState') == 'not-found')
+    return state
 
 
 def process_identity(pid, job):
@@ -175,7 +178,7 @@ def worker(overlay):
         print(json.dumps(dict(event='done', job_id=job, error_code=state['error']['code'], recovered=recovered)), flush=True)
 
 
-def recover_worker(overlay):
+def recover_worker(overlay, interrupted=False):
     require(sha(Path(__file__).read_bytes()) == overlay and os.geteuid() != 0)
     sys.path[:0] = [str(BASE/'source'), str(BASE/'source/tests/api')]
     driver = module_at('control_driver', BASE/'source/scripts/profile_host_controls_driver.py')
@@ -186,13 +189,28 @@ def recover_worker(overlay):
     from app.worker import _worker_lock
     from app.profile_incomplete_recovery import recover_incomplete_job
     settings = driver.settings_for(config)
+    job = INTERRUPTED_JOB if interrupted else LOST_JOB
     with _worker_lock(settings.data_dir):
-        manifest = asyncio.run(recover_incomplete_job(settings, LOST_JOB))
-    require(manifest['job_id'] == LOST_JOB)
-    print(json.dumps(dict(job_id=LOST_JOB, archived=True, science_admitted=False)), flush=True)
+        if interrupted:
+            from sqlalchemy import select
+            from sqlalchemy.ext.asyncio import async_sessionmaker
+            from app.database import make_engine
+            from app.models import ProcessingJob
+            async def running():
+                engine = make_engine(settings)
+                try:
+                    async with async_sessionmaker(engine)() as session:
+                        return (await session.execute(select(ProcessingJob.id).where(ProcessingJob.state=='running'))).scalars().all()
+                finally:
+                    await engine.dispose()
+            require(asyncio.run(running()) == [job])
+            asyncio.run(driver.mark_interrupted(settings))
+        manifest = asyncio.run(recover_incomplete_job(settings, job))
+    require(manifest['job_id'] == job)
+    print(json.dumps(dict(job_id=job, archived=True, science_admitted=False)), flush=True)
 
 
-def root(overlay, recovery_only=False, child_only=False):
+def root(overlay, recovery_only=False, child_only=False, interrupted=False):
     require(os.geteuid() == 0 and sys.flags.isolated and sys.dont_write_bytecode)
     require(sha(Path(__file__).read_bytes()) == overlay)
     old = BASE.parent/'ha05-b0f6cf91-r3'
@@ -213,7 +231,12 @@ def root(overlay, recovery_only=False, child_only=False):
         require(json.loads(binding)['files'].get(name) == digest and
                 sha(mod.sealed(BASE/'science-source'/name, 8*1024**2)) == digest)
     records = []
-    if recovery_only:
+    if interrupted:
+        require(not (CUSTODY/(INTERRUPTED_JOB+'.receipt.json')).exists())
+        for unit in ('geophysics-profile-'+INTERRUPTED_JOB+'.service',
+                     'geophysics-profile-guardian-'+INTERRUPTED_JOB+'.scope'):
+            require(show(unit).get('ActiveState') in ('inactive', 'failed'))
+    if recovery_only and not interrupted:
         prior = mod.sealed(LOSS_RECEIPT, 65536)
         require(sha(prior) == LOSS_SHA)
         require(any(r['mode'] == 'launcher' and r['job_id'] == LOST_JOB and not r['recovered']
@@ -223,16 +246,17 @@ def root(overlay, recovery_only=False, child_only=False):
         cmd = mod.worker_command(BASE, BASE.name, config, account, python, Path('/proc/1/ns/net').stat().st_ino)
         cmd[1] = '--unit=geophysics-profile-loss-' + overlay[:12] + '-' + mode
         cmd = ['--property=RuntimeMaxSec=300' if x == '--property=RuntimeMaxSec=40000' else x for x in cmd]
-        cmd[-2:] = [str(Path(__file__).resolve()), 'recover-worker' if recovery_only else 'worker', overlay]
+        cmd[-2:] = [str(Path(__file__).resolve()), ('interrupted-worker' if interrupted else 'recover-worker') if recovery_only else 'worker', overlay]
         child = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
         try:
             if recovery_only:
                 out, err = child.communicate(timeout=90)
                 require(child.returncode == 0 and len(out) < 4096 and len(err) < 8192)
                 done = json.loads(out)
-                require(done == dict(job_id=LOST_JOB, archived=True, science_admitted=False))
-                receipt = mod.sealed(CUSTODY/(LOST_JOB+'.incomplete-recovery.json'), 65536)
-                records.append(dict(mode='launcher_incomplete_recovery', job_id=LOST_JOB, recovered=True,
+                job = INTERRUPTED_JOB if interrupted else LOST_JOB
+                require(done == dict(job_id=job, archived=True, science_admitted=False))
+                receipt = mod.sealed(CUSTODY/(job+'.incomplete-recovery.json'), 65536)
+                records.append(dict(mode='interrupted_incomplete_recovery' if interrupted else 'launcher_incomplete_recovery', job_id=job, recovered=True,
                                     receipt_sha256=sha(receipt)))
                 continue
             require(select.select([child.stdout], [], [], 60)[0])
@@ -265,14 +289,17 @@ def root(overlay, recovery_only=False, child_only=False):
 if __name__ == '__main__':
     try:
         parser = argparse.ArgumentParser()
-        parser.add_argument('mode', choices=('root','worker','recover-root','recover-worker','child-root'))
+        parser.add_argument('mode', choices=('root','worker','recover-root','recover-worker','child-root','interrupted-root','interrupted-worker'))
         parser.add_argument('overlay')
         args = parser.parse_args()
         require(re.fullmatch('[0-9a-f]{64}', args.overlay))
-        if args.mode in ('root','recover-root','child-root'):
-            root(args.overlay, recovery_only=args.mode == 'recover-root', child_only=args.mode == 'child-root')
+        if args.mode in ('root','recover-root','child-root','interrupted-root'):
+            root(args.overlay, recovery_only=args.mode in ('recover-root','interrupted-root'),
+                 child_only=args.mode == 'child-root', interrupted=args.mode == 'interrupted-root')
         elif args.mode == 'recover-worker':
             recover_worker(args.overlay)
+        elif args.mode == 'interrupted-worker':
+            recover_worker(args.overlay, interrupted=True)
         else:
             worker(args.overlay)
     except Exception:
