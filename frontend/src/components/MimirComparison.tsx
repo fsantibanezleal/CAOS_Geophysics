@@ -57,7 +57,16 @@ export function MimirComparison() {
       </tbody></table></div>
       <button className="btn" type="button" onClick={exportSeed}>{t("Export paired seed and protocol", "Exportar semilla pareada y protocolo")}</button>
     </div>
-    <p>{t("Ratio of mean travel-time errors (MIMIR / classical)", "Razón de errores medios de tiempo (MIMIR / clásico)")} · {metrics.independent_fmm_test_tt_rmse_s.paired.ratio_of_means.toFixed(4)} · {t("descriptive 95% interval", "intervalo descriptivo del 95%")} [{metrics.independent_fmm_test_tt_rmse_s.paired.bootstrap_percentile_95_low.toFixed(4)}, {metrics.independent_fmm_test_tt_rmse_s.paired.bootstrap_percentile_95_high.toFixed(4)}]</p>
+    <div className="table-scroll"><table className="cmp-table">
+      <caption>{t("Paired ratios of means · MIMIR / classical", "Razones de medias pareadas · MIMIR / clásico")}</caption>
+      <thead><tr><th>{t("Metric", "Métrica")}</th><th>{t("Ratio", "Razón")}</th><th>{t("Descriptive 95% interval", "Intervalo descriptivo del 95%")}</th></tr></thead>
+      <tbody>{([
+        [t("Independent travel time", "Tiempo de viaje independiente"), metrics.independent_fmm_test_tt_rmse_s.paired],
+        [t("Post-selection velocity", "Velocidad tras la selección"), metrics.post_selection_velocity_rmse_km_s.paired],
+      ] as const).map(([label, metric]) => <tr key={label}><th scope="row">{label}</th>
+        <td>{metric.ratio_of_means.toFixed(4)}</td>
+        <td>[{metric.bootstrap_percentile_95_low.toFixed(4)}, {metric.bootstrap_percentile_95_high.toFixed(4)}]</td></tr>)}</tbody>
+    </table></div>
     <p>{t("The neural straight-ray diagnostic uses a different operator. Five seeds give imprecise intervals and do not establish field performance.",
       "El diagnóstico neural de rayos rectos usa otro operador. Cinco semillas producen intervalos imprecisos y no establecen rendimiento de campo.")}</p>
   </section>;
