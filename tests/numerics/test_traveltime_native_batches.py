@@ -37,12 +37,16 @@ class DijkstraBatches(unittest.TestCase):
         data, mesh = self.fixture()
         results = []
         for fop in (None, traveltime.bounded_dijkstra_fop(shots_per_batch=2)):
+            if fop is not None:
+                self.assertEqual(fop._core.threadCount(), 1)
             manager = tt.TravelTimeManager(data.copy(), fop=fop, secNodes=1)
             inner = manager.inv.inv
             inner.setMaxCGLSIter(traveltime.CGLS_MAX_ITER)
             inner.setCGLSTolerance(traveltime.CGLS_TOLERANCE)
             velocity = np.asarray(manager.invert(data.copy(), mesh=pg.Mesh(mesh),
                 startModel=1000., limits=[500., 2000.], lam=20., maxIter=3, verbose=False))
+            if fop is not None:
+                self.assertTrue(hasattr(fop, "_batch_jacobian"), "inverse bypassed bounded derivative")
             jac = pg.utils.sparseMatrix2coo(manager.fop.jacobian()).toarray()
             results.append((velocity.copy(), np.asarray(manager.inv.response).copy(),
                             np.asarray(manager.rayCoverage()).copy(), jac))

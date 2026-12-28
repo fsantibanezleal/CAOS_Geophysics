@@ -388,7 +388,11 @@ def bounded_dijkstra_fop(*, shots_per_batch=32):
             self._batch_jacobian = jac  # keep the native pointer alive
             self.jacobian = lambda: self._batch_jacobian
 
-    return BoundedDijkstra()
+    forward = BoundedDijkstra()
+    # pg.setThreadCount controls OpenMP, while this operator independently
+    # defaults to eight native workers, each copying the Dijkstra graph.
+    forward.setThreadCount(1)
+    return forward
 
 
 def _rmse_s(predicted: np.ndarray, observed: np.ndarray) -> float:
@@ -476,7 +480,7 @@ def _invert_once(tt, full, survey: Survey, parts: dict[str, np.ndarray],
     forward_mesh_sha = _mesh_sha256(manager.fop.mesh())
     # A fresh forward manager rebuilds the source graph for held shots. Swapping
     # the training container into the original Dijkstra operator is not valid.
-    simulator = tt.TravelTimeManager()
+    simulator = tt.TravelTimeManager(fop=bounded_dijkstra_fop())
     predicted = np.asarray(simulator.simulate(mesh=manager.mesh, scheme=full, vel=velocity,
                                               secNodes=options["secNodes"], returnArray=True), dtype=float)
     if len(predicted) != len(observed) or not np.all(np.isfinite(predicted)) or np.any(predicted <= 0):
