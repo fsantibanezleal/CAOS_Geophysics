@@ -31,7 +31,7 @@ export function VelocityBrowserReplay({ es }: { es: boolean }) {
       };
       job.onerror = () => { setState("failed"); finish(); };
       job.postMessage({ sourceBytes: bytes.buffer, lambda: parsed.request.lambda, includeM12: parsed.includeM12,
-        includeV31: parsed.includeV31, targetCell: parsed.targetCell }, [bytes.buffer]);
+        includeV31: parsed.includeV31, includeTradeoff: parsed.includeTradeoff, targetCell: parsed.targetCell }, [bytes.buffer]);
     } catch { setState("failed"); }
   }
   return <details className="processing-provenance"><summary>{t("Verify a browser result export", "Verificar una exportación del navegador")}</summary>

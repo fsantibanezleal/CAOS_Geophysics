@@ -1,5 +1,6 @@
 import { calculateBoundedProjection, calculateM12PhysicsInBrowser, calculateM12ResidualV31InBrowser, parseAndCalculateVelocity, velocityRequestWithLambda } from "../api/velocity-browser";
 import { artifactBase, deploymentMode } from "../lib/deployment";
+import { velocityTradeoff } from "../api/velocity-tradeoff";
 import { createM12VelocitySession, M12_CHECKPOINT_SHA256, M12_ONNX_SHA256, M12_V31_CHECKPOINT_SHA256, M12_V31_ONNX_SHA256 } from "../velocity-physics-runtime";
 
 async function loadResidualV31Model() {
@@ -55,12 +56,13 @@ async function loadM12Model() {
   return { session: await createM12VelocitySession(modelBytes), digest };
 }
 
-self.onmessage = async (event: MessageEvent<{ sourceBytes: ArrayBuffer; originalBytes?: ArrayBuffer; lambda: number; includeM12?: boolean; includeV31?: boolean; targetCell?: number }>) => {
+self.onmessage = async (event: MessageEvent<{ sourceBytes: ArrayBuffer; originalBytes?: ArrayBuffer; lambda: number; includeM12?: boolean; includeV31?: boolean; targetCell?: number; includeTradeoff?: boolean }>) => {
   try {
     const sourceBytes = new Uint8Array(event.data.sourceBytes);
     const originalBytes = new Uint8Array(event.data.originalBytes ?? event.data.sourceBytes);
     const requestBytes = velocityRequestWithLambda(sourceBytes, event.data.lambda);
     const result = parseAndCalculateVelocity(requestBytes, event.data.targetCell);
+    if (event.data.includeTradeoff) result.tradeoff = velocityTradeoff(result.request);
     if (event.data.includeM12) {
       const { session, digest } = await loadM12Model();
       try {

@@ -46,6 +46,7 @@ export type BrowserVelocityResult = {
     free_cells: number; active_cells: number; units: "1";
     target_conditional_noise_std_m_s: number; target_on_bound: boolean;
   };
+  tradeoff?: ReturnType<typeof import("./velocity-tradeoff").velocityTradeoff>;
   execution: { location: "browser"; uploaded: false; field_truth_known: false; field_validated: false; heldout_advantage: false };
 };
 

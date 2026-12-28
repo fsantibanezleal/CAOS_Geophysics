@@ -27,7 +27,7 @@ export function readBrowserVelocityReplay(bytes: Uint8Array) {
   const target = spread?.target_cell;
   if (target !== undefined && (typeof target !== "number" || !Number.isInteger(target) || target < 0 || target > 255)) return invalid();
   return { expected: result, request, provenance: p as Provenance, includeM12: result.learned !== undefined,
-    includeV31: result.residual_v31 !== undefined, targetCell: target as number | undefined };
+    includeV31: result.residual_v31 !== undefined, includeTradeoff: result.tradeoff !== undefined, targetCell: target as number | undefined };
 }
 
 /** Check every field, including physical arrays, identities and claims, against a
