@@ -360,6 +360,26 @@
           "byte_identity_verified": false
         }
       ]
+    },
+    {
+      "schema": "geophysics.source-link-check/v1",
+      "checked_at_utc": "2026-12-28T08:29:48.538368+00:00",
+      "ledger_sha256": "bc8421d751f50576e8581516d41206b0918034627be14feb8ae016c8921e4464",
+      "links": [
+        {
+          "source_id": "usgs-truxton-gravity-metadata",
+          "field": "object_url",
+          "url": "https://www.sciencebase.gov/catalog/file/get/5b156f66e4b092d9651e1e30?f=__disk__ed%2F7e%2Fed%2Fed7eed801e9df257aa7465e9a1de507e97792f1e",
+          "state": "reachable",
+          "http_status": 200,
+          "method": "GET",
+          "final_url": "https://www.sciencebase.gov/catalog/file/get/5b156f66e4b092d9651e1e30?f=__disk__ed%2F7e%2Fed%2Fed7eed801e9df257aa7465e9a1de507e97792f1e",
+          "byte_identity_verified": true,
+          "bytes": 19150,
+          "sha256": "4c891947a8134ea1fa18da7edb6ae05fbeffafc03f3d2a6620ba6b12c045ab45",
+          "note": "Bounded GET observed during this review; subsequent HEAD timed out."
+        }
+      ]
     }
   ]
 }
