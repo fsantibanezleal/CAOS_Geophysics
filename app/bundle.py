@@ -131,6 +131,9 @@ def verify_bundle(encoded: bytes) -> tuple[dict, dict, dict]:
     if any(not isinstance(values[name], dict) or canonical_bytes(values[name]) != raw[name] for name in names):
         raise ValueError("noncanonical processing bundle")
     manifest, dataset, result = (values[name] for name in names)
+    if profile_bundle and (dataset.get("method_id") != manifest.get("method_id")
+                           or dataset.get("modality") not in {"ert_profile", "traveltime_profile"}):
+        raise ValueError("processing bundle profile type mismatch")
     if (manifest.get("schema") != "geophysics.processing-bundle/v1"
             or dataset.get("schema") != "geophysics.observation-dataset/v1"
             or result.get("schema") != "geophysics.processing-result/v1"
