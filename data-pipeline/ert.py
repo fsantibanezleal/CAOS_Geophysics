@@ -263,11 +263,72 @@ def factors(path: Path, survey: Survey) -> tuple[object, object, object, np.ndar
     relative = np.abs(independent_flat - library_flat) / independent_flat
     if not np.all(np.isfinite(relative)) or np.max(relative) > 1e-5:
         raise ERTError(f"flat analytical factor oracle failed: max relative error {np.max(relative):.3g}")
-    topographic = np.asarray(ert.createGeometricFactors(data, numerical=True))
+    topographic = numerical_geometric_factors_batched(pg, ert, data)
     if (topographic.shape != independent_flat.shape or not np.all(np.isfinite(topographic))
             or np.any(topographic <= 0)):
         raise ERTError("topographic numerical factor is nonfinite, nonpositive or wrong shape")
     return pg, ert, data, independent_flat, topographic
+
+
+def numerical_geometric_factors_batched(pg, ert, data, *, batch_rows=32, refined_mesh=None):
+    """Use the same full-survey refined mesh and solve bounded sensor subsets.
+
+    This follows pyGIMLi 1.6.1 createGeometricFactors(numerical=True):
+    createInversionMesh, h2, p2, homogeneous calcOnly simulation, reciprocal u.
+    Only the active measurement scheme changes between simulations.
+    """
+    if type(batch_rows) is not int or not 1 <= batch_rows <= 32:
+        raise ERTError("geometric factor batch must contain 1..32 rows")
+    count = data.size()
+    if count < 1:
+        raise ERTError("empty geometric factor scheme")
+    mesh = refined_mesh
+    if mesh is None:
+        mesh = ert.createInversionMesh(data).createH2().createP2()
+    # BERT's 2.5D Fourier quadrature uses the minimum and maximum distance
+    # across *all* sensors. Preserve those extrema in every subset, including
+    # sensors not used by its measurement rows.
+    positions = [data.sensorPosition(i) for i in range(data.sensorCount())]
+    xyz = np.asarray([[p.x(), p.y(), p.z()] for p in positions], dtype=float)
+    if len(xyz) < 2 or not np.all(np.isfinite(xyz)):
+        raise ERTError("invalid geometric factor sensors")
+    nearest, farthest = (math.inf, None), (-math.inf, None)
+    for i in range(len(xyz)-1):
+        distances = np.sum((xyz[i+1:] - xyz[i])**2, axis=1)
+        lo, hi = int(np.argmin(distances)), int(np.argmax(distances))
+        if distances[lo] < nearest[0]:
+            nearest = (float(distances[lo]), (i, i+1+lo))
+        if distances[hi] > farthest[0]:
+            farthest = (float(distances[hi]), (i, i+1+hi))
+    if nearest[0] <= 0:
+        raise ERTError("duplicate geometric factor sensors")
+    anchors = sorted(set(nearest[1] + farthest[1]))
+    result = np.empty(count, dtype=float)
+    for start in range(0, count, batch_rows):
+        stop = min(start+batch_rows, count)
+        subset = pg.DataContainerERT(data)
+        valid = np.zeros(count)
+        valid[start:stop] = 1
+        subset["valid"] = valid
+        subset.removeInvalid()
+        subset.removeUnusedSensors()
+        if subset.size() != stop-start or subset.sensorCount() > 4*(stop-start):
+            raise ERTError("geometric factor batch identity")
+        present = {tuple((p.x(), p.y(), p.z())) for p in subset.sensors()}
+        for i in anchors:
+            p = positions[i]
+            key = (p.x(), p.y(), p.z())
+            if key not in present:
+                subset.createSensor(p)
+                present.add(key)
+        response = ert.simulate(mesh, res=1.0, scheme=subset, sr=False, useBert=True,
+                                calcOnly=True, verbose=False)
+        voltage = np.asarray(response["u"], dtype=float)
+        if voltage.shape != (stop-start,) or not np.all(np.isfinite(voltage)) or np.any(voltage <= 0):
+            raise ERTError("invalid geometric factor batch response")
+        result[start:stop] = 1.0 / voltage
+        del response, subset
+    return result
 
 
 def _rmse_log(predicted: np.ndarray, observed: np.ndarray) -> float:
