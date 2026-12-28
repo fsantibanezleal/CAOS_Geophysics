@@ -46,6 +46,14 @@ json.dumps(result, allow_nan=False)
         screen?.provenance?.official_parser_verified !== false ||
         screen?.one_d_inversion_eligible !== false)
       throw new Error("EDI preview failed original-byte identity verification.");
+    const sourceHashes: Record<string, string> = {};
+    for (const [name, source] of [["edi", edi], ["electromagnetics", electromagnetics],
+      ["geology", geology], ["mt_local_inverse", inverse]]) {
+      const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", encode(source)));
+      sourceHashes[name] = Array.from(hash, n => n.toString(16).padStart(2, "0")).join("");
+    }
+    result.browser_execution = { runtime: "pyodide-0.29.5", source_sha256: sourceHashes,
+      lane: "browser-local-preliminary", original_sha256: digest };
     self.postMessage({ ok: true, result });
   } catch (error) {
     self.postMessage({ ok: false, error: error instanceof Error ? error.message : String(error) });
