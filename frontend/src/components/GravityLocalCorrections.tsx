@@ -3,6 +3,7 @@ import { correctGravity, parseGravityCsv, type GravityOptions, type GravityRow }
 import { formatNumber } from "../lib/number-format";
 import { GravityTransformHandoff } from "./GravityTransformHandoff";
 import { GravityEquivalentWorkbench } from "./GravityEquivalentWorkbench";
+import { GravityCorrectionComparison } from "./GravityCorrectionComparison";
 import { prepareBrowserSources, sha256Bytes, type GravitySourceProvenance } from "../api/gravity-source-bridge";
 
 export function GravityLocalCorrections({ es, onCurated }: { es: boolean; onCurated: () => void }) {
@@ -128,6 +129,9 @@ export function GravityLocalCorrections({ es, onCurated }: { es: boolean; onCura
         </details>
         <p>{t("Source SHA-256","SHA-256 de fuente")} <code>{run.hash}</code></p>
         <button className="btn" onClick={download}>{t("Export calculation","Exportar cálculo")}</button>
+        <GravityCorrectionComparison key={run.hash + JSON.stringify(run.options)} es={es} rows={run.rows}
+          options={run.options} source={{filename:run.filename,sha256:run.hash,citation:run.citation,kind:run.kind,
+            instrument:run.instrument,instrumentCitation:run.instrumentCitation}} />
         <GravityTransformHandoff es={es} correction={{schema:"gravity-browser-corrections-1", ...run}} />
         <section><h2>{t("Calculate equivalent sources from these stations","Calcular fuentes equivalentes desde estas estaciones")}</h2>
           <p>{t("Supply metric coordinates and a partition fixed before fitting. This browser lane requires independent errors without shared density or geoid terms. For correlated errors use the native handoff.","Proporcione coordenadas métricas y una partición fijada antes del ajuste. Esta vía requiere errores independientes sin términos compartidos de densidad o geoide. Para errores correlacionados use el flujo local.")}</p>
