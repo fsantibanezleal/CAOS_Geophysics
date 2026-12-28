@@ -5,6 +5,7 @@ import { frequencyAxis, mtResidual, partition, quantityUnit, type MtQuantity } f
 import { formatForCurrentLocale as format } from "../lib/number-format";
 import { Cite, Equation, Refs } from "@fasl-work/caos-app-shell";
 import { RecordedMtStates } from "./RecordedMtStates";
+import { MtPartitionDiagnostics } from "./MtPartitionDiagnostics";
 import { downloadInspection, mtInspection, mtReadout } from "./result-view-data";
 
 export function MtScientificInstrument({result, es}: {result: MtResult; es: boolean}) {
@@ -69,6 +70,7 @@ export function MtScientificInstrument({result, es}: {result: MtResult; es: bool
       <p>{t("Every fifth sorted frequency is withheld before fitting (index % 5 = 4). Three starts are selected only by training objective. Holdout is not tunable and is from this same sounding, not independent-station validation.","Cada quinta frecuencia ordenada se reserva antes del ajuste (índice % 5 = 4). Tres inicios se seleccionan solo por objetivo de entrenamiento. La reserva no es ajustable y proviene de este sondeo, no valida estaciones independientes.")}</p>
       {table([t("Control","Control"),"ρ [Ω m]","J [1]",t("Train WRMS [1]","WRMS entren. [1]"),t("Holdout WRMS [1]","WRMS reserva [1]"),t("Solver","Solver"),t("Stop receipt (verbatim)","Recibo de parada (literal)")],[...inverse.evaluation_protocol.starts.map(v=>comparator(`${t("Start","Inicio")} ${v.initial_ohm_m.join("/")} Ω m`,v)),comparator(t("Halfspace control","Control semiespacio"),inverse.evaluation_protocol.halfspace_baseline),comparator(`β = ${inverse.evaluation_protocol.beta_sensitivity.beta}`,inverse.evaluation_protocol.beta_sensitivity),...inverse.evaluation_protocol.thickness_sensitivity.map(v=>comparator(`h = ${v.thickness_m.join("/")} m`,v))])}
       <p>{t("Controls contain summaries only; the API provides no comparator response arrays. WRMS = √(Σ[(ΔRe/σ)²+(ΔIm/σ)²]/(2Npartition)). No comparator curves are manufactured.","Los controles contienen solo resúmenes; la API no proporciona respuestas de comparadores. WRMS = √(Σ[(ΔRe/σ)²+(ΔIm/σ)²]/(2Npartición)). No se fabrican curvas de comparadores.")}</p>
+      <MtPartitionDiagnostics result={result} es={es} onInspect={i=>{setPick(i);setViewport(null);setView("residual");}}/>
       {table(["f [Hz]",t("Partition","Partición")],result.frequency_hz.map((f,i)=>[f,labels[i]]))}
     </>}
     {view==="uncertainty"&&m&&<>
