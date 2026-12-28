@@ -39,6 +39,7 @@ import { deploymentMode } from "../lib/deployment";
 import { formatForCurrentLocale } from "../lib/number-format";
 import { ProjectDrawer } from "../components/ProjectDrawer";
 import { ProjectProcessingWorkbench } from "../components/ProjectProcessingWorkbench";
+import { projectInstrument, withProjectInstrument, type ProjectInstrument } from "../lib/project-instrument";
 import { VelocityLocalWorkbench } from "../components/VelocityLocalWorkbench";
 import { ProfileLocalWorkbench } from "../components/ProfileLocalWorkbench";
 import { FwiLocalWorkbench } from "../components/FwiLocalWorkbench";
@@ -166,9 +167,13 @@ export default function Workbench() {
     setSearchParams(current => {
       const next = new URLSearchParams(current);
       if (id) next.set("project", id); else next.delete("project");
+      next.delete("instrument");
       return next;
     }, {replace: true});
     if (id) { setOrbit(false); setPlaying(false); }
+  };
+  const selectProjectInstrument = (instrument: ProjectInstrument) => {
+    setSearchParams(current => withProjectInstrument(current, instrument));
   };
   const projectLauncher = useRef<HTMLButtonElement>(null);
   const closeProjects = () => {
@@ -1144,7 +1149,7 @@ export default function Workbench() {
   if (searchParams.get("instrument") === "boulder-uas") return <Suspense fallback={<p role="status">{t("Loading Boulder survey…", "Cargando levantamiento de Boulder…")}</p>}><BoulderUasWorkbench es={es} onCurated={() => setSearchParams(current => { const next = new URLSearchParams(current); next.delete("instrument"); return next; }, {replace:true})}/></Suspense>;
   if (searchParams.get("instrument") === "frenchman-flat") return <Suspense fallback={<div className="page-body wide workbench"><p role="status">{t("Loading measured Frenchman Flat profiles…", "Cargando perfiles medidos de Frenchman Flat…")}</p></div>}><FrenchmanFlatWorkbench es={es} onCurated={() => setSearchParams(current => { const next = new URLSearchParams(current); next.delete("instrument"); return next; }, {replace:true})}/></Suspense>;
   if (processingProjectId) return <>
-    <ProjectProcessingWorkbench key={processingProjectId} projectId={processingProjectId} es={es} onManage={() => setProjectsOpen(true)} onCurated={() => selectProcessingProject("")} />
+    <ProjectProcessingWorkbench key={processingProjectId} projectId={processingProjectId} es={es} instrument={projectInstrument(searchParams.get("instrument"))} onInstrumentChange={selectProjectInstrument} onManage={() => setProjectsOpen(true)} onCurated={() => selectProcessingProject("")} />
     {projectsOpen && <ProjectDrawer es={es} onClose={closeProjects} onOwnerCleared={() => selectProcessingProject("")} onOpenWorkbench={id => { selectProcessingProject(id); setProjectsOpen(false); }} />}
   </>;
   const shellCases: CaseDef[] = (catalog?.cases ?? []).map((c) => ({

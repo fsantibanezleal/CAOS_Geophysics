@@ -17,6 +17,7 @@ import { MagneticFlightlineWorkbench } from "./MagneticFlightlineWorkbench";
 import { ResultBundleInput } from "./ResultBundleInput";
 import { readSavedResult } from "./result-view-data";
 import { formatNumber } from "../lib/number-format";
+import { projectInstrument, type ProjectInstrument } from "../lib/project-instrument";
 
 export function processingProblem(error: unknown, es: boolean): string {
   const t = (en: string, sp: string) => es ? sp : en;
@@ -55,11 +56,11 @@ function save(blob: Blob, name: string) {
   link.href = url; link.download = name; link.click(); setTimeout(() => URL.revokeObjectURL(url), 30_000);
 }
 
-export function ProjectProcessingWorkbench({ projectId, es, onManage, onCurated }: {
-  projectId: string; es: boolean; onManage: () => void; onCurated: () => void;
+export function ProjectProcessingWorkbench({ projectId, es, instrument, onInstrumentChange, onManage, onCurated }: {
+  projectId: string; es: boolean; instrument: ProjectInstrument; onInstrumentChange: (value: ProjectInstrument) => void; onManage: () => void; onCurated: () => void;
 }) {
-  const [mode, setMode] = useState(() => new URLSearchParams(window.location.search).get("instrument") ?? "gravity");
-  const select = (value: string) => { const url = new URL(window.location.href); if (value !== "gravity") url.searchParams.set("instrument", value); else url.searchParams.delete("instrument"); window.history.replaceState(null, "", url); setMode(value); };
+  const mode = instrument;
+  const select = (value: string) => onInstrumentChange(projectInstrument(value));
   const methodNavigation = <nav className="processing-actions" aria-label={es?"Método del proyecto":"Project method"}><label className="select-control"><span>{es?"Método del proyecto":"Project method"}</span><select className="select" aria-label={es?"Método del proyecto":"Project method"} value={mode} onChange={event=>select(event.target.value)}>{[
     {value:"gravity",label:es?"Estaciones gravimétricas":"Gravity stations"},
     {value:"mt",label:es?"Magnetotelúrica":"Magnetotellurics"},

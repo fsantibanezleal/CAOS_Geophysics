@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ProjectProcessingWorkbench } from "../components/ProjectProcessingWorkbench";
 import { ProfileProjectWorkbench } from "../components/ProfileProjectWorkbench";
+import { projectInstrument, withProjectInstrument, PROJECT_INSTRUMENTS } from "../lib/project-instrument";
 
 // Rendering admission only. Effects are not executed by SSR; no mocked solver
 // output, authenticated API workflow or native host qualification is claimed.
@@ -15,7 +16,7 @@ describe("shared owned-project instrument navigation", () => {
       const url = new URL(`https://geophysics.ml.fasl-work.com/?project=${projectId}&instrument=${instrument}`);
       vi.stubGlobal("window", { location: url, history: { replaceState: vi.fn() } });
       const html = renderToStaticMarkup(createElement(ProjectProcessingWorkbench, {
-        projectId, es, onManage: () => {}, onCurated: () => {},
+        projectId, es, instrument: projectInstrument(instrument), onInstrumentChange: () => {}, onManage: () => {}, onCurated: () => {},
       }));
       expect(html).toContain(es ? "Método del proyecto" : "Project method");
       expect((html.match(/selected=""/g) ?? []).length).toBeGreaterThanOrEqual(1);
@@ -38,6 +39,18 @@ describe("shared owned-project instrument navigation", () => {
       expect(consoleError).not.toHaveBeenCalled();
     });
   }
+  it("round-trips every instrument without mutating project or unrelated query state", () => {
+    const initial = new URLSearchParams("project=abc&case=control&instrument=unknown");
+    expect(projectInstrument(initial.get("instrument"))).toBe("gravity");
+    for (const instrument of PROJECT_INSTRUMENTS) {
+      const next = withProjectInstrument(initial, instrument);
+      expect(projectInstrument(next.get("instrument"))).toBe(instrument);
+      expect(next.get("project")).toBe("abc");
+      expect(next.get("case")).toBe("control");
+    }
+    expect(initial.get("instrument")).toBe("unknown");
+    expect(withProjectInstrument(initial, "gravity").has("instrument")).toBe(false);
+  });
   it.each([false,true])("preserves standalone profile method callbacks, Spanish=%s",es=>{
     vi.stubGlobal("window",{location:new URL("https://example.invalid/")});
     const html=renderToStaticMarkup(createElement(ProfileProjectWorkbench,{projectId:"11111111-1111-4111-8111-111111111111",es,onManage:()=>{},onCurated:()=>{},onGravity:()=>{},onMt:()=>{}}));
