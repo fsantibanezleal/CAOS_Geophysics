@@ -1,6 +1,34 @@
 import { createHash } from "node:crypto";
 import { expect, test } from "@playwright/test";
 
+test("selected MT frequency links response, signed residual and model views", async ({ page, request }) => {
+  const response = await request.get("/data/v2/MT_CONDUCTIVE/reference.json");
+  expect(response.ok()).toBe(true);
+  const run = await response.json();
+  const format = (v: number) => new Intl.NumberFormat("en-US", { useGrouping: false, maximumSignificantDigits: 8 }).format(v);
+  await page.goto("/app?case=MT_CONDUCTIVE&view=observations");
+  const frequency = page.getByLabel("Selected frequency [Hz]");
+  await expect(frequency).toBeVisible();
+  await page.getByLabel("Response quantity").selectOption("phase");
+  await frequency.selectOption("4");
+  const observed = run.observed.phase[4], predicted = run.methods["mt-lm"].predicted.phase[4];
+  const residual = (((observed - predicted + 180) % 360) + 360) % 360 - 180;
+  const selection = page.getByTestId("mt-frequency-selection");
+  await expect(selection).toContainText(`${format(observed)} °`);
+  await expect(selection).toContainText(`${format(predicted)} °`);
+  await expect(selection).toContainText(`${format(residual)} °`);
+  await expect(page.locator(".caos-plot-title").filter({ hasText: "Signed residual · observed − predicted" })).toBeVisible();
+  await page.getByRole("tab", { name: "Model", exact: true }).click();
+  await expect(frequency).toHaveValue("4");
+  await frequency.selectOption("7");
+  await page.getByRole("tab", { name: "Data", exact: true }).click();
+  await expect(frequency).toHaveValue("7");
+  await page.locator('select[data-control="case"]:visible').first().selectOption("MT_RESISTIVE");
+  await expect(page.getByRole("region", { name: "Resistive cover / conductive basement" })).toBeVisible();
+  await page.getByRole("tab", { name: "Data", exact: true }).click();
+  await expect(frequency).toHaveValue("0");
+});
+
 test("physical survey plots expose axes, units and a symmetric signed residual scale", async ({ page }) => {
   await page.goto("/app");
   await expect(page.locator(".earth-scene canvas")).toBeVisible({ timeout: 30_000 });

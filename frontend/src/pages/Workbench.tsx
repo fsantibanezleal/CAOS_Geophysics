@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { CaseWorkbench, usePausedViz, useShellLang, type CaseDef } from "@fasl-work/caos-app-shell";
 import { M11ScientificCourse } from "../components/M11ScientificCourse";
+import { MtFrequencyPicker, MtSelectedCaseResponse } from "../components/MtSelectedCaseResponse";
 import {
   Heatmap,
   LayerColumn,
@@ -144,6 +145,7 @@ export default function Workbench() {
   const [playing, setPlaying] = useState(false);
   const [blend, setBlend] = useState(0);
   const [shot, setShot] = useState(1);
+  const [mtFrequency, setMtFrequency] = useState(0);
   const [controlsOpen, setControlsOpen] = useState(false);
   const [scientificView, setScientificView] = useState(() => searchParams.get("view") ?? "model");
   const [railOpen, setRailOpen] = useState(false);
@@ -227,6 +229,7 @@ export default function Workbench() {
     setError("");
     setPlaying(false);
     setFrame(0);
+    setMtFrequency(0);
     loadArtifact<Run>(artifact.path, controller.signal)
       .then((r) => {
         setRun(r);
@@ -682,6 +685,7 @@ export default function Workbench() {
         <Plot
           title={title}
           x={f}
+          interactive selectedIndex={Math.min(mtFrequency, f.length - 1)} onSelect={setMtFrequency}
           series={[
             {
               name: t("Observed", "Observado"),
@@ -720,6 +724,7 @@ export default function Workbench() {
               true,
             )}
             {curves("phase", t("Impedance phase", "Fase de impedancia"), "°")}
+            <MtFrequencyPicker run={run} fitted={fit} index={mtFrequency} onIndex={setMtFrequency} es={es} />
             <p className="plot-note">
               {t(
                 "Impedance curves and metrics always use the selected final model. Model replay changes only the layer column; no replay-frame predictions are claimed.",
@@ -729,16 +734,7 @@ export default function Workbench() {
           </div>
         </div>
       );
-      measurements = (
-        <div className="two-plots">
-          {curves("real", t("Real impedance", "Impedancia real"), "Ω")}
-          {curves(
-            "imag",
-            t("Imaginary impedance", "Impedancia imaginaria"),
-            "Ω",
-          )}
-        </div>
-      );
+      measurements = <MtSelectedCaseResponse key={run.id} run={run} fitted={fit} index={mtFrequency} onIndex={setMtFrequency} es={es} />;
       recovery = (
         <div className="evidence-layout" data-plot={t("MT resistivity sections and inversion history", "Secciones de resistividad MT e historial de inversión")}>
           <div className="two-columns">
