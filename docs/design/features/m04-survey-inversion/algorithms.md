@@ -248,3 +248,30 @@ units nT^2*m, one-sided interior bins multiplied2, DC/Nyquist not.
 Irregular spacing/gaps -> unavailable with reason, not hidden resampling.
 Primary S2 z varies but E spacing80 and fixedN admits projected horizontal
 along-line spectrum; clearly label horizontal distance, not 3D arc length.
+
+### Fixed-face propagation of training noise
+
+`magnetic_resolution.fixed_face_noise_gain` accepts the whitened training
+Jacobian, a prediction Jacobian in the desired output units, the quadratic
+penalty matrix and the fixed free indices. Both Jacobians differentiate with
+respect to normalized susceptibility q. For free columns let
+
+```math
+H=A_F^T A_F+\beta Q_{FF}, \qquad
+C_F=H^{-1} A_F^T A_F H^{-1}.
+```
+
+The implementation uses Cholesky solves. It returns the square roots of the
+diagonal of C and of P_F C_F P_F^T, the effective fit degrees of freedom
+`tr(H^-1 A_F^T A_F)` and the residual noise degrees of freedom
+`tr((I-S)^T(I-S))` for the whitened training smoother S. Locked model entries
+have zero response under the fixed-face approximation. The residual degrees
+of freedom describe the noise contribution and exclude model bias.
+
+This diagnostic propagates declared training noise with fixed beta, reference,
+penalty and active face. Nonlinear use requires a local Gauss-Newton
+interpretation. It excludes active-set changes, selection uncertainty,
+physical model discrepancy and future observation noise. Prediction SD is
+for the estimated latent signal. It provides no posterior interval or
+field calibration claim. The existing bundle format does not export this
+diagnostic.

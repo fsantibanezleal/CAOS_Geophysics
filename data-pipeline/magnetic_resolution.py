@@ -5,11 +5,82 @@ and the certified free face. This is a linearized resolution operator, not a
 posterior covariance. Bound-locked output parameters have zero response.
 """
 import numpy as np
-from scipy.linalg import cho_factor, cho_solve, cholesky, svdvals
+from scipy.linalg import cho_factor, cho_solve, cholesky, eigvalsh, svdvals
 from scipy.sparse import issparse
 
 MAX_PARAMETERS = 2048
 MAX_ENTRIES = 12_582_912
+
+
+def fixed_face_noise_gain(jacobian_w, prediction_jacobian, penalty_quadratic, beta, free_indices):
+    """Propagate unit whitened training noise through a fixed quadratic estimator.
+
+    Both Jacobians differentiate with respect to q. The training Jacobian is
+    whitened and the prediction Jacobian is in the desired output units per q.
+    The reference, penalty, beta and active face are held fixed. For nonlinear
+    problems this is a local Gauss-Newton approximation. Returned prediction
+    SD describes the estimated latent signal, excluding future measurement noise.
+    """
+    j, p = jacobian_w, prediction_jacobian
+    for name, value in (("jacobian_w", j), ("prediction_jacobian", p)):
+        if (type(value) is not np.ndarray or value.dtype != np.float64 or value.ndim != 2
+                or not 1 <= value.shape[1] <= MAX_PARAMETERS or not 1 <= value.size <= MAX_ENTRIES
+                or not np.isfinite(value).all()):
+            raise ValueError(f"{name}: bounded finite float64 matrix required")
+    a = j.shape[1]
+    if p.shape[1] != a or type(beta) not in (int, float) or not np.isfinite(beta) or beta <= 0:
+        raise ValueError("prediction dimensions and positive finite beta required")
+    free = free_indices
+    if (type(free) is not np.ndarray or free.dtype != np.int64 or free.ndim != 1
+            or len(free) > a or np.any(free < 0) or np.any(free >= a) or np.any(np.diff(free) <= 0)):
+        raise ValueError("free_indices: increasing original active indices required")
+    r = penalty_quadratic
+    if issparse(r):
+        if r.shape != (a, a) or r.dtype != np.float64 or not np.isfinite(r.data).all():
+            raise ValueError("penalty: finite float64 square matrix required")
+        block = r.tocsr()[free][:, free].toarray()
+    else:
+        if (type(r) is not np.ndarray or r.dtype != np.float64 or r.shape != (a, a)
+                or not np.isfinite(r).all()):
+            raise ValueError("penalty: finite float64 square matrix required")
+        block = r[np.ix_(free, free)]
+    if not np.allclose(block, block.T, rtol=1e-12, atol=1e-14):
+        raise ValueError("penalty: symmetric free block required")
+    model_variance = np.zeros(a)
+    prediction_variance = np.zeros(p.shape[0])
+    fit_df = residual_df = 0.
+    if len(free):
+        block = (block + block.T)*.5
+        eigen_min = float(eigvalsh(block, subset_by_index=(0, 0))[0])
+        tolerance = 1e-12*max(1., float(np.linalg.norm(block, ord=np.inf)))
+        if eigen_min < -tolerance:
+            raise ValueError("penalty: positive semidefinite free block required")
+        jf = j[:, free]
+        gram = jf.T @ jf
+        try:
+            factor = cho_factor(gram + float(beta)*block, lower=True, check_finite=True)
+        except (ValueError, np.linalg.LinAlgError) as exc:
+            raise ValueError("noise gain: positive-definite free Hessian required") from exc
+        # T = H^-1 J_f.T J_f. Sampling covariance is H^-1 Gram H^-1.
+        t = cho_solve(factor, gram)
+        covariance = cho_solve(factor, t.T).T
+        covariance = (covariance + covariance.T)*.5
+        model_variance[free] = np.diag(covariance)
+        pf = p[:, free]
+        prediction_variance = np.einsum("ij,ij->i", pf @ covariance, pf)
+        fit_df = float(np.trace(t))
+        residual_df = float(j.shape[0] - 2*fit_df + np.sum(t*t.T))
+    else:
+        residual_df = float(j.shape[0])
+    if (not np.isfinite(model_variance).all() or not np.isfinite(prediction_variance).all()
+            or not np.isfinite([fit_df, residual_df]).all()
+            or np.any(model_variance < -1e-12) or np.any(prediction_variance < -1e-12)
+            or residual_df < -1e-10):
+        raise FloatingPointError("noise gain: invalid propagated variance or degrees of freedom")
+    return {"model_sd_q": np.sqrt(np.maximum(model_variance, 0.)),
+            "prediction_signal_sd": np.sqrt(np.maximum(prediction_variance, 0.)),
+            "effective_fit_df": fit_df, "residual_noise_df": max(0., residual_df),
+            "interpretation": "fixed_face_training_noise_only"}
 
 
 def sensitivity_norms(jacobian_q, whitener, chi_scale):
