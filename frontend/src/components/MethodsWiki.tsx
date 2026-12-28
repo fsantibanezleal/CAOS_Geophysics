@@ -1,6 +1,7 @@
 import { Fragment, useState } from "react";
 import { useSearchParams } from "react-router";
 import { Equation, InlineMath, useShellLang } from "@fasl-work/caos-app-shell";
+import { referenceRoute } from "../lib/reference-links";
 import a from "../../../docs/wiki/methods/m01-m06.md?raw";
 import b from "../../../docs/wiki/methods/m07-m13.md?raw";
 import aEs from "../../../docs/wiki/methods/m01-m06.es.md?raw";
@@ -45,7 +46,7 @@ function inline(text: string, chapter: string) {
       const link = /^\[([^\]]+)\]\(([^)]+)\)$/.exec(token)!;
       try {
         const url = new URL(link[2], chapter.startsWith("https://") ? chapter : origin + chapter);
-        nodes.push(url.protocol === "https:" ? <a key={key} href={url.href}>{link[1]}</a> : link[1]);
+        nodes.push(url.protocol === "https:" ? <a key={key} href={referenceRoute(url) ?? url.href}>{link[1]}</a> : link[1]);
       } catch { nodes.push(link[1]); }
     }
     last = pattern.lastIndex;
