@@ -1,0 +1,86 @@
+{
+  "schema": "geophysics.m12-residual-v31-browser/v1",
+  "status": "conversion-parity-verified",
+  "model": {
+    "file": "m12-residual-v31.onnx",
+    "bytes": 316153,
+    "sha256": "4a88b3f10969fc4e783f08f03ccabb3e7790cf7c6bb322225b673fa212ac2e69"
+  },
+  "checkpoint_sha256": "0f7a8fc43a078ab4cb16016774d44b356ccb70d9c60e0f197506fd3f7a53ea03",
+  "training_receipt_sha256": "f6f52c544af1a86f07fc17c83296de2ac09e884058e2af1d72adeb3bb35bc1dc",
+  "source_sha256": {
+    "implementation_sha256": "d85b8bcea8218d7381fab20ad6ec0f66d127ddbaab74a8edc19d288e6d6d2681",
+    "forward_inverse_sha256": "2b9ed95d3ba7b1b0f9f80167fa610640dc75c8a142dafb9f7f09791b96a1fd44",
+    "corrected_feature_sha256": "aa85618783b014df20612e72ca0451f68e658e5dc12ebb4336d1f54259cf4b3e"
+  },
+  "exporter_sha256": "1a16c19cfa0d038ede96228ec628f9d0d63e42eb0b0130a0615589456ca878f9",
+  "scientific_verdict": "failed-held-out-comparator",
+  "selection": "frozen checkpoint and lambda; no retraining",
+  "runtime": {
+    "opset": 18,
+    "torch": "2.14.0+cu126",
+    "onnx": "1.23.0",
+    "onnxruntime": "1.30.0",
+    "python": "3.12.10",
+    "parity_provider": "CPUExecutionProvider",
+    "browser_wasm_verified": false
+  },
+  "input": {
+    "name": "features",
+    "dtype": "float32",
+    "shape": [
+      "batch",
+      3,
+      16,
+      16
+    ],
+    "channels": [
+      "(classical_velocity_m_s - reference_m_s) / 400",
+      "corrected ray backprojection velocity feature",
+      "ray coverage / maximum ray coverage"
+    ]
+  },
+  "outputs": [
+    {
+      "name": "velocity_m_s",
+      "dtype": "float32",
+      "shape": [
+        "batch",
+        16,
+        16
+      ],
+      "unit": "m/s"
+    },
+    {
+      "name": "correction_m_s",
+      "dtype": "float32",
+      "shape": [
+        "batch",
+        16,
+        16
+      ],
+      "unit": "m/s"
+    }
+  ],
+  "parity": {
+    "cohort": "validation",
+    "records": 160,
+    "input_manifest_sha256": "6df1b10f5d70861faa851a3332af2b869886d1a1c06c4d90c4a1c9f3a1e992ac",
+    "tolerance_m_s": 0.002,
+    "outputs": {
+      "velocity_m_s": {
+        "max_absolute_error_m_s": 0.000244140625,
+        "rmse_difference_m_s": 6.0835152999350625e-05
+      },
+      "correction_m_s": {
+        "max_absolute_error_m_s": 0.00014352798461914062,
+        "rmse_difference_m_s": 2.3318559566388077e-05
+      }
+    }
+  },
+  "limitations": [
+    "Synthetic experiment with failed held-out comparator; no field acceptance.",
+    "Fixed 16x16, 800 m domain and straight-ray features; no raw picks accepted.",
+    "Conversion parity does not establish browser runtime or scientific accuracy."
+  ]
+}
