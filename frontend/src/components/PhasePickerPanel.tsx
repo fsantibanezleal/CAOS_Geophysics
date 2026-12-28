@@ -8,6 +8,7 @@ import {
   type PhaseScores, type PhaseTrace,
 } from "../phase-picker";
 import { createPhaseSession, type PhaseSession } from "../phase-runtime";
+import { runClassicalPhase, type ClassicalPhaseResult } from "../phase-classical";
 import { formatCount, formatNumber } from "../lib/number-format";
 
 const ASSET_BASE = `${appBase}data/phase/stead/`;
@@ -118,6 +119,32 @@ function PhasePlot({ kind, trace, scores, start, duration, cursor, onCursor, rec
 
 function message(error: unknown): string { return error instanceof Error ? error.message : String(error); }
 
+function ClassicalPlot({ result, start, duration, es }: {
+  result: ClassicalPhaseResult; start: number; duration: number; es: boolean;
+}) {
+  const first = Math.round(start * PHASE_RATE_HZ), last = Math.min(PHASE_SAMPLES, first + Math.round(duration * PHASE_RATE_HZ));
+  const maximum = Math.max(3, ...result.characteristic.subarray(first, last));
+  const x = (i: number) => 44 + (i - first) / Math.max(1, last - first - 1) * 740;
+  const y = (v: number) => 172 - v / maximum * 150;
+  return <figure className="phase-plot">
+    <figcaption><strong>{es ? "M08 · razón STA/LTA" : "M08 · STA/LTA ratio"}</strong>
+      <output>{es ? "Energía tricomponente · sin dimensión" : "Three-component energy · dimensionless"}</output></figcaption>
+    <svg viewBox="0 0 800 205" role="img" aria-label={es ? "Razón STA/LTA calculada" : "Computed STA/LTA ratio"}>
+      {[0, 2.5, maximum].map((v, i) => <g key={i}><line x1="44" x2="784" y1={y(v)} y2={y(v)} className={i === 1 ? "phase-threshold" : "chart-grid"} />
+        <text x="42" y={y(v) + 4} textAnchor="end">{formatNumber(v, es ? "es-CL" : "en-US", { maximumFractionDigits: 1 })}</text></g>)}
+      <path d={envelope(Float32Array.from(result.characteristic), first, last, 800, 22, 150, 0, maximum)} fill="none" stroke={COLORS[0]} strokeWidth="1.5" />
+      {(["P", "S"] as const).map(phase => {
+        const time = result.picks[phase], i = time === null ? -1 : Math.round(time * PHASE_RATE_HZ);
+        return i >= first && i < last ? <g key={phase}><line x1={x(i)} x2={x(i)} y1="22" y2="172" stroke={COLORS[phase === "P" ? 1 : 2]} strokeWidth="2" />
+          <text x={x(i) + 3} y="18" className="phase-marker-label">{phase}</text></g> : null;
+      })}
+      {[0, 0.5, 1].map(f => <text key={f} x={44 + f * 740} y="197" textAnchor={f === 0 ? "start" : f === 1 ? "end" : "middle"}>
+        {formatNumber(start + f * duration, es ? "es-CL" : "en-US", { maximumFractionDigits: 1 })} s</text>)}
+    </svg>
+    <div className="phase-legend"><span>{es ? "Umbral 2,5 · STA 0,12 s · LTA 1,2 s · separación 0,4 s" : "Threshold 2.5 · STA 0.12 s · LTA 1.2 s · separation 0.4 s"}</span></div>
+  </figure>;
+}
+
 export function PhasePickerPanel() {
   const es = useShellLang() === "es";
   const t = (en: string, sp: string) => es ? sp : en;
@@ -131,6 +158,7 @@ export function PhasePickerPanel() {
   const [localTrace, setLocalTrace] = useState<PhaseTrace | null>(null);
   const [trace, setTrace] = useState<PhaseTrace | null>(null);
   const [scores, setScores] = useState<PhaseScores | null>(null);
+  const [classical, setClassical] = useState<ClassicalPhaseResult | null>(null);
   const [elapsedMs, setElapsedMs] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -210,8 +238,10 @@ export function PhasePickerPanel() {
       if (!selected) throw new Error("Select a valid trace before inference");
       const started = performance.now();
       const result = await session.current.run(selected);
+      const inferenceMs = performance.now() - started;
+      const baseline = runClassicalPhase(selected);
       if (ticket !== operation.current) return;
-      setTrace(selected); setScores(result); setElapsedMs(performance.now() - started);
+      setTrace(selected); setScores(result); setClassical(baseline); setElapsedMs(inferenceMs);
       setWindowStart(0); setWindowSeconds(60);
     } catch (cause) { if (ticket === operation.current) setError(message(cause)); }
     finally { if (ticket === operation.current) setBusy(false); }
@@ -289,7 +319,18 @@ export function PhasePickerPanel() {
       <div className="phase-plots">
         <PhasePlot kind="waveform" trace={trace} scores={scores} start={windowStart} duration={windowSeconds} cursor={cursor} onCursor={setCursor} record={record} es={es} />
         <PhasePlot kind="scores" trace={trace} scores={scores} start={windowStart} duration={windowSeconds} cursor={cursor} onCursor={setCursor} record={record} es={es} />
+        {classical && <ClassicalPlot result={classical} start={windowStart} duration={windowSeconds} es={es} />}
       </div>
+      {classical && <div className="table-scroll"><table className="cmp-table"><thead><tr>
+        <th>{t("Method", "Método")}</th><th>P</th><th>S</th>
+      </tr></thead><tbody>{(["M08", "M13"] as const).map(method => <tr key={method}><td>{method}</td>
+        {(["P", "S"] as const).map(phase => {
+          const sample = scores.picks[phase], time = method === "M08" ? classical.picks[phase] : sample === null ? null : sample / PHASE_RATE_HZ;
+          return <td key={phase}>{time === null ? t("No pick", "Sin marca") : `${formatNumber(time, es ? "es-CL" : "en-US", { maximumFractionDigits: 2 })} s`}</td>;
+        })}</tr>)}</tbody></table>
+        <p className="plot-note">{t("Both methods use the same selected waveform. M08 labels the first two separated energy crossings provisionally as P and S. Analyst picks are not used to select them.",
+          "Ambos métodos usan la misma onda seleccionada. M08 asigna provisionalmente P y S a los dos primeros cruces de energía separados. Las marcas de analista no intervienen en su selección.")}</p>
+      </div>}
       <p className="plot-note">{t("Arrival selection used all 6,000 raw ONNX output samples before display reduction. Solid markers are accepted model picks; dashed markers are STEAD analyst references, not ground truth. A missing marker is an abstention or a missing reference.",
         "Las llegadas se eligieron con las 6.000 muestras originales de ONNX antes de reducir la visualización. Marcas continuas: predicciones aceptadas; discontinuas: referencias de analista STEAD, no verdad física. Marca ausente: abstención o referencia inexistente.")}</p>
       {record && <p className="plot-note">{t("STEAD analyst reference", "Referencia de analista STEAD")}: P {record.analyst_p_s == null ? t("not recorded", "sin registro") : `${formatNumber(record.analyst_p_s, es ? "es-CL" : "en-US", { maximumFractionDigits: 2 })} s`} · S {record.analyst_s_s == null ? t("not recorded", "sin registro") : `${formatNumber(record.analyst_s_s, es ? "es-CL" : "en-US", { maximumFractionDigits: 2 })} s`}.</p>}

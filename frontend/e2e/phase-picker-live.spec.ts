@@ -48,6 +48,8 @@ test("M13 runs a hash-verified held-out STEAD trace in-browser and exports valid
   await expect(page.getByRole("button", { name: "Export N/P/S scores (.f32)", exact: true })).toBeEnabled({ timeout: 60_000 });
   await expect(page.getByRole("img", { name: "Three measured E N Z components" })).toBeVisible();
   await expect(page.getByRole("img", { name: "Browser-computed N P S scores" })).toBeVisible();
+  await expect(page.getByRole("img", { name: "Computed STA/LTA ratio" })).toBeVisible();
+  await expect(page.getByText("Both methods use the same selected waveform.", { exact: false })).toBeVisible();
 
   const downloadPromise = page.waitForEvent("download");
   await page.getByRole("button", { name: "Export N/P/S scores (.f32)", exact: true }).click();
