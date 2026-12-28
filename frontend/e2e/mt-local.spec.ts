@@ -23,7 +23,7 @@ test.beforeAll(async () => {
 test.afterAll(() => { server?.kill(); });
 
 test("local EDI screen exports canonical compatibility and surfaces worker errors", async ({ page }) => {
-  test.setTimeout(210000);
+  test.setTimeout(360000);
   await page.goto("/app?instrument=mt-local");
   const run = page.getByRole("button", { name: "Run preliminary tensor screen" });
   await expect(run).toBeDisabled();
@@ -49,8 +49,26 @@ test("local EDI screen exports canonical compatibility and surfaces worker error
   expect(receipt.compatibility.antisymmetry_conservative_wrms).toBeGreaterThanOrEqual(0);
   expect(receipt.one_d_inversion_eligible).toBe(false);
   expect(receipt.inversion_performed).toBe(false);
+  expect(receipt.preview.browser_execution.original_sha256).toBe(receipt.input.sha256);
+  expect(receipt.preview.browser_execution.source_sha256.edi).toMatch(/^[a-f0-9]{64}$/);
+  expect(receipt.preview.observed.xy.apparent.length).toBeGreaterThan(0);
+  await page.getByLabel("Layer model").selectOption("1");
+  await page.getByLabel(/Initial resistivity, layer 1/).fill("80");
+  await page.getByRole("button", { name: "Run exploratory inversion" }).click();
+  await expect(page.getByText("Exploratory result", { exact: false })).toBeVisible({ timeout: 185000 });
+  const inversePending = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Export preliminary result" }).click();
+  const inverseStream = await (await inversePending).createReadStream();
+  const inverseChunks: Buffer[] = [];
+  for await (const chunk of inverseStream) inverseChunks.push(Buffer.from(chunk));
+  const inverse = JSON.parse(Buffer.concat(inverseChunks).toString());
+  expect(inverse.screen.provenance.source_sha256).toBe(receipt.input.sha256);
+  expect(inverse.browser_execution.original_sha256).toBe(receipt.input.sha256);
+  expect(inverse.official_parser_verified).toBe(false);
+  expect(inverse.inverse.model[0]).toBeCloseTo(100, 3);
   await page.getByLabel("EDI sounding file").setInputFiles({ name: "invalid.edi", mimeType: "text/plain", buffer: Buffer.alloc(256, 65) });
   await expect(page.getByText("Preliminary screen passed", { exact: true })).toHaveCount(0);
+  await expect(page.getByTestId("mt-local-inverse")).toHaveCount(0);
   await run.click();
   await expect(page.getByRole("alert")).toBeVisible({ timeout: 185000 });
   await expect(page.getByRole("alert")).not.toBeEmpty();

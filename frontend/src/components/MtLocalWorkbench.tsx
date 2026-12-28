@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { runMtLocal } from "../api/mt-local";
 import { Plot } from "./ScientificPlots";
+import { MtLocalInversePanel } from "./MtLocalInversePanel";
 
 type Options = Parameters<typeof runMtLocal>[1];
 type Tensor = { real: number[][][]; imag: number[][][]; sigma: number[][][]; rotation_deg: number[] };
@@ -28,7 +29,7 @@ function checkedPreview(value: unknown, hash: string, bytes: number): { preview:
   }
   const rotation = value.tensor.rotation_deg;
   if (!Array.isArray(rotation) || rotation.length !== f.length || !rotation.every(finite)) throw new Error("Invalid rotation axis.");
-  const preview: Preview = { id: typeof value.id === "string" ? value.id : "", frequencies_hz: f as number[],
+  const preview: Preview = { ...value, id: typeof value.id === "string" ? value.id : "", frequencies_hz: f as number[],
     tensor: value.tensor as Tensor, provenance: value.provenance };
   const c = value.compatibility;
   const keys = ["xx_component_wrms", "yy_component_wrms", "antisymmetry_conservative_wrms"] as const;
@@ -151,6 +152,9 @@ export function MtLocalWorkbench({ es, onCurated }: { es: boolean; onCurated: ()
           <details><summary>{t("Parser record", "Registro del lector")}</summary><pre>{JSON.stringify(result.preview.provenance, null, 2)}</pre></details>
           <button className="btn" onClick={exportReceipt}>{t("Export preliminary screen receipt", "Exportar recibo de control preliminar")}</button>
         </section>
+        <MtLocalInversePanel es={es} file={file} screenPassed={result.scores.passes_screen}
+          options={units && sign && variance && rotation ? { units, sign_convention: sign,
+            variance_convention: variance, rotation, rotation_reference: rotation === "geographic" ? "geographic-north" : null } : null} />
       </>}
     </main>
   </div>;
