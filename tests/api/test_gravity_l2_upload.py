@@ -215,7 +215,7 @@ def test_admission_memory_preflight_does_not_import_solver_engines(monkeypatch):
     assert 0 < estimate["maximum"] <= estimate["ceiling"]
 
 
-def test_adversarial_other_owner_cannot_inspect_uploaded_user_result(make_harness, monkeypatch):
+def test_uploaded_user_survey_runs_isolated_inverse_and_parameter_changes_predictions(make_harness, monkeypatch):
     """Exercise authenticated upload -> eligibility -> isolated M02 child -> owned result."""
     # Match the worker's declared single-thread numerical policy for admission.
     for variable in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS"):
