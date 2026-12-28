@@ -1,5 +1,8 @@
 import copy
+from collections import Counter
 import json
+import os
+from pathlib import Path
 
 import pytest
 
@@ -49,3 +52,27 @@ def test_source_order_and_bytes_fail_closed(monkeypatch):
         nvp.frequency_plan(manifest, [(station, path, raw + b" ")])
     with pytest.raises(ValueError, match="Incomplete"):
         nvp.frequency_plan(manifest, [])
+
+
+@pytest.mark.skipif(not os.environ.get("GEOPHYSICS_M06_NVP_RECEIPT_DIR"),
+                    reason="external authentic QC receipts not supplied")
+def test_frozen_authentic_receipt_has_no_inverse_or_heldout_departures():
+    folder = Path(os.environ["GEOPHYSICS_M06_NVP_RECEIPT_DIR"])
+    plan_raw = (folder / "frequency-plan-v1.json").read_bytes()
+    report_raw = (folder / "screen-v1.json").read_bytes()
+    pin = json.loads(nvp.PLAN_PIN.read_bytes())
+    assert nvp.sha(plan_raw) == pin["plan_file_sha256"]
+    assert nvp.sha(report_raw) == "02b931dae14c5a36d450eb2d96a5525cfd255fbf4491c419ea5eed23b609d8c3"
+    plan, report = json.loads(plan_raw), json.loads(report_raw)
+    assert plan["plan_sha256"] == report["plan_sha256"] == pin["plan_sha256"]
+    assert Counter(s["status"] for s in report["results"]) == {
+        "tensor_ineligible": 42, "blocked": 6, "frame_blocked": 1}
+    for partition, result in zip(plan["stations"], report["results"]):
+        assert partition["station"] == result["station"]
+        assert result["inversion_performed"] is False and result["heldout_metrics"] is None
+        if "tensor_1d" in result:
+            gate = result["tensor_1d"]
+            assert gate["per_period_source_indices"] == partition["training_indices"]
+            assert not set(gate["per_period_source_indices"]) & set(partition["heldout_indices"])
+            assert all(len(v) == len(partition["training_indices"])
+                       for v in gate["per_period_normalized"].values())

@@ -47,3 +47,30 @@ python -B data-pipeline/m06_nvp_field_screen.py screen --data-root $d --plan E:/
 Outputs must be new files. Provider changes or changed source bytes fail
 closed. The pinned plan has 519 held-out frequencies across the cohort.
 The screening receipt is QC evidence and does not contain a fitted model.
+
+## Observed outcome
+
+The frozen 49-station cohort yielded 43 complete tensor comparisons and
+six numeric-block rejections. Of the 43, 42 failed the unchanged complex
+1D gate. F7 passed the tensor gate with WRMS values 2.6223 (xx), 2.3837
+(yy) and 1.4709 (antisymmetry). It failed the frame gate. Its MTSECT
+contains only SECTID and NFREQ, and the file has no measurement headers.
+All 43 tensor-scored files failed the required EX frame declaration.
+The six numeric rejections were B3, C4, C6, C9 and D2 for ZXXR and D5
+for ZYXR. No station cleared the complete gate.
+
+The source-bound plan and full QC receipt are retained outside Git under
+`E:/_Datos/CAOS_Geophysics/m06-nvp-2019-receipts/`. Their SHA-256 digests
+are shown below. These are local evidence digests, not provider signatures.
+
+| Receipt | SHA-256 |
+| --- | --- |
+| frequency-plan-v1.json | `59450243a5d242ec653a40f5fdbdb2aa03125c921c8b8cdb307eeb115d21d9ce` |
+| screen-v1.json | `02b931dae14c5a36d450eb2d96a5525cfd255fbf4491c419ea5eed23b609d8c3` |
+
+The full-grid gate necessarily includes the held-out frequencies. Individual
+held-out departures are omitted from the receipt. No field inverse,
+held-out prediction score or geological truth was produced. F7 cannot be
+admitted by inventing channel orientations. Provider documentation of the
+frame and absolute conventions would be needed for a separate reviewed
+source amendment.
