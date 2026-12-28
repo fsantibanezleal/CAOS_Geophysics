@@ -33,7 +33,7 @@ function requestBytes() {
     times_s: times, sigma_s: rays.map(() => .001), lambda: 25 }));
 }
 
-test("v3.1 runs its pinned model, comparator and projection entirely in the browser", async ({ page }) => {
+test("adversarial: v3.1 runs its pinned model, comparator and projection entirely in the browser", async ({ page }) => {
   const apiRequests: string[] = [], errors: string[] = [];
   page.on("pageerror", error => errors.push(error.message));
   page.on("request", request => { if (request.url().includes("/api/")) apiRequests.push(request.url()); });

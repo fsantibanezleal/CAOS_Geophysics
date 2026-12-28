@@ -9,7 +9,7 @@ const request: VelocityRequest = { schema: "geophysics.velocity-user-data/v1", i
 const encode = (v: unknown) => new TextEncoder().encode(JSON.stringify(v));
 
 describe("browser result replay", () => {
-  it("replays all numerical fields and rejects changes to the model or claims", () => {
+  it("adversarial: replays all numerical fields and rejects changes to the model or claims", () => {
     const result = calculateVelocityInBrowser(request, 7);
     const provenance = { source_filename: "input.json", source_file_sha256: "a".repeat(64), source_file_bytes: 123,
       effective_request_sha256: "b".repeat(64), effective_request_bytes: 123 };

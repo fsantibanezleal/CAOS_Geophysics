@@ -56,3 +56,8 @@ def test_adversarial_aif_008_actionable_failures():
 
 def test_adversarial_aif_009_source_inventory_documentation():
     run_existing("tests/data/test_sources.py::test_documented_source_inventory")
+
+
+def test_adversarial_aif_010_profile_bytes_and_custody():
+    run_existing("tests/data/test_profile_ingestion.py::test_source_bound_profile_derivative",
+                 "tests/data/test_profile_ingestion.py::test_original_rechecked_before_parsing")

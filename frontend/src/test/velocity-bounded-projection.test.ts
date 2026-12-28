@@ -4,7 +4,7 @@ import { calculateBoundedProjection, calculateM12PhysicsInBrowser, calculateVelo
 import oracle from "./velocity-projection-oracle.json";
 
 describe("box-feasible ray-nullspace projection", () => {
-  it("matches independently solved SciPy constrained quadratic controls", () => {
+  it("adversarial: matches independently solved SciPy constrained quadratic controls", () => {
     for (const control of oracle) {
       const rows = control.matrix.map(row => row.map((length, i): [number, number] => [i, length]));
       const result = projectVelocitySlowness(control.base, control.learned, rows);

@@ -9,7 +9,7 @@ const survey = (): VelocityRequest => ({ schema: "geophysics.velocity-user-data/
   times_s: Array(8).fill(800 / 2008.75), sigma_s: Array(8).fill(.001), lambda: 100 });
 
 describe("first-arrival resolution", () => {
-  it("matches a finite perturbation of the forward data on the same free face", () => {
+  it("adversarial: matches a finite perturbation of the forward data on the same free face", () => {
     const q = survey(), baseline = calculateVelocityInBrowser(q, 0), epsilon = 1e-8;
     const changed = calculateVelocityInBrowser({ ...q, times_s: q.times_s.map(t => t + 50 * epsilon) });
     const response = baseline.point_spread!.response.flat();
@@ -23,7 +23,7 @@ describe("first-arrival resolution", () => {
   it("rejects invalid target indices", () => {
     for (const cell of [-1, 256, .5, NaN]) expect(() => calculateVelocityInBrowser(survey(), cell)).toThrow();
   });
-  it("propagates independent time noise through the fixed-face estimator", () => {
+  it("adversarial: propagates independent time noise through the fixed-face estimator", () => {
     const q = survey(), base = calculateVelocityInBrowser(q, 0), step = 1e-7;
     let variance = 0;
     for (let r = 0; r < q.times_s.length; r++) {

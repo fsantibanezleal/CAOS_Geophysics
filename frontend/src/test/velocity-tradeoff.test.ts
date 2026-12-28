@@ -9,7 +9,7 @@ const q: VelocityRequest = { schema: "geophysics.velocity-user-data/v1", id: "tr
   times_s: Array.from({ length: 8 }, (_, i) => .37 + .005*Math.sin(i)), sigma_s: Array(8).fill(.001) };
 
 describe("regularization trade-off", () => {
-  it("uses independent solves with the same picks and exposes the data-fit/roughness tradeoff", () => {
+  it("adversarial: uses independent solves with the same picks and exposes the data-fit/roughness tradeoff", () => {
     const points = velocityTradeoff(q).points;
     expect(points.map(p => p.lambda)).toEqual([1,10,100,1000,10000]);
     for (const p of points) {
