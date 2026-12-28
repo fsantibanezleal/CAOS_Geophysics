@@ -74,6 +74,10 @@ export function mtInverseDisplay(value: unknown, params: MtLocalInverseParameter
       !Array.isArray(protocol.training_mask) || protocol.training_mask.length !== f.length ||
       !protocol.training_mask.every(v => typeof v === "boolean")) return invalid();
   const u = inverse.uncertainty;
+  const other = protocol.other_component_check;
+  if (!record(other) || other.used_for_selection !== false ||
+      !finite(other.training_wrms) || other.training_wrms < 0 ||
+      !finite(other.withheld_wrms) || other.withheld_wrms < 0) return invalid();
   const validCount = (v: unknown): v is number => finite(v) && Number.isInteger(v) && v >= 0;
   if (!["computed", "incomplete"].includes(String(u.status)) ||
       !validCount(u.requested) || u.requested !== params.bootstrap_samples ||
@@ -95,6 +99,7 @@ export function mtInverseDisplay(value: unknown, params: MtLocalInverseParameter
     withheldWrms: inverse.metrics.withheld_component_wrms, success: inverse.solver.success,
     stopReason: inverse.solver.stop_reason, identifiability: inverse.identifiability.status,
     uncertainty: String(u.status), sha256: expectedHash,
+    otherComponent: { training: other.training_wrms, withheld: other.withheld_wrms },
     bootstrap: { requested: u.requested, completed: u.completed, confidence: u.confidence,
       interval: hasInterval ? { lower: u.lower as number[], upper: u.upper as number[] } : null },
   };
@@ -195,7 +200,11 @@ export function MtLocalInversePanel({ es, file, options, screenPassed }: {
         <div><dt>{t("Solver", "Solver")}</dt><dd>{result.success ? t("Converged", "Convergió") : t("Not converged", "Sin convergencia")} · {result.stopReason}</dd></div>
         <div><dt>{t("Local identifiability", "Identificabilidad local")}</dt><dd>{result.identifiability}</dd></div>
         <div><dt>{t("Conditional bootstrap", "Bootstrap condicional")}</dt><dd>{result.uncertainty}</dd></div>
+        <div><dt>{t("Sign-corrected Zyx training WRMS", "WRMS de entrenamiento Zyx con signo corregido")}</dt><dd>{fmt(result.otherComponent.training)}</dd></div>
+        <div><dt>{t("Sign-corrected Zyx withheld WRMS", "WRMS reservado Zyx con signo corregido")}</dt><dd>{fmt(result.otherComponent.withheld)}</dd></div>
       </dl>
+      <p>{t("Zyx is evaluated independently of the Zxy fit and is excluded from model selection.",
+        "Zyx se evalúa independientemente del ajuste Zxy y se excluye de la selección del modelo.")}</p>
       <p>{t("Conditional bootstrap draws completed", "Muestras bootstrap condicionales completadas")} ·
         {" "}{result.bootstrap.completed}/{result.bootstrap.requested} · {fmt(100 * result.bootstrap.confidence)}%</p>
       <table><thead><tr><th>{t("Layer", "Capa")}</th><th>ρ [Ω m]</th>

@@ -53,7 +53,8 @@ test("preliminary inverse displays intervals and rejects a mismatched file hash"
               uncertainty: { status: "computed", requested: parameters.bootstrap_samples,
                 completed: parameters.bootstrap_samples, confidence: 0.95,
                 lower: parameters.initial_ohm_m.map(() => 90), upper: parameters.initial_ohm_m.map(() => 110) } },
-            evaluation_protocol: { training_mask: f.map((_, i) => i % 5 !== 4) },
+            evaluation_protocol: { training_mask: f.map((_, i) => i % 5 !== 4),
+              other_component_check: { training_wrms: 1.5, withheld_wrms: 2.5, used_for_selection: false } },
           } : screen;
           this.onmessage?.(new MessageEvent("message", { data: { ok: true, result } }));
         })();

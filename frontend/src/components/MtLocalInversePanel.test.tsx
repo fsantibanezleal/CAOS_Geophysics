@@ -18,7 +18,8 @@ const fixture = {
     solver: { success: true, stop_reason: "converged" }, identifiability: { status: "unresolved" },
     uncertainty: { status: "computed", requested: 20, completed: 20, confidence: 0.95,
       lower: [100, 10], upper: [120, 20] } },
-  evaluation_protocol: { training_mask: frequencies.map((_, i) => i % 5 !== 4) },
+  evaluation_protocol: { training_mask: frequencies.map((_, i) => i % 5 !== 4),
+    other_component_check: { training_wrms: 1.5, withheld_wrms: 2.5, used_for_selection: false } },
 };
 
 describe("preliminary MT inverse panel", () => {
@@ -34,6 +35,7 @@ describe("preliminary MT inverse panel", () => {
     const result = mtInverseDisplay(fixture, params, hash);
     expect(result.model).toEqual([110, 15]);
     expect(result.withheldWrms).toBe(2);
+    expect(result.otherComponent.withheld).toBe(2.5);
     expect(result.training[4]).toBe(false);
     expect(result.bootstrap.interval).toEqual({ lower: [100, 10], upper: [120, 20] });
     expect(result.parameters).toEqual(params);
