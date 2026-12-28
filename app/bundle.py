@@ -13,6 +13,8 @@ from app.gravity_l2_contract import METHOD_ID as GRAVITY_L2_ID, validate_result 
 
 
 MAX_MEMBER_BYTES = 8 * 1024 * 1024
+PROFILE_DATASET_BYTES = 16 * 1024 * 1024
+PROFILE_RESULT_BYTES = 32 * 1024 * 1024
 
 
 def build_bundle(dataset: dict, result: dict, dataset_sha: str, result_sha: str) -> bytes:
@@ -89,6 +91,7 @@ def verify_bundle(encoded: bytes) -> tuple[dict, dict, dict]:
     """Strict local re-import; neither private paths nor raw bytes are accepted."""
     if len(encoded) > 130 * 1024 * 1024:
         raise ValueError("processing bundle exceeds absolute size cap")
+    profile_bundle = False
     try:
         with zipfile.ZipFile(io.BytesIO(encoded), "r") as archive:
             infos = archive.infolist()
@@ -96,19 +99,29 @@ def verify_bundle(encoded: bytes) -> tuple[dict, dict, dict]:
                     and infos[0].file_size <= 1024 * 1024):
                 manifest_bytes = archive.read(infos[0])
                 manifest = json.loads(manifest_bytes)
+                if not isinstance(manifest, dict):
+                    raise ValueError("processing bundle manifest must be an object")
                 if manifest.get("schema") == "geophysics.magnetic-processing-bundle/v1":
                     from app.magnetic_bundle import verify_magnetic_bundle
                     return verify_magnetic_bundle(encoded)
+                profile_bundle = (manifest.get("schema") == "geophysics.processing-bundle/v1"
+                                  and manifest.get("method_id") in (
+                                      "ert.topographic-profile/v1", "traveltime.first-arrival-profile/v1"))
     except (zipfile.BadZipFile, UnicodeError, json.JSONDecodeError, KeyError):
         pass
-    if len(encoded) > 2 * MAX_MEMBER_BYTES + 1024 * 1024:
+    bundle_limit = (PROFILE_DATASET_BYTES + PROFILE_RESULT_BYTES if profile_bundle
+                    else 2 * MAX_MEMBER_BYTES) + 1024 * 1024
+    if len(encoded) > bundle_limit:
         raise ValueError("processing bundle exceeds size cap")
     try:
         with zipfile.ZipFile(io.BytesIO(encoded), "r") as archive:
             names = archive.namelist()
             if names != ["manifest.json", "dataset.json", "result.json"]:
                 raise ValueError("unexpected or duplicate bundle members")
-            if any(item.file_size > MAX_MEMBER_BYTES or item.compress_type != zipfile.ZIP_STORED
+            limits = ({"manifest.json": 1024 * 1024, "dataset.json": PROFILE_DATASET_BYTES,
+                       "result.json": PROFILE_RESULT_BYTES} if profile_bundle else
+                      dict.fromkeys(names, MAX_MEMBER_BYTES))
+            if any(item.file_size > limits[item.filename] or item.compress_type != zipfile.ZIP_STORED
                    for item in archive.infolist()):
                 raise ValueError("bundle member exceeds bounds or uses compression")
             raw = {name: archive.read(name) for name in names}

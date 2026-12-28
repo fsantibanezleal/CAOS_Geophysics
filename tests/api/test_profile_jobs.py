@@ -84,7 +84,7 @@ def test_host_flag_closed_preserves_local_route(make_harness):
     assert job.status_code == 409 and job.json()["code"] == "host_admission_pending"
 
 
-def test_actual_owned_failed_science_execution(make_harness):
+def test_actual_owned_failed_science_execution(make_harness, monkeypatch):
     harness = profile_harness(make_harness)
     raw = upload_fixture("ert_ohm")[0].replace(b"1 4 2 3 1\n", b"1 4 2 3 -1\n")
     project, asset, dataset, meta = owned_dataset(harness, raw)
@@ -106,6 +106,13 @@ def test_actual_owned_failed_science_execution(make_harness):
     manifest, saved_dataset, saved_result = verify_bundle(bundle.content)
     assert manifest["raw_bytes_included"] is False and saved_result == result
     assert saved_dataset["parent_raw_sha256"] == hashlib.sha256(raw).hexdigest()
+    # Profile exports have distinct bounded contracts. A smaller generic limit
+    # must not reject a valid profile, while its own limit must still apply.
+    monkeypatch.setattr("app.bundle.MAX_MEMBER_BYTES", 64)
+    assert verify_bundle(bundle.content)[2] == result
+    monkeypatch.setattr("app.bundle.PROFILE_RESULT_BYTES", 64)
+    with pytest.raises(ValueError, match="size cap|exceeds bounds"):
+        verify_bundle(bundle.content)
 
 
 @pytest.mark.parametrize("method,filename,sensors,rows", [
