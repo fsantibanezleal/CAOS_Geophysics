@@ -41,8 +41,15 @@ The original and all outputs must remain outside Git checkouts.
 ```powershell
 python -B scripts/prepare_segy_fwi.py E:/_Datos/line.sgy --sha256 <sha256> --initial E:/_Datos/initial.f32 --output E:/_Datos/prepared-line --id line --citation "Survey citation" --rights owner-permitted --scope owner-provided --receivers 20 --samples 768 --coordinate-scalar -100 --confirm-depth-75m --confirm-deepwave-amplitude --confirm-ricker-wavelet --frequency-hz 8 --beta 0.01 --iterations-per-stage 10
 python -B scripts/process_fwi.py --input E:/_Datos/prepared-line/input --output E:/_Datos/line-result --device cuda
+python -B scripts/verify_segy_fwi.py E:/_Datos/line.sgy E:/_Datos/prepared-line --generation E:/_Datos/line-result
 ```
 
 Use `process_fwi.py` only with the required numerical environment and an
 available requested device. The output is a finite-budget fit, without a
 recovered-geology accuracy claim.
+
+The replay command checks the source again, reconstructs the trace ordering,
+compares all prepared bytes and the conversion receipt, and optionally verifies
+the completed generation's original-input hashes. This verifies lineage and
+storage consistency. It does not independently verify the acoustic physics or
+the operator's calibration declarations.
