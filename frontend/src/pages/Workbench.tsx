@@ -1130,6 +1130,12 @@ export default function Workbench() {
       );
     }
   }
+  // A project URL owns the instrument selection. Never mount an unrelated
+  // public case from a stale or manually edited instrument parameter.
+  if (processingProjectId) return <>
+    <ProjectProcessingWorkbench key={processingProjectId} projectId={processingProjectId} es={es} instrument={projectInstrument(searchParams.get("instrument"))} onInstrumentChange={selectProjectInstrument} onManage={() => setProjectsOpen(true)} onCurated={() => selectProcessingProject("")} />
+    {projectsOpen && <ProjectDrawer es={es} onClose={closeProjects} onOwnerCleared={() => selectProcessingProject("")} onOpenWorkbench={id => { selectProcessingProject(id); setProjectsOpen(false); }} />}
+  </>;
   if (searchParams.get("instrument") === "gravity-equivalent") return <Suspense fallback={<p role="status">{t("Loading equivalent sources…", "Cargando fuentes equivalentes…")}</p>}><GravityEquivalentWorkbench es={es} onCurated={() => setSearchParams(current => { const next = new URLSearchParams(current); next.delete("instrument"); return next; }, {replace:true})}/></Suspense>;
   if (searchParams.get("instrument") === "gravity-transform") return <Suspense fallback={<p role="status">{t("Loading gravity transform…", "Cargando transformación gravimétrica…")}</p>}><GravityTransformReader es={es} onCurated={() => setSearchParams(current => { const next = new URLSearchParams(current); next.delete("instrument"); return next; }, {replace:true})}/></Suspense>;
   if (searchParams.get("instrument") === "gravity-local") return <Suspense fallback={<p role="status">{t("Loading gravity corrections…", "Cargando correcciones gravimétricas…")}</p>}><GravityLocalCorrections es={es} onCurated={() => setSearchParams(current => { const next = new URLSearchParams(current); next.delete("instrument"); return next; }, {replace:true})}/></Suspense>;
@@ -1148,10 +1154,6 @@ export default function Workbench() {
   if (searchParams.get("instrument") === "madoi-magnetic") return <Suspense fallback={<p role="status">{t("Loading Madoi survey…", "Cargando levantamiento de Madoi…")}</p>}><MadoiMagneticWorkbench es={es} onCurated={() => setSearchParams(current => { const next = new URLSearchParams(current); next.delete("instrument"); return next; }, {replace:true})}/></Suspense>;
   if (searchParams.get("instrument") === "boulder-uas") return <Suspense fallback={<p role="status">{t("Loading Boulder survey…", "Cargando levantamiento de Boulder…")}</p>}><BoulderUasWorkbench es={es} onCurated={() => setSearchParams(current => { const next = new URLSearchParams(current); next.delete("instrument"); return next; }, {replace:true})}/></Suspense>;
   if (searchParams.get("instrument") === "frenchman-flat") return <Suspense fallback={<div className="page-body wide workbench"><p role="status">{t("Loading measured Frenchman Flat profiles…", "Cargando perfiles medidos de Frenchman Flat…")}</p></div>}><FrenchmanFlatWorkbench es={es} onCurated={() => setSearchParams(current => { const next = new URLSearchParams(current); next.delete("instrument"); return next; }, {replace:true})}/></Suspense>;
-  if (processingProjectId) return <>
-    <ProjectProcessingWorkbench key={processingProjectId} projectId={processingProjectId} es={es} instrument={projectInstrument(searchParams.get("instrument"))} onInstrumentChange={selectProjectInstrument} onManage={() => setProjectsOpen(true)} onCurated={() => selectProcessingProject("")} />
-    {projectsOpen && <ProjectDrawer es={es} onClose={closeProjects} onOwnerCleared={() => selectProcessingProject("")} onOpenWorkbench={id => { selectProcessingProject(id); setProjectsOpen(false); }} />}
-  </>;
   const shellCases: CaseDef[] = (catalog?.cases ?? []).map((c) => ({
     id: c.id,
     name: es ? c.name_es : c.name,
