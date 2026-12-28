@@ -110,8 +110,15 @@ try {
       });
       const times = result.records.map(r => r.inferenceMs).sort((a,b) => a-b);
       profiles.push({ ...profile, ...result, inferenceMedianMs: times[Math.floor(times.length/2)],
-        inferenceP95Ms: times[Math.ceil(times.length*0.95)-1], browserProcessRss: stopRss ? await stopRss() : null });
-    } finally { await context.close(); }
+        inferenceP95Ms: times[Math.ceil(times.length*0.95)-1], browserProcessRss: null });
+    } finally {
+      try {
+        if (stopRss) {
+          const rss = await stopRss();
+          if (profiles.at(-1)?.name === profile.name) profiles.at(-1).browserProcessRss = rss;
+        }
+      } finally { await context.close(); }
+    }
   }
   const report = { schema: 'geophysics.m13-browser-resource/v1', measuredAt: new Date().toISOString(),
     browser: browser.version(), source, profiles, limitations: [

@@ -8,15 +8,15 @@ selected traces and is not the population timed here.
 
 | Profile | Startup | Median inference | p95 inference |
 | --- | ---: | ---: | ---: |
-| Desktop, 1440 × 900 | 700 ms | 88.1 ms | 92.2 ms |
-| Phone emulation, 390 × 844, 4× CPU slowdown | 2,283 ms | 651.9 ms | 776.3 ms |
+| Desktop, 1440 × 900 | 928 ms | 102.6 ms | 142.4 ms |
+| Phone emulation, 390 × 844, 4× CPU slowdown | 1,386 ms | 207.6 ms | 301.5 ms |
 
 These are one local headless Chromium run per profile. Startup includes local
 Vite module loading, model fetching and session creation. Inference excludes
 fetching and rendering. The receipt samples the exposed JavaScript heap after
 each trace. It does not measure the WASM allocator. Optional 50 ms process-tree
-sampling measured peak summed RSS of 491,253,760 bytes on desktop and
-471,851,008 bytes with phone emulation. Summed RSS can count shared pages more
+sampling measured peak summed RSS of 461,107,200 bytes on desktop and
+477,712,384 bytes with phone emulation. Summed RSS can count shared pages more
 than once and includes the browser baseline. It is not an exact allocation
 high-water mark. Phone
 emulation does not establish performance on a physical phone. Browser parity
