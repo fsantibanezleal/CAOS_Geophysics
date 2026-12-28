@@ -9,6 +9,21 @@ from edi import preview_edi
 from electromagnetics import invert_mt, bootstrap_mt
 
 
+def _fit(h, f, z, sigma, active, initial, beta, seed):
+    return invert_mt(h, f, z, sigma, active=active, initial=initial, beta=beta,
+                     methods=("mt-lm",), seed=seed, max_nfev=200)["mt-lm"]
+
+
+def _summary(run, initial):
+    return {
+        "initial_ohm_m": list(initial), "model_ohm_m": run["model"],
+        "training_objective": run["metrics"]["objective"],
+        "training_component_wrms": run["metrics"]["active_component_wrms"],
+        "heldout_component_wrms": run["metrics"]["withheld_component_wrms"],
+        "solver_success": run["solver"]["success"], "stop_reason": run["solver"]["stop_reason"],
+    }
+
+
 def preview_inverse(path, options, parameters):
     if set(parameters) != {"thickness_m", "initial_ohm_m", "beta", "bootstrap_samples", "seed"}:
         raise ValueError("Unexpected exploratory inverse parameters")
@@ -32,11 +47,24 @@ def preview_inverse(path, options, parameters):
     z = np.asarray(observed["real"]) + 1j*np.asarray(observed["imag"])
     sigma = np.asarray(observed["sigma_real_imag_ohm"])
     active = np.arange(len(f)) % 5 != 4
-    run = invert_mt(h, f, z, sigma, active=active, initial=initial, beta=beta,
-                    methods=("mt-lm",), seed=seed, max_nfev=200)["mt-lm"]
+    starts = [initial, [30.] * len(initial), [1000.] * len(initial)]
+    trials = [_summary(_fit(h, f, z, sigma, active, start, beta, seed), start) for start in starts]
+    eligible = [trial for trial in trials if trial["solver_success"]]
+    if not eligible:
+        raise ValueError("All bounded TRF starts failed")
+    selected = min(eligible, key=lambda trial: trial["training_objective"])["initial_ohm_m"]
+    run = _fit(h, f, z, sigma, active, selected, beta, seed)
     if not run["solver"]["success"]:
-        raise ValueError("The bounded TRF solve did not converge")
-    uncertainty = bootstrap_mt(run["model"], h, f, sigma, active=active, initial=initial,
+        raise ValueError("The selected bounded TRF solve did not converge")
+    baseline = _summary(_fit([], f, z, sigma, active, [100.], beta, seed), [100.])
+    alternate_beta = .01 if beta == 0 else (beta * 10 if beta <= .1 else beta / 10)
+    beta_fit = _summary(_fit(h, f, z, sigma, active, selected, alternate_beta, seed), selected)
+    thickness_fits = [
+        {"thickness_m": [v * factor for v in h],
+         **_summary(_fit([v * factor for v in h], f, z, sigma, active, selected, beta, seed), selected)}
+        for factor in (.8, 1.2) if h
+    ]
+    uncertainty = bootstrap_mt(run["model"], h, f, sigma, active=active, initial=selected,
                                beta=beta, samples=samples, seed=seed+1)
     result = {key: run[key] for key in ("model", "predicted", "metrics", "solver",
                                        "identifiability", "state", "objective")}
@@ -47,6 +75,10 @@ def preview_inverse(path, options, parameters):
         "evaluation_protocol": {
             "component": "xy", "training_mask": active.tolist(),
             "frequency_partition": "every fifth sorted frequency withheld before fitting",
+            "selection": "minimum training objective among converged starts; holdout never selects",
+            "starts": trials, "selected_start_ohm_m": selected, "halfspace_baseline": baseline,
+            "beta_sensitivity": {"beta": alternate_beta, **beta_fit},
+            "thickness_sensitivity": thickness_fits,
             "uncertainty_limit": "Conditional parametric bootstrap at fixed thickness and noise model; not geological truth or posterior coverage.",
             "acceptance": "Exploratory only; official parser and authenticated M05/M06 gates remain required.",
         },
