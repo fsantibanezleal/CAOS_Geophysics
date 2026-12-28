@@ -32,3 +32,22 @@ def test_scaled_bounded_diagnostic():
 def test_output_must_be_external_to_checkout():
     with pytest.raises(ValueError, match="new directory"):
         fresh.run(ROOT / "forbidden-output")
+
+
+def test_truth_enu_far_field_dipole():
+    from choclo.constants import VACUUM_MAGNETIC_PERMEABILITY as mu0
+    xyz = np.array([[18000., -14000., 21000.], [-22000., 19000., 17000.]])
+    direction = fresh.direction(fresh.FIELD)
+    expected = np.zeros(2)
+    for cell, chi in fresh.BODY:
+        ijk = (cell % 4, (cell // 4) % 3, cell // 12)
+        width = np.array([fresh.WIDTHS[a][i] for a, i in enumerate(ijk)])
+        centre = np.array([fresh.ORIGIN[a] + sum(fresh.WIDTHS[a][:i])
+                           for a, i in enumerate(ijk)]) + width/2
+        moment = chi*fresh.FIELD[0]*1e-9/mu0 * direction * np.prod(width)
+        r = xyz-centre
+        distance = np.linalg.norm(r, axis=1)
+        unit = r/distance[:, None]
+        b = mu0/(4*np.pi) * (3*unit*(unit @ moment)[:, None]-moment)/distance[:, None]**3
+        expected += (b @ direction)*1e9
+    np.testing.assert_allclose(fresh.truth(xyz), expected, rtol=0.003, atol=0.)

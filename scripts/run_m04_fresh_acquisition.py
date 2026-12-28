@@ -13,14 +13,14 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "data-pipeline"))
 from magnetic_forward import ENGINE, FRAME, forward_magnetic_with_kernel
 
-SEED = 817231
+SEED = 916407
 SD = 0.2
-ORIGIN = (-240., -210., -300.)
-WIDTHS = ((120.,)*4, (140.,)*3, (120., 180.))
-FIELD = (48700., 47., -18.)
-WRONG_FIELD = (48700., 25., 42.)
-BODY = ((5, .034), (18, .057), (19, .021))
-HELD_LINES = (2, 9)
+ORIGIN = (-260., -225., -320.)
+WIDTHS = ((130.,)*4, (150.,)*3, (130., 190.))
+FIELD = (49200., 52., -24.)
+WRONG_FIELD = (49200., 30., 38.)
+BODY = ((4, .029), (17, .052), (22, .019))
+HELD_LINES = (3, 10)
 
 
 def canonical(value):
@@ -37,7 +37,7 @@ def array_hash(value):
 
 def geometry():
     # Membership is determined solely by line identity, before data generation.
-    xyz = np.array([(-285. + 51.*s, -330. + 65.*line, 55. + 7.*(s % 3))
+    xyz = np.array([(-310. + 56.*s, -360. + 72.*line, 62. + 8.*(s % 3))
                     for line in range(12) for s in range(12)])
     held = np.repeat(np.isin(np.arange(12), HELD_LINES), 12)
     return xyz, np.flatnonzero(~held), np.flatnonzero(held)
@@ -61,12 +61,13 @@ def truth(xyz, remanent=False):
         i, j, k = cell % 4, (cell // 4) % 3, cell // 12
         lo = np.array([ORIGIN[a] + sum(WIDTHS[a][:v]) for a, v in enumerate((i, j, k))])
         hi = lo + [WIDTHS[a][v] for a, v in enumerate((i, j, k))]
-        bounds = (lo[0], hi[0], lo[1], hi[1], -hi[2], -lo[2])
+        # Choclo uses east, north, UP, including magnetization and output.
+        bounds = (lo[0], hi[0], lo[1], hi[1], lo[2], hi[2])
         m = chi*b0/mu0
         if remanent and cell == BODY[0][0]:
-            m = m + np.array([1.7, -2.1, -0.8])*np.array([1., 1., -1.])
+            m = m + np.array([1.7, -2.1, -0.8])
         for row, (e, n, u) in enumerate(xyz):
-            out[row] += np.asarray(choclo.prism.magnetic_field(e, n, -u, *bounds, *m))*1e9
+            out[row] += np.asarray(choclo.prism.magnetic_field(e, n, u, *bounds, *m))*1e9
     return out @ direction(FIELD)
 
 
@@ -87,16 +88,18 @@ def fit(a, y, train, held):
     target = y/SD
     at, yt = a[train], target[train]
     result = lsq_linear(at, yt, bounds=(0., 10.), method="bvls", tol=1e-12, max_iter=500)
-    q = result.x
+    # Project roundoff at the bounds, then certify the actual returned model.
+    q = np.clip(result.x, 0., 10.)
+    bound_projection = float(np.max(np.abs(q-result.x)))
     grad = at.T @ (at @ q - yt)
     scale = max(1., float(np.linalg.norm(at.T @ yt, ord=np.inf)))
     pg = float(np.max(np.abs(q - np.clip(q-grad/scale, 0., 10.))))
-    valid = bool(result.success and np.isfinite(q).all() and np.isfinite(pg)
+    valid = bool(result.success and bound_projection <= 1e-12 and np.isfinite(q).all() and np.isfinite(pg)
                  and np.all(q >= 0.) and np.all(q <= 10.) and pg <= 1e-7)
     residual = (a @ q - target)*SD
     def rms(v):
         return float(np.sqrt(np.mean(v*v)))
-    return {"certificate_valid": valid, "solver_status": int(result.status),
+    return {"certificate_valid": valid, "bound_projection_q": bound_projection, "solver_status": int(result.status),
             "iterations": int(result.nit), "scaled_projected_gradient": pg,
             "training_rms_nT": rms(residual[train]), "held_rms_nT": rms(residual[held]),
             "held_normalized_rms": rms(residual[held])/SD,
@@ -118,7 +121,7 @@ def run(output):
     output.mkdir(parents=True, exist_ok=False)
     xyz, train, held = geometry()
     paths = (Path(__file__).resolve(), ROOT / "data-pipeline/magnetic_forward.py")
-    design = {"schema": "m04-fresh-design-1", "seed": SEED, "sd_nT": SD,
+    design = {"schema": "m04-fresh-design-2", "seed": SEED, "sd_nT": SD,
               "origin": ORIGIN, "widths": WIDTHS, "field": FIELD, "wrong_field": WRONG_FIELD,
               "bodies": BODY, "held_lines": HELD_LINES, "train_rows": train.tolist(),
               "held_rows": held.tolist(), "geometry_sha256": array_hash(xyz),
@@ -144,7 +147,7 @@ def run(output):
         case["screen"] = ("inconclusive" if not interpretable or not case["certificate_valid"]
                           else "within_screen" if case["held_normalized_rms"] <= 3.
                           else "exceeds_screen")
-    receipt = {"schema": "m04-fresh-result-1", "design_sha256": sha(canonical(design)),
+    receipt = {"schema": "m04-fresh-result-2", "design_sha256": sha(canonical(design)),
                "cases": cases, "positive_control_interpretable": bool(interpretable),
                "claims": {"field_validated": False, "method_accepted": False,
                           "production_solver_validated": False, "s2_modified": False}}
