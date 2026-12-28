@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import "./SegyTraceQcWorkbench.css";
 import { SEGY_MAX_BYTES, segyTraceSamples, segySourceGathers, segyGatherRaster, type SegyDeclaration, type SegyQc } from "../api/segy-trace-qc";
+import { prepareSegyFwi, type FwiPreparation } from "../api/segy-fwi-prepare";
 
 // Canvas does not resolve CSS variables itself. Read the shell tokens on each
 // draw and redraw when the shell changes its theme.
@@ -178,6 +179,47 @@ function GatherPlot({ buffer, qc, trace, sample, onTrace, onSample, es }: {
   </figure>;
 }
 
+function FwiPreparationForm({ buffer, qc, es }: { buffer: ArrayBuffer; qc: SegyQc; es: boolean }) {
+  const t = (en: string, sp: string) => es ? sp : en;
+  const [status, setStatus] = useState(""), [busy, setBusy] = useState(false);
+  async function prepare(form: HTMLFormElement) {
+    const data = new FormData(form), initial = data.get("initial");
+    setStatus(""); setBusy(true);
+    try {
+      if (!(initial instanceof File) || initial.size !== 96*128*4) throw new Error();
+      const p: FwiPreparation = { id: String(data.get("id")), citation: String(data.get("citation")),
+        rights: data.get("rights") as FwiPreparation["rights"], scope: data.get("scope") as FwiPreparation["scope"],
+        frequency: Number(data.get("frequency")), beta: Number(data.get("beta")), iterations: Number(data.get("iterations")),
+        depth: data.get("depth") === "on", amplitude: data.get("amplitude") === "on", wavelet: data.get("wavelet") === "on" };
+      const { archive } = await prepareSegyFwi(buffer, qc, await initial.arrayBuffer(), p);
+      const url = URL.createObjectURL(new Blob([new Uint8Array(archive)], { type: "application/zip" }));
+      const a = document.createElement("a"); a.href = url; a.download = `${p.id}-fwi-input.zip`; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 30000);
+      setStatus(t("Input archive prepared. Run inversion with the local GPU workflow.", "Archivo de entrada preparado. Ejecute la inversión con el flujo GPU local."));
+    } catch {
+      setStatus(t("Preparation refused. Check canonical geometry, calibration, starting model and declarations.", "Preparación rechazada. Revise geometría, calibración, modelo inicial y declaraciones."));
+    } finally { setBusy(false); }
+  }
+  return <details className="project-note"><summary>{t("Prepare canonical acoustic input", "Preparar entrada acústica canónica")}</summary>
+    <p>{t("Requires three sources at x=300, 800, 1275 m, 20 or 40 canonical receivers, 500 µs sampling and IEEE float32. Supply an independent 96 × 128 little-endian velocity grid in m/s. Preparation does not run FWI or upload files.", "Requiere tres fuentes en x=300, 800, 1275 m, 20 o 40 receptores canónicos, muestreo de 500 µs e IEEE float32. Suministre una malla independiente de velocidad 96 × 128 little-endian en m/s. No ejecuta FWI ni carga archivos.")}</p>
+    <form className="processing-controls" onSubmit={e => { e.preventDefault(); void prepare(e.currentTarget); }}>
+      <label>{t("Case ID", "ID del caso")}<input name="id" required pattern="[A-Za-z0-9_-]{1,64}" maxLength={64}/></label>
+      <label>{t("Source citation", "Cita de la fuente")}<input name="citation" required maxLength={2048}/></label>
+      <label>{t("Rights", "Derechos")}<select name="rights"><option>owner-permitted</option><option>CC0</option><option>CC-BY</option></select></label>
+      <label>{t("Source scope", "Alcance de fuente")}<select name="scope"><option>owner-provided</option><option>synthetic-control</option></select></label>
+      <label>{t("Initial velocity file [float32-le, m/s]", "Archivo de velocidad inicial [float32-le, m/s]")}<input name="initial" type="file" required/></label>
+      {([ ["frequency",t("Frequency [Hz]", "Frecuencia [Hz]"),4,12,"any",8], ["beta",t("Regularization beta", "Regularización beta"),.0001,.1,"any",.01],
+        ["iterations",t("Iterations per stage", "Iteraciones por etapa"),1,100,"1",1] ] as const).map(([name,label,min,max,step,value]) =>
+        <label key={name}>{label}<input name={name} type="number" min={min} max={max} step={step} defaultValue={value} required/></label>)}
+      {([ ["depth",t("Source and receiver depths are 75 m", "Fuentes y receptores están a 75 m de profundidad")],
+        ["amplitude",t("Amplitudes match Deepwave scalar point sources", "Las amplitudes corresponden a fuentes escalares puntuales Deepwave")],
+        ["wavelet",t("Source wavelet is Ricker with peak at 1.5/f", "La ondícula es Ricker con pico en 1,5/f")] ] as const).map(([name,label]) =>
+        <label key={name}><input type="checkbox" name={name} required/> {label}</label>)}
+      <button className="btn" disabled={busy}>{t("Prepare input ZIP", "Preparar ZIP de entrada")}</button>
+    </form>{status && <p role="status">{status}</p>}
+  </details>;
+}
+
 export function SegyTraceQcWorkbench({ es, onCurated }: { es: boolean; onCurated: () => void }) {
   const t = (en: string, sp: string) => es ? sp : en;
   const worker = useRef<Worker | null>(null);
@@ -241,6 +283,7 @@ export function SegyTraceQcWorkbench({ es, onCurated }: { es: boolean; onCurated
       <label>{t("Sample index", "Índice de muestra")} <input type="range" min={0} max={values.length - 1} step={1} value={sample} onChange={e => setSample(Number(e.target.value))}/></label>
       <output role="status">{t("Sample", "Muestra")} {sample} · t={sample * result.qc.interval_us / 1e6} s · {t("amplitude", "amplitud")} {values[sample]}</output>
       <p>{t("QC only. Amplitude units, shot timing and geology are not inferred. This result is not inversion eligible.", "Solo control de calidad. No se infieren unidades de amplitud, tiempos de disparo ni geología. El resultado no es elegible para inversión.")}</p>
+      <FwiPreparationForm buffer={result.buffer} qc={result.qc} es={es}/>
     </>}
   </section></div>;
 }
