@@ -48,6 +48,12 @@ class SampleJournal:
         except Exception:
             self.failed = True
             raise
+        return self.identity()
+
+    def identity(self):
+        """Return the current streaming identity; sealing must still verify durability."""
+        if self.failed:
+            raise ValueError('accounting_transition_invalid')
         return dict(sha256=self.digest.hexdigest(), record_count=self.count, byte_count=self.size)
 
     def close(self):
