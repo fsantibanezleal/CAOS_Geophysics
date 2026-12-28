@@ -3,7 +3,7 @@
   "sdd_path": "docs/design/SDD.md",
   "sdd_sha256": "35564c64d65affef57ce79f55c4fedef5b71e03ee3e75fd64cb773f0d0055869",
   "assessed_revision": "693582fa8ec4c4057610e4343d2a9c2e30c21c59",
-  "assessed_at": "2026-12-28T03:05:48.362654+00:00",
+  "assessed_at": "2026-12-28T04:33:34.441036+00:00",
   "release": {
     "replacement_accepted": false,
     "class": "legacy-static",
@@ -189,7 +189,7 @@
       "id": "R-006",
       "verdict": "unresolved",
       "declared_gate": "tests/api/test_gravity_l2_upload.py::test_admission_memory_preflight_does_not_import_solver_engines, tests/api/test_gravity_l2_upload.py::test_uploaded_user_survey_runs_isolated_inverse_and_parameter_changes_predictions, and tests/api/test_online_mt.py::test_inverse_parameter_effect_and_independent_oracle.",
-      "note": "All named local tests passed in one shared invocation at a569d53c. This establishes the specified scoped tests, not full host or field acceptance. Current source reference refreshed after scoped profile bundle or eligibility UI changes; historical execution receipts retain their original revision. At source revision f1cb37ccdc493706715e29c8fbfa4a82c91e7ddf, all three declared current-source API gates passed in one fresh run (3 passed, zero failures/skips; 100.760 s). The JUnit output is bound as a measured receipt. The gates cover authored gravity execution and an independent Choclo response plus parameter-dependent MT predictions; synthetic/local evidence only. Actual-host admission remains R-017, method/data coverage remains R-008, and no field-geology acceptance follows. The current gravity API test source changed after the measured revision. The old receipts remain historical and current-source acceptance requires a fresh run.",
+      "note": "All named local tests passed in one shared invocation at a569d53c. This establishes the specified scoped tests, not full host or field acceptance. Current source reference refreshed after scoped profile bundle or eligibility UI changes; historical execution receipts retain their original revision. At source revision f1cb37ccdc493706715e29c8fbfa4a82c91e7ddf, all three declared current-source API gates passed in one fresh run (3 passed, zero failures/skips; 100.760 s). The JUnit output is bound as a measured receipt. The gates cover authored gravity execution and an independent Choclo response plus parameter-dependent MT predictions; synthetic/local evidence only. Actual-host admission remains R-017, method/data coverage remains R-008, and no field-geology acceptance follows. The current gravity API test source changed after the measured revision. The old receipts remain historical and current-source acceptance requires a fresh run. Current physical-lineage UI contract source hash refreshed; historical execution receipts retain their measured revisions.",
       "evidence": [
         {
           "path": "docs/design/features/project-processing-jobs/tasks.md",
@@ -213,7 +213,7 @@
         },
         {
           "path": "frontend/src/api/processing-contracts.ts",
-          "sha256": "df09f25adb4f3c567fde3b62466c4a93cd6fb45abd7c66c7c7a6f55c06782b5a"
+          "sha256": "2b29c3d305f94fad3925d90ced7dbd3694f032f91edc52e0e4761cb5ca18d092"
         },
         {
           "path": "docs/validation/m02-frontend-workbench-2026-10-28.md",
@@ -1018,7 +1018,7 @@
       "id": "R-013",
       "verdict": "unresolved",
       "declared_gate": "frontend/e2e/selected-case-reactivity.spec.ts.",
-      "note": "Current source reference refreshed after scoped profile bundle or eligibility UI changes; historical execution receipts retain their original revision. Named browser reactivity tests passed for baked case/variant and FWI source controls. Supplied datasets and all physical controls remain unverified.",
+      "note": "Current source reference refreshed after scoped profile bundle or eligibility UI changes; historical execution receipts retain their original revision. Named browser reactivity tests passed for baked case/variant and FWI source controls. Supplied datasets and all physical controls remain unverified. Current physical-lineage UI contract source hash refreshed; historical execution receipts retain their measured revisions.",
       "evidence": [
         {
           "path": "docs/validation/mt-workbench-independent-review-2026-10-03.md",
@@ -1030,7 +1030,7 @@
         },
         {
           "path": "frontend/src/api/processing-contracts.ts",
-          "sha256": "df09f25adb4f3c567fde3b62466c4a93cd6fb45abd7c66c7c7a6f55c06782b5a"
+          "sha256": "2b29c3d305f94fad3925d90ced7dbd3694f032f91edc52e0e4761cb5ca18d092"
         },
         {
           "path": "docs/validation/m02-frontend-workbench-2026-10-28.md",
@@ -1082,7 +1082,7 @@
       "id": "R-014",
       "verdict": "unresolved",
       "declared_gate": "frontend/e2e/scientific-views.spec.ts and frontend/e2e/animation-controls.spec.ts.",
-      "note": "Historical scientific-views receipt retained as evidence at its original source; current test changed with the linked MT response view. Its current full gate remains unresolved. Current source reference refreshed after scoped profile bundle or eligibility UI changes; historical execution receipts retain their original revision. Named scientific-view and animation browser tests passed for FWI axes, signed scales, recorded playback and 3D-only angle controls. Full modality and supplied-result coverage remains open.",
+      "note": "Historical scientific-views receipt retained as evidence at its original source; current test changed with the linked MT response view. Its current full gate remains unresolved. Current source reference refreshed after scoped profile bundle or eligibility UI changes; historical execution receipts retain their original revision. Named scientific-view and animation browser tests passed for FWI axes, signed scales, recorded playback and 3D-only angle controls. Full modality and supplied-result coverage remains open. Current physical-lineage UI contract source hash refreshed; historical execution receipts retain their measured revisions. Stored wave time now links central-shot gathers and exact sample selection. Both focused animation browser tests passed; other modality coverage remains open.",
       "evidence": [
         {
           "path": "frontend/src/api/gravity-l2-contracts.ts",
@@ -1090,7 +1090,7 @@
         },
         {
           "path": "frontend/src/api/processing-contracts.ts",
-          "sha256": "df09f25adb4f3c567fde3b62466c4a93cd6fb45abd7c66c7c7a6f55c06782b5a"
+          "sha256": "2b29c3d305f94fad3925d90ced7dbd3694f032f91edc52e0e4761cb5ca18d092"
         },
         {
           "path": "docs/validation/m02-frontend-workbench-2026-10-28.md",
@@ -1115,8 +1115,8 @@
       ],
       "receipts": [
         {
-          "path": "docs/validation/gates/animation-693582fa.json",
-          "sha256": "ef0c642ee9ef8dafc3d00c652dcc644c3d1bb4343a62ea383df37c16b5f41484"
+          "path": "docs/validation/gates/animation-7a69fe89-receipt.json",
+          "sha256": "8beb54f6c1d20ad0bcbdf9a5814a2435506e66c758ce9f2f773567ccd7f200ac"
         }
       ],
       "historical_evidence": [
@@ -1533,7 +1533,7 @@
       "id": "R-019",
       "verdict": "unresolved",
       "declared_gate": "frontend/e2e/phase-picker-live.spec.ts and tests/learning/test_phase_evaluation.py::test_matched_inputs_and_failed_picks and frontend/scripts/verify-phase-browser-parity.mjs.",
-      "note": "The browser now computes M08 on the selected waveform alongside M13. Native Python reference parity passed on all 23 QC-valid display traces, and two focused browser tests passed. See docs/validation/m08-browser-matched-input-2026-12-30.md. Existing PyTorch execution and full held-out benchmark evidence remain bounded by checkpoint provenance and deployment limitations. Full product acceptance remains unresolved. Historical receipts retain their original revisions.",
+      "note": "The browser now computes M08 on the selected waveform alongside M13. Native Python reference parity passed on all 23 QC-valid display traces, and two focused browser tests passed. See docs/validation/m08-browser-matched-input-2026-12-30.md. Existing PyTorch execution and full held-out benchmark evidence remain bounded by checkpoint provenance and deployment limitations. Full product acceptance remains unresolved. Historical receipts retain their original revisions. Desktop and emulated-phone resource measurements cover the 23 valid display traces only; total process memory and physical-phone performance remain unmeasured.",
       "evidence": [
         {
           "path": "docs/validation/m13-browser-population-parity-2026-10-30.json",
@@ -1614,6 +1614,14 @@
         {
           "path": "docs/validation/m13-torch-wasm-parity-2026-12-30.json",
           "sha256": "fe7c687e7823d8ca76ca6ec953c9c3097704c75f8319f9341c689a9d14d2bf69"
+        },
+        {
+          "path": "docs/validation/m13-browser-resource-2026-12-30.json",
+          "sha256": "92f15ac237e4fc41c20abdba10211cc692339c9a8bb5b8db789dd3f209ad58b5"
+        },
+        {
+          "path": "docs/validation/m13-browser-resource-2026-12-30.md",
+          "sha256": "94aecf6c34559c64090a1933f7759cf24ca73470e2a97496705c6fc21f02bcc1"
         }
       ],
       "receipts": []
